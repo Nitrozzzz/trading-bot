@@ -1,0 +1,2 @@
+timestamp,broker,mode,sleeve,asset,side,reason,status,quantity,price,value_eur,fee_eur,ref,message
+2026-12-07T10:54:54Z,t212,paper,etf,WORLD,buy,entrée,filled,0.79269822,129.679993,102.90,0.1029,,
