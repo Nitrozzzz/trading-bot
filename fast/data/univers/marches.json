@@ -1,0 +1,502 @@
+{
+  "US100": {
+    "nom": "US Tech 100",
+    "type": "INDICES",
+    "devise": "USD",
+    "marge": 5,
+    "garanti_possible": true,
+    "taille_min": 0.001,
+    "pas": 0.001,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.1
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 26570.9,
+    "vente": 26569.1
+  },
+  "US500": {
+    "nom": "US 500",
+    "type": "INDICES",
+    "devise": "USD",
+    "marge": 5,
+    "garanti_possible": true,
+    "taille_min": 0.01,
+    "pas": 0.01,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.1
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 7250.2,
+    "vente": 7249.8
+  },
+  "US30": {
+    "nom": "US Wall Street 30",
+    "type": "INDICES",
+    "devise": "USD",
+    "marge": 5,
+    "garanti_possible": true,
+    "taille_min": 0.001,
+    "pas": 0.001,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.1
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 50664.6,
+    "vente": 50662.6
+  },
+  "RTY": {
+    "nom": "US Russel 2000",
+    "type": "INDICES",
+    "devise": "USD",
+    "marge": 10,
+    "garanti_possible": true,
+    "taille_min": 0.01,
+    "pas": 0.01,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.1
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 2751.3,
+    "vente": 2750.8
+  },
+  "DE40": {
+    "nom": "Germany 40",
+    "type": "INDICES",
+    "devise": "EUR",
+    "marge": 5,
+    "garanti_possible": true,
+    "taille_min": 0.001,
+    "pas": 0.001,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.1
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 25864.2,
+    "vente": 25862.4
+  },
+  "FR40": {
+    "nom": "France 40",
+    "type": "INDICES",
+    "devise": "EUR",
+    "marge": 5,
+    "garanti_possible": true,
+    "taille_min": 0.01,
+    "pas": 0.01,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.25
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 8379.4,
+    "vente": 8378.6
+  },
+  "EU50": {
+    "nom": "EU Stocks 50",
+    "type": "INDICES",
+    "devise": "EUR",
+    "marge": 5,
+    "garanti_possible": true,
+    "taille_min": 0.01,
+    "pas": 0.01,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.25
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 6209.7,
+    "vente": 6208.2
+  },
+  "UK100": {
+    "nom": "UK 100",
+    "type": "INDICES",
+    "devise": "GBP",
+    "marge": 5,
+    "garanti_possible": true,
+    "taille_min": 0.01,
+    "pas": 0.01,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.1
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 11009.1,
+    "vente": 11008.1
+  },
+  "GOLD": {
+    "nom": "Gold",
+    "type": "COMMODITIES",
+    "devise": "USD",
+    "marge": 5,
+    "garanti_possible": true,
+    "taille_min": 0.01,
+    "pas": 0.01,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.25
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.001
+    },
+    "etat": "TRADEABLE",
+    "achat": 3774.09,
+    "vente": 3773.59
+  },
+  "SILVER": {
+    "nom": "Silver",
+    "type": "COMMODITIES",
+    "devise": "USD",
+    "marge": 10,
+    "garanti_possible": true,
+    "taille_min": 1,
+    "pas": 0.1,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 1
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 45.172,
+    "vente": 45.122
+  },
+  "OIL_CRUDE": {
+    "nom": "Crude Oil Spot",
+    "type": "COMMODITIES",
+    "devise": "USD",
+    "marge": 10,
+    "garanti_possible": true,
+    "taille_min": 1,
+    "pas": 0.1,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 1.5
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 82.375,
+    "vente": 82.335
+  },
+  "NATURALGAS": {
+    "nom": "Natural Gas",
+    "type": "COMMODITIES",
+    "devise": "USD",
+    "marge": 10,
+    "garanti_possible": true,
+    "taille_min": 10,
+    "pas": 0.1,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 3
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.1
+    },
+    "etat": "TRADEABLE",
+    "achat": 3.2868,
+    "vente": 3.2818
+  },
+  "EURUSD": {
+    "nom": "EUR/USD",
+    "type": "CURRENCIES",
+    "devise": "USD",
+    "marge": 3.333333,
+    "garanti_possible": true,
+    "taille_min": 100,
+    "pas": 100,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.1
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 1.08704,
+    "vente": 1.08697
+  },
+  "GBPUSD": {
+    "nom": "GBP/USD",
+    "type": "CURRENCIES",
+    "devise": "USD",
+    "marge": 3.333333,
+    "garanti_possible": true,
+    "taille_min": 100,
+    "pas": 100,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.1
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 1.30041,
+    "vente": 1.30028
+  },
+  "USDJPY": {
+    "nom": "USD/JPY",
+    "type": "CURRENCIES",
+    "devise": "JPY",
+    "marge": 3.333333,
+    "garanti_possible": true,
+    "taille_min": 100,
+    "pas": 100,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.1
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 160.4,
+    "vente": 160.388
+  },
+  "BTCUSD": {
+    "nom": "Bitcoin/USD",
+    "type": "CRYPTOCURRENCIES",
+    "devise": "USD",
+    "marge": 50,
+    "garanti_possible": true,
+    "taille_min": 0.0001,
+    "pas": 0.0001,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.5
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 47239.6,
+    "vente": 47189.6
+  },
+  "ETHUSD": {
+    "nom": "Ethereum/USD",
+    "type": "CRYPTOCURRENCIES",
+    "devise": "USD",
+    "marge": 50,
+    "garanti_possible": true,
+    "taille_min": 0.001,
+    "pas": 0.001,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.5
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 1459.35,
+    "vente": 1457.6
+  },
+  "TSLA": {
+    "nom": "Tesla Inc",
+    "type": "SHARES",
+    "devise": "USD",
+    "marge": 20,
+    "garanti_possible": true,
+    "taille_min": 0.1,
+    "pas": 0.1,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 7.5
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 368.05,
+    "vente": 367.62
+  },
+  "NVDA": {
+    "nom": "NVIDIA Corp",
+    "type": "SHARES",
+    "devise": "USD",
+    "marge": 20,
+    "garanti_possible": true,
+    "taille_min": 0.1,
+    "pas": 0.1,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 15
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 130.87,
+    "vente": 130.56
+  },
+  "AMD": {
+    "nom": "Advanced Micro Devices Inc",
+    "type": "SHARES",
+    "devise": "USD",
+    "marge": 20,
+    "garanti_possible": true,
+    "taille_min": 0.1,
+    "pas": 0.01,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 7.5
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 429.42,
+    "vente": 428.7
+  },
+  "PLTR": {
+    "nom": "Palantir Technologies Inc",
+    "type": "SHARES",
+    "devise": "USD",
+    "marge": 20,
+    "garanti_possible": true,
+    "taille_min": 0.1,
+    "pas": 0.1,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 7.5
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 179.01,
+    "vente": 178.55
+  },
+  "COIN": {
+    "nom": "Coinbase Global Inc",
+    "type": "SHARES",
+    "devise": "USD",
+    "marge": 20,
+    "garanti_possible": true,
+    "taille_min": 0.1,
+    "pas": 0.01,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 7.5
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 96.3,
+    "vente": 95.95
+  },
+  "MSTR": {
+    "nom": "Strategy Inc",
+    "type": "SHARES",
+    "devise": "USD",
+    "marge": 20,
+    "garanti_possible": true,
+    "taille_min": 0.1,
+    "pas": 0.01,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 98
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 64.36,
+    "vente": 64.15
+  },
+  "SMCI": {
+    "nom": "Super Micro Computer, Inc.",
+    "type": "SHARES",
+    "devise": "USD",
+    "marge": 20,
+    "garanti_possible": true,
+    "taille_min": 0.1,
+    "pas": 0.1,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 25
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 23.33,
+    "vente": 23.25
+  },
+  "SHOP": {
+    "nom": "Shopify Inc (US)",
+    "type": "SHARES",
+    "devise": "USD",
+    "marge": 20,
+    "garanti_possible": true,
+    "taille_min": 0.1,
+    "pas": 0.1,
+    "stop_garanti_min": {
+      "unit": "PERCENTAGE",
+      "value": 25
+    },
+    "stop_min": {
+      "unit": "PERCENTAGE",
+      "value": 0.01
+    },
+    "etat": "TRADEABLE",
+    "achat": 155.33,
+    "vente": 154.85
+  }
+}
