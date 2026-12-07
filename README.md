@@ -64,3 +64,11 @@ Désactiver le workflow « Bot » dans l'onglet Actions suffit : plus aucun pass
 - Les ordres partent au marché : le prix d'exécution peut s'écarter du dernier cours connu.
 - Le bot ne déclare rien aux impôts. Les deux comptes sont à l'étranger et se déclarent chaque année.
 - Le coupe-circuit compare la valeur à la mise constatée au premier passage. Après un dépôt ou un retrait, mettre la nouvelle mise dans `risk.deposited_eur`, sinon un retrait ressemble à une perte.
+
+## Trading rapide (en test)
+
+Le dossier `fast/` sert à tester des règles d'achat-revente rapide sur des cours intraday réels. Il ne passe aucun ordre.
+
+- `python -m fast.fetch` télécharge les cours (Yahoo Finance pour SPY et QQQ, Bitvavo pour BTC et ETH) dans `fast/data/`.
+- `python -m fast.backtest` rejoue les règles avec spread et frais, et écrit `fast/RESULTATS.md`.
+- Le workflow « Trading rapide » fait les deux sur GitHub.

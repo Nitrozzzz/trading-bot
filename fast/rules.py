@@ -1,0 +1,109 @@
+"""Règles de trading rapide testées. Chaque règle rend une position par bougie.
+
+La position décidée à la clôture d'une bougie est tenue jusqu'à la clôture de
+la suivante : +1 acheteur, -1 vendeur, 0 hors marché. Aucune règle ne regarde
+une donnée postérieure à la bougie où elle décide.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+
+def _days(bars: pd.DataFrame) -> pd.Series:
+    return pd.Series(bars.index.date, index=bars.index)
+
+
+def _flat_on_last_bar(position: pd.Series, days: pd.Series) -> pd.Series:
+    last = days != days.shift(-1)
+    return position.where(~last, 0.0)
+
+
+def noise_area(bars: pd.DataFrame, lookback: int = 14, allow_short: bool = True, flat_overnight: bool = True) -> pd.Series:
+    """Momentum intraday de Zarattini, Aziz et Barbon (2024), version simplifiée.
+
+    La « zone de bruit » est l'écart habituel entre l'ouverture du jour et le
+    cours à la même heure, mesuré sur les `lookback` jours précédents. Le prix
+    qui en sort donne le sens de la position, qui est coupée dès qu'il y rentre.
+    """
+    days = _days(bars)
+    slots = pd.Series(bars.index.strftime("%H:%M"), index=bars.index)
+    day_open = bars["open"].groupby(days).transform("first")
+    last_close = bars["close"].groupby(days).last()
+    prev_close = days.map(last_close.shift(1)).fillna(day_open)
+    move = (bars["close"] / day_open - 1).abs()
+    table = pd.DataFrame({"day": days, "slot": slots, "move": move}).pivot(index="day", columns="slot", values="move")
+    usual = table.rolling(lookback, min_periods=lookback).mean().shift(1)
+    sigma = pd.Series(
+        [usual.at[d, s] if s in usual.columns else np.nan for d, s in zip(days, slots)], index=bars.index
+    )
+    upper = np.maximum(day_open, prev_close) * (1 + sigma)
+    lower = np.minimum(day_open, prev_close) * (1 - sigma)
+    position = pd.Series(0.0, index=bars.index)
+    position[bars["close"] > upper] = 1.0
+    if allow_short:
+        position[bars["close"] < lower] = -1.0
+    position[sigma.isna()] = 0.0
+    return _flat_on_last_bar(position, days) if flat_overnight else position
+
+
+def first_to_last(bars: pd.DataFrame) -> pd.Series:
+    """Gao, Han, Li et Zhou (2018) : le sens de la première bougie du jour,
+    mesuré depuis la clôture de la veille, est repris sur la dernière bougie."""
+    days = _days(bars)
+    position = pd.Series(0.0, index=bars.index)
+    prev_close = None
+    for _, day in bars.groupby(days.values, sort=True):
+        if prev_close is not None and len(day) >= 3:
+            signal = np.sign(day["close"].iloc[0] / prev_close - 1)
+            position.loc[day.index[-2]] = float(signal)
+        prev_close = day["close"].iloc[-1]
+    return position
+
+
+def opening_range(bars: pd.DataFrame) -> pd.Series:
+    """Cassure de la première bougie du jour : un seul trade par jour, dans le
+    sens de la première sortie, coupé si le prix repasse de l'autre côté."""
+    days = _days(bars)
+    position = pd.Series(0.0, index=bars.index)
+    for _, day in bars.groupby(days.values, sort=True):
+        if len(day) < 3:
+            continue
+        high, low = day["high"].iloc[0], day["low"].iloc[0]
+        side, done = 0.0, False
+        for ts, close in day["close"].iloc[1:-1].items():
+            if side == 0.0 and not done:
+                side = 1.0 if close > high else -1.0 if close < low else 0.0
+            elif (side > 0 and close < low) or (side < 0 and close > high):
+                side, done = 0.0, True
+            position.loc[ts] = side
+    return position
+
+
+def donchian(bars: pd.DataFrame, entry: int = 24, exit_: int = 12) -> pd.Series:
+    """Cassure de canal, acheteur seulement : entrée au-dessus du plus haut des
+    `entry` bougies précédentes, sortie sous le plus bas des `exit_` précédentes."""
+    top = bars["high"].rolling(entry).max().shift(1)
+    bottom = bars["low"].rolling(exit_).min().shift(1)
+    close = bars["close"].to_numpy()
+    top_v, bottom_v = top.to_numpy(), bottom.to_numpy()
+    out = np.zeros(len(bars))
+    held = 0.0
+    for i in range(len(bars)):
+        if held == 0.0 and close[i] > top_v[i]:
+            held = 1.0
+        elif held == 1.0 and close[i] < bottom_v[i]:
+            held = 0.0
+        out[i] = held
+    return pd.Series(out, index=bars.index)
+
+
+def ema_trend(bars: pd.DataFrame, fast: int = 12, slow: int = 48) -> pd.Series:
+    """Acheteur quand la moyenne courte passe au-dessus de la longue, sinon hors marché."""
+    close = bars["close"]
+    quick = close.ewm(span=fast, adjust=False).mean()
+    base = close.ewm(span=slow, adjust=False).mean()
+    position = (quick > base).astype(float)
+    position.iloc[:slow] = 0.0
+    return position
