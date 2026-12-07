@@ -130,12 +130,14 @@ def fetch(client, out: Path, now: pd.Timestamp, days: int = 1100, only: list[str
     return failures
 
 
-def fetch_daily(client, out: Path, now: pd.Timestamp, years: int = 12) -> int:
+def fetch_daily(client, out: Path, now: pd.Timestamp, years: int = 12, only: list[str] | None = None) -> int:
     """Bougies journalières de chaque marché, aussi loin que l'API remonte, dans jour/."""
     target = out / "jour"
     target.mkdir(parents=True, exist_ok=True)
     failures = 0
     for epic, *_ in UNIVERSE:
+        if only and epic not in only:
+            continue
         try:
             frame = client.candles(epic, "DAY", now - pd.Timedelta(days=365 * years), now)
         except Exception as exc:
@@ -288,11 +290,11 @@ def main() -> int:
     if args.mode == "markets":
         discover(client, data_dir)
         return 0
+    only = [e for e in args.only.split(",") if e]
     if args.mode == "daily":
         discover(client, data_dir)
-        fetch_daily(client, data_dir, pd.Timestamp.now(tz="UTC").floor("h"))
+        fetch_daily(client, data_dir, pd.Timestamp.now(tz="UTC").floor("h"), only=only or None)
         return 0
-    only = [e for e in args.only.split(",") if e]
     discover(client, data_dir)
     fetch(client, data_dir, pd.Timestamp.now(tz="UTC").floor("h"), only=only or None)
     return 0

@@ -186,6 +186,25 @@ def test_capital_client_logs_in_once_and_pages_by_window():
     assert str(frame.index.tz) == "UTC"
 
 
+def test_capital_client_accepts_one_sided_old_quotes():
+    from fast.capital import CapitalClient
+
+    class OneSided(CapitalSession):
+        def get(self, url, headers, params, timeout):
+            self.gets.append((url, dict(params or {}), dict(headers)))
+            bid_only = {"bid": 50.0}
+            return CapitalResponse(200, {"prices": [
+                {"snapshotTimeUTC": "2015-01-02T00:00:00", "openPrice": bid_only, "highPrice": bid_only, "lowPrice": bid_only, "closePrice": bid_only},
+                {"snapshotTimeUTC": "2015-01-03T00:00:00", "openPrice": {}, "highPrice": bid_only, "lowPrice": bid_only, "closePrice": bid_only},
+            ]})
+
+    client = CapitalClient("key", "me", "pw", session=OneSided(), pause=0)
+    start = pd.Timestamp("2015-01-01", tz="UTC")
+    frame = client.candles("GOLD", "DAY", start, start + pd.Timedelta(days=10))
+    assert len(frame) == 1  # la bougie sans prix d'ouverture est écartée
+    assert frame["close"].iloc[0] == 50.0 and frame["spread"].iloc[0] == 0.0
+
+
 def test_capital_client_renews_an_expired_session():
     from fast.capital import CapitalClient
 

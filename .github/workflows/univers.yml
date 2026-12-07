@@ -11,6 +11,9 @@ on:
         type: choice
         options: [markets, fetch, daily]
         default: markets
+      only:
+        description: "Marchés à traiter, séparés par des virgules (vide = tous)"
+        default: ""
 
 permissions:
   contents: write
@@ -37,7 +40,8 @@ jobs:
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
           MODE: ${{ inputs.mode }}
-        run: python -u -m fast.universe --mode "$MODE"
+          ONLY: ${{ inputs.only }}
+        run: python -u -m fast.universe --mode "$MODE" --only "$ONLY"
       - name: Backtest
         if: ${{ inputs.mode == 'fetch' }}
         run: python -m fast.universe --mode backtest | tee -a "$GITHUB_STEP_SUMMARY"

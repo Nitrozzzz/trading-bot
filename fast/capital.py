@@ -176,8 +176,13 @@ class CapitalClient:
                 time.sleep(self.pause)
                 continue
             for item in (data or {}).get("prices", []):
-                mid = {k: (item[f"{k}Price"]["bid"] + item[f"{k}Price"]["ask"]) / 2 for k in ("open", "high", "low", "close")}
-                spread = item["closePrice"]["ask"] - item["closePrice"]["bid"]
+                # Les vieilles bougies n'ont parfois qu'un seul des deux côtés : il sert alors de prix milieu.
+                sides = {k: [v for v in ((item.get(f"{k}Price") or {}).get(side) for side in ("bid", "ask")) if v is not None]
+                         for k in ("open", "high", "low", "close")}
+                if not all(sides.values()):
+                    continue
+                mid = {k: sum(v) / len(v) for k, v in sides.items()}
+                spread = sides["close"][-1] - sides["close"][0]
                 rows.append(
                     (item["snapshotTimeUTC"], mid["open"], mid["high"], mid["low"], mid["close"], item.get("lastTradedVolume", 0), spread)
                 )
