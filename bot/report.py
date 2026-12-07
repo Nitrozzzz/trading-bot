@@ -8,6 +8,9 @@ from pathlib import Path
 from .state import read_csv
 
 MODE_LABELS = {"paper": "simulé", "demo": "démonstration", "live": "réel"}
+STATUS_LABELS = {
+    "filled": "exécuté", "pending": "en attente", "rejected": "refusé", "skipped": "ignoré", "error": "erreur",
+}
 
 
 def _eur(x: float) -> str:
@@ -86,7 +89,8 @@ def write_report(
             detail = row["reason"] + (f" ({row['message']})" if row["message"] else "")
             lines.append(
                 f"| {row['timestamp'][:10]} | {row['broker']} | {names.get(row['asset'], row['asset'])} "
-                f"| {side} | {row['value_eur']} € | {row['status']} | {detail} |"
+                f"| {side} | {_eur(float(row['value_eur']))} | {STATUS_LABELS.get(row['status'], row['status'])} "
+                f"| {detail} |"
             )
     else:
         lines.append("Aucun ordre pour l'instant.")
