@@ -1,0 +1,25 @@
+heure_utc,bougie_ny,marche,cours,borne_haute,borne_basse,cible,action,taille,prix_obtenu,resultat,note
+2026-12-07 15:22:49,,US500,7251.2,,,1.0,démonstration : achat,0.01,7251.2,,hors test
+2026-12-07 15:27:50,,US500,7251.8,,,0.0,démonstration : fermeture,0.01,7251.8,0.006,hors test
+2026-12-07 15:30:51,,US500,7246.3,,,-1.0,démonstration : vente,0.01,7246.0,,hors test
+2026-12-07 15:35:52,,US500,7249.2,,,0.0,démonstration : fermeture,0.01,7249.2,-0.032,hors test
+2026-12-07 15:38:53,,US500,7247.2,,,1.0,démonstration : achat,0.01,7247.1,,hors test
+2026-12-07 15:43:54,,US500,7237.9,,,0.0,démonstration : fermeture,0.01,7237.9,-0.092,hors test
+2026-12-07 15:46:56,,US500,7236.6,,,-1.0,démonstration : vente,0.01,7236.4,,hors test
+2026-12-07 15:51:56,,US500,7226.1,,,0.0,démonstration : fermeture,0.01,7226.1,0.103,hors test
+2026-12-07 15:54:57,,US500,7237.9,,,1.0,démonstration : achat,0.01,7238.1,,hors test
+2026-12-07 15:59:58,,US500,7227.0,,,0.0,démonstration : fermeture,0.01,7227.0,-0.111,hors test
+2026-12-07 16:02:59,,US500,7226.7,,,-1.0,démonstration : vente,0.01,7227.5,,hors test
+2026-12-07 16:08:00,,US500,7227.9,,,0.0,démonstration : fermeture,0.01,7227.9,-0.004,hors test
+2026-12-07 16:11:01,,US500,7226.0,,,-1.0,démonstration : vente,0.01,7225.5,,hors test
+2026-12-07 16:16:02,,US500,7228.4,,,0.0,démonstration : fermeture,0.01,7228.4,-0.029,hors test
+2026-12-07 16:19:03,,US500,7227.0,,,1.0,démonstration : achat,0.01,7227.2,,hors test
+2026-12-07 16:24:04,,US500,7225.2,,,0.0,démonstration : fermeture,0.01,7225.2,-0.02,hors test
+2026-12-07 16:27:06,,US500,7218.9,,,-1.0,démonstration : vente,0.01,7218.5,,hors test
+2026-12-07 16:32:07,,US500,7218.9,,,0.0,démonstration : fermeture,0.01,7218.9,-0.004,hors test
+2026-12-07 16:35:08,,US500,7216.4,,,-1.0,démonstration : vente,0.01,7216.5,,hors test
+2026-12-07 16:40:09,,US500,7208.4,,,0.0,démonstration : fermeture,0.01,7208.4,0.081,hors test
+2026-12-07 16:43:10,,US500,7215.1,,,-1.0,démonstration : vente,0.01,7214.9,,hors test
+2026-12-07 16:48:11,,US500,7220.8,,,0.0,démonstration : fermeture,0.01,7220.8,-0.059,hors test
+2026-12-07 16:51:12,,US500,7223.4,,,1.0,démonstration : achat,0.01,7223.8,,hors test
+2026-12-07 16:56:13,,US500,7234.9,,,0.0,démonstration : fermeture,0.01,7234.9,0.111,hors test
