@@ -446,3 +446,39 @@ def test_status_reads_without_trading_and_hides_other_markets(capsys):
     assert "marchés du bot : 1 (autres marchés : 1)" in out and "US500" in out and broker.count == 0
     assert "ABCD" not in out and "354" not in out and "836" not in out  # rien des trades manuels
     assert "Mode de couverture : False" in out
+
+
+def _daily_closes(days=600, seed=3):
+    rng = np.random.default_rng(seed)
+    index = pd.bdate_range("2020-01-01", periods=days)
+    up = 100 * np.cumprod(1 + 0.001 + 0.01 * rng.standard_normal(days))
+    down = 100 * np.cumprod(1 - 0.001 + 0.01 * rng.standard_normal(days))
+    return pd.DataFrame({"UP": up, "DOWN": down}, index=index)
+
+
+def test_trend_weights_follow_the_trend_without_leverage_or_look_ahead():
+    from fast import trend
+
+    closes = _daily_closes()
+    w = trend.weights(closes)
+    assert (w.iloc[:252] == 0).all().all()  # pas de position avant douze mois d'historique
+    assert w["UP"].iloc[-1] > 0 > w["DOWN"].iloc[-1]
+    assert w.abs().sum(axis=1).max() <= 1.0 + 1e-9  # jamais plus de 100 % du capital
+    assert (trend.weights(closes, long_only=True) >= 0).all().all()
+    changed = closes.copy()
+    changed.iloc[-1] *= 3  # le dernier jour ne peut pas changer les positions décidées avant
+    assert trend.weights(changed).iloc[:-1].equals(w.iloc[:-1])
+
+
+def test_trend_simulation_charges_spread_and_night_fees():
+    from fast import trend
+
+    closes = _daily_closes()
+    w = trend.weights(closes)
+    free = trend.simulate(closes, w, {}, None)
+    spread = trend.simulate(closes, w, {"UP": 0.01, "DOWN": 0.01}, None)
+    nights = trend.simulate(closes, w, {}, {"UP": (-0.0002, 0.0), "DOWN": (-0.0002, 0.0)})
+    assert spread.sum() < free.sum() and nights.sum() < free.sum()
+    held = w.shift(1).fillna(0.0)
+    expected = (held["UP"].clip(lower=0) * 0.0002 * 365 / 252).sum()  # seul l'acheteur paie ici
+    assert free.sum() - nights.sum() == pytest.approx(expected)
