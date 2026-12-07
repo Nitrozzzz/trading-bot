@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = lecture seule, once = une décision, flatten = tout fermer, session = suivre la séance"
+        description: "check = lecture seule, once = une décision, flatten = tout fermer, selftest = essai d'un ordre minimal, session = suivre la séance"
         type: choice
-        options: [check, once, flatten, session]
+        options: [check, once, flatten, selftest, session]
         default: check
 
 permissions:

@@ -357,3 +357,17 @@ def test_demo_position_size_follows_stake_and_market_step():
     assert demo.position_size({**CFG, "leverage": 2.0}, details, 26590.0, 1.17) == pytest.approx(0.013)
     assert demo.position_size({**CFG, "stake_eur": 5}, details, 26590.0, 1.17) == pytest.approx(0.001)  # plancher du marché
     assert demo.position_size({**CFG, "size": 0.01}, details, 26590.0, 1.17) == 0.01
+
+
+def test_demo_selftest_opens_and_closes_the_smallest_position(tmp_path):
+    class Tradeable(FakeBroker):
+        def market(self, epic):
+            return {**super().market(epic), "snapshot": {"marketStatus": "TRADEABLE", "bid": 19999.0, "offer": 20001.0}}
+
+    broker = Tradeable(price=20001.0)
+    now = datetime(2026, 12, 7, 11, 0, 5, tzinfo=NY)
+    assert demo.selftest(broker, CFG, tmp_path, now) == 0
+    assert broker.held == {} and broker.stops == [500.0]
+    journal = (tmp_path / "journal.csv").read_text(encoding="utf-8")
+    assert "essai : achat" in journal and "essai : fermeture" in journal
+    assert not (tmp_path / "demo.json").exists()  # l'essai ne touche pas aux comptes du bot

@@ -5,6 +5,7 @@ Usage : python -m fast.demo --mode check|once|flatten|session [--until HH:MM]
   check    lecture seule : règles du marché et décision du moment, aucun ordre
   once     une décision sur la dernière bougie close, ordres compris
   flatten  ferme les positions ouvertes par le bot
+  selftest essai technique : ouvre la plus petite position possible et la referme aussitôt
   session  suit la séance de New York : une décision à chaque clôture de bougie
            de 30 minutes, de 10 h à 15 h 30, puis tout fermer à 16 h
 
@@ -225,6 +226,33 @@ def sync(client: CapitalClient, cfg: dict, state: dict, state_dir: Path, now: da
     save_state(state_dir, state)
 
 
+def selftest(client: CapitalClient, cfg: dict, state_dir: Path, now: datetime) -> int:
+    """Ouvre la taille minimale puis la referme, pour vérifier la chaîne d'ordres.
+    Le résultat de cet essai n'entre pas dans les comptes du bot."""
+    details = client.market(cfg["epic"])
+    snap = details.get("snapshot", {})
+    if snap.get("marketStatus") != "TRADEABLE":
+        print("Marché fermé :", snap.get("marketStatus"))
+        return 1
+    mid = (float(snap["bid"]) + float(snap["offer"])) / 2
+    info = {"bar": None, "close": round(mid, 2), "target": 1.0}
+    size = min_size(details)
+    before = {p["position"]["dealId"] for p in client.positions()}
+    confirm = client.open_position(cfg["epic"], "BUY", size, round(mid * cfg["stop_distance_pct"] / 100, 1))
+    opened = [p for p in client.positions() if p["market"]["epic"] == cfg["epic"] and p["position"]["dealId"] not in before]
+    if confirm.get("dealStatus") != "ACCEPTED" or not opened:
+        log(state_dir, now, cfg, info, "essai : ouverture refusée", size=size, note=str(confirm.get("rejectReason", confirm.get("dealStatus", ""))))
+        return 1
+    position = opened[0]["position"]
+    log(state_dir, now, cfg, info, "essai : achat", size=position["size"], level=position["level"], note="essai technique")
+    closed = client.close_position(position["dealId"])
+    left = [p for p in client.positions() if p["position"]["dealId"] == position["dealId"]]
+    ok = closed.get("dealStatus") == "ACCEPTED" and not left
+    pnl = round((float(closed["level"]) - float(position["level"])) * float(position["size"]), 4) if closed.get("level") is not None else ""
+    log(state_dir, now, cfg, {**info, "target": 0.0}, "essai : fermeture" if ok else "essai : fermeture refusée", size=position["size"], level=closed.get("level", ""), pnl=pnl, note="essai technique")
+    return 0 if ok else 1
+
+
 def decision_times(day: datetime, bar_minutes: int) -> list[datetime]:
     """Heures de décision du jour (New York) : chaque clôture de bougie, puis la clôture de séance."""
     start = datetime.combine(day.date(), SESSION_OPEN, tzinfo=NY)
@@ -268,7 +296,7 @@ def run_session(client, cfg, state_dir, until: clock_time | None = None, clock=l
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mode", choices=["check", "once", "flatten", "session"], default="check")
+    parser.add_argument("--mode", choices=["check", "once", "flatten", "selftest", "session"], default="check")
     parser.add_argument("--until", help="dernière décision à traiter, heure de New York (HH:MM)")
     parser.add_argument("--state-dir", default=str(STATE_DIR))
     args = parser.parse_args()
@@ -284,6 +312,8 @@ def main() -> int:
         until = clock_time.fromisoformat(args.until) if args.until else None
         run_session(client, cfg, state_dir, until)
         return 0
+    if args.mode == "selftest":
+        return selftest(client, cfg, state_dir, now)
     state = load_state(state_dir)
     if args.mode == "flatten":
         close_all(client, cfg, state, state_dir, now, {"bar": None, "target": 0.0}, note="fermeture demandée")
