@@ -482,3 +482,87 @@ def test_trend_simulation_charges_spread_and_night_fees():
     held = w.shift(1).fillna(0.0)
     expected = (held.clip(lower=0) * 0.0002 * 365 / 252).sum().sum()  # seul l'acheteur paie ici
     assert free.sum() - nights.sum() == pytest.approx(expected)
+
+
+DE40 = {**CFG, "epic": "DE40", "zone": "Europe/Paris", "open": "09:00", "last_bar": "17:00", "close": "17:30"}
+
+
+def paris_bars(days=25, seed=2):
+    """Bougies de 30 minutes d'une séance européenne, de 9 h à 17 h (heure de Paris)."""
+    rng = np.random.default_rng(seed)
+    rows, index, price = [], [], 100.0
+    for day in pd.bdate_range("2026-11-02", periods=days):
+        for slot in range(17):
+            ts = pd.Timestamp(day.date()).tz_localize("Europe/Paris") + pd.Timedelta(hours=9, minutes=30 * slot)
+            new = price * (1 + 0.004 * rng.standard_normal())
+            rows.append((price, max(price, new), min(price, new), new, 1000.0, 0.02))
+            index.append(ts)
+            price = new
+    return pd.DataFrame(rows, index=pd.DatetimeIndex(index), columns=["open", "high", "low", "close", "volume", "spread"])
+
+
+def test_engine_markets_exclude_the_base_test_market(tmp_path):
+    from fast import engine
+
+    markets = engine.load_markets()
+    assert markets and all(m["epic"] != demo.load_config()["epic"] for m in markets)
+    assert all({"zone", "open", "last_bar", "close", "stake_eur", "stop_distance_pct"} <= set(m) for m in markets)
+    bad = tmp_path / "markets.yaml"
+    bad.write_text("defaults: {}\nmarkets:\n  - epic: US100\n", encoding="utf-8")
+    with pytest.raises(demo.CapitalError):
+        engine.load_markets(bad, base_epic="US100")
+
+
+def test_engine_decision_matches_the_backtest_rule_on_a_european_session():
+    from fast import engine
+
+    bars = paris_bars()
+    expected = rules.noise_area(bars)
+    day = bars.index[-1].date()
+    checked = 0
+    for bar in bars.index[bars.index.date == day][:-1]:
+        now = (bar + pd.Timedelta(minutes=30, seconds=5)).to_pydatetime()
+        assert engine.decide(bars, now, DE40, expected_bar=bar)["target"] == expected.loc[bar], bar
+        checked += 1
+    assert checked == 16
+    last = bars.index[-1]
+    assert engine.decide(bars, (last + pd.Timedelta(minutes=31)).to_pydatetime(), DE40)["target"] == 0.0
+    times = engine.decision_times(last.to_pydatetime(), DE40)
+    assert len(times) == 17 and times[0].strftime("%H:%M") == "09:30" and times[-1].strftime("%H:%M") == "17:30"
+
+
+def test_engine_session_follows_the_clock_and_ends_flat(tmp_path):
+    from fast import engine
+
+    bars = paris_bars()
+    day = bars.index[-1]
+    broker = FakeBroker(bars=bars, price=float(bars["close"].iloc[-1]))
+    paris = ZoneInfo("Europe/Paris")
+    current = {"now": datetime(day.year, day.month, day.day, 8, 50, tzinfo=paris)}
+
+    def sleep(seconds):
+        current["now"] += timedelta(seconds=seconds)
+
+    engine.run_session(broker, [DE40], tmp_path, clock=lambda: current["now"], sleep=sleep)
+    journal = pd.read_csv(tmp_path / "DE40" / "journal.csv")
+    assert len(journal) >= 17 and broker.held == {}
+    assert set(journal["marche"]) == {"DE40"}
+    assert demo.load_state(tmp_path / "DE40")["deals"] == {}
+    assert current["now"].astimezone(paris).strftime("%H:%M") >= "17:30"
+    assert not (tmp_path / "journal.csv").exists()  # rien dans le journal du test de base
+
+
+def test_engine_stops_at_the_until_time(tmp_path):
+    from fast import engine
+
+    bars = paris_bars()
+    day = bars.index[-1]
+    broker = FakeBroker(bars=bars, price=float(bars["close"].iloc[-1]))
+    paris = ZoneInfo("Europe/Paris")
+    current = {"now": datetime(day.year, day.month, day.day, 8, 50, tzinfo=paris)}
+
+    def sleep(seconds):
+        current["now"] += timedelta(seconds=seconds)
+
+    engine.run_session(broker, [DE40], tmp_path, until=datetime(2026, 1, 1, 13, 0).time(), clock=lambda: current["now"], sleep=sleep)
+    assert current["now"].astimezone(paris).strftime("%H:%M") < "13:30"

@@ -1,0 +1,23 @@
+# Marchés du bot complet, en démo. Le test de base (fast/config.yaml) garde
+# l'US Tech 100 pour lui : ce fichier ne doit jamais le reprendre.
+defaults:
+  resolution: MINUTE_30
+  bar_minutes: 30
+  lookback_days: 14
+  size: null                 # taille imposée ; null = calculée depuis la mise et le levier
+  stake_eur: 150
+  leverage: 1.0
+  kill_switch_floor: 0.60
+  max_daily_loss_pct: 3.0
+  stop_distance_pct: 2.5
+  guaranteed_stop: true
+  max_notional: 1000
+
+markets:
+  # En observation : +22 % en trois ans au backtest, sans preuve statistique (t = 1,9).
+  - epic: DE40
+    name: Allemagne 40
+    zone: Europe/Paris
+    open: "09:00"            # première bougie de la séance
+    last_bar: "17:00"        # dernière bougie : plus de nouvelle position après elle
+    close: "17:30"           # tout est fermé à cette heure

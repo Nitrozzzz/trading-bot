@@ -415,7 +415,9 @@ def main() -> int:
     if args.mode == "selftest":
         return selftest(client, cfg, state_dir, now)
     if args.mode == "status":
-        return status(client, cfg)
+        extra = ROOT / "markets.yaml"  # marchés du bot complet, suivis par le même état
+        listed = (yaml.safe_load(extra.read_text(encoding="utf-8")).get("markets") or []) if extra.exists() else []
+        return status(client, {**cfg, "markets": [m["epic"] for m in listed]})
     if args.mode == "demonstration":
         return demonstration(client, cfg, state_dir, clock_time.fromisoformat(args.until) if args.until else None)
     state = load_state(state_dir)
