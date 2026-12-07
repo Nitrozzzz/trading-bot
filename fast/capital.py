@@ -106,6 +106,15 @@ class CapitalClient:
         data = self._get("/api/v1/history/activity", {"lastPeriod": min(int(last_seconds), 86400), "detailed": "true"}) or {}
         return data.get("activities", [])
 
+    def transactions(self, last_seconds: int = 3600) -> list[dict]:
+        """Mouvements d'argent du compte (résultats, frais) sur les dernières secondes demandées."""
+        data = self._get("/api/v1/history/transactions", {"lastPeriod": min(int(last_seconds), 86400)}) or {}
+        return data.get("transactions", [])
+
+    def preferences(self) -> dict:
+        """Réglages du compte : mode de couverture et leviers par classe d'actifs."""
+        return self._get("/api/v1/accounts/preferences") or {}
+
     def confirm(self, deal_reference: str) -> dict:
         """Confirmation d'un ordre. Elle peut mettre un instant à être disponible."""
         for _ in range(5):

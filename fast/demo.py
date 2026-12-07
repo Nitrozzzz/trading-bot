@@ -318,6 +318,11 @@ def demonstration(client, cfg, state_dir, until: clock_time | None = None, clock
 
 def status(client, hours: float = 3.0) -> int:
     """Lecture seule : positions ouvertes sur le compte et ordres récents."""
+    try:
+        for account in client.accounts():
+            print("Compte :", {k: account.get(k) for k in ("accountName", "accountType", "currency", "preferred", "status", "balance")})
+    except Exception as exc:
+        print("Comptes indisponibles :", exc)
     held = client.positions()
     print(f"Positions ouvertes : {len(held)}")
     for item in held:
@@ -334,6 +339,18 @@ def status(client, hours: float = 3.0) -> int:
         details = row.get("details") or {}
         print("  ", {"heure_utc": row.get("dateUTC"), "marche": row.get("epic"), "type": row.get("type"), "statut": row.get("status"),
                     "origine": row.get("source"), "sens": details.get("direction"), "taille": details.get("size"), "prix": details.get("level")})
+    for label, call in (("Réglages du compte", client.preferences), ("Mouvements d'argent", lambda: client.transactions(int(hours * 3600)))):
+        try:
+            data = call()
+        except Exception as exc:  # lecture seule : une rubrique en panne ne bloque pas les autres
+            print(f"{label} indisponibles :", exc)
+            continue
+        if isinstance(data, list):
+            print(f"{label} : {len(data)}")
+            for row in data:
+                print("  ", {k: row.get(k) for k in ("dateUtc", "instrumentName", "transactionType", "size", "currency", "note", "status")})
+        else:
+            print(f"{label} :", json.dumps(data, ensure_ascii=False))
     return 0
 
 

@@ -1,0 +1,47 @@
+name: Univers de marchés
+
+# Règles et historique 30 minutes d'autres marchés Capital.com, puis backtest de
+# la règle sur chacun. Lecture seule côté compte : aucun ordre.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "markets = règles des marchés, fetch = historique puis backtest"
+        type: choice
+        options: [markets, fetch]
+        default: markets
+
+permissions:
+  contents: write
+
+jobs:
+  univers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Marchés
+        env:
+          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
+          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
+          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
+          MODE: ${{ inputs.mode }}
+        run: python -u -m fast.universe --mode "$MODE"
+      - name: Backtest
+        if: ${{ inputs.mode == 'fetch' }}
+        run: python -m fast.universe --mode backtest | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Enregistrer
+        if: always()
+        run: |
+          git config user.name "trading-bot"
+          git config user.email "trading-bot@users.noreply.github.com"
+          git add fast/data/univers fast/RESULTATS-univers.md || true
+          git diff --cached --quiet || git commit -m "Univers : marchés et backtest du $(date -u +%F)"
+          git pull --rebase
+          git push
