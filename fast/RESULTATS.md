@@ -6,7 +6,7 @@ Un backtest décrit le passé avec des règles choisies aujourd'hui. Il ne préd
 
 ## S&P 500 (SPY), bougies d'une heure
 
-Du 10/01/2024 au 07/12/2026. Acheter et garder sur la période : +52,2 %.
+Du 10/01/2024 au 07/12/2026. Acheter et garder sur la période : +52,6 %.
 
 | Règle | Trades | Par semaine | Trades gagnants | Gain moyen par trade | Résultat, sans frais | Résultat, spread 0,01 % | Résultat, spread 0,03 % | Pire baisse, spread 0,03 % |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ Du 10/01/2024 au 07/12/2026. Acheter et garder sur la période : +52,2 %.
 | Première bougie reprise sur la dernière | 727 | 4,8 | 48 % | -0,009 % | -6,5 % | -13,1 % | -24,9 % | -24,9 % |
 | Cassure de la première bougie | 622 | 4,1 | 48 % | +0,013 % | +8,0 % | +1,5 % | -10,4 % | -16,3 % |
 
-Porteur passif sur la période : -2,1 % pendant les séances, +55,6 % entre la clôture et l'ouverture suivante. Une règle qui sort chaque soir ne touche pas la seconde part.
+Porteur passif sur la période : -1,8 % pendant les séances, +55,6 % entre la clôture et l'ouverture suivante. Une règle qui sort chaque soir ne touche pas la seconde part.
 
 Année par année, spread 0,01 % :
 
@@ -26,7 +26,7 @@ Année par année, spread 0,01 % :
 
 ## Nasdaq 100 (QQQ), bougies d'une heure
 
-Du 10/01/2024 au 07/12/2026. Acheter et garder sur la période : +58,5 %.
+Du 10/01/2024 au 07/12/2026. Acheter et garder sur la période : +58,9 %.
 
 | Règle | Trades | Par semaine | Trades gagnants | Gain moyen par trade | Résultat, sans frais | Résultat, spread 0,01 % | Résultat, spread 0,03 % | Pire baisse, spread 0,03 % |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ Du 10/01/2024 au 07/12/2026. Acheter et garder sur la période : +58,5 %.
 | Première bougie reprise sur la dernière | 727 | 4,8 | 48 % | -0,008 % | -6,1 % | -12,7 % | -24,5 % | -24,8 % |
 | Cassure de la première bougie | 578 | 3,8 | 51 % | +0,023 % | +12,7 % | +6,4 % | -5,2 % | -21,5 % |
 
-Porteur passif sur la période : -9,0 % pendant les séances, +74,3 % entre la clôture et l'ouverture suivante. Une règle qui sort chaque soir ne touche pas la seconde part.
+Porteur passif sur la période : -8,7 % pendant les séances, +74,3 % entre la clôture et l'ouverture suivante. Une règle qui sort chaque soir ne touche pas la seconde part.
 
 Année par année, spread 0,01 % :
 
@@ -46,7 +46,7 @@ Année par année, spread 0,01 % :
 
 ## S&P 500 (SPY), bougies de 30 minutes
 
-Du 14/09/2026 au 07/12/2026. Acheter et garder sur la période : -4,9 %.
+Du 14/09/2026 au 07/12/2026. Acheter et garder sur la période : -4,7 %.
 
 | Règle | Trades | Par semaine | Trades gagnants | Gain moyen par trade | Résultat, sans frais | Résultat, spread 0,01 % | Résultat, spread 0,03 % | Pire baisse, spread 0,03 % |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -54,11 +54,11 @@ Du 14/09/2026 au 07/12/2026. Acheter et garder sur la période : -4,9 %.
 | Première bougie reprise sur la dernière | 58 | 4,8 | 26 % | -0,083 % | -4,7 % | -5,2 % | -6,3 % | -6,6 % |
 | Cassure de la première bougie | 54 | 4,5 | 48 % | +0,086 % | +4,6 % | +4,1 % | +3,0 % | -4,7 % |
 
-Porteur passif sur la période : -9,2 % pendant les séances, +4,8 % entre la clôture et l'ouverture suivante. Une règle qui sort chaque soir ne touche pas la seconde part.
+Porteur passif sur la période : -8,9 % pendant les séances, +4,8 % entre la clôture et l'ouverture suivante. Une règle qui sort chaque soir ne touche pas la seconde part.
 
 ## Nasdaq 100 (QQQ), bougies de 30 minutes
 
-Du 14/09/2026 au 07/12/2026. Acheter et garder sur la période : -8,7 %.
+Du 14/09/2026 au 07/12/2026. Acheter et garder sur la période : -8,5 %.
 
 | Règle | Trades | Par semaine | Trades gagnants | Gain moyen par trade | Résultat, sans frais | Résultat, spread 0,01 % | Résultat, spread 0,03 % | Pire baisse, spread 0,03 % |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -66,7 +66,51 @@ Du 14/09/2026 au 07/12/2026. Acheter et garder sur la période : -8,7 %.
 | Première bougie reprise sur la dernière | 58 | 4,8 | 36 % | -0,032 % | -1,9 % | -2,4 % | -3,6 % | -4,7 % |
 | Cassure de la première bougie | 52 | 4,3 | 54 % | +0,155 % | +8,2 % | +7,6 % | +6,5 % | -4,5 % |
 
-Porteur passif sur la période : -9,7 % pendant les séances, +1,5 % entre la clôture et l'ouverture suivante. Une règle qui sort chaque soir ne touche pas la seconde part.
+Porteur passif sur la période : -9,5 % pendant les séances, +1,5 % entre la clôture et l'ouverture suivante. Une règle qui sort chaque soir ne touche pas la seconde part.
+
+## US 500 en CFD (Capital.com), bougies de 30 minutes, séance de New York
+
+Du 02/01/2024 au 04/12/2026. Acheter et garder sur la période : +53,9 %.
+
+| Règle | Trades | Par semaine | Trades gagnants | Gain moyen par trade | Résultat, sans frais | Résultat, spread 0,01 % | Résultat, spread 0,03 % | Pire baisse, spread 0,03 % |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Momentum intraday (zone de bruit) | 653 | 4,3 | 38 % | +0,008 % | +5,0 % | -1,7 % | -13,7 % | -19,9 % |
+| Première bougie reprise sur la dernière | 755 | 5,0 | 49 % | -0,004 % | -3,1 % | -10,2 % | -22,8 % | -22,9 % |
+| Cassure de la première bougie | 746 | 4,9 | 48 % | -0,009 % | -7,4 % | -14,0 % | -25,9 % | -31,0 % |
+
+Spread médian mesuré sur ces bougies : 0,0066 % du prix.
+
+Porteur passif sur la période : +2,6 % pendant les séances, +50,1 % entre la clôture et l'ouverture suivante. Une règle qui sort chaque soir ne touche pas la seconde part.
+
+Année par année, spread 0,01 % :
+
+| Règle | 2024 | 2025 | 2026 |
+| --- | --- | --- | --- |
+| Momentum intraday (zone de bruit) | +1,9 % | -0,5 % | -3,0 % |
+| Première bougie reprise sur la dernière | -2,9 % | -2,8 % | -4,8 % |
+| Cassure de la première bougie | -4,9 % | -7,3 % | -2,5 % |
+
+## US Tech 100 en CFD (Capital.com), bougies de 30 minutes, séance de New York
+
+Du 02/01/2024 au 04/12/2026. Acheter et garder sur la période : +62,1 %.
+
+| Règle | Trades | Par semaine | Trades gagnants | Gain moyen par trade | Résultat, sans frais | Résultat, spread 0,01 % | Résultat, spread 0,03 % | Pire baisse, spread 0,03 % |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Momentum intraday (zone de bruit) | 577 | 3,8 | 41 % | +0,054 % | +35,1 % | +27,5 % | +13,6 % | -11,6 % |
+| Première bougie reprise sur la dernière | 756 | 5,0 | 49 % | -0,004 % | -3,0 % | -10,1 % | -22,7 % | -23,3 % |
+| Cassure de la première bougie | 711 | 4,7 | 50 % | +0,016 % | +10,3 % | +2,7 % | -10,9 % | -26,6 % |
+
+Spread médian mesuré sur ces bougies : 0,0082 % du prix.
+
+Porteur passif sur la période : -4,2 % pendant les séances, +68,4 % entre la clôture et l'ouverture suivante. Une règle qui sort chaque soir ne touche pas la seconde part.
+
+Année par année, spread 0,01 % :
+
+| Règle | 2024 | 2025 | 2026 |
+| --- | --- | --- | --- |
+| Momentum intraday (zone de bruit) | +9,1 % | +10,1 % | +6,2 % |
+| Première bougie reprise sur la dernière | -3,1 % | -6,2 % | -1,1 % |
+| Cassure de la première bougie | -0,7 % | +3,4 % | +0,1 % |
 
 ## Bitcoin, bougies d'une heure
 
