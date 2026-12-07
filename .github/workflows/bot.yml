@@ -5,6 +5,10 @@ on:
     # Tous les jours à 14 h 05 UTC, soit 15 h 05 (hiver) ou 16 h 05 (été) à Paris,
     # pendant les heures de cotation de Xetra.
     - cron: "5 14 * * *"
+    # Passage de secours : le planificateur de GitHub retarde ou saute des passages
+    # (celui du 7 décembre 2026 n'avait pas démarré 70 minutes après l'heure).
+    # Sans effet si le premier a eu lieu : le bot ne rééquilibre qu'une fois par semaine.
+    - cron: "35 15 * * *"
   workflow_dispatch:
     inputs:
       force:
