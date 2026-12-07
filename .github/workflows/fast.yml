@@ -1,0 +1,42 @@
+name: Trading rapide
+
+on:
+  workflow_dispatch:
+    inputs:
+      fetch:
+        description: "Retélécharger les cours intraday"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Cours intraday
+        if: ${{ inputs.fetch }}
+        run: python -m fast.fetch
+      - name: Backtest des règles rapides
+        shell: bash
+        run: |
+          if [ -f fast/backtest.py ]; then
+            python -m fast.backtest | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Enregistrer
+        if: always()
+        run: |
+          git config user.name "trading-bot"
+          git config user.email "trading-bot@users.noreply.github.com"
+          git add fast
+          git diff --cached --quiet || git commit -m "Trading rapide : cours et backtest du $(date -u +%F)"
+          git pull --rebase
+          git push
