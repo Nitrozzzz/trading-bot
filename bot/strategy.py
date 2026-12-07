@@ -1,8 +1,12 @@
 """Signaux de tendance et poids cibles.
 
-Règle : un actif est tenu en proportion du nombre d'horizons (1, 3, 6, 12 mois)
-sur lesquels son prix a monté. Les positions sont dimensionnées à l'inverse de la
-volatilité. Ce qui n'est pas investi reste en liquidités.
+Chaque poche suit une règle, choisie dans config.yaml :
+- hold      : acheter les actifs listés et les garder ;
+- trend_all : tenir chaque actif en proportion du nombre d'horizons (1, 3, 6,
+              12 mois) sur lesquels son prix a monté, avec une taille inverse à
+              sa volatilité ;
+- top_n     : ne tenir que les N actifs au momentum le plus fort.
+Ce qui n'est pas investi reste en liquidités.
 
 Le même code sert au backtest et au bot réel : il ne regarde que les cours
 qu'on lui passe, jamais au-delà de la dernière date fournie.
@@ -78,11 +82,14 @@ def target_weights(
             signals[aid] = sig
 
     weights = {aid: 0.0 for aid in asset_ids}
-    if not signals:
+    variant = sleeve.get("variant") or strat.get("variant")
+    if variant == "hold":
+        for aid, share in (sleeve.get("hold") or {}).items():
+            if aid in prices.columns and prices[aid].notna().any():
+                weights[aid] = float(share)
+    elif not signals:
         return weights, signals
-
-    variant = strat["variant"]
-    if variant == "trend_all":
+    elif variant == "trend_all":
         inv_vol = {aid: 1.0 / sig["vol"] for aid, sig in signals.items()}
         total_inv = sum(inv_vol.values())
         for aid, sig in signals.items():

@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from bot.backtest import metrics, simulate, yearly_returns
+from bot.backtest import PROFILES, metrics, profile_total, simulate, sleeve_curves, yearly_returns
 
 from .conftest import make_series
 
@@ -22,6 +22,8 @@ def synthetic(cfg, etf_drift=0.0006, crypto_drift=0.002, days=1500, noise=1.0):
 
 
 CAPITAL = {"etf": 105.0, "crypto": 45.0}
+TREND = {"etf": "trend_all", "crypto": "trend_all"}
+HOLD = {"etf": "hold", "crypto": "hold"}
 
 
 def test_flat_prices_leave_capital_untouched(cfg):
@@ -30,13 +32,13 @@ def test_flat_prices_leave_capital_untouched(cfg):
                             for a in sleeve["assets"]})
         for name, sleeve in cfg["sleeves"].items()
     }
-    result = simulate(cfg, prices, CAPITAL, START)
+    result = simulate(cfg, prices, CAPITAL, START, variants=TREND)
     assert result["trades"] == 0
     assert result["equity"]["total"].iloc[-1] == pytest.approx(150.0)
 
 
 def test_rising_markets_get_invested_and_costs_are_counted(cfg):
-    result = simulate(cfg, synthetic(cfg), CAPITAL, START)
+    result = simulate(cfg, synthetic(cfg), CAPITAL, START, variants=TREND)
     assert result["trades"] > 0 and result["costs"] > 0
     assert result["equity"]["total"].iloc[0] == pytest.approx(150.0, abs=1.0)
     assert result["equity"]["total"].iloc[-1] > 150.0
@@ -44,7 +46,8 @@ def test_rising_markets_get_invested_and_costs_are_counted(cfg):
 
 def test_falling_markets_stay_in_cash(cfg):
     # Bruit faible : chaque horizon de 1 à 12 mois est en baisse, sans ambiguïté.
-    result = simulate(cfg, synthetic(cfg, etf_drift=-0.001, crypto_drift=-0.003, noise=0.05), CAPITAL, START)
+    result = simulate(cfg, synthetic(cfg, etf_drift=-0.001, crypto_drift=-0.003, noise=0.05), CAPITAL, START,
+                      variants=TREND)
     assert result["trades"] == 0
     assert result["equity"]["total"].iloc[-1] == pytest.approx(150.0)
 
@@ -52,11 +55,11 @@ def test_falling_markets_stay_in_cash(cfg):
 def test_no_lookahead_changing_the_future_does_not_change_the_past(cfg):
     prices = synthetic(cfg)
     cut = pd.Timestamp("2023-06-01")
-    base = simulate(cfg, prices, CAPITAL, START, end=cut)["equity"]["total"]
+    base = simulate(cfg, prices, CAPITAL, START, end=cut, variants=TREND)["equity"]["total"]
     tampered = {n: p.copy() for n, p in prices.items()}
     for p in tampered.values():
         p.loc[p.index > cut] *= 0.2
-    again = simulate(cfg, tampered, CAPITAL, START)["equity"]["total"].loc[:cut]
+    again = simulate(cfg, tampered, CAPITAL, START, variants=TREND)["equity"]["total"].loc[:cut]
     pd.testing.assert_series_equal(base, again)
 
 
@@ -67,13 +70,14 @@ def test_signal_uses_data_strictly_before_the_trade_day(cfg):
     jump = pd.Series(300.0, index=pd.date_range(jump_day, "2023-01-15"))
     series = pd.concat([flat, jump])
     prices = {"crypto": pd.DataFrame({a["id"]: series for a in cfg["sleeves"]["crypto"]["assets"]})}
-    result = simulate(cfg, prices, {"crypto": 45.0}, pd.Timestamp("2022-12-01"), end=pd.Timestamp("2023-01-12"))
+    result = simulate(cfg, prices, {"crypto": 45.0}, pd.Timestamp("2022-12-01"), end=pd.Timestamp("2023-01-12"),
+                      variants={"crypto": "trend_all"})
     assert result["trades"] == 0  # le signal du 9 ne voit que les cours jusqu'au 8
 
 
 def test_buy_and_hold_benchmark_buys_once(cfg):
     prices = synthetic(cfg)
-    result = simulate(cfg, prices, CAPITAL, START, hold={"etf": "WORLD", "crypto": "BTC"})
+    result = simulate(cfg, prices, CAPITAL, START, variants=HOLD)
     assert result["trades"] == 2
     world = prices["etf"]["WORLD"]
     first_trade_day = world.index[world.index >= START][0]
@@ -88,3 +92,12 @@ def test_metrics_on_a_known_curve():
     assert m["cagr"] == pytest.approx(0.21, abs=0.001)
     assert m["max_drawdown"] == pytest.approx(-0.5)
     assert yearly_returns(curve).iloc[-1] == pytest.approx(0.21)
+
+
+def test_profiles_add_up_independent_sleeves(cfg):
+    prices = synthetic(cfg)
+    end = pd.Timestamp("2023-03-01")
+    curves = sleeve_curves(cfg, prices, CAPITAL, START, end)
+    together = simulate(cfg, prices, CAPITAL, START, end, {"etf": "hold", "crypto": "trend_all"})
+    mixed = profile_total(curves, PROFILES["Mixte : ETF gardé, crypto en tendance"])
+    pd.testing.assert_series_equal(mixed, together["equity"]["total"], check_names=False)

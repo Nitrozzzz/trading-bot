@@ -46,6 +46,11 @@ def write_report(
         lines.append(f"| Depuis le départ ({state.get('started')}) | {_pct(total / initial - 1)} |")
     if peak > 0:
         lines.append(f"| Écart au plus haut | {_pct(total / peak - 1)} |")
+    stake = state.get("stake") or 0.0
+    if stake > 0:
+        floor = float(cfg["risk"]["kill_switch_floor"]) * stake
+        lines.append(f"| Mise de référence | {_eur(stake)} |")
+        lines.append(f"| Plancher du coupe-circuit | {_eur(floor)} |")
     for broker, data in snapshot.items():
         mode = MODE_LABELS.get(cfg["mode"][broker], cfg["mode"][broker])
         lines.append(f"| {broker} ({mode}) | {_eur(data['capital'])}, dont {_eur(data['cash'])} en liquidités |")

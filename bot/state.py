@@ -22,6 +22,8 @@ def new_state(modes: dict) -> dict:
         "modes": dict(modes),
         "started": None,
         "initial_equity": None,
+        "stake": None,
+        "stake_declared": None,
         "peak_equity": 0.0,
         "halted": False,
         "halt_reason": "",

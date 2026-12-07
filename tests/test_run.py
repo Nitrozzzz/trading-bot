@@ -78,6 +78,7 @@ def test_dry_run_changes_nothing(cfg, tmp_path):
 
 
 def test_falling_markets_keep_the_bot_in_cash(cfg, tmp_path):
+    cfg["sleeves"]["etf"]["variant"] = "trend_all"
     run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory(crypto_drift=-0.002, etf_drift=-0.001))
     assert read_csv(tmp_path / "journal.csv") == []
     assert float(read_csv(tmp_path / "equity.csv")[0]["total"]) == pytest.approx(150.0)
@@ -113,7 +114,7 @@ def test_kill_switch_sells_everything_and_stays_halted(cfg, tmp_path):
     state = json.loads((tmp_path / "state.json").read_text())
     assert code == 0 and not state["halted"]
     assert len(read_csv(tmp_path / "journal.csv")) > count
-    assert state["peak_equity"] < 150.0
+    assert state["stake"] < 90.0  # la mise de référence repart de ce qui reste
 
 
 def test_live_mode_is_locked_without_the_explicit_switch(cfg, tmp_path):
@@ -162,6 +163,7 @@ class FlakyBroker:
 
 def test_buys_wait_when_a_sell_is_not_settled(cfg, tmp_path):
     cfg["mode"]["t212"] = "demo"
+    cfg["sleeves"]["etf"]["variant"] = "trend_all"
     flaky = FlakyBroker()
 
     def factory(cfg_, broker, sleeve, prices, state_dir, env):
@@ -201,6 +203,7 @@ class PartialBroker(FlakyBroker):
 
 def test_an_unlisted_asset_is_left_out_without_blocking_the_rest(cfg, tmp_path):
     cfg["mode"]["t212"] = "demo"
+    cfg["sleeves"]["etf"]["variant"] = "trend_all"
     partial = PartialBroker(cfg)
 
     def factory(cfg_, broker, sleeve, prices, state_dir, env):
@@ -211,3 +214,23 @@ def test_an_unlisted_asset_is_left_out_without_blocking_the_rest(cfg, tmp_path):
     bought = {o.asset_id for o in partial.orders}
     assert bought and "GOLD" not in bought
     assert "GOLD introuvable" in (tmp_path / "RAPPORT.md").read_text()
+
+
+def test_kill_switch_ignores_a_normal_dip_below_the_peak(cfg, tmp_path):
+    """Une baisse de 30 % sous le plus haut ne coupe pas le bot tant que la mise tient."""
+    run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory())
+    dip = {a["id"]: 0.7 for s in cfg["sleeves"].values() for a in s["assets"]}
+    code = run(cfg, tmp_path, MONDAY + dt.timedelta(days=1), {},
+               price_loader=loader_factory(end="2026-12-07", crash=dip))
+    state = json.loads((tmp_path / "state.json").read_text())
+    assert code == 0 and not state["halted"]
+    assert state["stake"] == pytest.approx(150.0)
+    assert float(read_csv(tmp_path / "equity.csv")[-1]["total"]) < 110.0
+
+
+def test_declared_deposits_move_the_floor(cfg, tmp_path):
+    cfg["risk"]["deposited_eur"] = 300
+    run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory())
+    state = json.loads((tmp_path / "state.json").read_text())
+    # 150 € de valeur pour 300 € déclarés : sous le plancher de 180 €, donc arrêt.
+    assert state["stake"] == 300 and state["halted"]

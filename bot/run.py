@@ -124,22 +124,32 @@ def run(
 
     # 2. Suivi du plus haut et coupe-circuit. Sans la vue complète des comptes,
     #    le total est faux : on ne juge pas la perte ce jour-là.
+    #    Le coupe-circuit se mesure contre la mise, pas contre le plus haut : le
+    #    backtest montre qu'un seuil sous le plus haut coupe le bot en plein
+    #    marché normal dès que la crypto a monté.
     if resume and state.get("halted") and all_ready:
-        # Relance après un coupe-circuit : le plus haut repart de la valeur du jour.
+        # Relance après un coupe-circuit : la mise de référence repart de la valeur du jour.
         state["halted"] = False
         state["halt_reason"] = ""
-        state["peak_equity"] = total
+        state["stake"] = round(total, 2)
         notes.append("Bot relancé à la main après un arrêt.")
     if all_ready and total > 0:
         if not state.get("started"):
             state["started"] = today.isoformat()
             state["initial_equity"] = round(total, 2)
+        declared = risk.get("deposited_eur")
+        if declared and declared != state.get("stake_declared"):
+            state["stake_declared"] = declared
+            state["stake"] = float(declared)
+        if not state.get("stake"):
+            state["stake"] = round(total, 2)
         state["peak_equity"] = max(float(state.get("peak_equity") or 0.0), total)
-        drawdown = 1.0 - total / state["peak_equity"]
-        if not state["halted"] and drawdown >= float(risk["kill_switch_drawdown"]):
+        floor = float(risk["kill_switch_floor"]) * float(state["stake"])
+        if not state["halted"] and total <= floor:
             state["halted"] = True
             state["halt_reason"] = (
-                f"coupe-circuit du {today.isoformat()} : {drawdown * 100:.1f} % sous le plus haut"
+                f"coupe-circuit du {today.isoformat()} : valeur de {total:.2f} € passée sous le plancher "
+                f"de {floor:.2f} € ({float(risk['kill_switch_floor']) * 100:.0f} % de la mise)"
             )
             notes.append("Coupe-circuit déclenché : tout est vendu, le bot attend une relance manuelle.")
             problems += 1

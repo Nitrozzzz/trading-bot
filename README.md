@@ -8,13 +8,21 @@ GitHub Actions lance le bot tous les jours à 14 h 05 UTC.
 
 1. Il récupère les cours de clôture (Yahoo Finance pour les ETF, Bitvavo pour la crypto) et refuse de trader sur des cours vieux de plus de 5 jours.
 2. Il lit les deux comptes et calcule la valeur totale.
-3. Coupe-circuit : si la valeur tombe 25 % sous son plus haut, il vend tout et s'arrête jusqu'à une relance manuelle.
+3. Coupe-circuit : si la valeur passe sous 60 % de la mise, il vend tout et s'arrête jusqu'à une relance manuelle.
 4. Une fois par semaine, il calcule les poids cibles et passe les ordres nécessaires, ventes d'abord.
 5. Il écrit le rapport dans `state/RAPPORT.md`, le journal des ordres dans `state/journal.csv` et la valeur du jour dans `state/equity.csv`.
 
-## La règle
+## Les règles
 
-Pour chaque actif, le bot regarde si le prix a monté sur 1, 3, 6 et 12 mois. La position est proportionnelle au nombre d'horizons en hausse (0 sur 4 : rien, 4 sur 4 : position pleine) et inversement proportionnelle à la volatilité. Ce qui n'est pas investi reste en liquidités. Tous les paramètres sont dans `config.yaml`.
+Chaque poche suit une règle, réglée par `variant` dans `config.yaml`.
+
+| Règle | Ce qu'elle fait |
+| --- | --- |
+| `hold` | Achète les actifs listés dans `hold` et les garde. |
+| `trend_all` | Tient chaque actif en proportion du nombre d'horizons (1, 3, 6, 12 mois) où son prix a monté, avec une taille inverse à sa volatilité. |
+| `top_n` | Ne tient que les N actifs au momentum le plus fort, à parts égales. |
+
+Ce qui n'est pas investi reste en liquidités. Réglage actuel : `hold` sur le MSCI World pour les ETF, `trend_all` pour la crypto. Le backtest qui a conduit à ce choix est dans `backtest/RESULTATS.md`.
 
 ## Les trois modes
 
@@ -55,4 +63,4 @@ Désactiver le workflow « Bot » dans l'onglet Actions suffit : plus aucun pass
 - Yahoo Finance est une source gratuite et non officielle. Si elle tombe, le bot ne passe aucun ordre ce jour-là et le passage est marqué en échec.
 - Les ordres partent au marché : le prix d'exécution peut s'écarter du dernier cours connu.
 - Le bot ne déclare rien aux impôts. Les deux comptes sont à l'étranger et se déclarent chaque année.
-- Un retrait d'argent ressemble à une perte pour le coupe-circuit. Prévenir avant de retirer.
+- Le coupe-circuit compare la valeur à la mise constatée au premier passage. Après un dépôt ou un retrait, mettre la nouvelle mise dans `risk.deposited_eur`, sinon un retrait ressemble à une perte.

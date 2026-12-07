@@ -28,7 +28,13 @@ def test_uptrend_has_full_strength_and_downtrend_none():
     assert down["strength"] == 0.0 and down["score"] < 0
 
 
+def trend(cfg, variant="trend_all"):
+    cfg["sleeves"]["etf"]["variant"] = variant
+    return cfg
+
+
 def test_trend_all_holds_uptrends_and_leaves_downtrends_in_cash(cfg):
+    trend(cfg)
     prices = etf_prices(down=("EM", "EUROPE"))
     weights, signals = target_weights(prices, cfg["sleeves"]["etf"], cfg["strategy"], 0.02)
     assert weights["EM"] == 0.0 and weights["EUROPE"] == 0.0
@@ -41,13 +47,14 @@ def test_trend_all_holds_uptrends_and_leaves_downtrends_in_cash(cfg):
 
 
 def test_everything_falling_means_all_cash(cfg):
+    trend(cfg)
     prices = etf_prices(up=())
     weights, _ = target_weights(prices, cfg["sleeves"]["etf"], cfg["strategy"], 0.02)
     assert sum(weights.values()) == 0.0
 
 
 def test_top_n_picks_the_strongest(cfg):
-    cfg["strategy"]["variant"] = "top_n"
+    trend(cfg, "top_n")
     prices = etf_prices()
     prices["GOLD"] = make_series("2023-01-02", 600, 0.003, 0.002, seed=9, business_days=True)
     weights, _ = target_weights(prices, cfg["sleeves"]["etf"], cfg["strategy"], 0.0)
@@ -57,6 +64,7 @@ def test_top_n_picks_the_strongest(cfg):
 
 
 def test_weights_ignore_anything_after_the_last_row(cfg):
+    trend(cfg)
     prices = etf_prices(down=("EM",))
     cut = prices.iloc[:500]
     before, _ = target_weights(cut, cfg["sleeves"]["etf"], cfg["strategy"], 0.02)
@@ -67,7 +75,25 @@ def test_weights_ignore_anything_after_the_last_row(cfg):
 
 
 def test_asset_without_history_gets_no_weight(cfg):
+    trend(cfg)
     prices = etf_prices()
     prices.loc[prices.index[:-100], "EM"] = float("nan")
     weights, signals = target_weights(prices, cfg["sleeves"]["etf"], cfg["strategy"], 0.02)
     assert weights["EM"] == 0.0 and "EM" not in signals
+
+
+def test_hold_keeps_the_listed_assets_whatever_the_trend(cfg):
+    cfg["sleeves"]["etf"]["variant"] = "hold"
+    cfg["sleeves"]["etf"]["hold"] = {"WORLD": 1.0}
+    weights, signals = target_weights(etf_prices(up=()), cfg["sleeves"]["etf"], cfg["strategy"], 0.02)
+    assert weights["WORLD"] == pytest.approx(0.98)  # au-dessus du plafond par actif, voulu pour cette règle
+    assert sum(weights.values()) == pytest.approx(0.98)
+    assert signals["WORLD"]["strength"] == 0.0  # les signaux restent calculés pour le rapport
+
+
+def test_hold_waits_for_an_asset_that_has_no_price_yet(cfg):
+    cfg["sleeves"]["etf"]["variant"] = "hold"
+    prices = etf_prices()
+    prices["WORLD"] = float("nan")
+    weights, _ = target_weights(prices, cfg["sleeves"]["etf"], cfg["strategy"], 0.02)
+    assert sum(weights.values()) == 0.0
