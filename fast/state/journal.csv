@@ -1,0 +1,3 @@
+heure_utc,bougie_ny,marche,cours,borne_haute,borne_basse,cible,action,taille,prix_obtenu,resultat,note
+2026-12-07 15:12:17,,US100,26584.1,,,1.0,essai : achat,0.001,26586.5,,essai technique
+2026-12-07 15:12:17,,US100,26584.1,,,0.0,essai : fermeture,0.001,26582.4,-0.0041,essai technique
