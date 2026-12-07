@@ -1,7 +1,7 @@
-"""Client minimal de l'API Capital.com : session, recherche de marché, historique de prix.
+"""Client minimal de l'API Capital.com : session, marchés, historique de prix, positions.
 
-Lecture seule : ce module ne passe aucun ordre. Par défaut il parle au serveur
-de démonstration. Documentation : https://open-api.capital.com/
+Par défaut il parle au serveur de démonstration, et les ordres sont refusés sur
+tout autre serveur. Documentation : https://open-api.capital.com/
 """
 
 from __future__ import annotations
@@ -39,6 +39,7 @@ class CapitalClient:
         self.tokens: dict[str, str] = {}
         self.misses: dict[str, int] = {}  # réponses vides, par code d'erreur du serveur
         self.last_miss = ""
+        self.window_bars = 900  # taille de fenêtre d'historique acceptée par le serveur
 
     def login(self) -> None:
         response = self.http.post(
@@ -51,27 +52,81 @@ class CapitalClient:
             raise CapitalError(f"Connexion refusée par Capital.com (HTTP {response.status_code})")
         self.tokens = {"CST": response.headers["CST"], "X-SECURITY-TOKEN": response.headers["X-SECURITY-TOKEN"]}
 
-    def _get(self, path: str, params: dict | None = None, empty_statuses: tuple[int, ...] = ()) -> dict | None:
+    def _send(self, method: str, path: str, params: dict | None = None, body: dict | None = None):
+        """Envoie une requête. Une session expirée (401) est rouverte une fois : le
+        serveur n'a alors rien exécuté. Une coupure réseau n'est jamais rejouée."""
         for attempt in range(2):
             if not self.tokens:
                 self.login()
-            response = self.http.get(f"{self.base_url}{path}", headers=self.tokens, params=params, timeout=30)
-            if response.status_code == 401 and attempt == 0:  # session de 10 minutes expirée
+            response = self.http.request(
+                method, f"{self.base_url}{path}", headers=self.tokens, params=params, json=body, timeout=30
+            )
+            if response.status_code == 401 and attempt == 0:
                 self.tokens = {}
                 continue
-            if response.status_code in empty_statuses:
-                try:
-                    reason = str(response.json().get("errorCode", ""))[:80]
-                except Exception:
-                    reason = ""
-                key = f"HTTP {response.status_code} {reason}".strip()
-                self.misses[key] = self.misses.get(key, 0) + 1
-                self.last_miss = key
-                return None
-            if response.status_code != 200:
-                raise CapitalError(f"GET {path} : HTTP {response.status_code}")
-            return response.json()
-        raise CapitalError(f"GET {path} : session refusée")
+            return response
+        raise CapitalError(f"{method} {path} : session refusée")
+
+    def _get(self, path: str, params: dict | None = None, empty_statuses: tuple[int, ...] = ()) -> dict | None:
+        response = self._send("GET", path, params=params)
+        if response.status_code in empty_statuses:
+            try:
+                reason = str(response.json().get("errorCode", ""))[:80]
+            except Exception:
+                reason = ""
+            key = f"HTTP {response.status_code} {reason}".strip()
+            self.misses[key] = self.misses.get(key, 0) + 1
+            self.last_miss = key
+            return None
+        if response.status_code != 200:
+            raise CapitalError(f"GET {path} : HTTP {response.status_code}")
+        return response.json()
+
+    def _write(self, method: str, path: str, body: dict | None = None) -> dict:
+        response = self._send(method, path, body=body)
+        if response.status_code != 200:
+            try:
+                reason = str(response.json().get("errorCode", ""))[:120]
+            except Exception:
+                reason = ""
+            raise CapitalError(f"{method} {path} : HTTP {response.status_code} {reason}".strip())
+        return response.json()
+
+    def market(self, epic: str) -> dict:
+        return self._get(f"/api/v1/markets/{epic}") or {}
+
+    def accounts(self) -> list[dict]:
+        return (self._get("/api/v1/accounts") or {}).get("accounts", [])
+
+    def positions(self) -> list[dict]:
+        return (self._get("/api/v1/positions") or {}).get("positions", [])
+
+    def confirm(self, deal_reference: str) -> dict:
+        """Confirmation d'un ordre. Elle peut mettre un instant à être disponible."""
+        for _ in range(5):
+            data = self._get(f"/api/v1/confirms/{deal_reference}", empty_statuses=(404,))
+            if data:
+                return data
+            time.sleep(max(self.pause, 0.5))
+        return {"dealStatus": "INCONNU", "dealReference": deal_reference}
+
+    def open_position(self, epic: str, direction: str, size: float, stop_distance: float | None = None) -> dict:
+        """Ouvre une position au marché et rend la confirmation du serveur."""
+        if self.base_url != DEMO_URL:
+            raise CapitalError("Ordres réservés au serveur de démonstration")
+        if direction not in ("BUY", "SELL"):
+            raise ValueError(direction)
+        body = {"epic": epic, "direction": direction, "size": size}
+        if stop_distance:
+            body["stopDistance"] = stop_distance
+        reference = self._write("POST", "/api/v1/positions", body)["dealReference"]
+        return self.confirm(reference)
+
+    def close_position(self, deal_id: str) -> dict:
+        if self.base_url != DEMO_URL:
+            raise CapitalError("Ordres réservés au serveur de démonstration")
+        reference = self._write("DELETE", f"/api/v1/positions/{deal_id}")["dealReference"]
+        return self.confirm(reference)
 
     def markets(self, term: str) -> list[dict]:
         data = self._get("/api/v1/markets", {"searchTerm": term}) or {}
@@ -84,7 +139,7 @@ class CapitalClient:
         sans dire sa limite : la fenêtre rétrécit jusqu'à être acceptée.
         """
         step = pd.Timedelta(minutes=RESOLUTION_MINUTES[resolution])
-        bars = 900
+        bars = self.window_bars
         rows: list[tuple] = []
         cursor = start
         while cursor < end:
@@ -96,7 +151,7 @@ class CapitalClient:
                 empty_statuses=(400, 404),  # fenêtre sans cotation, trop longue, ou avant le début de l'historique
             )
             if data is None and "daterange" in self.last_miss and bars > 100:
-                bars = int(bars * 0.75)
+                bars = self.window_bars = int(bars * 0.75)
                 time.sleep(self.pause)
                 continue
             for item in (data or {}).get("prices", []):

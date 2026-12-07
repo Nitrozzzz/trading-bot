@@ -20,12 +20,11 @@ def _flat_on_last_bar(position: pd.Series, days: pd.Series) -> pd.Series:
     return position.where(~last, 0.0)
 
 
-def noise_area(bars: pd.DataFrame, lookback: int = 14, allow_short: bool = True, flat_overnight: bool = True) -> pd.Series:
-    """Momentum intraday de Zarattini, Aziz et Barbon (2024), version simplifiée.
+def noise_bounds(bars: pd.DataFrame, lookback: int = 14) -> pd.DataFrame:
+    """Bornes haute et basse de la zone de bruit pour chaque bougie.
 
-    La « zone de bruit » est l'écart habituel entre l'ouverture du jour et le
-    cours à la même heure, mesuré sur les `lookback` jours précédents. Le prix
-    qui en sort donne le sens de la position, qui est coupée dès qu'il y rentre.
+    L'écart habituel entre l'ouverture du jour et le cours à la même heure est
+    mesuré sur les `lookback` jours précédents, jamais sur le jour même.
     """
     days = _days(bars)
     slots = pd.Series(bars.index.strftime("%H:%M"), index=bars.index)
@@ -38,14 +37,24 @@ def noise_area(bars: pd.DataFrame, lookback: int = 14, allow_short: bool = True,
     sigma = pd.Series(
         [usual.at[d, s] if s in usual.columns else np.nan for d, s in zip(days, slots)], index=bars.index
     )
-    upper = np.maximum(day_open, prev_close) * (1 + sigma)
-    lower = np.minimum(day_open, prev_close) * (1 - sigma)
+    return pd.DataFrame(
+        {"upper": np.maximum(day_open, prev_close) * (1 + sigma), "lower": np.minimum(day_open, prev_close) * (1 - sigma)}
+    )
+
+
+def noise_area(bars: pd.DataFrame, lookback: int = 14, allow_short: bool = True, flat_overnight: bool = True) -> pd.Series:
+    """Momentum intraday de Zarattini, Aziz et Barbon (2024), version simplifiée.
+
+    Le prix qui sort de la zone de bruit donne le sens de la position, qui est
+    coupée dès qu'il y rentre.
+    """
+    bounds = noise_bounds(bars, lookback)
     position = pd.Series(0.0, index=bars.index)
-    position[bars["close"] > upper] = 1.0
+    position[bars["close"] > bounds["upper"]] = 1.0
     if allow_short:
-        position[bars["close"] < lower] = -1.0
-    position[sigma.isna()] = 0.0
-    return _flat_on_last_bar(position, days) if flat_overnight else position
+        position[bars["close"] < bounds["lower"]] = -1.0
+    position[bounds["upper"].isna()] = 0.0
+    return _flat_on_last_bar(position, _days(bars)) if flat_overnight else position
 
 
 def first_to_last(bars: pd.DataFrame) -> pd.Series:

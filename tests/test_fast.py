@@ -150,6 +150,10 @@ class CapitalSession:
         self.logins += 1
         return CapitalResponse(200, headers={"CST": f"cst{self.logins}", "X-SECURITY-TOKEN": "tok"})
 
+    def request(self, method, url, headers=None, params=None, json=None, timeout=None):
+        assert method == "GET"
+        return self.get(url, headers, params, timeout)
+
     def get(self, url, headers, params, timeout):
         self.gets.append((url, dict(params or {}), dict(headers)))
         if self.expire:
@@ -216,3 +220,132 @@ def test_capital_client_shrinks_a_window_the_server_refuses():
     frame = client.candles("US500", "MINUTE_30", start, start + pd.Timedelta(minutes=30 * 1500))
     assert client.misses == {"HTTP 400 error.invalid.max.daterange": 2}  # 900 puis 675 refusées, 506 acceptée
     assert len(frame) == 3 and frame.index.is_monotonic_increasing
+
+
+# --- Bot de démo -----------------------------------------------------------
+
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from fast import demo
+
+NY = ZoneInfo("America/New_York")
+CFG = {"epic": "US100", "resolution": "MINUTE_30", "bar_minutes": 30, "lookback_days": 14, "size": None,
+       "stake_eur": 150, "kill_switch_floor": 0.60, "max_daily_loss_pct": 3.0, "stop_distance_pct": 2.5, "max_notional": 1000}
+
+
+def half_hour_bars(days=25, seed=1):
+    rng = np.random.default_rng(seed)
+    rows, index, price = [], [], 100.0
+    for day in pd.bdate_range("2026-11-02", periods=days, tz="America/New_York"):
+        for i in range(13):
+            open_ = price
+            price = open_ * (1 + rng.normal(0, 0.002))
+            rows.append((open_, max(open_, price), min(open_, price), price, 10, 0.01))
+            index.append(day + pd.Timedelta(hours=9, minutes=30) + pd.Timedelta(minutes=30 * i))
+    return pd.DataFrame(rows, columns=["open", "high", "low", "close", "volume", "spread"], index=pd.DatetimeIndex(index))
+
+
+class FakeBroker:
+    def __init__(self, bars=None, price=100.0):
+        self.bars, self.price, self.held, self.count, self.stops = bars, price, {}, 0, []
+
+    def candles(self, epic, resolution, start, end):
+        frame = self.bars.tz_convert("UTC")
+        return frame[(frame.index >= start) & (frame.index < end)]
+
+    def positions(self):
+        return [{"position": {"dealId": k, **v}, "market": {"epic": v["epic"]}} for k, v in self.held.items()]
+
+    def market(self, epic):
+        if epic == "EURUSD":
+            return {"snapshot": {"bid": 1.25, "offer": 1.25}}
+        return {"dealingRules": {"minDealSize": {"value": 0.01}}, "instrument": {"currency": "USD"}}
+
+    def open_position(self, epic, direction, size, stop_distance=None):
+        self.count += 1
+        self.stops.append(stop_distance)
+        self.held[f"d{self.count}"] = {"direction": direction, "size": size, "level": self.price, "epic": epic}
+        return {"dealStatus": "ACCEPTED", "level": self.price}
+
+    def close_position(self, deal_id):
+        self.held.pop(deal_id)
+        return {"dealStatus": "ACCEPTED", "level": self.price}
+
+
+def test_demo_decision_matches_the_backtest_rule():
+    bars = half_hour_bars()
+    expected = rules.noise_area(bars)
+    day = bars.index[-1].date()
+    checked = 0
+    for bar in bars.index[bars.index.date == day][:-1]:
+        now = (bar + pd.Timedelta(minutes=30, seconds=5)).to_pydatetime()
+        info = demo.decide(bars, now, CFG, expected_bar=bar)
+        assert info["target"] == expected.loc[bar], bar
+        checked += 1
+    assert checked == 12
+    last = bars.index[-1]
+    assert demo.decide(bars, (last + pd.Timedelta(minutes=31)).to_pydatetime(), CFG)["target"] == 0.0
+
+
+def test_demo_waits_when_the_expected_bar_is_missing():
+    bars = half_hour_bars()
+    bar = bars.index[-5]
+    now = (bar + pd.Timedelta(minutes=30, seconds=5)).to_pydatetime()
+    info = demo.decide(bars.drop(bar), now, CFG, expected_bar=bar)
+    assert info["target"] is None and "pas encore publiée" in info["reason"]
+
+
+def test_demo_sync_opens_flips_and_closes_only_its_own_positions(tmp_path):
+    broker = FakeBroker(price=20000.0)
+    broker.held["manuel"] = {"direction": "BUY", "size": 1.0, "level": 1.0, "epic": "US100"}
+    state = demo.load_state(tmp_path)
+    now = datetime(2026, 12, 7, 11, 0, 5, tzinfo=NY)
+    info = {"bar": pd.Timestamp(now), "close": 20000.0, "upper": 19990.0, "lower": 19900.0, "target": 1.0}
+    demo.sync(broker, CFG, state, tmp_path, now, info)
+    assert list(state["deals"]) == ["d1"] and broker.stops == [500.0]
+    broker.price = 20100.0
+    demo.sync(broker, CFG, state, tmp_path, now, {**info, "close": 20100.0, "target": -1.0})
+    assert list(state["deals"]) == ["d2"] and broker.held["d2"]["direction"] == "SELL"
+    assert state["realized"] == pytest.approx(1.0)  # 100 points x 0,01
+    assert state["realized_eur"] == pytest.approx(0.8)
+    broker.price = 20150.0
+    demo.sync(broker, CFG, state, tmp_path, now, {**info, "close": 20150.0, "target": 0.0})
+    assert state["deals"] == {} and set(broker.held) == {"manuel"}
+    assert state["realized"] == pytest.approx(0.5)
+    journal = (tmp_path / "journal.csv").read_text(encoding="utf-8")
+    assert journal.count("fermeture") == 2 and "achat" in journal and "vente" in journal
+
+
+def test_demo_refuses_oversized_positions_and_halts_at_the_floor(tmp_path):
+    broker = FakeBroker(price=20000.0)
+    state = demo.load_state(tmp_path)
+    now = datetime(2026, 12, 7, 11, 0, 5, tzinfo=NY)
+    info = {"bar": pd.Timestamp(now), "close": 20000.0, "upper": 1.0, "lower": 0.0, "target": 1.0}
+    demo.sync(broker, {**CFG, "size": 1.0}, state, tmp_path, now, info)
+    assert broker.held == {}  # 20 000 de position pour un plafond de 1 000
+    state["realized_eur"] = -61.0
+    demo.sync(broker, CFG, state, tmp_path, now, info)
+    assert state["halted"] and broker.held == {}
+    demo.sync(broker, CFG, state, tmp_path, now, info)
+    assert broker.held == {}
+
+
+def test_demo_session_follows_the_clock_and_ends_flat(tmp_path):
+    bars = half_hour_bars()
+    day = bars.index[-1]
+    broker = FakeBroker(bars=bars, price=float(bars["close"].iloc[-1]))
+    current = {"now": datetime(day.year, day.month, day.day, 9, 50, tzinfo=NY)}
+    naps = []
+
+    def sleep(seconds):
+        naps.append(seconds)
+        current["now"] += timedelta(seconds=seconds)
+
+    demo.run_session(broker, CFG, tmp_path, clock=lambda: current["now"], sleep=sleep)
+    journal = pd.read_csv(tmp_path / "journal.csv")
+    decisions = journal[journal["action"].isin(["rien", "achat", "vente", "attente"])]
+    assert len(journal) >= 13 and broker.held == {}
+    assert current["now"].time() >= demo.SESSION_CLOSE
+    assert demo.load_state(tmp_path)["deals"] == {}
+    assert len(decisions) >= 12
