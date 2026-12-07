@@ -230,7 +230,7 @@ from zoneinfo import ZoneInfo
 from fast import demo
 
 NY = ZoneInfo("America/New_York")
-CFG = {"epic": "US100", "resolution": "MINUTE_30", "bar_minutes": 30, "lookback_days": 14, "size": None,
+CFG = {"epic": "US100", "resolution": "MINUTE_30", "bar_minutes": 30, "lookback_days": 14, "size": None, "leverage": 1.0,
        "stake_eur": 150, "kill_switch_floor": 0.60, "max_daily_loss_pct": 3.0, "stop_distance_pct": 2.5, "max_notional": 1000}
 
 
@@ -349,3 +349,11 @@ def test_demo_session_follows_the_clock_and_ends_flat(tmp_path):
     assert current["now"].time() >= demo.SESSION_CLOSE
     assert demo.load_state(tmp_path)["deals"] == {}
     assert len(decisions) >= 12
+
+
+def test_demo_position_size_follows_stake_and_market_step():
+    details = {"dealingRules": {"minDealSize": {"value": 0.001}, "minSizeIncrement": {"value": 0.001}}}
+    assert demo.position_size(CFG, details, 26590.0, 1.17) == pytest.approx(0.006)  # 150 EUR, sans levier
+    assert demo.position_size({**CFG, "leverage": 2.0}, details, 26590.0, 1.17) == pytest.approx(0.013)
+    assert demo.position_size({**CFG, "stake_eur": 5}, details, 26590.0, 1.17) == pytest.approx(0.001)  # plancher du marché
+    assert demo.position_size({**CFG, "size": 0.01}, details, 26590.0, 1.17) == 0.01

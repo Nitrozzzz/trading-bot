@@ -81,7 +81,7 @@ def log(state_dir: Path, now: datetime, cfg: dict, info: dict, action: str, **ex
 def session_bars(client: CapitalClient, cfg: dict, now: datetime, days: int = 35) -> pd.DataFrame:
     """Bougies de la séance régulière de New York sur les derniers jours."""
     end = pd.Timestamp(now).tz_convert("UTC")
-    raw = client.candles(cfg["epic"], cfg["resolution"], end - pd.Timedelta(days=days), end + pd.Timedelta(minutes=1))
+    raw = client.candles(cfg["epic"], cfg["resolution"], end - pd.Timedelta(days=days), end)
     if raw.empty:
         return raw
     return raw.tz_convert(NY).between_time("09:30", "15:59")
@@ -114,6 +114,18 @@ def min_size(details: dict) -> float:
     if not value:
         raise CapitalError("Taille minimale du marché introuvable")
     return float(value)
+
+
+def position_size(cfg: dict, details: dict, price: float, fx: float) -> float:
+    """Taille de la position : celle de la configuration, sinon la mise de
+    référence multipliée par le levier voulu, arrondie au pas du marché."""
+    if cfg.get("size"):
+        return float(cfg["size"])
+    smallest = min_size(details)
+    step_rule = (details.get("dealingRules") or {}).get("minSizeIncrement") or {}
+    step = float(step_rule.get("value") or smallest) if isinstance(step_rule, dict) else smallest
+    wanted = cfg["stake_eur"] * cfg.get("leverage", 1.0) * fx / price
+    return max(smallest, round(int(wanted / step + 1e-9) * step, 6))
 
 
 def usd_per_eur(client: CapitalClient, currency: str) -> float:
@@ -183,8 +195,10 @@ def sync(client: CapitalClient, cfg: dict, state: dict, state_dir: Path, now: da
         target = 0.0
     if target != 0.0 and not my_positions(client, cfg, state):
         details = client.market(cfg["epic"])
-        size = float(cfg["size"] or min_size(details))
+        currency = (details.get("instrument") or {}).get("currency", "USD")
+        fx = usd_per_eur(client, currency)
         price = info["close"]
+        size = position_size(cfg, details, price, fx)
         notional = size * price
         if notional > cfg["max_notional"]:
             log(state_dir, now, cfg, info, "refus", size=size, note=f"position de {notional:.0f} au-dessus du plafond")
@@ -200,13 +214,12 @@ def sync(client: CapitalClient, cfg: dict, state: dict, state_dir: Path, now: da
                 log(state_dir, now, cfg, info, "ouverture refusée", size=size, note=str(confirm.get("rejectReason", confirm.get("dealStatus", ""))))
             else:
                 position = opened[0]["position"]
-                currency = (details.get("instrument") or {}).get("currency", position.get("currency", "USD"))
                 state["deals"][position["dealId"]] = {
                     "direction": position["direction"],
                     "size": float(position["size"]),
                     "level": float(position["level"]),
                     "opened": f"{now:%Y-%m-%d %H:%M}",
-                    "fx": usd_per_eur(client, currency),
+                    "fx": fx,
                 }
                 log(state_dir, now, cfg, info, "achat" if target > 0 else "vente", size=position["size"], level=position["level"])
     save_state(state_dir, state)
@@ -286,7 +299,7 @@ def main() -> int:
         print("Décision :", {k: (f"{v:%Y-%m-%d %H:%M}" if k == "bar" and v is not None else v) for k, v in info.items()})
         print("Positions du bot :", len(my_positions(client, cfg, state)))
         end = pd.Timestamp(now).tz_convert("UTC")
-        raw = client.candles(cfg["epic"], cfg["resolution"], end - pd.Timedelta(days=3), end + pd.Timedelta(minutes=1))
+        raw = client.candles(cfg["epic"], cfg["resolution"], end - pd.Timedelta(days=3), end)
         print("Dernières bougies (UTC) :", [f"{t:%m-%d %H:%M}" for t in raw.index[-4:]], "sur", len(raw), "| vides :", client.misses, "| maintenant :", f"{end:%m-%d %H:%M}")
         return 0
     sync(client, cfg, state, state_dir, now, info)

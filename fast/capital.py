@@ -139,6 +139,8 @@ class CapitalClient:
         sans dire sa limite : la fenêtre rétrécit jusqu'à être acceptée.
         """
         step = pd.Timedelta(minutes=RESOLUTION_MINUTES[resolution])
+        # Le serveur refuse une date de fin dans le futur (error.invalid.daterange).
+        end = min(end, pd.Timestamp.now(tz="UTC").floor("s") - pd.Timedelta(seconds=5))
         bars = self.window_bars
         rows: list[tuple] = []
         cursor = start
@@ -150,7 +152,7 @@ class CapitalClient:
                 {"resolution": resolution, "max": MAX_BARS, "from": f"{cursor:%Y-%m-%dT%H:%M:%S}", "to": f"{stop:%Y-%m-%dT%H:%M:%S}"},
                 empty_statuses=(400, 404),  # fenêtre sans cotation, trop longue, ou avant le début de l'historique
             )
-            if data is None and "daterange" in self.last_miss and bars > 100:
+            if data is None and "max.daterange" in self.last_miss and bars > 100:
                 bars = self.window_bars = int(bars * 0.75)
                 time.sleep(self.pause)
                 continue

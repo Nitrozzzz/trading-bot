@@ -3,8 +3,9 @@ epic: US100
 resolution: MINUTE_30
 bar_minutes: 30
 lookback_days: 14          # jours de référence de la zone de bruit
-size: null                 # taille de la position ; null = minimum autorisé par le marché
-stake_eur: 150             # mise de référence du coupe-circuit
+size: null                 # taille imposée ; null = calculée depuis la mise et le levier
+stake_eur: 150             # mise de référence : taille des positions et coupe-circuit
+leverage: 1.0              # position = mise x levier. 1.0 = sans levier
 kill_switch_floor: 0.60    # arrêt complet si la mise de référence tombe à 60 %
 max_daily_loss_pct: 3.0    # plus d'entrée ce jour-là au-delà de cette perte, en % de la position
 stop_distance_pct: 2.5     # stop de secours posé chez le courtier, en % du prix
