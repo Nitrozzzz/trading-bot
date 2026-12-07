@@ -1,0 +1,181 @@
+import datetime as dt
+import json
+
+import pandas as pd
+import pytest
+
+from bot import run as run_module
+from bot.models import Account, Fill, Position
+from bot.run import bot_capital, build_broker, iso_week, run
+from bot.state import read_csv
+
+from .conftest import make_series
+
+MONDAY = dt.datetime(2026, 12, 7, 14, 5)
+
+
+def loader_factory(crypto_drift=0.002, etf_drift=0.0008, end="2026-12-06", crash=None):
+    """Cours synthétiques qui finissent la veille du passage."""
+
+    def loader(sleeve, today, source="live"):
+        cols = {}
+        crypto = sleeve["broker"] == "bitvavo"
+        for i, asset in enumerate(sleeve["assets"]):
+            days = 700
+            start = pd.Timestamp(end) - pd.Timedelta(days=days - 1)
+            series = make_series(start, days, crypto_drift if crypto else etf_drift,
+                                 0.02 if crypto else 0.006, seed=i)
+            if crash and asset["id"] in crash:
+                series.iloc[-1] *= crash[asset["id"]]
+            cols[asset["id"]] = series
+        prices = pd.DataFrame(cols)
+        return prices[prices.index < pd.Timestamp(today)]
+
+    return loader
+
+
+def test_bot_capital_respects_the_budget():
+    account = Account(cash=50_000.0, positions={"A": Position("A", 1, 40.0, 40.0)})
+    assert bot_capital(account, 105.0) == (105.0, 65.0)
+    assert bot_capital(account, None) == (50_040.0, 50_000.0)
+    rich = Account(cash=50_000.0, positions={"A": Position("A", 1, 130.0, 130.0)})
+    assert bot_capital(rich, 105.0) == (130.0, 0.0)
+
+
+def test_iso_week_label():
+    assert iso_week(dt.date(2026, 12, 7)) == "2026-W50"
+
+
+def test_first_run_invests_in_paper_mode_and_writes_everything(cfg, tmp_path):
+    code = run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory())
+    assert code == 0
+    state = json.loads((tmp_path / "state.json").read_text())
+    assert state["last_rebalance"] == {"etf": "2026-W50", "crypto": "2026-W50"}
+    assert state["initial_equity"] == pytest.approx(150.0)
+    journal = read_csv(tmp_path / "journal.csv")
+    assert journal and all(r["status"] == "filled" and r["side"] == "buy" for r in journal)
+    assert all(float(r["value_eur"]) >= 5 for r in journal)
+    equity = read_csv(tmp_path / "equity.csv")
+    assert len(equity) == 1 and float(equity[0]["total"]) == pytest.approx(150.0, abs=0.5)
+    report = (tmp_path / "RAPPORT.md").read_text()
+    assert "Valeur totale" in report and "Bitcoin" in report
+
+
+def test_second_run_the_same_week_places_no_order(cfg, tmp_path):
+    loader = loader_factory()
+    run(cfg, tmp_path, MONDAY, {}, price_loader=loader)
+    before = len(read_csv(tmp_path / "journal.csv"))
+    run(cfg, tmp_path, MONDAY + dt.timedelta(days=1), {}, price_loader=loader_factory(end="2026-12-07"))
+    assert len(read_csv(tmp_path / "journal.csv")) == before
+    assert len(read_csv(tmp_path / "equity.csv")) == 2
+
+
+def test_dry_run_changes_nothing(cfg, tmp_path):
+    run(cfg, tmp_path, MONDAY, {}, dry_run=True, price_loader=loader_factory())
+    assert not (tmp_path / "state.json").exists()
+    assert not (tmp_path / "journal.csv").exists()
+    assert "[essai]" in (tmp_path / "RAPPORT.md").read_text()
+
+
+def test_falling_markets_keep_the_bot_in_cash(cfg, tmp_path):
+    run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory(crypto_drift=-0.002, etf_drift=-0.001))
+    assert read_csv(tmp_path / "journal.csv") == []
+    assert float(read_csv(tmp_path / "equity.csv")[0]["total"]) == pytest.approx(150.0)
+
+
+def test_stale_prices_block_the_sleeve_and_flag_the_run(cfg, tmp_path):
+    code = run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory(end="2026-11-20"))
+    assert code == 1
+    assert read_csv(tmp_path / "journal.csv") == []
+    assert "ignorée" in (tmp_path / "RAPPORT.md").read_text()
+
+
+def test_kill_switch_sells_everything_and_stays_halted(cfg, tmp_path):
+    run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory())
+    crash = {a["id"]: 0.5 for s in cfg["sleeves"].values() for a in s["assets"]}
+    later = MONDAY + dt.timedelta(days=1)
+    code = run(cfg, tmp_path, later, {}, price_loader=loader_factory(end="2026-12-07", crash=crash))
+    assert code == 1
+    state = json.loads((tmp_path / "state.json").read_text())
+    assert state["halted"] and "coupe-circuit" in state["halt_reason"]
+    sells = [r for r in read_csv(tmp_path / "journal.csv") if r["reason"] == "coupe-circuit"]
+    assert sells and all(r["side"] == "sell" for r in sells)
+    assert json.loads((tmp_path / "paper_t212.json").read_text())["quantities"] == {}
+
+    # Les passages suivants ne rachètent rien, même une nouvelle semaine.
+    count = len(read_csv(tmp_path / "journal.csv"))
+    next_week = MONDAY + dt.timedelta(days=7)
+    code = run(cfg, tmp_path, next_week, {}, price_loader=loader_factory(end="2026-12-13"))
+    assert code == 0 and len(read_csv(tmp_path / "journal.csv")) == count
+
+    # Une relance manuelle remet le bot en route et repart du capital restant.
+    code = run(cfg, tmp_path, next_week, {}, resume=True, price_loader=loader_factory(end="2026-12-13"))
+    state = json.loads((tmp_path / "state.json").read_text())
+    assert code == 0 and not state["halted"]
+    assert len(read_csv(tmp_path / "journal.csv")) > count
+    assert state["peak_equity"] < 150.0
+
+
+def test_live_mode_is_locked_without_the_explicit_switch(cfg, tmp_path):
+    cfg["mode"]["bitvavo"] = "live"
+    env = {"BITVAVO_API_KEY": "k", "BITVAVO_API_SECRET": "s"}
+    with pytest.raises(run_module.LiveLockError):
+        build_broker(cfg, "bitvavo", cfg["sleeves"]["crypto"], {}, tmp_path, env)
+    broker = build_broker(cfg, "bitvavo", cfg["sleeves"]["crypto"], {}, tmp_path, dict(env, LIVE_TRADING="yes"))
+    assert broker.name == "bitvavo" and broker.mode == "live"
+
+
+def test_missing_secrets_are_reported(cfg, tmp_path):
+    cfg["mode"]["t212"] = "demo"
+    code = run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory())
+    assert code == 1
+    assert "T212_API_KEY" in (tmp_path / "RAPPORT.md").read_text()
+    # Vue incomplète des comptes : ni point de valeur, ni coupe-circuit ce jour-là.
+    assert read_csv(tmp_path / "equity.csv") == []
+
+
+def test_changing_mode_archives_the_old_state(cfg, tmp_path):
+    run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory())
+    cfg["budget_eur"]["bitvavo"] = 60
+    cfg["mode"]["t212"] = "demo"
+    run(cfg, tmp_path, MONDAY + dt.timedelta(days=1), {}, price_loader=loader_factory(end="2026-12-07"))
+    archived = list((tmp_path / "archive").glob("*/state.json"))
+    assert len(archived) == 1
+    assert json.loads((tmp_path / "state.json").read_text())["modes"]["t212"] == "demo"
+
+
+class FlakyBroker:
+    """Courtier dont la première vente reste en attente."""
+
+    name, mode = "t212", "demo"
+
+    def __init__(self):
+        self.orders = []
+
+    def account(self):
+        return Account(cash=10.0, positions={"EM": Position("EM", 1.0, 60.0, 60.0)})
+
+    def execute(self, order, price_hint):
+        self.orders.append(order)
+        return Fill(order, "pending" if order.side == "sell" else "filled", message="statut NEW")
+
+
+def test_buys_wait_when_a_sell_is_not_settled(cfg, tmp_path):
+    cfg["mode"]["t212"] = "demo"
+    flaky = FlakyBroker()
+
+    def factory(cfg_, broker, sleeve, prices, state_dir, env):
+        return flaky if broker == "t212" else build_broker(cfg_, broker, sleeve, prices, state_dir, env)
+
+    # EM baisse (donc sortie), le reste monte (donc achats).
+    def loader(sleeve, today, source="live"):
+        prices = loader_factory()(sleeve, today)
+        if "EM" in prices.columns:
+            prices["EM"] = make_series(prices.index[0], len(prices), -0.002, 0.006, seed=3).values
+        return prices
+
+    code = run(cfg, tmp_path, MONDAY, {}, price_loader=loader, broker_factory=factory)
+    assert code == 1
+    assert [o.side for o in flaky.orders] == ["sell"]
+    state = json.loads((tmp_path / "state.json").read_text())
+    assert "etf" not in state["last_rebalance"]  # la poche sera retentée au passage suivant

@@ -1,0 +1,62 @@
+name: Bot
+
+on:
+  schedule:
+    # Tous les jours à 14 h 05 UTC, soit 15 h 05 (hiver) ou 16 h 05 (été) à Paris,
+    # pendant les heures de cotation de Xetra.
+    - cron: "5 14 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Rééquilibrer même si la semaine est déjà faite"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Calculer les ordres sans les passer"
+        type: boolean
+        default: false
+      resume:
+        description: "Relancer le bot après un coupe-circuit"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bot
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Passage du bot
+        shell: bash
+        env:
+          T212_API_KEY: ${{ secrets.T212_API_KEY }}
+          T212_API_SECRET: ${{ secrets.T212_API_SECRET }}
+          BITVAVO_API_KEY: ${{ secrets.BITVAVO_API_KEY }}
+          BITVAVO_API_SECRET: ${{ secrets.BITVAVO_API_SECRET }}
+          LIVE_TRADING: ${{ vars.LIVE_TRADING }}
+        run: |
+          python -m bot.run \
+            ${{ inputs.force && '--force' || '' }} \
+            ${{ inputs.dry_run && '--dry-run' || '' }} \
+            ${{ inputs.resume && '--resume' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Enregistrer l'état dans le dépôt
+        if: always()
+        run: |
+          git config user.name "trading-bot"
+          git config user.email "trading-bot@users.noreply.github.com"
+          git add state
+          git diff --cached --quiet || git commit -m "Passage du $(date -u +%F)"
+          git pull --rebase
+          git push

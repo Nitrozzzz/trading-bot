@@ -1,0 +1,226 @@
+"""Passage du bot : état des comptes, coupe-circuit, rééquilibrage hebdomadaire, rapport.
+
+Lancement : python -m bot.run [--force] [--dry-run]
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import os
+import sys
+from pathlib import Path
+
+import requests
+
+from . import data
+from .brokers import BitvavoBroker, BrokerError, PaperBroker, Trading212Broker
+from .config import ROOT, load_config
+from .models import Account, Fill, Order
+from .portfolio import cap_buys, plan_orders
+from .report import write_report
+from .state import load_state, log_equity, log_fill, save_state
+from .strategy import target_weights
+
+UNSETTLED = {"pending", "rejected", "error"}
+
+
+class LiveLockError(RuntimeError):
+    pass
+
+
+def bot_capital(account: Account, budget: float | None) -> tuple[float, float]:
+    """Capital géré par le bot sur un compte et liquidités qu'il peut engager."""
+    invested = account.invested
+    cash = account.cash if budget is None else max(0.0, min(account.cash, budget - invested))
+    return invested + cash, cash
+
+
+def safe_execute(broker, order: Order, price_hint: float) -> Fill:
+    """Un appel qui casse en route devient un ordre au sort inconnu, jamais un plantage."""
+    try:
+        return broker.execute(order, price_hint)
+    except (BrokerError, requests.RequestException) as exc:
+        return Fill(order, "error", message=str(exc)[:200])
+
+
+def iso_week(day: dt.date) -> str:
+    year, week, _ = day.isocalendar()
+    return f"{year}-W{week:02d}"
+
+
+def build_broker(cfg: dict, broker: str, sleeve: dict, prices: dict[str, float], state_dir: Path, env: dict):
+    mode = cfg["mode"][broker]
+    budget = (cfg.get("budget_eur") or {}).get(broker)
+    cost_rate = float(sleeve.get("cost_bps", 0)) / 10_000
+
+    if mode == "paper":
+        return PaperBroker(broker, state_dir / f"paper_{broker}.json", prices, budget or 100.0, cost_rate)
+    if mode == "live" and env.get("LIVE_TRADING") != "yes":
+        raise LiveLockError(
+            f"{broker} est en mode réel mais la variable LIVE_TRADING ne vaut pas 'yes' : aucun ordre"
+        )
+    if broker == "t212":
+        key, secret = env.get("T212_API_KEY"), env.get("T212_API_SECRET")
+        if not key or not secret:
+            raise BrokerError("secrets T212_API_KEY et T212_API_SECRET absents")
+        return Trading212Broker(key, secret, mode, sleeve["assets"], state_dir / "t212_instruments.json")
+    key, secret = env.get("BITVAVO_API_KEY"), env.get("BITVAVO_API_SECRET")
+    if not key or not secret:
+        raise BrokerError("secrets BITVAVO_API_KEY et BITVAVO_API_SECRET absents")
+    return BitvavoBroker(key, secret, sleeve["assets"], cfg.get("bitvavo", {}).get("operator_id", 1))
+
+
+def run(
+    cfg: dict,
+    state_dir: Path,
+    now: dt.datetime,
+    env: dict,
+    force: bool = False,
+    dry_run: bool = False,
+    resume: bool = False,
+    price_loader=data.sleeve_prices,
+    broker_factory=build_broker,
+) -> int:
+    """Renvoie 0 si tout s'est bien passé, 1 s'il faut regarder (erreur ou coupe-circuit)."""
+    today = now.date()
+    risk = cfg["risk"]
+    state = load_state(state_dir, cfg["mode"], now)
+    notes: list[str] = []
+    problems = 0
+
+    # 1. Cours, signaux et comptes de chaque poche.
+    sleeves: dict[str, dict] = {}
+    for name, sleeve in cfg["sleeves"].items():
+        broker_name = sleeve["broker"]
+        ctx = {"sleeve": sleeve, "broker_name": broker_name, "ok": False}
+        sleeves[name] = ctx
+        try:
+            prices = price_loader(sleeve, today)
+            data.check_freshness(prices, today, int(risk["max_data_age_days"]))
+            ctx["last"] = data.last_prices(prices)
+            ctx["weights"], ctx["signals"] = target_weights(
+                prices, sleeve, cfg["strategy"], float(risk.get("cash_buffer", 0.0))
+            )
+            ctx["broker"] = broker_factory(cfg, broker_name, sleeve, ctx["last"], state_dir, env)
+            ctx["account"] = ctx["broker"].account()
+            budget = (cfg.get("budget_eur") or {}).get(broker_name)
+            ctx["capital"], ctx["cash"] = bot_capital(ctx["account"], budget)
+            ctx["ok"] = True
+        except (data.DataError, BrokerError, LiveLockError, KeyError, requests.RequestException) as exc:
+            problems += 1
+            notes.append(f"Poche {name} ignorée : {exc}")
+
+    ready = {n: c for n, c in sleeves.items() if c["ok"]}
+    all_ready = len(ready) == len(sleeves)
+    total = sum(c["capital"] for c in ready.values())
+
+    # 2. Suivi du plus haut et coupe-circuit. Sans la vue complète des comptes,
+    #    le total est faux : on ne juge pas la perte ce jour-là.
+    if resume and state.get("halted") and all_ready:
+        # Relance après un coupe-circuit : le plus haut repart de la valeur du jour.
+        state["halted"] = False
+        state["halt_reason"] = ""
+        state["peak_equity"] = total
+        notes.append("Bot relancé à la main après un arrêt.")
+    if all_ready and total > 0:
+        if not state.get("started"):
+            state["started"] = today.isoformat()
+            state["initial_equity"] = round(total, 2)
+        state["peak_equity"] = max(float(state.get("peak_equity") or 0.0), total)
+        drawdown = 1.0 - total / state["peak_equity"]
+        if not state["halted"] and drawdown >= float(risk["kill_switch_drawdown"]):
+            state["halted"] = True
+            state["halt_reason"] = (
+                f"coupe-circuit du {today.isoformat()} : {drawdown * 100:.1f} % sous le plus haut"
+            )
+            notes.append("Coupe-circuit déclenché : tout est vendu, le bot attend une relance manuelle.")
+            problems += 1
+            if not dry_run:
+                for name, ctx in ready.items():
+                    for aid, pos in ctx["account"].positions.items():
+                        order = Order(name, aid, "sell", pos.value, close=True, reason="coupe-circuit")
+                        fill = safe_execute(ctx["broker"], order, pos.price)
+                        log_fill(state_dir, now, ctx["broker_name"], ctx["broker"].mode, fill)
+                        ctx["traded"] = True
+
+    # 3. Rééquilibrage hebdomadaire, poche par poche.
+    week = iso_week(today)
+    if not state["halted"]:
+        for name, ctx in ready.items():
+            sleeve = ctx["sleeve"]
+            done = state["last_rebalance"].get(name) == week
+            market_open = sleeve["broker"] != "t212" or today.weekday() < 5
+            if (done and not force) or not market_open:
+                continue
+            cost_rate = float(sleeve.get("cost_bps", 0)) / 10_000
+            orders = plan_orders(
+                name, ctx["weights"], ctx["capital"], ctx["account"].values(), ctx["cash"], risk, cost_rate
+            )
+            orders = cap_buys(orders, float(risk["max_daily_buys_eur"]))
+            if dry_run:
+                for o in orders:
+                    notes.append(f"[essai] {name} : {o.side} {o.asset_id} {o.value_eur:.2f} € ({o.reason})")
+                continue
+
+            clean = True
+            for order in orders:
+                if order.side == "buy" and not clean:
+                    notes.append(f"{name} : achat de {order.asset_id} reporté, une vente n'est pas soldée")
+                    continue
+                fill = safe_execute(ctx["broker"], order, ctx["last"].get(order.asset_id, 0.0))
+                log_fill(state_dir, now, ctx["broker_name"], ctx["broker"].mode, fill)
+                ctx["traded"] = True
+                if fill.status in UNSETTLED:
+                    clean = False
+                    problems += 1
+                    notes.append(f"{name} : ordre {order.side} {order.asset_id} {fill.status} ({fill.message})")
+                    if fill.status == "error":
+                        break  # sort inconnu : plus aucun ordre sur ce compte aujourd'hui
+            if clean:
+                state["last_rebalance"][name] = week
+
+    # 4. Photo des comptes après les ordres, journal de valeur et rapport.
+    snapshot: dict[str, dict] = {}
+    for name, ctx in ready.items():
+        try:
+            # Sans ordre passé, la photo du début de passage est encore juste.
+            account = ctx["broker"].account() if ctx.get("traded") else ctx["account"]
+        except (BrokerError, requests.RequestException) as exc:
+            problems += 1
+            notes.append(f"Relecture du compte {ctx['broker_name']} impossible : {exc}")
+            account = ctx["account"]
+        budget = (cfg.get("budget_eur") or {}).get(ctx["broker_name"])
+        capital, cash = bot_capital(account, budget)
+        snapshot[ctx["broker_name"]] = {
+            "capital": capital,
+            "cash": cash,
+            "positions": account.positions,
+            "signals": ctx["signals"],
+            "weights": ctx["weights"],
+        }
+
+    state["last_run"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    if not dry_run:
+        if all_ready:
+            log_equity(state_dir, today, {b: s["capital"] for b, s in snapshot.items()})
+        save_state(state_dir, state)
+    print(write_report(state_dir, now, cfg, state, snapshot, notes))
+    return 1 if problems else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Passage du bot de trading")
+    parser.add_argument("--force", action="store_true", help="rééquilibrer même si la semaine est déjà faite")
+    parser.add_argument("--dry-run", action="store_true", help="calculer les ordres sans les passer")
+    parser.add_argument("--resume", action="store_true", help="relancer le bot après un coupe-circuit")
+    parser.add_argument("--state-dir", default=str(ROOT / "state"))
+    args = parser.parse_args(argv)
+    now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+    return run(
+        load_config(), Path(args.state_dir), now, dict(os.environ), args.force, args.dry_run, args.resume
+    )
+
+
+if __name__ == "__main__":
+    sys.exit(main())

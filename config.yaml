@@ -1,0 +1,54 @@
+# Paramètres du bot. Tous les montants sont en euros.
+# Aucune clé API ici : elles vivent dans les secrets GitHub du dépôt.
+
+mode:
+  t212: paper      # paper (simulé) | demo (compte de démonstration) | live (argent réel)
+  bitvavo: paper   # paper (simulé) | live (argent réel)
+
+# Capital maximal que le bot s'autorise à engager sur chaque compte.
+# null = tout l'argent disponible sur le compte.
+budget_eur:
+  t212: 105
+  bitvavo: 45
+
+strategy:
+  variant: trend_all            # trend_all | top_n
+  lookbacks_days: [30, 91, 182, 365]
+  vol_window_days: 60
+
+risk:
+  min_trade_eur: 5              # aucun ordre en dessous
+  rebalance_band: 0.03          # écart minimal, en part du capital de la poche
+  max_order_eur: 200            # plafond par ordre
+  max_daily_buys_eur: 400       # plafond d'achats par passage
+  cash_buffer: 0.02             # part gardée en liquidités pour les frais
+  kill_switch_drawdown: 0.25    # tout vendre et s'arrêter si -25 % sous le plus haut
+  max_data_age_days: 5          # cours plus vieux que ça : aucun ordre
+
+sleeves:
+  etf:
+    broker: t212
+    periods_per_year: 252
+    max_weight: 0.35            # plafond par actif, en part de la poche
+    top_n: 3                    # utilisé par la variante top_n
+    cost_bps: 10                # écart achat-vente estimé (Trading 212 ne prend pas de commission)
+    assets:
+      - {id: WORLD,  name: "Actions monde (MSCI World)",        isin: IE00B4L5Y983, yahoo: EUNL.DE}
+      - {id: SP500,  name: "Actions États-Unis (S&P 500)",      isin: IE00B5BMR087, yahoo: SXR8.DE}
+      - {id: EUROPE, name: "Actions Europe (STOXX Europe 600)", isin: DE0002635307, yahoo: EXSA.DE}
+      - {id: EM,     name: "Actions émergentes (MSCI EM IMI)",  isin: IE00BKM4GZ66, yahoo: IS3N.DE}
+      - {id: GOLD,   name: "Or (Xetra-Gold)",                   isin: DE000A0S9GB0, yahoo: 4GLD.DE}
+      - {id: BONDS,  name: "Obligations d'État zone euro",      isin: IE00B4WXJJ64, yahoo: EUNH.DE}
+  crypto:
+    broker: bitvavo
+    periods_per_year: 365
+    max_weight: 0.60
+    top_n: 2
+    cost_bps: 30                # 0,25 % de frais taker + écart estimé
+    assets:
+      - {id: BTC, name: "Bitcoin", market: BTC-EUR, yahoo: BTC-EUR}
+      - {id: ETH, name: "Ether",   market: ETH-EUR, yahoo: ETH-EUR}
+      - {id: SOL, name: "Solana",  market: SOL-EUR, yahoo: SOL-EUR}
+
+bitvavo:
+  operator_id: 1                # identifiant libre du bot, exigé par l'API Bitvavo

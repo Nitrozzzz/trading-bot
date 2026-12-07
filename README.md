@@ -1,0 +1,58 @@
+# Bot de trading
+
+Bot autonome qui gère un petit capital sur deux comptes : des ETF chez Trading 212 et de la crypto chez Bitvavo. Il applique des règles fixes de suivi de tendance, une fois par semaine, sans levier ni produit dérivé. La perte maximale est le capital déposé.
+
+## Ce que fait un passage
+
+GitHub Actions lance le bot tous les jours à 14 h 05 UTC.
+
+1. Il récupère les cours de clôture (Yahoo Finance pour les ETF, Bitvavo pour la crypto) et refuse de trader sur des cours vieux de plus de 5 jours.
+2. Il lit les deux comptes et calcule la valeur totale.
+3. Coupe-circuit : si la valeur tombe 25 % sous son plus haut, il vend tout et s'arrête jusqu'à une relance manuelle.
+4. Une fois par semaine, il calcule les poids cibles et passe les ordres nécessaires, ventes d'abord.
+5. Il écrit le rapport dans `state/RAPPORT.md`, le journal des ordres dans `state/journal.csv` et la valeur du jour dans `state/equity.csv`.
+
+## La règle
+
+Pour chaque actif, le bot regarde si le prix a monté sur 1, 3, 6 et 12 mois. La position est proportionnelle au nombre d'horizons en hausse (0 sur 4 : rien, 4 sur 4 : position pleine) et inversement proportionnelle à la volatilité. Ce qui n'est pas investi reste en liquidités. Tous les paramètres sont dans `config.yaml`.
+
+## Les trois modes
+
+| Mode | Trading 212 | Bitvavo | Argent réel |
+| --- | --- | --- | --- |
+| `paper` | portefeuille simulé | portefeuille simulé | non |
+| `demo` | compte de démonstration | (non proposé) | non |
+| `live` | compte réel | compte réel | oui |
+
+Le mode se règle par compte dans `config.yaml`. Le mode `live` exige en plus la variable de dépôt `LIVE_TRADING` à `yes` : sans elle, aucun ordre réel ne part.
+
+## Mise en route
+
+1. Secrets du dépôt (Settings, Secrets and variables, Actions) : `T212_API_KEY`, `T212_API_SECRET`, `BITVAVO_API_KEY`, `BITVAVO_API_SECRET`. Clé Bitvavo avec « Read-only » et « Trade digital assets », jamais « Withdraw digital assets ».
+2. Lancer le workflow « Vérification » : il contrôle les cours, les instruments et l'accès aux comptes sans passer d'ordre.
+3. Lancer le workflow « Backtest » et lire `backtest/RESULTATS.md`.
+4. Passer `mode.t212` à `demo` pour la phase de démonstration.
+5. Pour le réel : `mode` à `live` sur les deux comptes, `budget_eur` à `null` ou au plafond voulu, puis variable `LIVE_TRADING=yes`.
+
+## Commandes
+
+```
+python -m pytest -q                 # tests
+python -m bot.check                 # vérifications, aucun ordre
+python -m bot.run --dry-run         # calcule les ordres sans les passer
+python -m bot.run                   # passage normal
+python -m bot.run --resume          # relance après un coupe-circuit
+python -m bot.backtest --start 2017-01-01
+```
+
+## Arrêter le bot
+
+Désactiver le workflow « Bot » dans l'onglet Actions suffit : plus aucun passage. Les positions ouvertes restent en place et se vendent à la main dans les deux applications.
+
+## Limites connues
+
+- L'API Trading 212 est en bêta et peut changer.
+- Yahoo Finance est une source gratuite et non officielle. Si elle tombe, le bot ne passe aucun ordre ce jour-là et le passage est marqué en échec.
+- Les ordres partent au marché : le prix d'exécution peut s'écarter du dernier cours connu.
+- Le bot ne déclare rien aux impôts. Les deux comptes sont à l'étranger et se déclarent chaque année.
+- Un retrait d'argent ressemble à une perte pour le coupe-circuit. Prévenir avant de retirer.

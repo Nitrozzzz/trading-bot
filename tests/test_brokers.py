@@ -1,0 +1,276 @@
+import json
+
+import pytest
+
+from bot.brokers.base import round_down
+from bot.brokers.bitvavo import BitvavoBroker, sign
+from bot.brokers.paper import PaperBroker
+from bot.brokers.trading212 import Trading212Broker, resolve_tickers
+from bot.models import Order
+
+
+class FakeResponse:
+    def __init__(self, status=200, payload=None, text="", headers=None):
+        self.status_code = status
+        self._payload = payload
+        self.text = text or json.dumps(payload)
+        self.headers = headers or {}
+
+    def json(self):
+        return self._payload
+
+
+class FakeSession:
+    """Rejoue des réponses par (méthode, fin d'URL) et garde la trace des appels."""
+
+    def __init__(self, routes):
+        self.routes = routes
+        self.calls = []
+        self.auth = None
+
+    def request(self, method, url, json=None, data=None, headers=None, timeout=None, params=None):
+        self.calls.append({"method": method, "url": url, "json": json, "data": data, "headers": headers})
+        for (m, suffix), responses in self.routes.items():
+            if m == method and url.endswith(suffix):
+                return responses.pop(0) if len(responses) > 1 else responses[0]
+        raise AssertionError(f"appel inattendu : {method} {url}")
+
+    def get(self, url, params=None, timeout=None):
+        return self.request("GET", url, params=params)
+
+
+# --- Courtier simulé ----------------------------------------------------------
+
+def test_paper_buy_then_sell_accounts_for_fees(tmp_path):
+    broker = PaperBroker("bitvavo", tmp_path / "p.json", {"BTC": 50_000.0}, 100.0, 0.0025)
+    fill = broker.execute(Order("crypto", "BTC", "buy", 40.0), 50_000.0)
+    assert fill.status == "filled" and fill.fee_eur == pytest.approx(0.10)
+    assert broker.cash == pytest.approx(60.0)
+    assert broker.account().positions["BTC"].value == pytest.approx(39.90)
+
+    fill = broker.execute(Order("crypto", "BTC", "sell", 0.0, close=True), 50_000.0)
+    assert fill.status == "filled"
+    assert broker.cash == pytest.approx(60.0 + 39.90 * (1 - 0.0025))
+    assert broker.account().positions == {}
+
+
+def test_paper_state_survives_a_restart(tmp_path):
+    path = tmp_path / "p.json"
+    PaperBroker("t212", path, {"A": 10.0}, 100.0, 0.0).execute(Order("etf", "A", "buy", 30.0), 10.0)
+    again = PaperBroker("t212", path, {"A": 12.0}, 999.0, 0.0)
+    assert again.cash == pytest.approx(70.0)
+    assert again.account().positions["A"].value == pytest.approx(36.0)
+
+
+def test_paper_cannot_spend_more_than_its_cash(tmp_path):
+    broker = PaperBroker("t212", tmp_path / "p.json", {"A": 10.0}, 20.0, 0.0)
+    fill = broker.execute(Order("etf", "A", "buy", 50.0), 10.0)
+    assert fill.value_eur == pytest.approx(20.0) and broker.cash == pytest.approx(0.0)
+
+
+# --- Bitvavo ------------------------------------------------------------------
+
+def test_bitvavo_signature_matches_the_documented_example():
+    body = '{"market":"BTC-EUR","side":"buy","price":"5000","amount":"1.23","orderType":"limit"}'
+    assert sign("bitvavo", 1548172481125, "POST", "/v2/order", body) == (
+        "44d022723a20973a18f7ee97398b9fdd405d2d019c8d39e24b8cc0dcb39ca016"
+    )
+
+
+BITVAVO_ASSETS = [{"id": "BTC", "market": "BTC-EUR"}, {"id": "ETH", "market": "ETH-EUR"}]
+MARKET = {"market": "BTC-EUR", "status": "trading", "minOrderInQuoteAsset": "5", "quantityDecimals": 8}
+
+
+def bitvavo(routes):
+    session = FakeSession(routes)
+    return BitvavoBroker("key", "secret", BITVAVO_ASSETS, 7, session=session, clock=lambda: 1700000000.0), session
+
+
+def test_bitvavo_account_reads_balances_and_prices():
+    broker, _ = bitvavo({
+        ("GET", "/balance"): [FakeResponse(payload=[
+            {"symbol": "EUR", "available": "12.5", "inOrder": "0"},
+            {"symbol": "BTC", "available": "0.001", "inOrder": "0"},
+            {"symbol": "DOGE", "available": "100", "inOrder": "0"},
+        ])],
+        ("GET", "/ticker/price"): [FakeResponse(payload={"market": "BTC-EUR", "price": "60000"})],
+    })
+    account = broker.account()
+    assert account.cash == 12.5
+    assert list(account.positions) == ["BTC"]  # DOGE n'est pas géré par le bot
+    assert account.positions["BTC"].value == pytest.approx(60.0)
+
+
+def test_bitvavo_buy_sends_a_signed_market_order_in_euros():
+    broker, session = bitvavo({
+        ("GET", "/markets"): [FakeResponse(payload=[MARKET])],
+        ("POST", "/order"): [FakeResponse(payload={
+            "orderId": "abc", "status": "filled", "filledAmount": "0.0005",
+            "filledAmountQuote": "29.93", "feePaid": "0.07", "feeCurrency": "EUR",
+        })],
+    })
+    fill = broker.execute(Order("crypto", "BTC", "buy", 30.004), 60_000.0)
+    call = next(c for c in session.calls if c["method"] == "POST")
+    body = json.loads(call["data"])
+    assert body["market"] == "BTC-EUR" and body["side"] == "buy" and body["orderType"] == "market"
+    assert body["amountQuote"] == "30.00" and body["operatorId"] == 7 and "amount" not in body
+    assert call["headers"]["Bitvavo-Access-Signature"] == sign(
+        "secret", 1700000000000, "POST", "/v2/order", call["data"]
+    )
+    assert fill.status == "filled" and fill.fee_eur == pytest.approx(0.07)
+    assert fill.price == pytest.approx(29.93 / 0.0005)
+
+
+def test_bitvavo_exit_sells_the_exact_available_amount():
+    broker, session = bitvavo({
+        ("GET", "/balance"): [FakeResponse(payload=[{"symbol": "BTC", "available": "0.00123456789"}])],
+        ("GET", "/ticker/price"): [FakeResponse(payload={"price": "60000"})],
+        ("GET", "/markets"): [FakeResponse(payload=[MARKET])],
+        ("POST", "/order"): [FakeResponse(payload={"orderId": "x", "status": "filled",
+                                                    "filledAmount": "0.00123456", "filledAmountQuote": "74.07"})],
+    })
+    broker.account()
+    broker.execute(Order("crypto", "BTC", "sell", 74.0, close=True), 60_000.0)
+    body = json.loads(next(c for c in session.calls if c["method"] == "POST")["data"])
+    assert body["amount"] == "0.00123456" and "amountQuote" not in body
+
+
+def test_bitvavo_skips_orders_under_the_market_minimum():
+    broker, session = bitvavo({("GET", "/markets"): [FakeResponse(payload=[MARKET])]})
+    fill = broker.execute(Order("crypto", "BTC", "buy", 4.0), 60_000.0)
+    assert fill.status == "skipped"
+    assert not [c for c in session.calls if c["method"] == "POST"]
+
+
+def test_bitvavo_rejection_is_reported_not_retried():
+    broker, session = bitvavo({
+        ("GET", "/markets"): [FakeResponse(payload=[MARKET])],
+        ("POST", "/order"): [FakeResponse(status=400, payload={"errorCode": 216, "error": "insufficient balance"})],
+    })
+    fill = broker.execute(Order("crypto", "BTC", "buy", 30.0), 60_000.0)
+    assert fill.status == "rejected" and "insufficient" in fill.message
+    assert len([c for c in session.calls if c["method"] == "POST"]) == 1
+
+
+# --- Trading 212 --------------------------------------------------------------
+
+T212_ASSETS = [
+    {"id": "WORLD", "isin": "IE00B4L5Y983", "yahoo": "EUNL.DE"},
+    {"id": "GOLD", "isin": "DE000A0S9GB0", "yahoo": "4GLD.DE"},
+]
+INSTRUMENTS = [
+    {"ticker": "IWDAa_EQ", "isin": "IE00B4L5Y983", "currencyCode": "EUR"},
+    {"ticker": "EUNLd_EQ", "isin": "IE00B4L5Y983", "currencyCode": "EUR"},
+    {"ticker": "SWDAl_EQ", "isin": "IE00B4L5Y983", "currencyCode": "GBX"},
+    {"ticker": "4GLDd_EQ", "isin": "DE000A0S9GB0", "currencyCode": "EUR"},
+    {"ticker": "AAPL_US_EQ", "isin": "US0378331005", "currencyCode": "USD"},
+]
+SUMMARY = {"currency": "EUR", "cash": {"availableToTrade": 50.0}, "totalValue": 100.0}
+POSITIONS = [
+    {"instrument": {"ticker": "EUNLd_EQ", "currency": "EUR"}, "quantity": 0.5,
+     "quantityAvailableForTrading": 0.5, "currentPrice": 100.0, "walletImpact": {"currentValue": 50.0}},
+    {"instrument": {"ticker": "AAPL_US_EQ", "currency": "USD"}, "quantity": 1.0,
+     "quantityAvailableForTrading": 1.0, "currentPrice": 200.0, "walletImpact": {"currentValue": 185.0}},
+]
+
+
+def t212(extra_routes=None, mode="demo"):
+    routes = {
+        ("GET", "/equity/metadata/instruments"): [FakeResponse(payload=INSTRUMENTS)],
+        ("GET", "/equity/account/summary"): [FakeResponse(payload=SUMMARY)],
+        ("GET", "/equity/positions"): [FakeResponse(payload=POSITIONS)],
+        ("GET", "/equity/orders"): [FakeResponse(payload=[])],
+    }
+    routes.update(extra_routes or {})
+    session = FakeSession(routes)
+    broker = Trading212Broker("k", "s", mode, T212_ASSETS, session=session, sleep=lambda _: None)
+    return broker, session
+
+
+def test_t212_resolves_the_euro_line_matching_the_expected_symbol():
+    assert resolve_tickers(T212_ASSETS, INSTRUMENTS) == {"WORLD": "EUNLd_EQ", "GOLD": "4GLDd_EQ"}
+
+
+def test_t212_ticker_override_wins():
+    assets = [dict(T212_ASSETS[0], t212_ticker="IWDAa_EQ")]
+    assert resolve_tickers(assets, INSTRUMENTS) == {"WORLD": "IWDAa_EQ"}
+
+
+def test_t212_uses_basic_auth_and_the_right_environment():
+    demo, session = t212()
+    live, _ = t212(mode="live")
+    assert session.auth == ("k", "s")
+    assert demo.base_url == "https://demo.trading212.com/api/v0"
+    assert live.base_url == "https://live.trading212.com/api/v0"
+
+
+def test_t212_account_only_sees_the_bot_universe():
+    broker, _ = t212()
+    account = broker.account()
+    assert account.cash == 50.0
+    assert list(account.positions) == ["WORLD"]  # la ligne Apple ouverte à la main est ignorée
+    assert account.positions["WORLD"].value == 50.0
+
+
+def test_t212_buy_sends_a_positive_quantity():
+    broker, session = t212({("POST", "/equity/orders/market"): [FakeResponse(payload={"id": 1, "status": "FILLED"})]})
+    fill = broker.execute(Order("etf", "GOLD", "buy", 25.0), 80.0)
+    body = next(c for c in session.calls if c["method"] == "POST")["json"]
+    assert body == {"ticker": "4GLDd_EQ", "quantity": 0.3125, "extendedHours": False}
+    assert fill.status == "filled" and fill.value_eur == pytest.approx(25.0)
+
+
+def test_t212_exit_sends_the_full_negative_quantity():
+    broker, session = t212({("POST", "/equity/orders/market"): [FakeResponse(payload={"id": 2, "status": "FILLED"})]})
+    broker.account()
+    broker.execute(Order("etf", "WORLD", "sell", 50.0, close=True), 100.0)
+    body = next(c for c in session.calls if c["method"] == "POST")["json"]
+    assert body["ticker"] == "EUNLd_EQ" and body["quantity"] == -0.5
+
+
+def test_t212_retries_with_fewer_decimals_only_on_precision_errors():
+    broker, session = t212({("POST", "/equity/orders/market"): [
+        FakeResponse(status=400, text='{"code":"InvalidValue","clarification":"Invalid quantity precision"}'),
+        FakeResponse(payload={"id": 3, "status": "FILLED"}),
+    ]})
+    fill = broker.execute(Order("etf", "GOLD", "buy", 25.0), 77.0)
+    quantities = [c["json"]["quantity"] for c in session.calls if c["method"] == "POST"]
+    assert quantities == [0.3246, 0.324]
+    assert fill.status == "filled" and fill.quantity == 0.324
+
+
+def test_t212_other_rejections_are_not_retried():
+    broker, session = t212({("POST", "/equity/orders/market"): [
+        FakeResponse(status=400, text='{"code":"InsufficientFreeForStocksException"}'),
+    ]})
+    fill = broker.execute(Order("etf", "GOLD", "buy", 25.0), 77.0)
+    assert fill.status == "rejected"
+    assert len([c for c in session.calls if c["method"] == "POST"]) == 1
+
+
+def test_t212_skips_a_ticker_that_already_has_a_pending_order():
+    broker, session = t212({("GET", "/equity/orders"): [FakeResponse(payload=[{"ticker": "4GLDd_EQ"}])]})
+    fill = broker.execute(Order("etf", "GOLD", "buy", 25.0), 77.0)
+    assert fill.status == "skipped"
+    assert not [c for c in session.calls if c["method"] == "POST"]
+
+
+def test_t212_order_still_working_is_reported_as_pending():
+    broker, _ = t212({
+        ("POST", "/equity/orders/market"): [FakeResponse(payload={"id": 9, "status": "NEW"})],
+        ("GET", "/equity/orders/9"): [FakeResponse(payload={"id": 9, "status": "NEW"})],
+    })
+    fill = broker.execute(Order("etf", "GOLD", "buy", 25.0), 77.0)
+    assert fill.status == "pending" and fill.broker_ref == "9"
+
+
+def test_t212_refuses_an_account_not_in_euros():
+    broker, _ = t212({("GET", "/equity/account/summary"): [FakeResponse(payload=dict(SUMMARY, currency="GBP"))]})
+    with pytest.raises(Exception, match="euros"):
+        broker.account()
+
+
+def test_round_down_never_rounds_up():
+    assert round_down(0.32467, 4) == 0.3246
+    assert round_down(0.3, 1) == 0.3
+    assert round_down(1.999999, 2) == 1.99
