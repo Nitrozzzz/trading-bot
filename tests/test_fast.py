@@ -402,3 +402,16 @@ def test_demonstration_refuses_the_bot_market(tmp_path):
     with pytest.raises(demo.CapitalError):
         demo.demonstration(FakeBroker(), {**CFG, "show_epic": CFG["epic"]}, tmp_path)
 
+
+
+def test_status_reads_without_trading(capsys):
+    class Reader(FakeBroker):
+        def activity(self, last_seconds=3600):
+            return [{"dateUTC": "2026-12-07T15:23:00", "epic": "US500", "type": "POSITION", "status": "ACCEPTED", "source": "USER",
+                     "details": {"direction": "BUY", "size": 0.01, "level": 6800.0}}]
+
+    broker = Reader()
+    broker.held["d9"] = {"direction": "BUY", "size": 0.01, "level": 6800.0, "epic": "US500"}
+    assert demo.status(broker) == 0
+    out = capsys.readouterr().out
+    assert "Positions ouvertes : 1" in out and "US500" in out and broker.count == 0

@@ -8,6 +8,7 @@ Usage : python -m fast.demo --mode check|once|flatten|selftest|session|demonstra
   selftest essai technique : ouvre la plus petite position possible et la referme aussitôt
   session  suit la séance de New York : une décision à chaque clôture de bougie
            de 30 minutes, de 10 h à 15 h 30, puis tout fermer à 16 h
+  status   lecture seule : positions ouvertes et ordres récents du compte
   demonstration  allers-retours à la taille minimale sur un autre marché, pour
            voir des ordres passer ; hors règle, hors comptes du bot
 
@@ -315,6 +316,27 @@ def demonstration(client, cfg, state_dir, until: clock_time | None = None, clock
     return 0 if failures < 3 else 1
 
 
+def status(client, hours: float = 3.0) -> int:
+    """Lecture seule : positions ouvertes sur le compte et ordres récents."""
+    held = client.positions()
+    print(f"Positions ouvertes : {len(held)}")
+    for item in held:
+        pos, market = item.get("position", {}), item.get("market", {})
+        print("  ", {"marche": market.get("epic"), "sens": pos.get("direction"), "taille": pos.get("size"), "prix": pos.get("level"),
+                    "ouverte_utc": pos.get("createdDateUTC"), "resultat": pos.get("upl"), "stop": pos.get("stopLevel")})
+    try:
+        rows = client.activity(int(hours * 3600))
+    except CapitalError as exc:
+        print("Historique indisponible :", exc)
+        return 0
+    print(f"Ordres des {hours:g} dernières heures : {len(rows)}")
+    for row in sorted(rows, key=lambda r: r.get("dateUTC", "")):
+        details = row.get("details") or {}
+        print("  ", {"heure_utc": row.get("dateUTC"), "marche": row.get("epic"), "type": row.get("type"), "statut": row.get("status"),
+                    "origine": row.get("source"), "sens": details.get("direction"), "taille": details.get("size"), "prix": details.get("level")})
+    return 0
+
+
 def decision_times(day: datetime, bar_minutes: int) -> list[datetime]:
     """Heures de décision du jour (New York) : chaque clôture de bougie, puis la clôture de séance."""
     start = datetime.combine(day.date(), SESSION_OPEN, tzinfo=NY)
@@ -358,7 +380,7 @@ def run_session(client, cfg, state_dir, until: clock_time | None = None, clock=l
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mode", choices=["check", "once", "flatten", "selftest", "session", "demonstration"], default="check")
+    parser.add_argument("--mode", choices=["check", "once", "flatten", "selftest", "session", "demonstration", "status"], default="check")
     parser.add_argument("--until", help="dernière décision à traiter, heure de New York (HH:MM)")
     parser.add_argument("--state-dir", default=str(STATE_DIR))
     args = parser.parse_args()
@@ -376,6 +398,8 @@ def main() -> int:
         return 0
     if args.mode == "selftest":
         return selftest(client, cfg, state_dir, now)
+    if args.mode == "status":
+        return status(client)
     if args.mode == "demonstration":
         return demonstration(client, cfg, state_dir, clock_time.fromisoformat(args.until) if args.until else None)
     state = load_state(state_dir)

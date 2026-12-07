@@ -101,6 +101,11 @@ class CapitalClient:
     def positions(self) -> list[dict]:
         return (self._get("/api/v1/positions") or {}).get("positions", [])
 
+    def activity(self, last_seconds: int = 3600) -> list[dict]:
+        """Ordres passés sur le compte pendant les dernières secondes demandées (86 400 au plus)."""
+        data = self._get("/api/v1/history/activity", {"lastPeriod": min(int(last_seconds), 86400), "detailed": "true"}) or {}
+        return data.get("activities", [])
+
     def confirm(self, deal_reference: str) -> dict:
         """Confirmation d'un ordre. Elle peut mettre un instant à être disponible."""
         for _ in range(5):
