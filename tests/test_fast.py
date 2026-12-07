@@ -197,3 +197,22 @@ def test_fetch_capital_is_skipped_without_secrets(tmp_path, capsys):
     assert fetch_capital(tmp_path, {}, pd.Timestamp("2026-12-07", tz="UTC")) == 0
     assert "étape sautée" in capsys.readouterr().out
     assert list(tmp_path.iterdir()) == []
+
+
+def test_capital_client_shrinks_a_window_the_server_refuses():
+    from fast.capital import CapitalClient
+
+    class Picky(CapitalSession):
+        def get(self, url, headers, params, timeout):
+            span = pd.Timestamp(params["to"]) - pd.Timestamp(params["from"])
+            if span > pd.Timedelta(minutes=30 * 600):
+                self.gets.append((url, dict(params), dict(headers)))
+                return CapitalResponse(400, {"errorCode": "error.invalid.max.daterange"})
+            return super().get(url, headers, params, timeout)
+
+    session = Picky()
+    client = CapitalClient("key", "me", "pw", session=session, pause=0)
+    start = pd.Timestamp("2026-02-01", tz="UTC")
+    frame = client.candles("US500", "MINUTE_30", start, start + pd.Timedelta(minutes=30 * 1500))
+    assert client.misses == {"HTTP 400 error.invalid.max.daterange": 2}  # 900 puis 675 refusées, 506 acceptée
+    assert len(frame) == 3 and frame.index.is_monotonic_increasing

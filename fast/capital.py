@@ -38,6 +38,7 @@ class CapitalClient:
         self.pause = pause
         self.tokens: dict[str, str] = {}
         self.misses: dict[str, int] = {}  # réponses vides, par code d'erreur du serveur
+        self.last_miss = ""
 
     def login(self) -> None:
         response = self.http.post(
@@ -65,6 +66,7 @@ class CapitalClient:
                     reason = ""
                 key = f"HTTP {response.status_code} {reason}".strip()
                 self.misses[key] = self.misses.get(key, 0) + 1
+                self.last_miss = key
                 return None
             if response.status_code != 200:
                 raise CapitalError(f"GET {path} : HTTP {response.status_code}")
@@ -76,17 +78,27 @@ class CapitalClient:
         return data.get("markets", [])
 
     def candles(self, epic: str, resolution: str, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
-        """Bougies au prix milieu entre start et end (UTC), par fenêtres de 1 000 bougies au plus."""
-        window = pd.Timedelta(minutes=RESOLUTION_MINUTES[resolution] * MAX_BARS)
+        """Bougies au prix milieu entre start et end (UTC), fenêtre par fenêtre.
+
+        Le serveur refuse une fenêtre trop longue (error.invalid.max.daterange)
+        sans dire sa limite : la fenêtre rétrécit jusqu'à être acceptée.
+        """
+        step = pd.Timedelta(minutes=RESOLUTION_MINUTES[resolution])
+        bars = 900
         rows: list[tuple] = []
         cursor = start
         while cursor < end:
-            stop = min(cursor + window, end)
+            stop = min(cursor + step * bars, end)
+            self.last_miss = ""
             data = self._get(
                 f"/api/v1/prices/{epic}",
                 {"resolution": resolution, "max": MAX_BARS, "from": f"{cursor:%Y-%m-%dT%H:%M:%S}", "to": f"{stop:%Y-%m-%dT%H:%M:%S}"},
-                empty_statuses=(400, 404),  # fenêtre sans cotation : week-end ou avant le début de l'historique
+                empty_statuses=(400, 404),  # fenêtre sans cotation, trop longue, ou avant le début de l'historique
             )
+            if data is None and "daterange" in self.last_miss and bars > 100:
+                bars = int(bars * 0.75)
+                time.sleep(self.pause)
+                continue
             for item in (data or {}).get("prices", []):
                 mid = {k: (item[f"{k}Price"]["bid"] + item[f"{k}Price"]["ask"]) / 2 for k in ("open", "high", "low", "close")}
                 spread = item["closePrice"]["ask"] - item["closePrice"]["bid"]
