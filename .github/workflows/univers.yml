@@ -15,6 +15,11 @@ on:
 permissions:
   contents: write
 
+# Un seul passage à la fois : deux passages écrivent les mêmes fichiers.
+concurrency:
+  group: univers-de-marches
+  cancel-in-progress: false
+
 jobs:
   univers:
     runs-on: ubuntu-latest
