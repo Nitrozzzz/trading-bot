@@ -1,9 +1,16 @@
 """Étude d'événements : que fait le marché après un post public de Trump ?
 
-Usage : python -m fast.events --mode probe
+Usage : python -m fast.events --mode probe|study
 
   probe  vérifie ce qui est accessible : archives publiques des posts, et
          profondeur de l'historique à la minute chez Capital.com
+  study  mesure, pour chaque post depuis le 20 janvier 2025, le mouvement du
+         marché avant le post, dans les deux premières minutes, puis dans
+         l'heure qui suit ; compare avec les mêmes heures d'autres jours
+
+Question posée : un bot qui lit le post une à deux minutes après sa
+publication, et qui suit le sens de la première réaction du marché, gagne-t-il
+quelque chose une fois l'écart achat-vente payé ?
 
 Lecture seule : aucun ordre.
 """
@@ -11,11 +18,18 @@ Lecture seule : aucun ordre.
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
+import re
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import requests
+
+from .backtest import num, pct
 
 ARCHIVES = {  # archives publiques candidates des posts Truth Social de Donald Trump
     "cnn_json": "https://ix.cnn.io/data/truth-social/truth_archive.json",
@@ -23,6 +37,190 @@ ARCHIVES = {  # archives publiques candidates des posts Truth Social de Donald T
 }
 PROBE_DATES = ["2025-04-09 17:00", "2025-10-10 15:00", "2026-03-23 14:00", "2026-04-07 14:00", "2026-09-01 14:00", "2026-12-04 15:00"]
 PROBE_MARKETS = ["US500", "OIL_CRUDE", "TSLA"]
+
+
+ROOT = Path(__file__).resolve().parent
+DATA = ROOT / "data" / "evenements"
+OUT = ROOT / "RESULTATS-evenements.md"
+START = "2025-01-20"
+MARKETS = {"US500": "US 500", "US100": "US Tech 100", "OIL_CRUDE": "Pétrole WTI", "GOLD": "Or", "EURUSD": "EUR/USD", "BTCUSD": "Bitcoin"}
+HORIZONS = (5, 15, 30, 60)
+BURST_GAP = pd.Timedelta(minutes=15)   # des posts plus rapprochés comptent pour un seul événement
+REACTION = 3.0                         # « le marché a réagi » : mouvement de plus de 3 fois le mouvement médian habituel
+THEMES = {
+    "Droits de douane, commerce": r"tariff|trade deal|china|chinese|import|reciprocal",
+    "Pétrole, énergie, Iran": r"\boil\b|opec|iran|energy|gasoline|drill",
+    "Fed, taux, dollar": r"\bfed\b|powell|interest rate|rate cut|dollar|inflation",
+    "Bourse, crypto": r"stock market|dow\b|nasdaq|s&p|bitcoin|crypto",
+}
+
+
+def load_posts(url: str = ARCHIVES["cnn_json"], start: str = START, raw: list | None = None) -> pd.DataFrame:
+    """Posts datés (UTC), texte nettoyé, un seul par rafale de posts rapprochés."""
+    rows = raw if raw is not None else requests.get(url, timeout=120, headers={"User-Agent": "trading-bot-research"}).json()
+    frame = pd.DataFrame({
+        "id": [str(r.get("id")) for r in rows],
+        "time": pd.to_datetime([r.get("created_at") for r in rows], utc=True, errors="coerce"),
+        "text": [re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", r.get("content") or ""))).strip() for r in rows],
+    }).dropna(subset=["time"])
+    frame = frame[(frame["time"] >= pd.Timestamp(start, tz="UTC")) & (frame["text"].str.len() >= 20)]
+    frame = frame.sort_values("time").reset_index(drop=True)
+    first = frame["time"].diff().isna() | (frame["time"].diff() >= BURST_GAP)
+    frame["burst"] = first.cumsum()
+    sizes = frame.groupby("burst")["id"].transform("size")
+    return frame[first].assign(posts=sizes[first]).drop(columns="burst").reset_index(drop=True)
+
+
+def measure(times: pd.Series, bars: pd.DataFrame) -> pd.DataFrame:
+    """Mouvements autour de chaque instant, lus sur des bougies d'une minute.
+
+    pre30, pre5 : avant la minute du post. r1 : de juste avant le post jusqu'à
+    l'entrée, une à deux minutes après. c5 à c60 : de l'entrée jusqu'à 5 à 60
+    minutes plus tard. Vide quand le marché ne cote pas à ce moment-là."""
+    price = bars["close"]
+    price.index = price.index + pd.Timedelta(minutes=1)  # la clôture d'une bougie est le prix à la minute suivante
+    spread = (bars["spread"] / bars["close"]).set_axis(price.index)
+    minute = pd.DatetimeIndex(times).floor("min")
+
+    def at(offset: int) -> np.ndarray:
+        return price.reindex(minute + pd.Timedelta(minutes=offset), method="ffill", tolerance=pd.Timedelta(minutes=2)).to_numpy()
+
+    before, entry = at(0), at(2)
+    out = pd.DataFrame({"pre30": before / at(-30) - 1, "pre5": before / at(-5) - 1, "r1": entry / before - 1})
+    for k in HORIZONS:
+        out[f"c{k}"] = at(2 + k) / entry - 1
+    out["spread"] = spread.reindex(minute + pd.Timedelta(minutes=2), method="ffill", tolerance=pd.Timedelta(minutes=2)).to_numpy()
+    return out
+
+
+def placebo_times(times: pd.Series, rng: np.random.Generator) -> pd.Series:
+    """Mêmes heures, un à cinq jours ouvrés plus tôt ou plus tard : le repère sans post."""
+    shifts = rng.choice([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5], size=len(times))
+    return pd.Series([t + pd.offsets.BDay(int(k)) for t, k in zip(times, shifts)])
+
+
+def follow(frame: pd.DataFrame, threshold: float) -> dict:
+    """Suivre le sens de la première réaction, pour les instants où le marché a réagi."""
+    hit = frame[frame["r1"].abs() > threshold].dropna(subset=["c60"])
+    row = {"n": int(len(hit))}
+    if len(hit) < 5:
+        return row
+    side = np.sign(hit["r1"])
+    row["pre5"] = float((side * hit["pre5"]).mean())
+    row["r1"] = float(hit["r1"].abs().mean())
+    row["spread"] = float(hit["spread"].median())
+    for k in HORIZONS:
+        net = side * hit[f"c{k}"] - hit["spread"]
+        row[f"c{k}"] = float((side * hit[f"c{k}"]).mean())
+        row[f"net{k}"] = float(net.mean())
+        row[f"t{k}"] = float(net.mean() / net.std(ddof=1) * np.sqrt(len(net))) if net.std(ddof=1) > 0 else 0.0
+        row[f"win{k}"] = float((net > 0).mean())
+    return row
+
+
+def summarize(posts: pd.DataFrame, placebo: pd.DataFrame) -> list[dict]:
+    results = []
+    subsets = {"Tous les posts": posts.index}
+    subsets.update({name: posts.index[posts["text"].str.contains(pattern, case=False, regex=True)] for name, pattern in THEMES.items()})
+    for epic, label in MARKETS.items():
+        cols = [c for c in posts.columns if c.startswith(f"{epic}_")]
+        if not cols:
+            continue
+        cut = len(epic) + 1  # le nom du marché peut contenir un tiret bas (OIL_CRUDE)
+        real = posts[cols].rename(columns=lambda c: c[cut:])
+        fake = placebo[cols].rename(columns=lambda c: c[cut:])
+        usual = float(fake["r1"].abs().median())
+        if not usual > 0:
+            continue
+        threshold = REACTION * usual
+        for name, index in subsets.items():
+            quoted = real.loc[index].dropna(subset=["r1"])
+            results.append({"market": label, "subset": name, "quoted": int(len(quoted)), "usual": usual,
+                            "share": float((quoted["r1"].abs() > threshold).mean()) if len(quoted) else 0.0,
+                            "placebo_share": float((fake["r1"].dropna().abs() > threshold).mean()),
+                            "post": follow(real.loc[index], threshold), "placebo": follow(fake, threshold)})
+    return results
+
+
+def to_markdown(results: list[dict], posts: pd.DataFrame) -> str:
+    lines = [
+        "# Que reste-t-il à prendre après un post de Trump ?",
+        "",
+        f"{len(posts)} événements du {posts['time'].min():%d/%m/%Y} au {posts['time'].max():%d/%m/%Y} : les posts Truth Social de Donald Trump "
+        "(archive publique tenue par CNN), en comptant pour un seul événement les posts publiés à moins de 15 minutes d'intervalle. "
+        "Cours à la minute de Capital.com.",
+        "",
+        "Le bot simulé lit le post et entre une à deux minutes après sa publication, dans le sens où le marché vient de bouger. "
+        f"Il n'entre que si ce premier mouvement dépasse {num(REACTION, 0)} fois le mouvement habituel sur deux minutes. "
+        "Le résultat net déduit l'écart achat-vente mesuré à ce moment-là. "
+        "Le repère refait la même mesure aux mêmes heures, d'autres jours, sans post.",
+        "",
+    ]
+    for market in dict.fromkeys(r["market"] for r in results):
+        rows = [r for r in results if r["market"] == market]
+        lines += [f"## {market}", "",
+                  f"Mouvement habituel sur deux minutes : {num(rows[0]['usual'] * 100, 3)} %. "
+                  f"Part des instants sans post où le marché « réagit » quand même : {num(rows[0]['placebo_share'] * 100)} %.", "",
+                  "| Posts | Événements cotés | Part avec réaction | Entrées | Déjà bougé 5 min avant | Première réaction | Net à 15 min | Net à 60 min | Gagnants à 60 min | t à 60 min |",
+                  "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+        for r in rows + [{**rows[0], "subset": "Repère sans post", "quoted": None, "share": rows[0]["placebo_share"], "post": rows[0]["placebo"]}]:
+            f = r["post"]
+            if f.get("n", 0) < 5:
+                lines.append(f"| {r['subset']} | {r['quoted'] if r['quoted'] is not None else ''} | {num(r['share'] * 100)} % | {f.get('n', 0)} | trop peu | | | | | |")
+                continue
+            lines.append(
+                f"| {r['subset']} | {r['quoted'] if r['quoted'] is not None else ''} | {num(r['share'] * 100)} % | {f['n']} | {pct(f['pre5'], 3)} | "
+                f"{num(f['r1'] * 100, 3)} % | {pct(f['net15'], 3)} | {pct(f['net60'], 3)} | {f['win60'] * 100:.0f} % | {num(f['t60'])} |"
+            )
+        lines.append("")
+    lines += [
+        "## Lecture",
+        "",
+        "- « Déjà bougé 5 min avant » : mouvement dans le sens de la réaction avant même le post. Positif = le marché avait commencé avant.",
+        "- « Net » : gain moyen par entrée en suivant la première réaction, écart achat-vente déduit. Négatif = arriver après le post fait perdre.",
+        "- Comparer chaque ligne au repère sans post : si le repère donne la même chose, le post n'apporte rien.",
+        "- Le sens est donné par le marché, pas par une lecture du texte. Une IA qui lirait le post pourrait choisir autrement, ce test ne le mesure pas.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def minute_bars(env: dict, epic: str, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
+    from .capital import CapitalClient
+
+    client = CapitalClient(*[env[k] for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")])
+    frame = client.candles(epic, "MINUTE", start, end)
+    print(f"{epic}: {len(frame)} bougies d'une minute, du {frame.index[0] if len(frame) else None} au {frame.index[-1] if len(frame) else None}")
+    return frame
+
+
+def study(env: dict) -> int:
+    if not all(env.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")):
+        print("Clé démo Capital.com absente des secrets")
+        return 1
+    posts = load_posts()
+    print(f"{len(posts)} événements depuis le {START}")
+    placebo = pd.DataFrame({"time": placebo_times(posts["time"], np.random.default_rng(7))})
+    start = posts["time"].min().floor("D") - pd.Timedelta(days=8)
+    end = pd.Timestamp.now(tz="UTC").floor("h")
+    DATA.mkdir(parents=True, exist_ok=True)
+    (DATA / "minutes").mkdir(exist_ok=True)
+    with ThreadPoolExecutor(max_workers=3) as pool:  # une session par marché, loin de la limite de 10 requêtes par seconde
+        frames = dict(zip(MARKETS, pool.map(lambda epic: minute_bars(env, epic, start, end), MARKETS)))
+    for epic, bars in frames.items():
+        if bars.empty:
+            continue
+        bars[["close", "spread"]].to_csv(DATA / "minutes" / f"{epic}.csv.gz", float_format="%.7g")
+        for target in (posts, placebo):
+            measured = measure(target["time"], bars.copy()).add_prefix(f"{epic}_")
+            for column in measured:
+                target[column] = measured[column].to_numpy()
+    posts.assign(text=posts["text"].str.slice(0, 200)).to_csv(DATA / "posts_trump.csv", index=False, float_format="%.6g")
+    placebo.to_csv(DATA / "repere.csv", index=False, float_format="%.6g")
+    text = to_markdown(summarize(posts, placebo), posts)
+    OUT.write_text(text, encoding="utf-8")
+    print(text)
+    return 0
 
 
 def probe_archives() -> None:
@@ -70,8 +268,10 @@ def probe_minutes(env: dict) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mode", choices=["probe"], default="probe")
-    parser.parse_args()
+    parser.add_argument("--mode", choices=["probe", "study"], default="probe")
+    args = parser.parse_args()
+    if args.mode == "study":
+        return study(dict(os.environ))
     probe_archives()
     probe_minutes(dict(os.environ))
     return 0

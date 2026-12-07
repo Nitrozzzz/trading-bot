@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 .env
 data_cache/
+# cours à la minute : trop lourds pour le dépôt
+fast/data/evenements/minutes/

@@ -566,3 +566,50 @@ def test_engine_stops_at_the_until_time(tmp_path):
 
     engine.run_session(broker, [DE40], tmp_path, until=datetime(2026, 1, 1, 13, 0).time(), clock=lambda: current["now"], sleep=sleep)
     assert current["now"].astimezone(paris).strftime("%H:%M") < "13:30"
+
+
+def test_events_posts_are_cleaned_and_bursts_count_once():
+    from fast import events
+
+    raw = [
+        {"id": "1", "created_at": "2025-03-03T14:00:10.000Z", "content": "<p>Tariffs on China start tomorrow &amp; will be BIG!</p>"},
+        {"id": "2", "created_at": "2025-03-03T14:06:00.000Z", "content": "<p>More to come on trade, stay tuned everyone.</p>"},
+        {"id": "3", "created_at": "2025-03-03T15:30:00.000Z", "content": "<p>Oil prices are coming down very fast!</p>"},
+        {"id": "4", "created_at": "2025-03-03T16:00:00.000Z", "content": "<p>MAGA</p>"},  # trop court
+        {"id": "5", "created_at": "2024-12-01T16:00:00.000Z", "content": "<p>Avant la période étudiée, à écarter.</p>"},
+    ]
+    posts = events.load_posts(raw=raw)
+    assert list(posts["id"]) == ["1", "3"] and list(posts["posts"]) == [2, 1]
+    assert posts["text"].iloc[0] == "Tariffs on China start tomorrow & will be BIG!"
+    assert str(posts["time"].dt.tz) == "UTC"
+
+
+def test_events_measure_reads_before_reaction_and_after():
+    from fast import events
+
+    index = pd.date_range("2025-03-03 12:00", periods=240, freq="min", tz="UTC")
+    close = pd.Series(100.0, index=index)
+    post = pd.Timestamp("2025-03-03 14:00:20", tz="UTC")
+    close[index >= pd.Timestamp("2025-03-03 13:55", tz="UTC")] = 100.5      # ça bouge déjà cinq minutes avant
+    close[index >= pd.Timestamp("2025-03-03 14:00", tz="UTC")] = 101.5      # réaction dans la minute du post
+    close[index >= pd.Timestamp("2025-03-03 14:20", tz="UTC")] = 102.0      # suite dans l'heure
+    bars = pd.DataFrame({"close": close, "spread": 0.05})
+    out = events.measure(pd.Series([post, pd.Timestamp("2025-03-04 03:00", tz="UTC")]), bars)
+    first = out.iloc[0]
+    assert first["pre5"] == pytest.approx(100.5 / 100.0 - 1)
+    assert first["r1"] == pytest.approx(101.5 / 100.5 - 1)
+    assert first["c5"] == pytest.approx(0.0) and first["c30"] == pytest.approx(102.0 / 101.5 - 1)
+    assert first["spread"] == pytest.approx(0.05 / 101.5)
+    assert out.iloc[1].isna().all()  # marché sans cotation à cette heure-là
+
+
+def test_events_follow_pays_the_spread_and_needs_a_reaction():
+    from fast import events
+
+    frame = pd.DataFrame({"pre5": 0.001, "r1": [0.004, -0.004, 0.0001, 0.004, -0.004, 0.004],
+                          "c5": 0.0, "c15": 0.0, "c30": 0.0, "c60": [0.002, -0.002, 0.05, 0.002, -0.002, 0.002], "spread": 0.0005})
+    row = events.follow(frame, threshold=0.001)
+    assert row["n"] == 5  # le petit mouvement n'est pas une réaction
+    assert row["c60"] == pytest.approx(0.002) and row["net60"] == pytest.approx(0.0015)
+    assert row["net15"] == pytest.approx(-0.0005) and row["win60"] == 1.0
+    assert events.follow(frame, threshold=0.01) == {"n": 0}
