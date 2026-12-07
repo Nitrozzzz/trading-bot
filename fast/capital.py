@@ -15,6 +15,7 @@ DEMO_URL = "https://demo-api-capital.backend-capital.com"
 LIVE_URL = "https://api-capital.backend-capital.com"
 RESOLUTION_MINUTES = {"MINUTE": 1, "MINUTE_5": 5, "MINUTE_15": 15, "MINUTE_30": 30, "HOUR": 60, "HOUR_4": 240, "DAY": 1440}
 MAX_BARS = 1000
+TRANSIENT = (429, 500, 502, 503, 504)
 COLUMNS = ["open", "high", "low", "close", "volume", "spread"]
 
 
@@ -40,6 +41,7 @@ class CapitalClient:
         self.misses: dict[str, int] = {}  # réponses vides, par code d'erreur du serveur
         self.last_miss = ""
         self.window_bars = 900  # taille de fenêtre d'historique acceptée par le serveur
+        self.retry_waits: tuple[float, ...] = (2, 5, 10, 20)  # attentes avant de relire après un 429 ou un 5xx
 
     def login(self) -> None:
         response = self.http.post(
@@ -68,7 +70,13 @@ class CapitalClient:
         raise CapitalError(f"{method} {path} : session refusée")
 
     def _get(self, path: str, params: dict | None = None, empty_statuses: tuple[int, ...] = ()) -> dict | None:
+        """Lecture. Un serveur saturé (429, 5xx) est réessayé : relire ne change rien au compte."""
         response = self._send("GET", path, params=params)
+        for wait in self.retry_waits:
+            if response.status_code not in TRANSIENT or response.status_code in empty_statuses:
+                break
+            time.sleep(wait)
+            response = self._send("GET", path, params=params)
         if response.status_code in empty_statuses:
             try:
                 reason = str(response.json().get("errorCode", ""))[:80]

@@ -189,7 +189,11 @@ def minute_bars(env: dict, epic: str, start: pd.Timestamp, end: pd.Timestamp) ->
     from .capital import CapitalClient
 
     client = CapitalClient(*[env[k] for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")])
-    frame = client.candles(epic, "MINUTE", start, end)
+    try:
+        frame = client.candles(epic, "MINUTE", start, end)
+    except Exception as exc:  # un marché en panne ne doit pas faire perdre les autres
+        print(f"{epic}: échec ({exc})")
+        return pd.DataFrame(columns=["close", "spread"])
     print(f"{epic}: {len(frame)} bougies d'une minute, du {frame.index[0] if len(frame) else None} au {frame.index[-1] if len(frame) else None}")
     return frame
 
@@ -205,7 +209,7 @@ def study(env: dict) -> int:
     end = pd.Timestamp.now(tz="UTC").floor("h")
     DATA.mkdir(parents=True, exist_ok=True)
     (DATA / "minutes").mkdir(exist_ok=True)
-    with ThreadPoolExecutor(max_workers=3) as pool:  # une session par marché, loin de la limite de 10 requêtes par seconde
+    with ThreadPoolExecutor(max_workers=2) as pool:  # une session par marché, loin de la limite de 10 requêtes par seconde
         frames = dict(zip(MARKETS, pool.map(lambda epic: minute_bars(env, epic, start, end), MARKETS)))
     for epic, bars in frames.items():
         if bars.empty:

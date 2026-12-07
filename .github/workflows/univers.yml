@@ -44,6 +44,7 @@ jobs:
         run: python -u -m fast.universe --mode "$MODE" --only "$ONLY"
       - name: Backtest
         if: ${{ inputs.mode == 'fetch' }}
+        shell: bash   # avec pipefail : un échec du programme n'est pas masqué par tee
         run: python -m fast.universe --mode backtest | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Enregistrer
         if: always()

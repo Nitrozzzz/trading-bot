@@ -205,6 +205,31 @@ def test_capital_client_accepts_one_sided_old_quotes():
     assert frame["close"].iloc[0] == 50.0 and frame["spread"].iloc[0] == 0.0
 
 
+def test_capital_client_retries_reads_when_the_server_is_busy():
+    from fast.capital import CapitalClient, CapitalError
+
+    class Busy(CapitalSession):
+        def __init__(self, failures):
+            super().__init__()
+            self.failures = failures
+
+        def get(self, url, headers, params, timeout):
+            if self.failures:
+                self.failures -= 1
+                self.gets.append((url, {}, {}))
+                return CapitalResponse(503)
+            return super().get(url, headers, params, timeout)
+
+    session = Busy(failures=2)
+    client = CapitalClient("key", "me", "pw", session=session, pause=0)
+    client.retry_waits = (0, 0, 0)
+    assert [m["epic"] for m in client.markets("US500")] == ["US500X", "US500"] and len(session.gets) == 3
+    stuck = CapitalClient("key", "me", "pw", session=Busy(failures=99), pause=0)
+    stuck.retry_waits = (0, 0)
+    with pytest.raises(CapitalError):
+        stuck.markets("US500")
+
+
 def test_capital_client_renews_an_expired_session():
     from fast.capital import CapitalClient
 
