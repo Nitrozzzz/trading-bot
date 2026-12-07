@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "markets = règles des marchés, fetch = historique puis backtest"
+        description: "markets = règles des marchés, fetch = historique 30 minutes puis backtest, daily = historique journalier"
         type: choice
-        options: [markets, fetch]
+        options: [markets, fetch, daily]
         default: markets
 
 permissions:

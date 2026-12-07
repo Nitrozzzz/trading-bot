@@ -4,6 +4,7 @@ Usage : python -m fast.universe --mode markets|fetch|backtest
 
   markets   lecture seule : règles de chaque marché (taille minimale, stop, marge)
   fetch     bougies de 30 minutes de chaque marché, séance locale seulement
+  daily     bougies journalières de chaque marché, sur douze ans si l'API les a
   backtest  la règle de zone de bruit sur chaque marché, au spread mesuré
 
 Chaque marché est testé sur sa propre séance, avec la même règle et les mêmes
@@ -87,6 +88,7 @@ def discover(client, out: Path) -> dict:
             "pas": (rules_.get("minSizeIncrement") or {}).get("value"),
             "stop_garanti_min": rules_.get("minGuaranteedStopDistance"),
             "stop_min": rules_.get("minStopOrProfitDistance"),
+            "frais_nuit": instrument.get("overnightFee"),
             "etat": snap.get("marketStatus"),
             "achat": snap.get("offer"),
             "vente": snap.get("bid"),
@@ -125,6 +127,29 @@ def fetch(client, out: Path, now: pd.Timestamp, days: int = 1100, only: list[str
         kept.to_csv(out / f"{epic}.csv", float_format="%.7g")
         spread = (kept["spread"] / kept["close"]).median() * 100
         print(f"{epic}: {len(kept)} bougies de séance sur {len(frame)}, du {kept.index[0]} au {kept.index[-1]}, spread médian {spread:.4f} %")
+    return failures
+
+
+def fetch_daily(client, out: Path, now: pd.Timestamp, years: int = 12) -> int:
+    """Bougies journalières de chaque marché, aussi loin que l'API remonte, dans jour/."""
+    target = out / "jour"
+    target.mkdir(parents=True, exist_ok=True)
+    failures = 0
+    for epic, *_ in UNIVERSE:
+        try:
+            frame = client.candles(epic, "DAY", now - pd.Timedelta(days=365 * years), now)
+        except Exception as exc:
+            print(f"{epic}: échec ({exc})")
+            failures += 1
+            continue
+        client.misses = {}
+        if frame.empty:
+            print(f"{epic}: aucune donnée journalière")
+            failures += 1
+            continue
+        frame.to_csv(target / f"{epic}.csv", float_format="%.7g")
+        spread = (frame["spread"] / frame["close"]).median() * 100
+        print(f"{epic}: {len(frame)} jours, du {frame.index[0]:%Y-%m-%d} au {frame.index[-1]:%Y-%m-%d}, spread médian en clôture {spread:.4f} %")
     return failures
 
 
@@ -245,7 +270,7 @@ def to_markdown(results: list[dict]) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mode", choices=["markets", "fetch", "backtest"], default="backtest")
+    parser.add_argument("--mode", choices=["markets", "fetch", "daily", "backtest"], default="backtest")
     parser.add_argument("--data", default=str(DATA_DIR))
     parser.add_argument("--only", default="", help="epics séparés par des virgules")
     args = parser.parse_args()
@@ -262,6 +287,10 @@ def main() -> int:
         return 1
     if args.mode == "markets":
         discover(client, data_dir)
+        return 0
+    if args.mode == "daily":
+        discover(client, data_dir)
+        fetch_daily(client, data_dir, pd.Timestamp.now(tz="UTC").floor("h"))
         return 0
     only = [e for e in args.only.split(",") if e]
     discover(client, data_dir)
