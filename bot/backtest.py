@@ -198,13 +198,21 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Backtest de la stratégie")
     parser.add_argument("--start", default="2017-01-01")
     parser.add_argument("--out", default=str(ROOT / "backtest"))
+    parser.add_argument("--prices-dir", help="relire les cours enregistrés au lieu de les télécharger")
     args = parser.parse_args(argv)
 
     cfg = load_config()
     today = dt.datetime.now(dt.timezone.utc).date()
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
     prices, capital, coverage, hold = {}, {}, {}, {}
     for name, sleeve in cfg["sleeves"].items():
-        prices[name] = data.sleeve_prices(sleeve, today, source="backtest")
+        if args.prices_dir:
+            prices[name] = pd.read_csv(Path(args.prices_dir) / f"prices_{name}.csv", index_col=0, parse_dates=True)
+        else:
+            prices[name] = data.sleeve_prices(sleeve, today, source="backtest")
+            # Les cours utilisés sont gardés avec les résultats, pour pouvoir les rejouer.
+            prices[name].round(6).to_csv(out / f"prices_{name}.csv", index_label="date")
         capital[name] = float((cfg.get("budget_eur") or {}).get(sleeve["broker"]) or 100.0)
         hold[name] = sleeve["assets"][0]["id"]
         for aid in prices[name].columns:
@@ -217,7 +225,7 @@ def main(argv: list[str] | None = None) -> int:
         "Tendance, les meilleurs seulement (top_n)": simulate(cfg, prices, capital, start, variant="top_n"),
         "Repère : acheter et garder MSCI World + Bitcoin": simulate(cfg, prices, capital, start, hold=hold),
     }
-    print(write_results(Path(args.out), runs, start, cfg, coverage))
+    print(write_results(out, runs, start, cfg, coverage))
     return 0
 
 
