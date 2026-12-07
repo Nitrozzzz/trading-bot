@@ -316,41 +316,40 @@ def demonstration(client, cfg, state_dir, until: clock_time | None = None, clock
     return 0 if failures < 3 else 1
 
 
-def status(client, hours: float = 3.0) -> int:
-    """Lecture seule : positions ouvertes sur le compte et ordres récents."""
-    try:
-        for account in client.accounts():
-            print("Compte :", {k: account.get(k) for k in ("accountName", "accountType", "currency", "preferred", "status", "balance")})
-    except Exception as exc:
-        print("Comptes indisponibles :", exc)
+def status(client, cfg: dict, hours: float = 3.0) -> int:
+    """Lecture seule : positions et ordres récents sur les marchés du bot.
+
+    Le compte sert aussi à des trades manuels et les journaux d'exécution sont
+    lisibles par tous dans un dépôt public : le reste du compte (solde, autres
+    marchés) n'est pas affiché, seulement compté."""
+    watched = {cfg["epic"], cfg.get("show_epic"), *cfg.get("markets", [])} - {None}
     held = client.positions()
-    print(f"Positions ouvertes : {len(held)}")
-    for item in held:
+    mine = [p for p in held if p.get("market", {}).get("epic") in watched]
+    print(f"Positions ouvertes sur les marchés du bot : {len(mine)} (autres marchés : {len(held) - len(mine)})")
+    for item in mine:
         pos, market = item.get("position", {}), item.get("market", {})
         print("  ", {"marche": market.get("epic"), "sens": pos.get("direction"), "taille": pos.get("size"), "prix": pos.get("level"),
                     "ouverte_utc": pos.get("createdDateUTC"), "resultat": pos.get("upl"), "stop": pos.get("stopLevel")})
     try:
-        rows = client.activity(int(hours * 3600))
+        rows = [r for r in client.activity(int(hours * 3600)) if r.get("epic") in watched]
     except CapitalError as exc:
         print("Historique indisponible :", exc)
         return 0
-    print(f"Ordres des {hours:g} dernières heures : {len(rows)}")
+    print(f"Ordres des {hours:g} dernières heures sur ces marchés : {len(rows)}")
     for row in sorted(rows, key=lambda r: r.get("dateUTC", "")):
         details = row.get("details") or {}
-        print("  ", {"heure_utc": row.get("dateUTC"), "marche": row.get("epic"), "type": row.get("type"), "statut": row.get("status"),
-                    "origine": row.get("source"), "sens": details.get("direction"), "taille": details.get("size"), "prix": details.get("level")})
-    for label, call in (("Réglages du compte", client.preferences), ("Mouvements d'argent", lambda: client.transactions(int(hours * 3600)))):
-        try:
-            data = call()
-        except Exception as exc:  # lecture seule : une rubrique en panne ne bloque pas les autres
-            print(f"{label} indisponibles :", exc)
+        if row.get("type") != "POSITION":
             continue
-        if isinstance(data, list):
-            print(f"{label} : {len(data)}")
-            for row in data:
-                print("  ", {k: row.get(k) for k in ("dateUtc", "instrumentName", "transactionType", "size", "currency", "note", "status")})
-        else:
-            print(f"{label} :", json.dumps(data, ensure_ascii=False))
+        print("  ", {"heure_utc": row.get("dateUTC"), "marche": row.get("epic"), "statut": row.get("status"),
+                    "sens": details.get("direction"), "taille": details.get("size"), "prix": details.get("level")})
+    try:
+        moves = [t for t in client.transactions(int(hours * 3600)) if t.get("instrumentName") in watched]
+        print(f"Mouvements d'argent sur ces marchés : {len(moves)}")
+        for row in moves:
+            print("  ", {k: row.get(k) for k in ("dateUtc", "instrumentName", "transactionType", "size", "currency", "note")})
+        print("Mode de couverture :", client.preferences().get("hedgingMode"))
+    except Exception as exc:  # lecture seule : une rubrique en panne ne bloque pas les autres
+        print("Mouvements indisponibles :", exc)
     return 0
 
 
@@ -416,7 +415,7 @@ def main() -> int:
     if args.mode == "selftest":
         return selftest(client, cfg, state_dir, now)
     if args.mode == "status":
-        return status(client)
+        return status(client, cfg)
     if args.mode == "demonstration":
         return demonstration(client, cfg, state_dir, clock_time.fromisoformat(args.until) if args.until else None)
     state = load_state(state_dir)

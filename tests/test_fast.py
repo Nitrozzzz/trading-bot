@@ -404,21 +404,26 @@ def test_demonstration_refuses_the_bot_market(tmp_path):
 
 
 
-def test_status_reads_without_trading(capsys):
+def test_status_reads_without_trading_and_hides_other_markets(capsys):
     class Reader(FakeBroker):
         def activity(self, last_seconds=3600):
-            return [{"dateUTC": "2026-12-07T15:23:00", "epic": "US500", "type": "POSITION", "status": "ACCEPTED", "source": "USER",
-                     "details": {"direction": "BUY", "size": 0.01, "level": 6800.0}}]
+            return [{"dateUTC": "2026-12-07T15:23:00", "epic": "US500", "type": "POSITION", "status": "ACCEPTED",
+                     "details": {"direction": "BUY", "size": 0.01, "level": 6800.0}},
+                    {"dateUTC": "2026-12-07T15:19:00", "epic": "ABCD", "type": "POSITION", "status": "ACCEPTED",
+                     "details": {"direction": "BUY", "size": 836, "level": 35.71}}]
 
         def preferences(self):
             return {"hedgingMode": False}
 
         def transactions(self, last_seconds=3600):
-            return [{"dateUtc": "2026-12-07T15:27:50", "instrumentName": "US 500", "transactionType": "TRADE", "size": "-0.02", "currency": "EUR"}]
+            return [{"dateUtc": "2026-12-07T15:27:50", "instrumentName": "US500", "transactionType": "TRADE", "size": "0.01", "currency": "EUR"},
+                    {"dateUtc": "2026-12-07T15:21:03", "instrumentName": "ABCD", "transactionType": "TRADE", "size": "-354.02", "currency": "EUR"}]
 
     broker = Reader()
     broker.held["d9"] = {"direction": "BUY", "size": 0.01, "level": 6800.0, "epic": "US500"}
-    assert demo.status(broker) == 0
+    broker.held["manuel"] = {"direction": "BUY", "size": 836, "level": 35.71, "epic": "ABCD"}
+    assert demo.status(broker, {**CFG, "show_epic": "US500"}) == 0
     out = capsys.readouterr().out
-    assert "Positions ouvertes : 1" in out and "US500" in out and broker.count == 0
-    assert "hedgingMode" in out and "Mouvements d'argent : 1" in out
+    assert "marchés du bot : 1 (autres marchés : 1)" in out and "US500" in out and broker.count == 0
+    assert "ABCD" not in out and "354" not in out and "836" not in out  # rien des trades manuels
+    assert "Mode de couverture : False" in out

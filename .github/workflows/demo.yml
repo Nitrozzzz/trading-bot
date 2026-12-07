@@ -1,6 +1,12 @@
 name: Démo trading rapide
 
 on:
+  schedule:
+    # Séance de New York : première décision à 10 h là-bas, soit 15 h UTC en hiver.
+    # Deux horaires car le planificateur de GitHub retarde ou saute des passages ;
+    # le second attend la fin du premier et ne trouve alors plus rien à faire.
+    - cron: "20 14 * * 1-5"
+    - cron: "45 14 * * 1-5"
   workflow_dispatch:
     inputs:
       mode:
@@ -32,7 +38,7 @@ jobs:
           CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
-          MODE: ${{ inputs.mode }}
+          MODE: ${{ inputs.mode || 'session' }}
         run: |
           if [ "$MODE" = "session" ]; then
             python -m fast.demo --mode session --until 12:45
@@ -51,7 +57,7 @@ jobs:
 
   apres-midi:
     needs: matin
-    if: ${{ inputs.mode == 'session' }}
+    if: ${{ inputs.mode == 'session' || github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
