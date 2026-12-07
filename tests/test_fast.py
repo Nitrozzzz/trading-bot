@@ -480,5 +480,5 @@ def test_trend_simulation_charges_spread_and_night_fees():
     nights = trend.simulate(closes, w, {}, {"UP": (-0.0002, 0.0), "DOWN": (-0.0002, 0.0)})
     assert spread.sum() < free.sum() and nights.sum() < free.sum()
     held = w.shift(1).fillna(0.0)
-    expected = (held["UP"].clip(lower=0) * 0.0002 * 365 / 252).sum()  # seul l'acheteur paie ici
+    expected = (held.clip(lower=0) * 0.0002 * 365 / 252).sum().sum()  # seul l'acheteur paie ici
     assert free.sum() - nights.sum() == pytest.approx(expected)
