@@ -22,8 +22,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 26462.0,
-    "vente": 26460.2
+    "achat": 26512.0,
+    "vente": 26510.2
   },
   "US500": {
     "nom": "US 500",
@@ -48,8 +48,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 7226.6,
-    "vente": 7226.2
+    "achat": 7237.4,
+    "vente": 7237.0
   },
   "US30": {
     "nom": "US Wall Street 30",
@@ -74,8 +74,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 50525.2,
-    "vente": 50523.2
+    "achat": 50589.7,
+    "vente": 50587.7
   },
   "RTY": {
     "nom": "US Russel 2000",
@@ -100,8 +100,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 2740.5,
-    "vente": 2740.0
+    "achat": 2744.6,
+    "vente": 2744.1
   },
   "DE40": {
     "nom": "Germany 40",
@@ -126,8 +126,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 25835.8,
-    "vente": 25834.0
+    "achat": 25856.8,
+    "vente": 25855.0
   },
   "FR40": {
     "nom": "France 40",
@@ -152,8 +152,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 8365.9,
-    "vente": 8365.1
+    "achat": 8369.4,
+    "vente": 8368.6
   },
   "EU50": {
     "nom": "EU Stocks 50",
@@ -178,8 +178,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 6201.0,
-    "vente": 6199.5
+    "achat": 6206.0,
+    "vente": 6204.5
   },
   "UK100": {
     "nom": "UK 100",
@@ -204,8 +204,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 10996.6,
-    "vente": 10995.6
+    "achat": 11003.8,
+    "vente": 11002.8
   },
   "GOLD": {
     "nom": "Gold",
@@ -230,8 +230,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 3761.13,
-    "vente": 3760.63
+    "achat": 3763.02,
+    "vente": 3762.52
   },
   "SILVER": {
     "nom": "Silver",
@@ -256,8 +256,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 44.97,
-    "vente": 44.92
+    "achat": 45.014,
+    "vente": 44.964
   },
   "OIL_CRUDE": {
     "nom": "Crude Oil Spot",
@@ -282,8 +282,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 82.415,
-    "vente": 82.375
+    "achat": 82.355,
+    "vente": 82.315
   },
   "NATURALGAS": {
     "nom": "Natural Gas",
@@ -308,8 +308,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 3.2718,
-    "vente": 3.2668
+    "achat": 3.2593,
+    "vente": 3.2543
   },
   "EURUSD": {
     "nom": "EUR/USD",
@@ -334,8 +334,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 1.08682,
-    "vente": 1.08675
+    "achat": 1.08646,
+    "vente": 1.08639
   },
   "GBPUSD": {
     "nom": "GBP/USD",
@@ -360,8 +360,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 1.29968,
-    "vente": 1.29955
+    "achat": 1.29934,
+    "vente": 1.29921
   },
   "USDJPY": {
     "nom": "USD/JPY",
@@ -386,8 +386,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 160.323,
-    "vente": 160.311
+    "achat": 160.391,
+    "vente": 160.379
   },
   "BTCUSD": {
     "nom": "Bitcoin/USD",
@@ -412,8 +412,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 47684.3,
-    "vente": 47634.3
+    "achat": 47767.2,
+    "vente": 47717.2
   },
   "ETHUSD": {
     "nom": "Ethereum/USD",
@@ -438,8 +438,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 1471.38,
-    "vente": 1469.63
+    "achat": 1476.24,
+    "vente": 1474.49
   },
   "TSLA": {
     "nom": "Tesla Inc",
@@ -464,8 +464,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 366.85,
-    "vente": 366.5
+    "achat": 368.11,
+    "vente": 367.59
   },
   "NVDA": {
     "nom": "NVIDIA Corp",
@@ -490,8 +490,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 131.03,
-    "vente": 130.71
+    "achat": 131.59,
+    "vente": 131.27
   },
   "AMD": {
     "nom": "Advanced Micro Devices Inc",
@@ -516,8 +516,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 427.04,
-    "vente": 426.35
+    "achat": 429.42,
+    "vente": 428.79
   },
   "PLTR": {
     "nom": "Palantir Technologies Inc",
@@ -542,8 +542,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 177.0,
-    "vente": 176.58
+    "achat": 177.06,
+    "vente": 176.64
   },
   "COIN": {
     "nom": "Coinbase Global Inc",
@@ -568,8 +568,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 96.39,
-    "vente": 96.06
+    "achat": 97.46,
+    "vente": 97.0
   },
   "MSTR": {
     "nom": "Strategy Inc",
@@ -594,8 +594,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 64.69,
-    "vente": 64.49
+    "achat": 65.37,
+    "vente": 65.16
   },
   "SMCI": {
     "nom": "Super Micro Computer, Inc.",
@@ -620,8 +620,8 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 23.28,
-    "vente": 23.19
+    "achat": 23.32,
+    "vente": 23.23
   },
   "SHOP": {
     "nom": "Shopify Inc (US)",
@@ -646,7 +646,7 @@
       "swapChargeInterval": 1440
     },
     "etat": "TRADEABLE",
-    "achat": 154.85,
-    "vente": 154.42
+    "achat": 155.39,
+    "vente": 154.93
   }
 }
