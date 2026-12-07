@@ -285,6 +285,9 @@ def main() -> int:
         print("Comptes :", [{k: a.get(k) for k in ("accountType", "currency", "preferred", "status")} for a in client.accounts()])
         print("Décision :", {k: (f"{v:%Y-%m-%d %H:%M}" if k == "bar" and v is not None else v) for k, v in info.items()})
         print("Positions du bot :", len(my_positions(client, cfg, state)))
+        end = pd.Timestamp(now).tz_convert("UTC")
+        raw = client.candles(cfg["epic"], cfg["resolution"], end - pd.Timedelta(days=3), end + pd.Timedelta(minutes=1))
+        print("Dernières bougies (UTC) :", [f"{t:%m-%d %H:%M}" for t in raw.index[-4:]], "sur", len(raw), "| vides :", client.misses, "| maintenant :", f"{end:%m-%d %H:%M}")
         return 0
     sync(client, cfg, state, state_dir, now, info)
     return 0
