@@ -11,3 +11,4 @@ max_daily_loss_pct: 3.0    # plus d'entrée ce jour-là au-delà de cette perte,
 stop_distance_pct: 2.5     # stop de secours posé chez le courtier, en % du prix
 guaranteed_stop: true      # le compte français refuse toute position sans stop garanti
 max_notional: 1000         # refus d'ouvrir une position plus grosse, en devise du marché
+show_epic: US500            # marché des ordres de démonstration, différent de celui du bot

@@ -1,6 +1,6 @@
 """Bot de démonstration : momentum intraday sur un CFD d'indice, compte démo Capital.com.
 
-Usage : python -m fast.demo --mode check|once|flatten|session [--until HH:MM]
+Usage : python -m fast.demo --mode check|once|flatten|selftest|session|demonstration [--until HH:MM]
 
   check    lecture seule : règles du marché et décision du moment, aucun ordre
   once     une décision sur la dernière bougie close, ordres compris
@@ -8,6 +8,8 @@ Usage : python -m fast.demo --mode check|once|flatten|session [--until HH:MM]
   selftest essai technique : ouvre la plus petite position possible et la referme aussitôt
   session  suit la séance de New York : une décision à chaque clôture de bougie
            de 30 minutes, de 10 h à 15 h 30, puis tout fermer à 16 h
+  demonstration  allers-retours à la taille minimale sur un autre marché, pour
+           voir des ordres passer ; hors règle, hors comptes du bot
 
 Le bot ne touche qu'aux positions qu'il a ouvertes lui-même. Il refuse de
 passer un ordre ailleurs que sur le serveur de démonstration.
@@ -53,9 +55,9 @@ def save_state(state_dir: Path, state: dict) -> None:
     (state_dir / "demo.json").write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def log(state_dir: Path, now: datetime, cfg: dict, info: dict, action: str, **extra) -> None:
+def log(state_dir: Path, now: datetime, cfg: dict, info: dict, action: str, file: str = "journal.csv", **extra) -> None:
     state_dir.mkdir(parents=True, exist_ok=True)
-    path = state_dir / "journal.csv"
+    path = state_dir / file
     new = not path.exists()
     row = {
         "heure_utc": f"{now.astimezone(ZoneInfo('UTC')):%Y-%m-%d %H:%M:%S}",
@@ -260,6 +262,59 @@ def selftest(client: CapitalClient, cfg: dict, state_dir: Path, now: datetime) -
     return 0 if ok else 1
 
 
+def demonstration(client, cfg, state_dir, until: clock_time | None = None, clock=lambda: datetime.now(NY), sleep=time.sleep, hold: int = 300, gap: int = 180) -> int:
+    """Allers-retours à la taille minimale, pour voir des ordres passer sur le compte.
+
+    Ce n'est pas la règle du bot : le sens suit simplement le dernier mouvement
+    du cours. Le marché est différent de celui du bot, pour ne jamais toucher à
+    ses positions, et tout est noté dans demonstration.csv, hors de ses comptes."""
+    epic = cfg.get("show_epic", "US500")
+    if epic == cfg["epic"]:
+        raise CapitalError("La démonstration doit utiliser un autre marché que le bot")
+    show = {**cfg, "epic": epic}
+    start = clock()
+    end = datetime.combine(start.date(), until, tzinfo=NY) if until else start + pd.Timedelta(minutes=60)
+    previous, failures = None, 0
+    while clock() + pd.Timedelta(seconds=hold) <= end and failures < 3:
+        details = client.market(epic)
+        snap = details.get("snapshot", {})
+        if snap.get("marketStatus") != "TRADEABLE":
+            print("Marché fermé :", snap.get("marketStatus"))
+            return 1
+        mid = (float(snap["bid"]) + float(snap["offer"])) / 2
+        direction = "SELL" if previous is not None and mid < previous else "BUY"
+        previous = mid
+        info = {"bar": None, "close": round(mid, 2), "target": 1.0 if direction == "BUY" else -1.0}
+        size = min_size(details)
+        before = {p["position"]["dealId"] for p in client.positions()}
+        try:
+            confirm = client.open_position(epic, direction, size, round(mid * cfg["stop_distance_pct"] / 100, 1), cfg.get("guaranteed_stop", False))
+        except CapitalError as exc:
+            confirm = {"dealStatus": "REJECTED", "rejectReason": str(exc)}
+        opened = [p for p in client.positions() if p["market"]["epic"] == epic and p["position"]["dealId"] not in before]
+        if confirm.get("dealStatus") != "ACCEPTED" or not opened:
+            log(state_dir, clock(), show, info, "démonstration : ouverture refusée", file="demonstration.csv", size=size, note=str(confirm.get("rejectReason", confirm.get("dealStatus", ""))))
+            failures += 1
+            sleep(gap)
+            continue
+        position = opened[0]["position"]
+        log(state_dir, clock(), show, info, "démonstration : " + ("achat" if direction == "BUY" else "vente"), file="demonstration.csv", size=position["size"], level=position["level"], note="hors test")
+        try:
+            sleep(hold)
+        finally:
+            closed = client.close_position(position["dealId"])
+            sign = 1 if direction == "BUY" else -1
+            pnl = round(sign * (float(closed["level"]) - float(position["level"])) * float(position["size"]), 4) if closed.get("level") is not None else ""
+            ok = closed.get("dealStatus") == "ACCEPTED"
+            log(state_dir, clock(), show, {**info, "close": closed.get("level", ""), "target": 0.0}, "démonstration : fermeture" if ok else "démonstration : fermeture refusée", file="demonstration.csv", size=position["size"], level=closed.get("level", ""), pnl=pnl, note="hors test")
+        if not ok:
+            return 1
+        if clock() + pd.Timedelta(seconds=gap + hold) > end:
+            break
+        sleep(gap)
+    return 0 if failures < 3 else 1
+
+
 def decision_times(day: datetime, bar_minutes: int) -> list[datetime]:
     """Heures de décision du jour (New York) : chaque clôture de bougie, puis la clôture de séance."""
     start = datetime.combine(day.date(), SESSION_OPEN, tzinfo=NY)
@@ -303,7 +358,7 @@ def run_session(client, cfg, state_dir, until: clock_time | None = None, clock=l
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mode", choices=["check", "once", "flatten", "selftest", "session"], default="check")
+    parser.add_argument("--mode", choices=["check", "once", "flatten", "selftest", "session", "demonstration"], default="check")
     parser.add_argument("--until", help="dernière décision à traiter, heure de New York (HH:MM)")
     parser.add_argument("--state-dir", default=str(STATE_DIR))
     args = parser.parse_args()
@@ -321,6 +376,8 @@ def main() -> int:
         return 0
     if args.mode == "selftest":
         return selftest(client, cfg, state_dir, now)
+    if args.mode == "demonstration":
+        return demonstration(client, cfg, state_dir, clock_time.fromisoformat(args.until) if args.until else None)
     state = load_state(state_dir)
     if args.mode == "flatten":
         close_all(client, cfg, state, state_dir, now, {"bar": None, "target": 0.0}, note="fermeture demandée")

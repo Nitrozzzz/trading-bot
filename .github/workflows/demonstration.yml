@@ -1,0 +1,46 @@
+name: Démonstration d'ordres
+
+# Allers-retours à la taille minimale sur le compte démo, pour voir des ordres
+# passer. Ce n'est pas la règle du bot et rien n'entre dans ses comptes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      until:
+        description: "Heure de fin, heure de New York (HH:MM). 12:00 = 18 h à Paris en hiver"
+        default: "12:00"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: demonstration-ordres
+  cancel-in-progress: false
+
+jobs:
+  demonstration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Allers-retours de démonstration
+        env:
+          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
+          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
+          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
+          UNTIL: ${{ inputs.until }}
+        run: python -u -m fast.demo --mode demonstration --until "$UNTIL"
+      - name: Enregistrer le journal
+        if: always()
+        run: |
+          git config user.name "trading-bot"
+          git config user.email "trading-bot@users.noreply.github.com"
+          git add fast/state/demonstration.csv || true
+          git diff --cached --quiet || git commit -m "Démonstration : ordres du $(date -u +%F)"
+          git pull --rebase
+          git push

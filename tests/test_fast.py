@@ -371,3 +371,34 @@ def test_demo_selftest_opens_and_closes_the_smallest_position(tmp_path):
     journal = (tmp_path / "journal.csv").read_text(encoding="utf-8")
     assert "essai : achat" in journal and "essai : fermeture" in journal
     assert not (tmp_path / "demo.json").exists()  # l'essai ne touche pas aux comptes du bot
+
+
+def test_demonstration_trades_another_market_and_leaves_the_bot_alone(tmp_path):
+    class Tradeable(FakeBroker):
+        def market(self, epic):
+            return {**super().market(epic), "snapshot": {"marketStatus": "TRADEABLE", "bid": self.price - 1, "offer": self.price + 1}}
+
+    broker = Tradeable(price=6800.0)
+    broker.held["bot"] = {"direction": "BUY", "size": 0.006, "level": 26500.0, "epic": "US100"}
+    clock = {"now": datetime(2026, 12, 7, 11, 40, 0, tzinfo=NY)}
+    seen = []
+
+    def sleep(seconds):
+        seen.append({k: v["epic"] for k, v in broker.held.items() if k != "bot"})
+        clock["now"] += pd.Timedelta(seconds=seconds)
+        broker.price -= 2.0  # le cours baisse : les ordres suivants sont des ventes
+
+    assert demo.demonstration(broker, CFG, tmp_path, datetime(2026, 12, 7, 12, 0).time(), clock=lambda: clock["now"], sleep=sleep) == 0
+    assert set(broker.held) == {"bot"}  # tout est refermé, la position du bot est intacte
+    assert all(epic == "US500" for held in seen for epic in held.values())
+    journal = (tmp_path / "demonstration.csv").read_text(encoding="utf-8")
+    assert journal.count("démonstration : achat") == 1 and journal.count("démonstration : vente") == 1
+    assert journal.count("démonstration : fermeture") == 2  # 11 h 40 et 11 h 48 ; un troisième dépasserait midi
+    assert not (tmp_path / "journal.csv").exists() and not (tmp_path / "demo.json").exists()
+    assert clock["now"] <= datetime(2026, 12, 7, 12, 0, tzinfo=NY)
+
+
+def test_demonstration_refuses_the_bot_market(tmp_path):
+    with pytest.raises(demo.CapitalError):
+        demo.demonstration(FakeBroker(), {**CFG, "show_epic": CFG["epic"]}, tmp_path)
+
