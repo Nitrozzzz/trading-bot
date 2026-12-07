@@ -1,0 +1,95 @@
+"""Client minimal de l'API Capital.com : session, recherche de marché, historique de prix.
+
+Lecture seule : ce module ne passe aucun ordre. Par défaut il parle au serveur
+de démonstration. Documentation : https://open-api.capital.com/
+"""
+
+from __future__ import annotations
+
+import time
+
+import pandas as pd
+import requests
+
+DEMO_URL = "https://demo-api-capital.backend-capital.com"
+LIVE_URL = "https://api-capital.backend-capital.com"
+RESOLUTION_MINUTES = {"MINUTE": 1, "MINUTE_5": 5, "MINUTE_15": 15, "MINUTE_30": 30, "HOUR": 60, "HOUR_4": 240, "DAY": 1440}
+MAX_BARS = 1000
+COLUMNS = ["open", "high", "low", "close", "volume", "spread"]
+
+
+class CapitalError(RuntimeError):
+    pass
+
+
+class CapitalClient:
+    def __init__(
+        self,
+        api_key: str,
+        identifier: str,
+        password: str,
+        base_url: str = DEMO_URL,
+        session: requests.Session | None = None,
+        pause: float = 0.15,
+    ):
+        self.api_key, self.identifier, self.password = api_key, identifier, password
+        self.base_url = base_url.rstrip("/")
+        self.http = session or requests.Session()
+        self.pause = pause
+        self.tokens: dict[str, str] = {}
+
+    def login(self) -> None:
+        response = self.http.post(
+            f"{self.base_url}/api/v1/session",
+            headers={"X-CAP-API-KEY": self.api_key},
+            json={"identifier": self.identifier, "password": self.password, "encryptedPassword": False},
+            timeout=30,
+        )
+        if response.status_code != 200:
+            raise CapitalError(f"Connexion refusée par Capital.com (HTTP {response.status_code})")
+        self.tokens = {"CST": response.headers["CST"], "X-SECURITY-TOKEN": response.headers["X-SECURITY-TOKEN"]}
+
+    def _get(self, path: str, params: dict | None = None, empty_statuses: tuple[int, ...] = ()) -> dict | None:
+        for attempt in range(2):
+            if not self.tokens:
+                self.login()
+            response = self.http.get(f"{self.base_url}{path}", headers=self.tokens, params=params, timeout=30)
+            if response.status_code == 401 and attempt == 0:  # session de 10 minutes expirée
+                self.tokens = {}
+                continue
+            if response.status_code in empty_statuses:
+                return None
+            if response.status_code != 200:
+                raise CapitalError(f"GET {path} : HTTP {response.status_code}")
+            return response.json()
+        raise CapitalError(f"GET {path} : session refusée")
+
+    def markets(self, term: str) -> list[dict]:
+        data = self._get("/api/v1/markets", {"searchTerm": term}) or {}
+        return data.get("markets", [])
+
+    def candles(self, epic: str, resolution: str, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
+        """Bougies au prix milieu entre start et end (UTC), par fenêtres de 1 000 bougies au plus."""
+        window = pd.Timedelta(minutes=RESOLUTION_MINUTES[resolution] * MAX_BARS)
+        rows: list[tuple] = []
+        cursor = start
+        while cursor < end:
+            stop = min(cursor + window, end)
+            data = self._get(
+                f"/api/v1/prices/{epic}",
+                {"resolution": resolution, "max": MAX_BARS, "from": f"{cursor:%Y-%m-%dT%H:%M:%S}", "to": f"{stop:%Y-%m-%dT%H:%M:%S}"},
+                empty_statuses=(400, 404),  # fenêtre sans cotation : week-end ou avant le début de l'historique
+            )
+            for item in (data or {}).get("prices", []):
+                mid = {k: (item[f"{k}Price"]["bid"] + item[f"{k}Price"]["ask"]) / 2 for k in ("open", "high", "low", "close")}
+                spread = item["closePrice"]["ask"] - item["closePrice"]["bid"]
+                rows.append(
+                    (item["snapshotTimeUTC"], mid["open"], mid["high"], mid["low"], mid["close"], item.get("lastTradedVolume", 0), spread)
+                )
+            cursor = stop
+            time.sleep(self.pause)
+        if not rows:
+            return pd.DataFrame(columns=COLUMNS)
+        frame = pd.DataFrame(rows, columns=["ts", *COLUMNS])
+        frame["ts"] = pd.to_datetime(frame["ts"], utc=True)
+        return frame.drop_duplicates("ts").set_index("ts").sort_index().astype(float)

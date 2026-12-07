@@ -7,6 +7,7 @@ Bitvavo pour la crypto. Les fichiers vont dans fast/data/.
 from __future__ import annotations
 
 import argparse
+import os
 import time
 from pathlib import Path
 
@@ -22,6 +23,10 @@ YAHOO_SETS = [  # (symbole, intervalle, période maximale servie par Yahoo)
     ("QQQ", "1h", "730d"),
     ("SPY", "5m", "60d"),
     ("QQQ", "5m", "60d"),
+]
+CAPITAL_SETS = [  # (terme de recherche, nom du fichier, résolution, jours d'historique demandés)
+    ("US500", "US500_30m", "MINUTE_30", 1100),
+    ("US100", "US100_30m", "MINUTE_30", 1100),
 ]
 BITVAVO_SETS = [  # (marché, intervalle, jours d'historique)
     ("BTC-EUR", "1h", 1460),
@@ -96,6 +101,40 @@ def load(name: str, data_dir: Path = DATA_DIR) -> pd.DataFrame:
     return frame
 
 
+def fetch_capital(out: Path, env: dict, now: pd.Timestamp) -> int:
+    """Historique des CFD sur indice via l'API de démonstration Capital.com.
+    Rend le nombre d'échecs. Sans clé dans l'environnement, ne fait rien."""
+    from .capital import CapitalClient
+
+    keys = [env.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")]
+    if not all(keys):
+        print("Capital.com : pas de clé démo dans les secrets, étape sautée")
+        return 0
+    client = CapitalClient(*keys)
+    failures = 0
+    for term, name, resolution, days in CAPITAL_SETS:
+        try:
+            found = client.markets(term)
+            epic = next((m["epic"] for m in found if m.get("epic") == term), found[0]["epic"] if found else None)
+            if epic is None:
+                print(f"{name}: marché « {term} » introuvable")
+                failures += 1
+                continue
+            frame = client.candles(epic, resolution, now - pd.Timedelta(days=days), now)
+        except Exception as exc:
+            print(f"{name}: échec ({exc})")
+            failures += 1
+            continue
+        if frame.empty:
+            print(f"{name}: aucune donnée pour {epic}")
+            failures += 1
+            continue
+        frame.to_csv(out / f"{name}.csv")
+        relative = (frame["spread"] / frame["close"]).median() * 100
+        print(f"{name}: {epic}, {len(frame)} bougies, du {frame.index[0]} au {frame.index[-1]}, spread médian {relative:.4f} %")
+    return failures
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default=str(DATA_DIR))
@@ -118,6 +157,7 @@ def main() -> int:
         frame.to_csv(out / f"{name}.csv")
         print(f"{name}: {len(frame)} bougies, du {frame.index[0]} au {frame.index[-1]}")
     now = pd.Timestamp.now(tz="UTC").floor("h")
+    failures += fetch_capital(out, dict(os.environ), now)
     for market, interval, days in BITVAVO_SETS:
         name = f"{market}_{interval}"
         try:

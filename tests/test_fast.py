@@ -129,3 +129,70 @@ def test_bitvavo_candles_pages_backwards_and_sorts():
     assert len(frame) == 1450 and frame.index.is_monotonic_increasing
     assert session.calls[1]["end"] == 561 * hour - 1
     assert frame["close"].iloc[0] == 1.5
+
+
+class CapitalResponse:
+    def __init__(self, status, payload=None, headers=None):
+        self.status_code, self.payload, self.headers = status, payload or {}, headers or {}
+
+    def json(self):
+        return self.payload
+
+
+class CapitalSession:
+    """Faux serveur Capital.com : une session, puis des prix par fenêtre."""
+
+    def __init__(self, expire_first_get=False):
+        self.logins, self.gets, self.expire = 0, [], expire_first_get
+
+    def post(self, url, headers, json, timeout):
+        assert headers["X-CAP-API-KEY"] == "key" and json["encryptedPassword"] is False
+        self.logins += 1
+        return CapitalResponse(200, headers={"CST": f"cst{self.logins}", "X-SECURITY-TOKEN": "tok"})
+
+    def get(self, url, headers, params, timeout):
+        self.gets.append((url, dict(params or {}), dict(headers)))
+        if self.expire:
+            self.expire = False
+            return CapitalResponse(401)
+        if url.endswith("/markets"):
+            return CapitalResponse(200, {"markets": [{"epic": "US500X"}, {"epic": "US500"}]})
+        if params["from"].startswith("2026-01-01"):
+            return CapitalResponse(404)
+        price = {"bid": 99.0, "ask": 101.0}
+        return CapitalResponse(
+            200,
+            {"prices": [{"snapshotTimeUTC": params["from"], "openPrice": price, "highPrice": price, "lowPrice": price,
+                         "closePrice": {"bid": 99.5, "ask": 100.5}, "lastTradedVolume": 7}]},
+        )
+
+
+def test_capital_client_logs_in_once_and_pages_by_window():
+    from fast.capital import CapitalClient
+
+    session = CapitalSession()
+    client = CapitalClient("key", "me", "pw", session=session, pause=0)
+    start = pd.Timestamp("2026-01-01", tz="UTC")
+    frame = client.candles("US500", "MINUTE_30", start, start + pd.Timedelta(minutes=30 * 2500))
+    assert session.logins == 1 and len(session.gets) == 3
+    assert session.gets[0][2] == {"CST": "cst1", "X-SECURITY-TOKEN": "tok"}
+    assert len(frame) == 2  # la première fenêtre est vide (404)
+    assert frame["close"].iloc[0] == 100.0 and frame["spread"].iloc[0] == 1.0
+    assert str(frame.index.tz) == "UTC"
+
+
+def test_capital_client_renews_an_expired_session():
+    from fast.capital import CapitalClient
+
+    session = CapitalSession(expire_first_get=True)
+    client = CapitalClient("key", "me", "pw", session=session, pause=0)
+    assert [m["epic"] for m in client.markets("US500")] == ["US500X", "US500"]
+    assert session.logins == 2
+
+
+def test_fetch_capital_is_skipped_without_secrets(tmp_path, capsys):
+    from fast.fetch import fetch_capital
+
+    assert fetch_capital(tmp_path, {}, pd.Timestamp("2026-12-07", tz="UTC")) == 0
+    assert "étape sautée" in capsys.readouterr().out
+    assert list(tmp_path.iterdir()) == []

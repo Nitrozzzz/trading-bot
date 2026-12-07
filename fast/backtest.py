@@ -34,6 +34,8 @@ DATASETS = [  # (fichier, libellé, règles, coûts)
     ("QQQ_1h", "Nasdaq 100 (QQQ), bougies d'une heure", INDEX_RULES, INDEX_COSTS),
     ("SPY_5m", "S&P 500 (SPY), bougies de 30 minutes", INDEX_RULES, INDEX_COSTS),
     ("QQQ_5m", "Nasdaq 100 (QQQ), bougies de 30 minutes", INDEX_RULES, INDEX_COSTS),
+    ("US500_30m", "US 500 en CFD (Capital.com), bougies de 30 minutes, séance de New York", INDEX_RULES, INDEX_COSTS),
+    ("US100_30m", "US Tech 100 en CFD (Capital.com), bougies de 30 minutes, séance de New York", INDEX_RULES, INDEX_COSTS),
     ("BTC-EUR_1h", "Bitcoin, bougies d'une heure", CRYPTO_RULES, CRYPTO_COSTS),
     ("ETH-EUR_1h", "Ether, bougies d'une heure", CRYPTO_RULES, CRYPTO_COSTS),
     ("BTC-EUR_15m", "Bitcoin, bougies de 15 minutes", CRYPTO_RULES, CRYPTO_COSTS),
@@ -116,12 +118,15 @@ def run_all(data_dir: Path) -> list[dict]:
         bars = load(name, data_dir)
         if name.endswith("_5m"):
             bars = resample(bars, "30min")
+        if name.startswith("US"):  # CFD coté presque 24 h/24 : on garde la séance régulière
+            bars = bars.between_time("09:30", "15:59")
         if len(bars) < 200:
             continue
         for rule_name, rule in rule_set.items():
             row = summarize(bars, rule(bars), costs)
             row.update(dataset=label, rule=rule_name, start=bars.index[0], end=bars.index[-1], costs=list(costs))
             row["split"] = session_split(bars) if rule_set is INDEX_RULES else None
+            row["spread"] = float((bars["spread"] / bars["close"]).median()) if "spread" in bars else None
             results.append(row)
     return results
 
@@ -167,6 +172,8 @@ def to_markdown(results: list[dict]) -> str:
                 + " | ".join(pct(r["net"][c]) for c in costs)
                 + f" | {pct(r['drawdown'][costs[-1]])} |"
             )
+        if first.get("spread") is not None:
+            lines += ["", f"Spread médian mesuré sur ces bougies : {num(first['spread'] * 100, 4)} % du prix."]
         if first["split"]:
             lines += [
                 "",
