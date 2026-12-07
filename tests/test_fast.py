@@ -262,7 +262,7 @@ class FakeBroker:
             return {"snapshot": {"bid": 1.25, "offer": 1.25}}
         return {"dealingRules": {"minDealSize": {"value": 0.01}}, "instrument": {"currency": "USD"}}
 
-    def open_position(self, epic, direction, size, stop_distance=None):
+    def open_position(self, epic, direction, size, stop_distance=None, guaranteed_stop=False):
         self.count += 1
         self.stops.append(stop_distance)
         self.held[f"d{self.count}"] = {"direction": direction, "size": size, "level": self.price, "epic": epic}

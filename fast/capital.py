@@ -110,8 +110,11 @@ class CapitalClient:
             time.sleep(max(self.pause, 0.5))
         return {"dealStatus": "INCONNU", "dealReference": deal_reference}
 
-    def open_position(self, epic: str, direction: str, size: float, stop_distance: float | None = None) -> dict:
-        """Ouvre une position au marché et rend la confirmation du serveur."""
+    def open_position(
+        self, epic: str, direction: str, size: float, stop_distance: float | None = None, guaranteed_stop: bool = False
+    ) -> dict:
+        """Ouvre une position au marché et rend la confirmation du serveur.
+        Un compte français exige un stop garanti sur chaque position."""
         if self.base_url != DEMO_URL:
             raise CapitalError("Ordres réservés au serveur de démonstration")
         if direction not in ("BUY", "SELL"):
@@ -119,6 +122,8 @@ class CapitalClient:
         body = {"epic": epic, "direction": direction, "size": size}
         if stop_distance:
             body["stopDistance"] = stop_distance
+        if guaranteed_stop:
+            body["guaranteedStop"] = True
         reference = self._write("POST", "/api/v1/positions", body)["dealReference"]
         return self.confirm(reference)
 

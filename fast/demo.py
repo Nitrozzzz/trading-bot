@@ -208,7 +208,8 @@ def sync(client: CapitalClient, cfg: dict, state: dict, state_dir: Path, now: da
         else:
             before = {p["position"]["dealId"] for p in client.positions()}
             confirm = client.open_position(
-                cfg["epic"], "BUY" if target > 0 else "SELL", size, round(price * cfg["stop_distance_pct"] / 100, 1)
+                cfg["epic"], "BUY" if target > 0 else "SELL", size,
+                round(price * cfg["stop_distance_pct"] / 100, 1), cfg.get("guaranteed_stop", False),
             )
             opened = [p for p in client.positions() if p["market"]["epic"] == cfg["epic"] and p["position"]["dealId"] not in before]
             if confirm.get("dealStatus") != "ACCEPTED" or not opened:
@@ -238,7 +239,13 @@ def selftest(client: CapitalClient, cfg: dict, state_dir: Path, now: datetime) -
     info = {"bar": None, "close": round(mid, 2), "target": 1.0}
     size = min_size(details)
     before = {p["position"]["dealId"] for p in client.positions()}
-    confirm = client.open_position(cfg["epic"], "BUY", size, round(mid * cfg["stop_distance_pct"] / 100, 1))
+    try:
+        confirm = client.open_position(
+            cfg["epic"], "BUY", size, round(mid * cfg["stop_distance_pct"] / 100, 1), cfg.get("guaranteed_stop", False)
+        )
+    except CapitalError as exc:
+        log(state_dir, now, cfg, info, "essai : ouverture refusée", size=size, note=str(exc))
+        return 1
     opened = [p for p in client.positions() if p["market"]["epic"] == cfg["epic"] and p["position"]["dealId"] not in before]
     if confirm.get("dealStatus") != "ACCEPTED" or not opened:
         log(state_dir, now, cfg, info, "essai : ouverture refusée", size=size, note=str(confirm.get("rejectReason", confirm.get("dealStatus", ""))))
