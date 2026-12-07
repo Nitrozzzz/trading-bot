@@ -638,3 +638,44 @@ def test_events_follow_pays_the_spread_and_needs_a_reaction():
     assert row["c60"] == pytest.approx(0.002) and row["net60"] == pytest.approx(0.0015)
     assert row["net15"] == pytest.approx(-0.0005) and row["win60"] == 1.0
     assert events.follow(frame, threshold=0.01) == {"n": 0}
+
+
+def test_events_follow_shows_the_result_without_its_best_entry():
+    from fast import events
+
+    frame = pd.DataFrame({"pre5": 0.0, "r1": 0.004, "c5": 0.0, "c15": 0.0, "c30": 0.0,
+                          "c60": [0.05, 0.0, 0.0, 0.0, 0.0, 0.0], "spread": 0.0})
+    row = events.follow(frame, threshold=0.001)
+    assert row["net60"] == pytest.approx(0.05 / 6) and row["sans_meilleure"] == pytest.approx(0.0)
+
+
+def test_events_minute_bars_retries_a_refused_login(monkeypatch):
+    from fast import capital, events
+
+    calls = {"login": 0}
+
+    class Client:
+        def __init__(self, *keys):
+            pass
+
+        def login(self):
+            calls["login"] += 1
+            if calls["login"] < 3:
+                raise capital.CapitalError("Connexion refusée par Capital.com (HTTP 429)")
+
+        def candles(self, epic, resolution, start, end):
+            return pd.DataFrame({"close": [1.0], "spread": [0.0]}, index=pd.DatetimeIndex(["2025-03-04 15:00"], tz="UTC"))
+
+    monkeypatch.setattr(capital, "CapitalClient", Client)
+    monkeypatch.setattr(events.time, "sleep", lambda seconds: None)
+    env = {"CAPITAL_API_KEY": "k", "CAPITAL_IDENTIFIER": "i", "CAPITAL_API_PASSWORD": "p"}
+    bars = events.minute_bars(env, "US500", pd.Timestamp("2025-03-04", tz="UTC"), pd.Timestamp("2025-03-05", tz="UTC"))
+    assert calls["login"] == 3 and len(bars) == 1
+
+
+def test_events_report_names_the_markets_it_could_not_measure():
+    from fast import events
+
+    posts = pd.DataFrame({"time": pd.to_datetime(["2025-03-04 15:00"], utc=True)})
+    text = events.to_markdown([], posts)
+    assert "Non mesuré" in text and "Pétrole WTI" in text

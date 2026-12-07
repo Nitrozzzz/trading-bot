@@ -22,6 +22,7 @@ import html
 import json
 import os
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -46,6 +47,7 @@ START = "2025-01-20"
 MARKETS = {"US500": "US 500", "US100": "US Tech 100", "OIL_CRUDE": "Pétrole WTI", "GOLD": "Or", "EURUSD": "EUR/USD", "BTCUSD": "Bitcoin"}
 HORIZONS = (5, 15, 30, 60)
 BURST_GAP = pd.Timedelta(minutes=15)   # des posts plus rapprochés comptent pour un seul événement
+LOGIN_WAITS = (3, 8, 20, 45)
 REACTION = 3.0                         # « le marché a réagi » : mouvement de plus de 3 fois le mouvement médian habituel
 THEMES = {
     "Droits de douane, commerce": r"tariff|trade deal|china|chinese|import|reciprocal",
@@ -115,6 +117,8 @@ def follow(frame: pd.DataFrame, threshold: float) -> dict:
         row[f"net{k}"] = float(net.mean())
         row[f"t{k}"] = float(net.mean() / net.std(ddof=1) * np.sqrt(len(net))) if net.std(ddof=1) > 0 else 0.0
         row[f"win{k}"] = float((net > 0).mean())
+    last = side * hit[f"c{HORIZONS[-1]}"] - hit["spread"]
+    row["sans_meilleure"] = float(last.sort_values().iloc[:-1].mean())  # une seule entrée ne doit pas faire le résultat
     return row
 
 
@@ -143,6 +147,7 @@ def summarize(posts: pd.DataFrame, placebo: pd.DataFrame) -> list[dict]:
 
 
 def to_markdown(results: list[dict], posts: pd.DataFrame) -> str:
+    missing = [label for label in MARKETS.values() if label not in {r["market"] for r in results}]
     lines = [
         "# Que reste-t-il à prendre après un post de Trump ?",
         "",
@@ -161,16 +166,16 @@ def to_markdown(results: list[dict], posts: pd.DataFrame) -> str:
         lines += [f"## {market}", "",
                   f"Mouvement habituel sur deux minutes : {num(rows[0]['usual'] * 100, 3)} %. "
                   f"Part des instants sans post où le marché « réagit » quand même : {num(rows[0]['placebo_share'] * 100)} %.", "",
-                  "| Posts | Événements cotés | Part avec réaction | Entrées | Déjà bougé 5 min avant | Première réaction | Net à 15 min | Net à 60 min | Gagnants à 60 min | t à 60 min |",
-                  "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+                  "| Posts | Événements cotés | Part avec réaction | Entrées | Déjà bougé 5 min avant | Première réaction | Net à 15 min | Net à 60 min | Sans la meilleure entrée | Gagnants à 60 min | t à 60 min |",
+                  "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
         for r in rows + [{**rows[0], "subset": "Repère sans post", "quoted": None, "share": rows[0]["placebo_share"], "post": rows[0]["placebo"]}]:
             f = r["post"]
             if f.get("n", 0) < 5:
-                lines.append(f"| {r['subset']} | {r['quoted'] if r['quoted'] is not None else ''} | {num(r['share'] * 100)} % | {f.get('n', 0)} | trop peu | | | | | |")
+                lines.append(f"| {r['subset']} | {r['quoted'] if r['quoted'] is not None else ''} | {num(r['share'] * 100)} % | {f.get('n', 0)} | trop peu | | | | | | |")
                 continue
             lines.append(
                 f"| {r['subset']} | {r['quoted'] if r['quoted'] is not None else ''} | {num(r['share'] * 100)} % | {f['n']} | {pct(f['pre5'], 3)} | "
-                f"{num(f['r1'] * 100, 3)} % | {pct(f['net15'], 3)} | {pct(f['net60'], 3)} | {f['win60'] * 100:.0f} % | {num(f['t60'])} |"
+                f"{num(f['r1'] * 100, 3)} % | {pct(f['net15'], 3)} | {pct(f['net60'], 3)} | {pct(f['sans_meilleure'], 3)} | {f['win60'] * 100:.0f} % | {num(f['t60'])} |"
             )
         lines.append("")
     lines += [
@@ -178,10 +183,13 @@ def to_markdown(results: list[dict], posts: pd.DataFrame) -> str:
         "",
         "- « Déjà bougé 5 min avant » : mouvement dans le sens de la réaction avant même le post. Positif = le marché avait commencé avant.",
         "- « Net » : gain moyen par entrée en suivant la première réaction, écart achat-vente déduit. Négatif = arriver après le post fait perdre.",
+        "- « Sans la meilleure entrée » : le net à 60 min une fois retirée la meilleure entrée. S'il s'effondre, le résultat tient à un seul post.",
         "- Comparer chaque ligne au repère sans post : si le repère donne la même chose, le post n'apporte rien.",
         "- Le sens est donné par le marché, pas par une lecture du texte. Une IA qui lirait le post pourrait choisir autrement, ce test ne le mesure pas.",
         "",
     ]
+    if missing:
+        lines += [f"Non mesuré (cours à la minute non obtenus) : {', '.join(missing)}.", ""]
     return "\n".join(lines)
 
 
@@ -190,6 +198,12 @@ def minute_bars(env: dict, epic: str, start: pd.Timestamp, end: pd.Timestamp) ->
 
     client = CapitalClient(*[env[k] for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")])
     try:
+        for wait in LOGIN_WAITS:  # l'ouverture de session est limitée à une par seconde : on réessaie
+            try:
+                client.login()
+                break
+            except Exception:
+                time.sleep(wait)
         frame = client.candles(epic, "MINUTE", start, end)
     except Exception as exc:  # un marché en panne ne doit pas faire perdre les autres
         print(f"{epic}: échec ({exc})")
