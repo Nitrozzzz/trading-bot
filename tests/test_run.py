@@ -179,3 +179,35 @@ def test_buys_wait_when_a_sell_is_not_settled(cfg, tmp_path):
     assert [o.side for o in flaky.orders] == ["sell"]
     state = json.loads((tmp_path / "state.json").read_text())
     assert "etf" not in state["last_rebalance"]  # la poche sera retentée au passage suivant
+
+
+class PartialBroker(FlakyBroker):
+    """Courtier qui ne cote pas l'or."""
+
+    def __init__(self, cfg):
+        super().__init__()
+        self._ids = [a["id"] for a in cfg["sleeves"]["etf"]["assets"] if a["id"] != "GOLD"]
+
+    def account(self):
+        return Account(cash=105.0, positions={})
+
+    def tickers(self):
+        return {aid: aid + "d_EQ" for aid in self._ids}
+
+    def execute(self, order, price_hint):
+        self.orders.append(order)
+        return Fill(order, "filled", quantity=1.0, price=price_hint, value_eur=order.value_eur)
+
+
+def test_an_unlisted_asset_is_left_out_without_blocking_the_rest(cfg, tmp_path):
+    cfg["mode"]["t212"] = "demo"
+    partial = PartialBroker(cfg)
+
+    def factory(cfg_, broker, sleeve, prices, state_dir, env):
+        return partial if broker == "t212" else build_broker(cfg_, broker, sleeve, prices, state_dir, env)
+
+    code = run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory(), broker_factory=factory)
+    assert code == 0
+    bought = {o.asset_id for o in partial.orders}
+    assert bought and "GOLD" not in bought
+    assert "GOLD introuvable" in (tmp_path / "RAPPORT.md").read_text()

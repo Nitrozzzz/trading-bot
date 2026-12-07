@@ -132,7 +132,7 @@ class Trading212Broker:
     def execute(self, order: Order, price_hint: float) -> Fill:
         ticker = self.tickers().get(order.asset_id)
         if ticker is None:
-            return Fill(order, "error", message="instrument introuvable chez Trading 212")
+            return Fill(order, "skipped", message="instrument introuvable chez Trading 212")
         if ticker in self.pending_tickers():
             return Fill(order, "skipped", message="un ordre est déjà en attente sur ce titre")
 

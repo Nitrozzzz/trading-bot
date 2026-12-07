@@ -104,6 +104,13 @@ def run(
             )
             ctx["broker"] = broker_factory(cfg, broker_name, sleeve, ctx["last"], state_dir, env)
             ctx["account"] = ctx["broker"].account()
+            # Un actif que le courtier ne cote pas reste hors du portefeuille, sans bloquer les autres.
+            listed = getattr(ctx["broker"], "tickers", None)
+            if callable(listed):
+                for aid in sorted(set(ctx["weights"]) - set(listed())):
+                    if ctx["weights"][aid] > 0:
+                        notes.append(f"{aid} introuvable chez {broker_name} : laissé de côté")
+                    ctx["weights"][aid] = 0.0
             budget = (cfg.get("budget_eur") or {}).get(broker_name)
             ctx["capital"], ctx["cash"] = bot_capital(ctx["account"], budget)
             ctx["ok"] = True
