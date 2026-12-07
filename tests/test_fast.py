@@ -158,7 +158,7 @@ class CapitalSession:
         if url.endswith("/markets"):
             return CapitalResponse(200, {"markets": [{"epic": "US500X"}, {"epic": "US500"}]})
         if params["from"].startswith("2026-01-01"):
-            return CapitalResponse(404)
+            return CapitalResponse(404, {"errorCode": "error.prices.not-found"})
         price = {"bid": 99.0, "ask": 101.0}
         return CapitalResponse(
             200,
@@ -177,6 +177,7 @@ def test_capital_client_logs_in_once_and_pages_by_window():
     assert session.logins == 1 and len(session.gets) == 3
     assert session.gets[0][2] == {"CST": "cst1", "X-SECURITY-TOKEN": "tok"}
     assert len(frame) == 2  # la première fenêtre est vide (404)
+    assert client.misses == {"HTTP 404 error.prices.not-found": 1}
     assert frame["close"].iloc[0] == 100.0 and frame["spread"].iloc[0] == 1.0
     assert str(frame.index.tz) == "UTC"
 

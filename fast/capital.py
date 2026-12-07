@@ -37,6 +37,7 @@ class CapitalClient:
         self.http = session or requests.Session()
         self.pause = pause
         self.tokens: dict[str, str] = {}
+        self.misses: dict[str, int] = {}  # réponses vides, par code d'erreur du serveur
 
     def login(self) -> None:
         response = self.http.post(
@@ -58,6 +59,12 @@ class CapitalClient:
                 self.tokens = {}
                 continue
             if response.status_code in empty_statuses:
+                try:
+                    reason = str(response.json().get("errorCode", ""))[:80]
+                except Exception:
+                    reason = ""
+                key = f"HTTP {response.status_code} {reason}".strip()
+                self.misses[key] = self.misses.get(key, 0) + 1
                 return None
             if response.status_code != 200:
                 raise CapitalError(f"GET {path} : HTTP {response.status_code}")

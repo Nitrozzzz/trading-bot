@@ -125,6 +125,9 @@ def fetch_capital(out: Path, env: dict, now: pd.Timestamp) -> int:
             print(f"{name}: échec ({exc})")
             failures += 1
             continue
+        if client.misses:
+            print(f"{name}: fenêtres sans cotation : {client.misses}")
+            client.misses = {}
         if frame.empty:
             print(f"{name}: aucune donnée pour {epic}")
             failures += 1
