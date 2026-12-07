@@ -6,10 +6,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "probe = ce qui est accessible, study = mesure complète (environ une heure)"
+        description: "probe = ce qui est accessible, study = mesure complète (environ une heure), latency = retard des sources de posts"
         type: choice
-        options: [probe, study]
+        options: [probe, study, latency]
         default: probe
+      hours:
+        description: "Mode latency : durée de l'écoute en heures (5.5 au plus)"
+        type: string
+        default: "5.5"
 
 permissions:
   contents: write
@@ -21,7 +25,7 @@ concurrency:
 jobs:
   evenements:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -35,8 +39,9 @@ jobs:
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
           MODE: ${{ inputs.mode }}
+          HOURS: ${{ inputs.hours }}
         shell: bash   # avec pipefail : un échec du programme n'est pas masqué par tee
-        run: python -u -m fast.events --mode "$MODE" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python -u -m fast.events --mode "$MODE" --hours "$HOURS" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Cours à la minute (gardés une semaine, hors dépôt)
         if: ${{ inputs.mode == 'study' }}
         uses: actions/upload-artifact@v4
@@ -46,11 +51,13 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - name: Enregistrer
-        if: ${{ always() && inputs.mode == 'study' }}
+        if: ${{ always() && inputs.mode != 'probe' }}
         run: |
           git config user.name "trading-bot"
           git config user.email "trading-bot@users.noreply.github.com"
-          git add fast/RESULTATS-evenements.md fast/data/evenements/posts_trump.csv fast/data/evenements/repere.csv || true
+          for f in fast/RESULTATS-evenements.md fast/RESULTATS-retard-sources.md fast/data/evenements/posts_trump.csv fast/data/evenements/repere.csv fast/data/evenements/retard.csv; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
           git diff --cached --quiet || git commit -m "Étude d'événements : mesures du $(date -u +%F)"
           git pull --rebase
           git push

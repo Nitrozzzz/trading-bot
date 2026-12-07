@@ -1,12 +1,15 @@
 """Étude d'événements : que fait le marché après un post public de Trump ?
 
-Usage : python -m fast.events --mode probe|study
+Usage : python -m fast.events --mode probe|study|latency [--hours 5.5]
 
   probe  vérifie ce qui est accessible : archives publiques des posts, et
          profondeur de l'historique à la minute chez Capital.com
   study  mesure, pour chaque post depuis le 20 janvier 2025, le mouvement du
          marché avant le post, dans les deux premières minutes, puis dans
          l'heure qui suit ; compare avec les mêmes heures d'autres jours
+  latency  relit les sources gratuites de posts pendant quelques heures et note,
+         pour chaque nouveau post, combien de temps après sa publication il y
+         apparaît : c'est le retard qu'aurait un bot qui s'en servirait
 
 Question posée : un bot qui lit le post une à deux minutes après sa
 publication, et qui suit le sens de la première réaction du marché, gagne-t-il
@@ -24,7 +27,9 @@ import os
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
+from email.utils import parsedate_to_datetime
 from pathlib import Path
+from xml.etree import ElementTree
 
 import numpy as np
 import pandas as pd
@@ -43,6 +48,10 @@ PROBE_MARKETS = ["US500", "OIL_CRUDE", "TSLA"]
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data" / "evenements"
 OUT = ROOT / "RESULTATS-evenements.md"
+OUT_LATENCY = ROOT / "RESULTATS-retard-sources.md"
+AGENT = {"User-Agent": "trading-bot-research"}
+POLL = 60          # secondes entre deux lectures d'une source
+POLL_HEAVY = 300   # pour une source qui renvoie tout son contenu à chaque lecture
 START = "2025-01-20"
 MARKETS = {"US500": "US 500", "US100": "US Tech 100", "OIL_CRUDE": "Pétrole WTI", "GOLD": "Or", "EURUSD": "EUR/USD", "BTCUSD": "Bitcoin"}
 HORIZONS = (5, 15, 30, 60)
@@ -241,6 +250,113 @@ def study(env: dict) -> int:
     return 0
 
 
+def feed_items(name: str, response) -> dict[str, pd.Timestamp]:
+    """Identifiant du post -> heure de publication annoncée par la source."""
+    if name.endswith("json"):
+        return {str(r["id"]): pd.Timestamp(r["created_at"]).tz_convert("UTC")
+                for r in response.json() if r.get("id") and r.get("created_at")}
+    items = {}
+    for item in ElementTree.fromstring(response.content).iter("item"):
+        raw = ElementTree.tostring(item, encoding="unicode")
+        match = re.search(r"truthsocial\.com/@realDonaldTrump/(?:posts/)?(\d+)", raw)
+        key = match.group(1) if match else (item.findtext("guid") or item.findtext("link") or "").strip()
+        when = item.findtext("pubDate")
+        if key and when:
+            items[key] = pd.Timestamp(parsedate_to_datetime(when)).tz_convert("UTC")
+    return items
+
+
+def latency(hours: float, sources: dict | None = None, get=requests.get, sleep=time.sleep,
+            now=lambda: pd.Timestamp.now(tz="UTC")) -> pd.DataFrame:
+    """Relit les sources et note quand chaque nouveau post y apparaît pour la première fois.
+    Les posts déjà présents à la première lecture ne comptent pas. Lecture conditionnelle
+    (ETag, Last-Modified) : une source inchangée ne renvoie pas son contenu."""
+    sources = sources or ARCHIVES
+    end = now() + pd.Timedelta(hours=hours)
+    seen: dict[str, set | None] = {name: None for name in sources}
+    cache: dict[str, dict] = {name: {} for name in sources}
+    period = {name: POLL for name in sources}
+    due = {name: now() for name in sources}
+    official: dict[str, pd.Timestamp] = {}   # heure donnée par l'archive JSON, qui recopie celle de Truth Social
+    rows = []
+    while now() < end:
+        for name, url in sources.items():
+            moment = now()
+            if moment < due[name]:
+                continue
+            due[name] = moment + pd.Timedelta(seconds=period[name])
+            try:
+                response = get(url, timeout=60, headers={**AGENT, **cache[name]})
+            except Exception as exc:
+                print(f"{name}: lecture ratée ({type(exc).__name__})")
+                continue
+            if response.status_code == 304:
+                continue
+            if response.status_code != 200:
+                print(f"{name}: HTTP {response.status_code}")
+                continue
+            conditional = bool(cache[name])
+            cache[name] = {ask: response.headers[given] for given, ask in (("ETag", "If-None-Match"), ("Last-Modified", "If-Modified-Since"))
+                           if given in response.headers}
+            try:
+                items = feed_items(name, response)
+            except Exception as exc:
+                print(f"{name}: contenu illisible ({type(exc).__name__})")
+                continue
+            if name.endswith("json"):
+                official.update(items)
+            if seen[name] is None:
+                seen[name] = set(items)
+                print(f"{name}: {len(items)} posts à la première lecture, le plus récent du {max(items.values()) if items else None}, "
+                      f"lecture conditionnelle {'possible' if cache[name] else 'impossible'}")
+                if not cache[name]:
+                    period[name] = POLL_HEAVY if len(response.content) > 1_000_000 else POLL
+                continue
+            fresh = set(items) - seen[name]
+            if not fresh and conditional and len(response.content) > 1_000_000:
+                period[name] = POLL_HEAVY   # la source renvoie tout malgré la lecture conditionnelle : on espace
+            for key in sorted(fresh):
+                rows.append({"source": name, "id": key, "created_at": items[key], "first_seen": moment})
+                print(f"{name}: nouveau post {key}, daté de {items[key]:%H:%M:%S}, vu à {moment:%H:%M:%S}")
+            seen[name] |= set(items)
+        sleep(10)
+    frame = pd.DataFrame(rows, columns=["source", "id", "created_at", "first_seen"])
+    if len(frame):
+        frame["created_at"] = [official.get(key, when) for key, when in zip(frame["id"], frame["created_at"])]
+        frame["delay_s"] = (frame["first_seen"] - frame["created_at"]).dt.total_seconds().round()
+    else:
+        frame["delay_s"] = []
+    return frame
+
+
+def latency_markdown(frame: pd.DataFrame, hours: float, start: pd.Timestamp) -> str:
+    lines = ["# Retard des sources gratuites de posts", "",
+             f"Écoute de {num(hours, 1)} h à partir du {start:%d/%m/%Y %H:%M} UTC. Chaque source est relue toutes les {POLL} secondes "
+             f"(toutes les {POLL_HEAVY} secondes si elle renvoie tout son contenu à chaque fois). "
+             "Le retard est le temps entre l'heure de publication du post et le moment où il apparaît dans la source.", ""]
+    if frame.empty:
+        return "\n".join(lines + ["Aucun nouveau post pendant l'écoute : rien à mesurer.", ""])
+    lines += ["| Source | Nouveaux posts | Retard le plus court | Retard médian | Retard le plus long | Vus en moins de 2 min | Vus en moins de 5 min |",
+              "| --- | --- | --- | --- | --- | --- | --- |"]
+    for name, part in frame.groupby("source"):
+        d = part["delay_s"]
+        lines.append(f"| {name} | {len(d)} | {d.min() / 60:.1f} min | {d.median() / 60:.1f} min | {d.max() / 60:.1f} min | "
+                     f"{(d < 120).mean() * 100:.0f} % | {(d < 300).mean() * 100:.0f} % |")
+    return "\n".join(lines + [""])
+
+
+def run_latency(hours: float) -> int:
+    start = pd.Timestamp.now(tz="UTC")
+    frame = latency(hours)
+    DATA.mkdir(parents=True, exist_ok=True)
+    path = DATA / "retard.csv"
+    frame.to_csv(path, mode="a", header=not path.exists(), index=False)
+    text = latency_markdown(frame, hours, start)
+    OUT_LATENCY.write_text(text, encoding="utf-8")
+    print(text)
+    return 0
+
+
 def probe_archives() -> None:
     for name, url in ARCHIVES.items():
         try:
@@ -286,10 +402,13 @@ def probe_minutes(env: dict) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mode", choices=["probe", "study"], default="probe")
+    parser.add_argument("--mode", choices=["probe", "study", "latency"], default="probe")
+    parser.add_argument("--hours", type=float, default=5.5, help="durée de l'écoute en mode latency")
     args = parser.parse_args()
     if args.mode == "study":
         return study(dict(os.environ))
+    if args.mode == "latency":
+        return run_latency(args.hours)
     probe_archives()
     probe_minutes(dict(os.environ))
     return 0

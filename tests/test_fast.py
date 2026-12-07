@@ -679,3 +679,55 @@ def test_events_report_names_the_markets_it_could_not_measure():
     posts = pd.DataFrame({"time": pd.to_datetime(["2025-03-04 15:00"], utc=True)})
     text = events.to_markdown([], posts)
     assert "Non mesuré" in text and "Pétrole WTI" in text
+
+
+class FakeFeed:
+    def __init__(self, status=200, content=b"", payload=None, headers=None):
+        self.status_code, self.content, self.payload, self.headers = status, content, payload, headers or {}
+
+    def json(self):
+        return self.payload
+
+
+def test_events_feed_items_reads_both_sources():
+    from fast import events
+
+    rss = b"""<?xml version="1.0"?><rss version="2.0"><channel>
+      <item><title>a</title><link>https://trumpstruth.org/statuses/1</link><guid>https://trumpstruth.org/statuses/1</guid>
+        <pubDate>Mon, 07 Dec 2026 15:00:10 +0000</pubDate><description>https://truthsocial.com/@realDonaldTrump/115</description></item>
+      <item><title>b</title><guid>g2</guid><pubDate>Mon, 07 Dec 2026 10:01:00 -0500</pubDate></item>
+    </channel></rss>"""
+    items = events.feed_items("trumpstruth_rss", FakeFeed(content=rss))
+    assert items == {"115": pd.Timestamp("2026-12-07 15:00:10", tz="UTC"), "g2": pd.Timestamp("2026-12-07 15:01:00", tz="UTC")}
+    payload = [{"id": 115, "created_at": "2026-12-07T15:00:00.000Z"}, {"id": None, "created_at": "x"}]
+    assert events.feed_items("cnn_json", FakeFeed(payload=payload)) == {"115": pd.Timestamp("2026-12-07 15:00:00", tz="UTC")}
+
+
+def test_events_latency_times_new_posts_and_skips_those_already_there():
+    from fast import events
+
+    clock = {"now": pd.Timestamp("2026-12-07 15:00:00", tz="UTC")}
+    calls = []
+
+    def post(key, when):
+        return {"id": key, "created_at": when}
+
+    def get(url, timeout, headers):
+        calls.append(headers)
+        minute = clock["now"].minute
+        if "If-None-Match" in headers and minute < 3:
+            return FakeFeed(status=304)
+        posts = [post("1", "2026-12-07T14:00:00Z")] + ([post("2", "2026-12-07T15:01:30Z")] if minute >= 3 else [])
+        return FakeFeed(payload=posts, content=b"x", headers={"ETag": "v1"})
+
+    def sleep(seconds):
+        clock["now"] += pd.Timedelta(seconds=30)
+
+    frame = events.latency(0.1, sources={"cnn_json": "u"}, get=get, sleep=sleep, now=lambda: clock["now"])
+    assert list(frame["id"]) == ["2"]                     # le post déjà là au départ ne compte pas
+    assert frame["delay_s"].iloc[0] == 90                 # publié à 15:01:30, vu à 15:03:00
+    assert calls[0] == events.AGENT and calls[1]["If-None-Match"] == "v1"
+    text = events.latency_markdown(frame, 0.1, pd.Timestamp("2026-12-07 15:00", tz="UTC"))
+    assert "| cnn_json | 1 | 1.5 min | 1.5 min | 1.5 min | 100 % | 100 % |" in text
+    empty = events.latency(0.01, sources={"cnn_json": "u"}, get=lambda *a, **k: FakeFeed(status=500), sleep=sleep, now=lambda: clock["now"])
+    assert empty.empty and "rien à mesurer" in events.latency_markdown(empty, 0.01, clock["now"])
