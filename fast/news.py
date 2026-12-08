@@ -266,9 +266,13 @@ def check(client, cfg: dict, state_dir: Path, get=requests.get) -> None:
     for post in posts[-3:]:
         print(f"  {post['time']:%Y-%m-%d %H:%M:%S} UTC | il y a {(now - post['time']).total_seconds() / 60:.0f} min | {len(post['text'])} caractères | {post['text'][:80]}")
     if response.status_code == 200:
-        first = next(iter(ElementTree.fromstring(response.content).iter("item")), None)
-        if first is not None:
-            print("Balises d'un post :", sorted({child.tag for child in first}))
+        items = list(ElementTree.fromstring(response.content).iter("item"))
+        if items:
+            print("Balises d'un post :", sorted({child.tag.split("}")[-1] for child in items[0]}))
+        for item in items[:15]:  # ce que la source met dans chaque champ, pour régler le filtre des posts sans texte
+            fields = {child.tag.split("}")[-1]: (child.text or "") for child in item}
+            print(f"  type={fields.get('postType')!r} retiré={fields.get('removed')!r} | titre {len(clean(fields.get('title')))} car. : {clean(fields.get('title'))[:50]!r}"
+                  f" | description {len(clean(fields.get('description')))} car. : {clean(fields.get('description'))[:50]!r}")
     print("Marché :", cfg["epic"], snapshot(client, cfg), f"| seuil de réaction : {cfg['reaction_pct']} %")
     state, memo = demo.load_state(state_dir), load_memo(state_dir)
     print(f"Positions du bot : {len(demo.my_positions(client, cfg, state))} | sortie prévue : {memo.get('exit_at')} | arrêté : {state['halted']}")
