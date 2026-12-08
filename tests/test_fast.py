@@ -828,6 +828,14 @@ def test_news_feed_posts_are_read_cleaned_and_sorted():
     assert [p["id"] for p in posts] == ["g1", "22"]
     assert posts[0]["time"] == pd.Timestamp("2026-12-08 15:01", tz="UTC") and posts[0]["text"] == "First post, the long title"
     assert posts[1]["text"].startswith("Second post & more")
+    labels = b"""<rss><channel>
+      <item><title>Image post from December 8, 2026</title><guid>i1</guid><pubDate>Tue, 08 Dec 2026 18:44:53 +0000</pubDate></item>
+      <item><title>Post from December 8, 2026</title><description>Post from December 8, 2026</description><guid>i2</guid>
+        <pubDate>Tue, 08 Dec 2026 18:45:00 +0000</pubDate></item>
+      <item><title>Post from December 8, 2026</title><description>https://www.foxnews.com/politics/some-article</description><guid>i3</guid>
+        <pubDate>Tue, 08 Dec 2026 18:46:00 +0000</pubDate></item>
+    </channel></rss>"""
+    assert [p["text"] for p in news.feed_posts(labels)] == ["", "", "https://www.foxnews.com/politics/some-article"]  # un lien seul compte, comme dans l'étude
 
 
 def test_news_config_refuses_a_market_another_bot_holds(tmp_path):

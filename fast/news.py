@@ -46,6 +46,7 @@ CONFIG = demo.ROOT / "news.yaml"
 STATE_DIR = demo.ROOT / "state" / "v2" / "posts"
 POST_FIELDS = ["post_utc", "vu_utc", "retard_s", "id", "avant", "cours", "reaction_pct", "ecart_pct", "decision", "texte"]
 KEEP_SEEN = 400
+PLACEHOLDER = re.compile(r"^(\w+ )?post from [a-z]+ \d{1,2}, \d{4}$", re.IGNORECASE)
 
 
 def load_config(path: Path = CONFIG) -> dict:
@@ -74,8 +75,11 @@ def feed_posts(content: bytes) -> list[dict]:
         when = item.findtext("pubDate")
         if not key or not when:
             continue
-        texts = [clean(item.findtext(tag)) for tag in ("description", "title")]
-        posts.append({"id": key, "time": pd.Timestamp(parsedate_to_datetime(when)).tz_convert("UTC"), "text": max(texts, key=len)})
+        # Le texte du post est dans la description. Pour un post sans texte (image, vidéo), la source met
+        # une étiquette à la place (« Image post from December 8, 2026 ») : l'étude n'a pas compté ces posts.
+        text = clean(item.findtext("description")) or clean(item.findtext("title"))
+        posts.append({"id": key, "time": pd.Timestamp(parsedate_to_datetime(when)).tz_convert("UTC"),
+                      "text": "" if PLACEHOLDER.match(text) else text})
     return sorted(posts, key=lambda p: p["time"])
 
 
