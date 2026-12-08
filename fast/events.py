@@ -331,11 +331,12 @@ def latency(hours: float, sources: dict | None = None, get=requests.get, sleep=t
 
 def latency_markdown(frame: pd.DataFrame, hours: float, start: pd.Timestamp) -> str:
     lines = ["# Retard des sources gratuites de posts", "",
-             f"Écoute de {num(hours, 1)} h à partir du {start:%d/%m/%Y %H:%M} UTC. Chaque source est relue toutes les {POLL} secondes "
+             f"Dernière écoute : {num(hours, 1)} h à partir du {start:%d/%m/%Y %H:%M} UTC. Le tableau compte toutes les écoutes. "
+             f"Chaque source est relue toutes les {POLL} secondes "
              f"(toutes les {POLL_HEAVY} secondes si elle renvoie tout son contenu à chaque fois). "
              "Le retard est le temps entre l'heure de publication du post et le moment où il apparaît dans la source.", ""]
     if frame.empty:
-        return "\n".join(lines + ["Aucun nouveau post pendant l'écoute : rien à mesurer.", ""])
+        return "\n".join(lines + ["Aucun nouveau post pendant les écoutes : rien à mesurer.", ""])
     lines += ["| Source | Nouveaux posts | Retard le plus court | Retard médian | Retard le plus long | Vus en moins de 2 min | Vus en moins de 5 min |",
               "| --- | --- | --- | --- | --- | --- | --- |"]
     for name, part in frame.groupby("source"):
@@ -351,7 +352,8 @@ def run_latency(hours: float) -> int:
     DATA.mkdir(parents=True, exist_ok=True)
     path = DATA / "retard.csv"
     frame.to_csv(path, mode="a", header=not path.exists(), index=False)
-    text = latency_markdown(frame, hours, start)
+    print(f"{len(frame)} nouveaux posts pendant cette écoute")
+    text = latency_markdown(pd.read_csv(path), hours, start)   # toutes les écoutes, pas seulement la dernière
     OUT_LATENCY.write_text(text, encoding="utf-8")
     print(text)
     return 0

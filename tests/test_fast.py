@@ -731,3 +731,20 @@ def test_events_latency_times_new_posts_and_skips_those_already_there():
     assert "| cnn_json | 1 | 1.5 min | 1.5 min | 1.5 min | 100 % | 100 % |" in text
     empty = events.latency(0.01, sources={"cnn_json": "u"}, get=lambda *a, **k: FakeFeed(status=500), sleep=sleep, now=lambda: clock["now"])
     assert empty.empty and "rien à mesurer" in events.latency_markdown(empty, 0.01, clock["now"])
+
+
+def test_events_latency_report_adds_up_every_listening(tmp_path, monkeypatch):
+    from fast import events
+
+    monkeypatch.setattr(events, "DATA", tmp_path)
+    monkeypatch.setattr(events, "OUT_LATENCY", tmp_path / "retard.md")
+    runs = iter([
+        pd.DataFrame({"source": ["rss"], "id": ["1"], "created_at": [pd.Timestamp("2026-12-08 12:00", tz="UTC")],
+                      "first_seen": [pd.Timestamp("2026-12-08 12:01", tz="UTC")], "delay_s": [60.0]}),
+        pd.DataFrame({"source": ["rss"], "id": ["2"], "created_at": [pd.Timestamp("2026-12-08 15:00", tz="UTC")],
+                      "first_seen": [pd.Timestamp("2026-12-08 15:04", tz="UTC")], "delay_s": [240.0]}),
+    ])
+    monkeypatch.setattr(events, "latency", lambda hours: next(runs))
+    events.run_latency(1.0)
+    events.run_latency(1.0)
+    assert "| rss | 2 | 1.0 min | 2.5 min | 4.0 min | 50 % | 100 % |" in (tmp_path / "retard.md").read_text(encoding="utf-8")
