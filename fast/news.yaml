@@ -1,0 +1,23 @@
+# Suivi des posts de Trump par le bot complet. Compte démo Capital.com uniquement.
+# Règle et chiffres : fast/RESULTATS-evenements.md. Ne jamais mettre ici le marché
+# du test de base (fast/config.yaml) ni un marché de fast/markets.yaml.
+epic: US500
+name: US 500
+feed: https://trumpstruth.org/feed   # source gratuite : montre un post environ une minute après sa publication
+poll_seconds: 30           # délai entre deux lectures de la source
+burst_minutes: 15          # des posts plus rapprochés comptent pour un seul événement
+min_text: 20               # un post plus court (lien seul, image) n'est pas suivi
+entry_after_seconds: 120   # l'étude entre à la deuxième minute pleine après le post
+max_delay_seconds: 300     # un post vu plus tard est noté mais pas suivi
+reaction_pct: 0.039        # 3 fois le mouvement médian du marché sur deux minutes (0,013 % dans l'étude)
+hold_minutes: 60           # durée d'une position
+open: "09:30"              # heures de New York : pas d'entrée avant
+close: "16:00"             # tout est fermé à cette heure, pas d'entrée dans l'heure qui précède
+size: null                 # taille imposée ; null = calculée depuis la mise et le levier
+stake_eur: 150
+leverage: 1.0
+kill_switch_floor: 0.60
+max_daily_loss_pct: 3.0
+stop_distance_pct: 2.5
+guaranteed_stop: true
+max_notional: 1000

@@ -748,3 +748,163 @@ def test_events_latency_report_adds_up_every_listening(tmp_path, monkeypatch):
     events.run_latency(1.0)
     events.run_latency(1.0)
     assert "| rss | 2 | 1.0 min | 2.5 min | 4.0 min | 50 % | 100 % |" in (tmp_path / "retard.md").read_text(encoding="utf-8")
+
+
+NEWS = {"epic": "US500", "feed": "u", "poll_seconds": 30, "burst_minutes": 15, "min_text": 20, "entry_after_seconds": 120,
+        "max_delay_seconds": 300, "reaction_pct": 0.039, "hold_minutes": 60, "open": "09:30", "close": "16:00", "size": None,
+        "stake_eur": 150, "leverage": 1.0, "kill_switch_floor": 0.60, "max_daily_loss_pct": 3.0, "stop_distance_pct": 2.5,
+        "guaranteed_stop": True, "max_notional": 1000}
+NEWS_TEXT = "Tariffs on China are going up, effective immediately"
+
+
+class NewsBroker(FakeBroker):
+    """Marché plat à 100, sauf pendant les périodes de `moves` (début, fin, prix), heures de New York."""
+
+    def __init__(self, current, moves):
+        day = pd.Timestamp("2026-12-08 09:00", tz="America/New_York")
+        index = pd.date_range(day, periods=420, freq="min")
+        bars = pd.DataFrame({"open": 100.0, "high": 100.0, "low": 100.0, "close": 100.0, "volume": 1, "spread": 0.0}, index=index)
+        super().__init__(bars=bars)
+        self.current, self.moves = current, moves
+
+    def quote(self):
+        clock = self.current["now"].strftime("%H:%M")
+        return next((price for start, end, price in self.moves if start <= clock < end), 100.0)
+
+    def market(self, epic):
+        if epic == "EURUSD":
+            return {"snapshot": {"bid": 1.25, "offer": 1.25}}
+        price = self.quote()
+        return {"dealingRules": {"minDealSize": {"value": 0.01}}, "instrument": {"currency": "USD"},
+                "snapshot": {"bid": price, "offer": price, "marketStatus": "TRADEABLE"}}
+
+    def open_position(self, epic, direction, size, stop_distance=None, guaranteed_stop=False):
+        self.price = self.quote()
+        return super().open_position(epic, direction, size, stop_distance, guaranteed_stop)
+
+    def close_position(self, deal_id):
+        self.price = self.quote()
+        return super().close_position(deal_id)
+
+
+def news_feed(current, posts, lag=40):
+    """Source factice : un post y apparaît `lag` secondes après sa publication."""
+    def get(url, timeout, headers):
+        now = pd.Timestamp(current["now"]).tz_convert("UTC")
+        items = "".join(
+            f"<item><guid>https://truthsocial.com/@realDonaldTrump/{key}</guid><description>{text}</description>"
+            f"<pubDate>{pd.Timestamp(when, tz='America/New_York').tz_convert('UTC'):%a, %d %b %Y %H:%M:%S} +0000</pubDate></item>"
+            for key, when, text, wait in posts if now >= pd.Timestamp(when, tz="America/New_York") + pd.Timedelta(seconds=lag if wait is None else wait))
+        return FakeFeed(content=f"<rss><channel>{items}</channel></rss>".encode())
+    return get
+
+
+def news_run(tmp_path, posts, moves, start="10:00", until=None):
+    from fast import news
+
+    hour, minute = map(int, start.split(":"))
+    current = {"now": datetime(2026, 12, 8, hour, minute, tzinfo=NY)}
+    broker = NewsBroker(current, moves)
+
+    def sleep(seconds):
+        current["now"] += timedelta(seconds=seconds)
+
+    news.run_session(broker, NEWS, tmp_path, until=until, clock=lambda: current["now"], sleep=sleep, get=news_feed(current, posts))
+    seen = pd.read_csv(tmp_path / "posts.csv") if (tmp_path / "posts.csv").exists() else pd.DataFrame(columns=["decision"])
+    return broker, current, seen
+
+
+def test_news_feed_posts_are_read_cleaned_and_sorted():
+    from fast import news
+
+    rss = b"""<rss><channel>
+      <item><title>Short</title><link>https://trumpstruth.org/statuses/2</link>
+        <description>&lt;p&gt;Second   post &amp;amp; more&lt;/p&gt; https://truthsocial.com/@realDonaldTrump/posts/22</description>
+        <pubDate>Tue, 08 Dec 2026 15:05:00 +0000</pubDate></item>
+      <item><title>First post, the long title</title><guid>g1</guid><pubDate>Tue, 08 Dec 2026 10:01:00 -0500</pubDate></item>
+      <item><title>no date</title><guid>g0</guid></item>
+    </channel></rss>"""
+    posts = news.feed_posts(rss)
+    assert [p["id"] for p in posts] == ["g1", "22"]
+    assert posts[0]["time"] == pd.Timestamp("2026-12-08 15:01", tz="UTC") and posts[0]["text"] == "First post, the long title"
+    assert posts[1]["text"].startswith("Second post & more")
+
+
+def test_news_config_refuses_a_market_another_bot_holds(tmp_path):
+    from fast import news
+    from fast.capital import CapitalError
+
+    assert news.load_config()["epic"] == "US500"
+    path = tmp_path / "news.yaml"
+    path.write_text("epic: US100\n", encoding="utf-8")
+    with pytest.raises(CapitalError):
+        news.load_config(path)
+    path.write_text("epic: DE40\n", encoding="utf-8")
+    with pytest.raises(CapitalError):
+        news.load_config(path)
+
+
+def test_news_session_follows_a_reaction_for_an_hour_and_ends_flat(tmp_path):
+    posts = [
+        ("1", "2026-12-08 08:00:00", NEWS_TEXT, None),   # ancien : déjà là à la première lecture
+        ("2", "2026-12-08 10:09:40", NEWS_TEXT, None),   # le marché a monté : achat à 10:11
+        ("3", "2026-12-08 10:15:00", NEWS_TEXT, None),   # moins de 15 minutes après le précédent
+        ("4", "2026-12-08 10:40:00", NEWS_TEXT, None),   # le bot est déjà en position
+        ("5", "2026-12-08 12:00:10", NEWS_TEXT, None),   # le marché n'a pas bougé
+        ("6", "2026-12-08 12:30:00", "MAGA!", None),     # trop court : écarté comme dans l'étude
+        ("7", "2026-12-08 13:00:00", NEWS_TEXT, 900),    # vu un quart d'heure après
+        ("8", "2026-12-08 15:30:00", NEWS_TEXT, None),   # plus d'entrée dans la dernière heure
+    ]
+    broker, current, seen = news_run(tmp_path, posts, moves=[("10:09", "11:00", 100.1), ("11:00", "11:30", 100.6), ("15:29", "16:00", 99.0)])
+    assert list(seen["decision"]) == ["achat", "rafale : même événement", "déjà en position", "pas de réaction", "vu trop tard", "hors horaires"]
+    assert seen["reaction_pct"].iloc[0] == pytest.approx(0.1) and seen["retard_s"].iloc[0] == 80  # entrée à 10:11:00
+    journal = pd.read_csv(tmp_path / "journal.csv")
+    assert list(journal["action"]) == ["achat", "fermeture"]
+    assert journal["heure_utc"].iloc[0].endswith("15:11:00") and journal["heure_utc"].iloc[1][11:16] == "16:11"
+    assert journal["resultat"].iloc[1] == pytest.approx(0.94, abs=0.011)  # 1,87 contrat (150 € sans levier), de 100,1 à 100,6
+    assert broker.held == {} and demo.load_state(tmp_path)["deals"] == {}
+    assert current["now"].strftime("%H:%M") == "16:00"
+    assert not (tmp_path / "v2").exists()
+
+
+def test_news_session_sells_a_fall_and_hands_the_position_to_the_next_run(tmp_path):
+    from fast import news
+
+    posts = [("9", "2026-12-08 12:20:10", NEWS_TEXT, None)]
+    broker, current, seen = news_run(tmp_path, posts, moves=[("12:20", "16:00", 99.9)], start="12:00", until=datetime(2026, 1, 1, 12, 45).time())
+    assert list(seen["decision"]) == ["vente"] and len(broker.held) == 1   # la position reste ouverte au passage de relais
+    assert current["now"].strftime("%H:%M") == "12:45"
+    memo = news.load_memo(tmp_path)
+    assert memo["exit_at"].startswith("2026-12-08T13:22") and memo["seen"] == ["9"]
+
+    def sleep(seconds):
+        current["now"] += timedelta(seconds=seconds)
+
+    news.run_session(broker, NEWS, tmp_path, clock=lambda: current["now"], sleep=sleep, get=news_feed(current, posts))
+    journal = pd.read_csv(tmp_path / "journal.csv")
+    assert list(journal["action"]) == ["vente", "fermeture"] and journal["heure_utc"].iloc[1][11:16] == "18:22"
+    assert broker.held == {} and news.load_memo(tmp_path)["exit_at"] is None
+    assert len(pd.read_csv(tmp_path / "posts.csv")) == 1   # le post déjà traité n'est pas repris
+
+
+def test_news_session_survives_a_source_that_fails_and_closes_at_the_bell(tmp_path):
+    from fast import news
+
+    current = {"now": datetime(2026, 12, 8, 14, 50, tzinfo=NY)}
+    broker = NewsBroker(current, moves=[("14:55", "16:00", 100.2)])
+    feed = news_feed(current, [("10", "2026-12-08 14:58:10", NEWS_TEXT, None)])   # entrée à 15:00, sortie prévue à la cloche
+
+    def get(url, timeout, headers):
+        if current["now"].strftime("%H:%M") in ("14:51", "14:52"):
+            return FakeFeed(status=503)
+        return feed(url, timeout, headers)
+
+    def sleep(seconds):
+        current["now"] += timedelta(seconds=seconds)
+
+    news.run_session(broker, NEWS, tmp_path, clock=lambda: current["now"], sleep=sleep, get=get)
+    journal = pd.read_csv(tmp_path / "journal.csv")
+    assert list(journal["action"]) == ["achat", "fermeture"] and journal["heure_utc"].iloc[1][11:16] == "21:00"
+    assert broker.held == {} and news.load_memo(tmp_path)["exit_at"] is None
+    news.run_session(broker, NEWS, tmp_path, clock=lambda: datetime(2026, 12, 12, 10, 0, tzinfo=NY), sleep=sleep, get=get)  # samedi
+    assert len(pd.read_csv(tmp_path / "journal.csv")) == 2

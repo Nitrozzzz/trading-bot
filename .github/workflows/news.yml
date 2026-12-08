@@ -1,0 +1,94 @@
+name: "Bot complet : posts (démo)"
+
+# Suit les posts de Trump sur le S&P 500 pendant la séance de New York.
+# Compte démo uniquement. État et journaux sous fast/state/v2/posts/.
+
+on:
+  schedule:
+    # Séance de New York : ouverture à 9 h 30 là-bas, soit 14 h 30 UTC en hiver.
+    # Le planificateur de GitHub peut avoir des heures de retard : le démarrage est vérifié chaque jour.
+    - cron: "15 14 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = lecture seule, session = suivre la séance, flatten = fermer la position du bot"
+        type: choice
+        options: [check, session, flatten]
+        default: check
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bot-complet-posts
+  cancel-in-progress: false
+
+jobs:
+  matin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Suivi des posts
+        env:
+          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
+          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
+          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
+          MODE: ${{ inputs.mode || 'session' }}
+        run: |
+          if [ "$MODE" = "session" ]; then
+            python -u -m fast.news --mode session --until 12:45
+          else
+            python -u -m fast.news --mode "$MODE"
+          fi
+      - name: Enregistrer l'état
+        if: always()
+        run: |
+          git config user.name "trading-bot"
+          git config user.email "trading-bot@users.noreply.github.com"
+          if [ -d fast/state/v2/posts ]; then git add fast/state/v2/posts; fi
+          git diff --cached --quiet || git commit -m "Posts : journal du $(date -u +%F)"
+          # L'état sert au passage suivant (position ouverte, heure de sortie) : on insiste si un autre job pousse en même temps.
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase && git push; then break; fi
+            sleep $((attempt * 7))
+          done
+          test -z "$(git log origin/main..HEAD --oneline)"
+
+  apres-midi:
+    needs: matin
+    if: ${{ always() && (inputs.mode == 'session' || github.event_name == 'schedule') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Suivi des posts
+        env:
+          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
+          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
+          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
+        run: python -u -m fast.news --mode session
+      - name: Enregistrer l'état
+        if: always()
+        run: |
+          git config user.name "trading-bot"
+          git config user.email "trading-bot@users.noreply.github.com"
+          if [ -d fast/state/v2/posts ]; then git add fast/state/v2/posts; fi
+          git diff --cached --quiet || git commit -m "Posts : journal du $(date -u +%F)"
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase && git push; then break; fi
+            sleep $((attempt * 7))
+          done
+          test -z "$(git log origin/main..HEAD --oneline)"
