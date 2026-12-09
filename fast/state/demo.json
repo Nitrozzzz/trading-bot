@@ -1,9 +1,9 @@
 {
   "deals": {},
-  "realized": 0.0,
-  "realized_eur": 0.0,
-  "day": "2026-12-08",
-  "day_pnl": 0.0,
+  "realized": -0.4548,
+  "realized_eur": -0.4182,
+  "day": "2026-12-09",
+  "day_pnl": -0.4548,
   "halted": false,
   "halt_reason": ""
 }
