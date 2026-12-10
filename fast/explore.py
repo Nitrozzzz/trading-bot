@@ -77,7 +77,21 @@ def load_config(path: Path = CONFIG) -> dict:
     for idea in cfg["ideas"]:
         if idea["kind"] not in ("move", "breakout", "gap", "rank") or idea["side"] not in ("follow", "fade"):
             raise ValueError(f"Idée mal décrite : {idea['name']}")
+    if cfg.get("max_spread_pct") is None:   # pas de plafond : tous les marchés ouverts, quel que soit leur écart
+        cfg["max_spread_pct"] = float("inf")
     return cfg
+
+
+def tier(spread_pct: float, cfg: dict) -> str:
+    """« cher » : marché dont l'écart achat-vente dépasse le seuil de la revue au moment du trade.
+    Les marchés chers ont leur propre sélection et leur propre bilan : ils ne se mélangent pas aux autres."""
+    split = cfg["review"].get("cost_split_pct")
+    return "cher" if split is not None and float(spread_pct) > split else "courant"
+
+
+def score_key(idea: str, kind: str, cost: str) -> str:
+    """Nom d'une case du bilan dans scores.json."""
+    return f"{idea}|{kind}" + ("|cher" if cost == "cher" else "")
 
 
 def _number(row: dict, key: str) -> float | None:
@@ -229,8 +243,8 @@ def triggers(ideas: list[dict], q: dict, seen: dict, min_move_spreads: float) ->
 def rankings(ideas: list[dict], quotes: dict, tape: Tape, now: datetime, cfg: dict) -> list[dict]:
     """Idées de classement : à chaque période (toutes les heures par exemple), dans chaque classe
     d'actifs, les plus fortes hausses et les plus fortes baisses du jour. « follow » achète les
-    hausses et vend les baisses, « fade » fait l'inverse. Le premier relevé d'un passage ne compte
-    pas : il tomberait à une heure quelconque."""
+    hausses et vend les baisses, « fade » fait l'inverse. Les marchés chers ont leur classement à
+    part. Le premier relevé d'un passage ne compte pas : il tomberait à une heure quelconque."""
     found = []
     for idea in ideas:
         if idea["kind"] != "rank":
@@ -241,12 +255,12 @@ def rankings(ideas: list[dict], quotes: dict, tape: Tape, now: datetime, cfg: di
         if before is None or before == period:
             continue
         way = 1 if idea["side"] == "follow" else -1
-        by_class: dict[str, list] = {}
+        by_class: dict[tuple, list] = {}
         for q in quotes.values():
             move = q["change"] / 100
             if q["open"] and q["spread"] * 100 <= cfg["max_spread_pct"] and abs(q["change"]) >= idea["min_pct"] \
                     and abs(move) >= cfg["min_move_spreads"] * q["spread"]:
-                by_class.setdefault(q["kind"], []).append(q)
+                by_class.setdefault((q["kind"], tier(q["spread"] * 100, cfg)), []).append(q)
         for rows in by_class.values():
             rows.sort(key=lambda q: q["change"])
             for q in [r for r in rows[-idea["top"]:] if r["change"] > 0] + [r for r in rows[:idea["top"]] if r["change"] < 0]:
@@ -391,21 +405,25 @@ def place(client, cfg: dict, trade: dict, q: dict, now: datetime, rates: dict) -
     if size * q["mid"] / fx > cfg["max_notional_eur"]:
         return "taille minimale trop grosse"
     before = {p["position"]["dealId"] for p in client.positions()}
-    confirm = client.open_position(epic, "BUY" if way > 0 else "SELL", size, guaranteed_stop=True,
-                                   stop_level=to_tick(q["mid"] * (1 - way * stop_pct / 100), q.get("tick")))
+    stop = to_tick(q["mid"] * (1 - way * stop_pct / 100), q.get("tick"))
+    confirm = client.open_position(epic, "BUY" if way > 0 else "SELL", size, guaranteed_stop=True, stop_level=stop)
     opened = [p for p in client.positions() if p["market"]["epic"] == epic and p["position"]["dealId"] not in before]
     if confirm.get("dealStatus") != "ACCEPTED" or not opened:
         return f"ordre refusé : {confirm.get('rejectReason', confirm.get('dealStatus', ''))}"
     position = opened[0]["position"]
-    trade.update(reel=True, deal=position["dealId"], taille=float(position["size"]), prix_reel=float(position["level"]), fx=fx)
+    trade.update(reel=True, deal=position["dealId"], taille=float(position["size"]), prix_reel=float(position["level"]), fx=fx, stop_reel=stop)
     return ""
 
 
 def settle(client, trade: dict) -> dict | None:
-    """Ferme la position réelle d'un trade. None : fermeture refusée, à retenter à la lecture suivante."""
+    """Ferme la position réelle d'un trade. None : fermeture refusée, à retenter à la lecture suivante.
+    Position disparue : un stop garanti est servi à son niveau exact, le trade est donc compté à ce niveau,
+    pour que la perte entre dans le total du jour. Si elle a été fermée à la main, ce chiffre est faux."""
     try:
         if trade["deal"] not in {p["position"]["dealId"] for p in client.positions()}:
-            return {"note": "position disparue : stop touché ou fermée à la main"}
+            if trade.get("stop_reel") is None:
+                return {"note": "position disparue : stop touché ou fermée à la main"}
+            return {"note": "position disparue : comptée au niveau du stop garanti", "level": float(trade["stop_reel"])}
         confirm = client.close_position(trade["deal"])
     except Exception as exc:
         print(f"fermeture ratée {trade['marche']} : {type(exc).__name__} {exc}")
@@ -441,8 +459,10 @@ def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: di
     if tally["ordres"] >= cfg["max_orders_per_day"] or tally["resultat_eur"] <= -cfg["max_daily_loss_eur"]:
         return 0
 
+    cell = lambda trade: scores.get(score_key(trade["idee"], trade["classe"], tier(trade["ecart_pct"], cfg))) or {}
+
     def rank(trade):
-        score = scores.get(f"{trade['idee']}|{trade['classe']}") or {}
+        score = cell(trade)
         proven = (score.get("groupes") or 0) >= 5 and score.get("t") is not None
         return (-(score["t"] if proven else 0.0), desk["rng"].random())
 
@@ -451,7 +471,7 @@ def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: di
         live = [t for t in book.values() if t.get("reel")]
         if sent >= cfg["orders_per_cycle"] or len(live) >= cfg["max_positions"] or tally["ordres"] >= cfg["max_orders_per_day"]:
             break
-        if (scores.get(f"{trade['idee']}|{trade['classe']}") or {}).get("verdict") == "à couper":
+        if cell(trade).get("verdict") == "à couper":
             continue
         if any(t["marche"] == trade["marche"] for t in live) or sum(t["classe"] == trade["classe"] for t in live) >= cfg["max_per_class"]:
             continue
@@ -519,7 +539,7 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
         taken: dict[tuple, int] = {}
         fresh = []
         for sig in sorted(candidates, key=lambda s: -s["strength"]):
-            group = (sig["idea"], sig["kind"])
+            group = (sig["idea"], sig["kind"], tier(quotes[sig["epic"]]["spread"] * 100, cfg))
             if (sig["idea"], sig["epic"]) in book or taken.get(group, 0) >= cfg["per_cycle"]:
                 continue
             taken[group] = taken.get(group, 0) + 1
@@ -539,7 +559,7 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
 def measure_all(trades: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     """Le bilan de chaque case idée et classe, en tableau."""
     return pd.DataFrame([{"idee": r["idee"], "classe": r["classe"], **{k: r[k] for k in ("trades", "groupes", "net_pct", "brut_pct", "ecart_pct", "gagnants", "t", "verdict")}}
-                         for r in review(trades, cfg)["cells"]])
+                         for r in review(trades, cfg)["cells"] if r["cout"] == "courant"])
 
 
 def open_desk(client, cfg: dict, state_dir: Path, book: dict | None = None, rng=None) -> dict | None:
@@ -646,17 +666,19 @@ def measure(trades: pd.DataFrame, review: dict) -> dict:
 
 def review(trades: pd.DataFrame, cfg: dict) -> dict:
     rules = cfg["review"]
-    by_idea = [{"idee": idea, **measure(group, rules)} for idea, group in trades.groupby("idee")]
-    by_cell = [{"idee": idea, "classe": kind, **measure(group, rules)} for (idea, kind), group in trades.groupby(["idee", "classe"])]
+    trades = trades.assign(cout=[tier(spread, cfg) for spread in trades["ecart_pct"]])
+    by_idea = [{"cout": cost, "idee": idea, **measure(group, rules)} for (cost, idea), group in trades.groupby(["cout", "idee"])]
+    by_cell = [{"cout": cost, "idee": idea, "classe": kind, **measure(group, rules)}
+               for (cost, idea, kind), group in trades.groupby(["cout", "idee", "classe"])]
     days = trades.assign(jour=trades["ouverture_utc"].dt.strftime("%Y-%m-%d")) if len(trades) else trades.assign(jour=[])
     by_day = [{"jour": day, "trades": int(len(group)), "net_pct": float(group["resultat_pct"].mean()),
                "gagnants": float((group["resultat_pct"] > 0).mean())} for day, group in days.groupby("jour")]
-    order = lambda r: (-(r["t"] if r["t"] == r["t"] else -99), r["idee"])
+    order = lambda r: (r["cout"] != "courant", -(r["t"] if r["t"] == r["t"] else -99), r["idee"])
     # Ordres réels : le même trade, noté au prix coté et servi sur le compte. La différence est l'écart d'exécution.
     served = trades[(trades["reel"] == 1) & trades["resultat_reel_pct"].notna()] if "resultat_reel_pct" in trades else trades.iloc[0:0]
-    by_real = [{"classe": kind, "ordres": int(len(group)), "note_pct": float(group["resultat_pct"].mean()),
+    by_real = [{"cout": cost, "classe": kind, "ordres": int(len(group)), "note_pct": float(group["resultat_pct"].mean()),
                 "servi_pct": float(group["resultat_reel_pct"].mean()), "total_eur": float(group["resultat_eur"].sum())}
-               for kind, group in served.groupby("classe")]
+               for (cost, kind), group in served.groupby(["cout", "classe"])]
     return {"ideas": sorted(by_idea, key=order), "cells": sorted(by_cell, key=order), "days": by_day, "real": by_real}
 
 
@@ -683,22 +705,34 @@ def to_markdown(result: dict, trades: pd.DataFrame, cfg: dict) -> str:
         f"{rules['min_groups']} essais. « À couper » : t de {_fr(rules['cut_t'], 1, False)} ou moins. « À confirmer » : t de "
         f"{_fr(rules['keep_t'], 1, False)} ou plus, ce qui arrive par hasard à une case sur vingt : seuls les jours suivants tranchent.",
         "",
-        "## Par idée", "",
-        "| Idée | Trades | Essais | Net moyen | Brut moyen | Écart moyen | Gagnants | t | Verdict |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---|",
     ]
     row = lambda r, head: (f"| {head} | {r['trades']} | {r['groupes']} | {_fr(r['net_pct'])} % | {_fr(r['brut_pct'])} % | "
                            f"{_fr(r['ecart_pct'], 3, False)} % | {r['gagnants'] * 100:.0f} % | {_fr(r['t'], 1)} | {r['verdict']} |")
-    lines += [row(r, r["idee"]) for r in result["ideas"]]
-    lines += ["", "## Par idée et classe d'actifs", "",
-              "| Idée, classe | Trades | Essais | Net moyen | Brut moyen | Écart moyen | Gagnants | t | Verdict |",
-              "|---|---:|---:|---:|---:|---:|---:|---:|---|"]
-    lines += [row(r, f"{r['idee']}, {CLASS_NAMES.get(r['classe'], r['classe']).lower()}") for r in result["cells"]]
+    split = _fr(rules["cost_split_pct"], 1, False) if rules.get("cost_split_pct") is not None else ""
+    dear = any(r["cout"] == "cher" for r in result["cells"])
+    if dear:
+        lines += [f"Deux bilans séparés : les marchés courants ({split} % d'écart achat-vente au plus au moment du trade) et les "
+                  f"marchés chers (au-dessus). Sur un marché cher, l'écart payé à chaque aller-retour dépasse souvent le "
+                  f"mouvement attendu : les mélanger ferait couper une idée pour le seul coût de ces marchés.", ""]
+    for cost, title in (("courant", ""), ("cher", f"Marchés chers (écart de plus de {split} %) : ")):
+        ideas, cells = [r for r in result["ideas"] if r["cout"] == cost], [r for r in result["cells"] if r["cout"] == cost]
+        if not cells:
+            continue
+        lines += [f"## {title}par idée" if title else "## Par idée", "",
+                  "| Idée | Trades | Essais | Net moyen | Brut moyen | Écart moyen | Gagnants | t | Verdict |",
+                  "|---|---:|---:|---:|---:|---:|---:|---:|---|"]
+        lines += [row(r, r["idee"]) for r in ideas]
+        lines += ["", f"## {title}par idée et classe d'actifs" if title else "## Par idée et classe d'actifs", "",
+                  "| Idée, classe | Trades | Essais | Net moyen | Brut moyen | Écart moyen | Gagnants | t | Verdict |",
+                  "|---|---:|---:|---:|---:|---:|---:|---:|---|"]
+        lines += [row(r, f"{r['idee']}, {CLASS_NAMES.get(r['classe'], r['classe']).lower()}") for r in cells] + [""]
+    lines.pop()
     if result.get("real"):
         lines += ["", "## Ordres réels sur le compte démo", "",
                   "Le même trade, noté au prix coté puis servi sur le compte. L'écart d'exécution est la différence entre les deux.", "",
                   "| Classe | Ordres | Résultat noté | Résultat servi | Écart d'exécution | Total |", "|---|---:|---:|---:|---:|---:|"]
-        lines += [f"| {CLASS_NAMES.get(r['classe'], r['classe'])} | {r['ordres']} | {_fr(r['note_pct'])} % | {_fr(r['servi_pct'])} % | "
+        lines += [f"| {CLASS_NAMES.get(r['classe'], r['classe'])}{', marchés chers' if r['cout'] == 'cher' else ''} | {r['ordres']} | "
+                  f"{_fr(r['note_pct'])} % | {_fr(r['servi_pct'])} % | "
                   f"{_fr(r['servi_pct'] - r['note_pct'])} % | {_fr(r['total_eur'], 2)} € |" for r in result["real"]]
     lines += ["", "## Par jour", "", "| Jour | Trades | Net moyen | Gagnants |", "|---|---:|---:|---:|"]
     lines += [f"| {d['jour']} | {d['trades']} | {_fr(d['net_pct'])} % | {d['gagnants'] * 100:.0f} % |" for d in result["days"]]
@@ -709,7 +743,8 @@ def write_review(cfg: dict, state_dir: Path = STATE_DIR, report: Path = REPORT) 
     trades = load_trades(state_dir)
     result = review(trades, cfg)
     report.write_text(to_markdown(result, trades, cfg), encoding="utf-8")
-    scores = {f"{r['idee']}|{r['classe']}": {k: (None if isinstance(v, float) and v != v else v) for k, v in r.items() if k not in ("idee", "classe")}
+    scores = {score_key(r["idee"], r["classe"], r["cout"]): {k: (None if isinstance(v, float) and v != v else v)
+                                                             for k, v in r.items() if k not in ("idee", "classe", "cout")}
               for r in result["cells"]}
     state_dir.mkdir(parents=True, exist_ok=True)
     (state_dir / "scores.json").write_text(json.dumps(scores, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -737,9 +772,10 @@ def check(client, cfg: dict, state_dir: Path) -> None:
             cell["écarts"].append(q["spread"] * 100)
     for kind, cell in sorted(table.items()):
         spreads = sorted(cell.pop("écarts"))
-        cheap = sum(s <= cfg["max_spread_pct"] for s in spreads)
+        dear = sum(tier(s, cfg) == "cher" for s in spreads)
+        kept = sum(s <= cfg["max_spread_pct"] for s in spreads)
         median = f"{spreads[len(spreads) // 2]:.3f} %" if spreads else "n. d."
-        print(f"  {kind} : {cell} | écart médian {median} | {cheap} sous {cfg['max_spread_pct']} %", "| suivie" if kind in cfg["classes"] else "| ignorée")
+        print(f"  {kind} : {cell} | écart médian {median} | {kept} tradés dont {dear} chers", "| suivie" if kind in cfg["classes"] else "| ignorée")
     states: dict[str, int] = {}
     for row in rows:
         states[str(row.get("marketStatus"))] = states.get(str(row.get("marketStatus")), 0) + 1

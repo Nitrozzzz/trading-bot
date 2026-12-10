@@ -150,6 +150,16 @@ def run(markets: dict[str, dict], cfg: dict, progress=print) -> pd.DataFrame:
     return frame
 
 
+def config() -> dict:
+    """Les réglages de l'explorateur, limités aux marchés courants : le rejeu porte sur des marchés
+    liquides, et ses passages doivent rester comparables entre eux."""
+    cfg = explore.load_config()
+    split = cfg["review"].get("cost_split_pct")
+    if split is not None:
+        cfg["max_spread_pct"] = min(cfg["max_spread_pct"], split)
+    return cfg
+
+
 def halves(trades: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     """Le bilan de chaque case idée et classe, avec le net moyen de chaque moitié de la période."""
     if trades.empty:
@@ -173,8 +183,9 @@ def to_markdown(trades: pd.DataFrame, table: pd.DataFrame, markets: dict, cfg: d
         f"({', '.join(sorted(markets))}) : {len(trades)} trades.",
         "",
         "Même code que l'explorateur en direct : mêmes idées, mêmes seuils, achat au prix vendeur et vente au prix acheteur "
-        "(écart payé), journée de 8 h à 22 h 10 à Paris, tout fermé le soir. Ce n'est pas un ordre passé : l'écart entre prix "
-        "noté et prix servi n'y est pas.",
+        "(écart payé), journée de 8 h à 22 h 10 à Paris, tout fermé le soir. "
+        + ("" if cfg["max_spread_pct"] == float("inf") else f"Pas de trade quand l'écart achat-vente dépasse {fr(cfg['max_spread_pct'], 1, False)} %. ")
+        + "Ce n'est pas un ordre passé : l'écart entre prix noté et prix servi n'y est pas.",
         "",
         f"Le t compte comme un seul essai les trades d'une idée ouverts dans le même quart d'heure. « À confirmer » : t de "
         f"{fr(rules['keep_t'], 1, False)} ou plus. Avec {len(table)} cases, une ou deux passent ce seuil par hasard. Une case "
@@ -190,7 +201,7 @@ def to_markdown(trades: pd.DataFrame, table: pd.DataFrame, markets: dict, cfg: d
         lines.append(f"| {r['idee']}, {kind} | {r['trades']} | {r['groupes']} | {fr(r['net_pct'])} % | {fr(r['brut_pct'])} % | "
                      f"{fr(r['ecart_pct'], 3, False)} % | {r['gagnants'] * 100:.0f} % | {fr(r['t'], 1)} | "
                      f"{fr(r.get('net_debut_pct', float('nan')))} % | {fr(r.get('net_fin_pct', float('nan')))} % | {verdict} |")
-    by_idea = explore.review(trades, cfg)["ideas"]
+    by_idea = [r for r in explore.review(trades, cfg)["ideas"] if r["cout"] == "courant"]
     lines += ["", "## Par idée, toutes classes confondues", "", "| Idée | Trades | Essais | Net moyen | Brut moyen | Gagnants | t |", "|---|---:|---:|---:|---:|---:|---:|"]
     lines += [f"| {r['idee']} | {r['trades']} | {r['groupes']} | {fr(r['net_pct'])} % | {fr(r['brut_pct'])} % | {r['gagnants'] * 100:.0f} % | {fr(r['t'], 1)} |"
               for r in by_idea]
@@ -212,7 +223,7 @@ def main() -> int:
             return 1
         only = [e.strip() for e in args.only.split(",") if e.strip()]
         return fetch(CapitalClient(*keys, account=None), data, pd.Timestamp.now(tz="UTC").floor("min"), args.months, only or None)
-    cfg = explore.load_config()
+    cfg = config()
     markets = load(data)
     trades = run(markets, cfg)
     table = halves(trades, cfg)

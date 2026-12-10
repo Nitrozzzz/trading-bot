@@ -1185,7 +1185,10 @@ def test_explore_config_describes_each_idea_in_both_directions():
     from fast.capital import chosen_account
     rule_bots = chosen_account(explore.ROOT / "compte.yaml")
     assert rule_bots and cfg["account"] and cfg["account"] != rule_bots   # jamais le compte des bots à règles
-    assert cfg["position_eur"] <= 500 and cfg["max_positions"] * cfg["position_eur"] <= 5000 and cfg["max_stop_pct"] <= 10
+    assert cfg["position_eur"] <= 500 and cfg["max_positions"] * cfg["position_eur"] <= 5000 and cfg["max_stop_pct"] <= 90
+    # Depuis le 10 décembre 2026 (demande de Ben) : plus de plafond d'écart, les marchés chers sont tradés et jugés à part.
+    assert cfg["max_spread_pct"] == float("inf") and cfg["review"]["cost_split_pct"] == 0.5
+    assert cfg["max_daily_loss_eur"] > 0 and cfg["max_orders_per_day"] <= 1000 and cfg["stop_pct"] > 0
 
 
 def test_explore_judges_a_move_against_the_usual_one():
@@ -1507,7 +1510,7 @@ def test_explore_orders_take_one_position_per_market_and_skip_what_the_review_cu
              {"name": "retour-5", "kind": "move", "window": 5, "z": 4.0, "side": "fade", "hold": 30}]
     scores = {"elan-5|INDICES": {"groupes": 40, "t": -3.0, "verdict": "à couper"}, "retour-5|INDICES": {"groupes": 40, "t": 1.0, "verdict": "rien de net"},
               "retour-5|SHARES": {"groupes": 12, "t": 1.5, "verdict": "trop tôt"}, "elan-5|SHARES": {"groupes": 12, "t": -0.5, "verdict": "trop tôt"}}
-    explore, cfg, broker, desk = explore_desk(tmp_path, scores, ideas=ideas)
+    explore, cfg, broker, desk = explore_desk(tmp_path, scores, ideas=ideas, max_stop_pct=10.0)
     tape = explore.Tape([5], warmup=30)
     names = {"US100": "INDICES", "AAPL": "SHARES", "NOSTOP": "SHARES", "FARSTOP": "SHARES", "VOLVO": "SHARES"}
     for i in range(45):
@@ -1654,7 +1657,7 @@ def test_explore_ranks_the_day_leaders_of_each_class_once_per_hour(tmp_path):
 
     ideas = [{"name": "meneurs", "kind": "rank", "every": 60, "top": 2, "min_pct": 1.0, "side": "follow", "hold": 60},
              {"name": "rattrapage", "kind": "rank", "every": 60, "top": 2, "min_pct": 1.0, "side": "fade", "hold": 60}]
-    cfg = explore_config(ideas=ideas, per_cycle=10)
+    cfg = explore_config(ideas=ideas, per_cycle=10, max_spread_pct=0.5)
     changes = {"A": 5.0, "B": 3.0, "C": 1.5, "D": 0.4, "E": -2.0, "F": -0.5}
     rows = [market_row(name, 100.0, kind="SHARES", change=change) for name, change in changes.items()]
     rows += [market_row("GOLD", 100.0, kind="COMMODITIES", change=2.0), market_row("WIDE", 100.0, 0.6, kind="SHARES", change=9.0),
@@ -1672,3 +1675,84 @@ def test_explore_ranks_the_day_leaders_of_each_class_once_per_hour(tmp_path):
                      ("rattrapage", "A"): -1, ("rattrapage", "B"): -1, ("rattrapage", "E"): 1, ("rattrapage", "GOLD"): -1}
     explore.cycle(cfg, tape, book, rows, at(11, 1), tmp_path)
     assert len(book) == 8   # une fois par heure
+
+
+def test_explore_without_a_spread_cap_trades_dear_markets_and_judges_them_apart(tmp_path):
+    from fast import explore, replay
+
+    move = {"name": "elan-5", "kind": "move", "window": 5, "z": 4.0, "side": "follow", "hold": 30}
+    cfg = explore_config(per_cycle=1, ideas=[move])
+    assert explore.tier(0.5, cfg) == "courant" and explore.tier(0.51, cfg) == "cher"
+    tape = explore.Tape([5], warmup=30)
+    spreads = {"CHEAP1": 0.01, "CHEAP2": 0.01, "DEAR1": 2.0, "DEAR2": 2.0, "DEAR3": 2.0}
+    for i in range(45):
+        for name, spread in spreads.items():
+            tape.add(explore.quote(market_row(name, 100.0 * (1 + 0.0001 * (i % 2)), spread, kind="SHARES")), EXPLORE_START + timedelta(minutes=i))
+    # Les marchés chers bougent de 8 %, 9 % et 4 % : le dernier ne vaut pas trois fois son écart de 2 %.
+    jumps = {"CHEAP1": 100.3, "CHEAP2": 100.6, "DEAR1": 108.0, "DEAR2": 109.0, "DEAR3": 104.0}
+    rows = [market_row(name, jumps[name], spreads[name], kind="SHARES") for name in spreads]
+    book, now = {}, EXPLORE_START + timedelta(minutes=45)
+    capped, capped_book = explore_config(per_cycle=1, ideas=[move], max_spread_pct=0.5), {}
+    explore.cycle(capped, explore.Tape([5]), capped_book, rows, now, tmp_path / "plafond")
+    explore.cycle(cfg, tape, book, rows, now, tmp_path)
+    # Un signal par idée, classe et tranche de coût : le marché courant retenu est le même qu'avec le plafond,
+    # le marché cher le plus fort s'ajoute sans prendre sa place.
+    assert sorted(epic for _, epic in book) == ["CHEAP2", "DEAR2"]
+    assert book[("elan-5", "DEAR2")]["ecart_pct"] == pytest.approx(2.0, abs=0.01)
+    still = [market_row(name, jumps[name], spreads[name], kind="SHARES") for name in spreads]
+    explore.cycle(cfg, tape, book, still, now + timedelta(minutes=31), tmp_path)
+    trades = explore.load_trades(tmp_path)
+    dear = trades[trades["marche"] == "DEAR2"].iloc[0]
+    assert dear["resultat_pct"] == pytest.approx(-2.0, abs=0.05) and dear["brut_pct"] == pytest.approx(0.0, abs=1e-6)   # l'écart est payé
+
+    # Revue : un bilan par tranche. Une idée coupée sur les marchés chers reste entière sur les marchés courants.
+    rows = []
+    for k in range(40):
+        opened = pd.Timestamp("2026-12-10 09:00", tz="UTC") + pd.Timedelta(minutes=15 * k)
+        rows.append({"ouverture_utc": opened, "marche": "CHEAP1", "classe": "SHARES", "idee": "elan-5",
+                     "resultat_pct": 0.02 + (0.1 if k % 2 else -0.1), "brut_pct": 0.03, "ecart_pct": 0.01, "reel": 0})
+        rows.append({"ouverture_utc": opened, "marche": "DEAR1", "classe": "SHARES", "idee": "elan-5",
+                     "resultat_pct": -2.0 + 0.1 * (k % 3), "brut_pct": 0.0, "ecart_pct": 2.0, "reel": 0})
+    journal = pd.DataFrame(rows)
+    result = explore.review(journal, cfg)
+    cells = {(r["cout"], r["idee"], r["classe"]): r["verdict"] for r in result["cells"]}
+    assert cells == {("courant", "elan-5", "SHARES"): "rien de net", ("cher", "elan-5", "SHARES"): "à couper"}
+    assert [r["cout"] for r in result["ideas"]] == ["courant", "cher"] and result["ideas"][0]["trades"] == 40
+    text = explore.to_markdown(result, journal, cfg)
+    assert "## Par idée\n" in text and "## Marchés chers (écart de plus de 0,5 %) : par idée et classe d'actifs" in text and "Deux bilans séparés" in text
+    assert list(explore.measure_all(journal, cfg)["trades"]) == [40]   # le rejeu ne lit que les marchés courants
+    (tmp_path / "revue").mkdir()
+    journal.assign(ouverture_utc=journal["ouverture_utc"].astype(str)).to_csv(tmp_path / "revue" / "trades-2026-12-10.csv", index=False)
+    explore.write_review(cfg, tmp_path / "revue", tmp_path / "revue.md")
+    scores = explore.load_scores(tmp_path / "revue")
+    assert scores["elan-5|SHARES"]["verdict"] == "rien de net" and scores["elan-5|SHARES|cher"]["verdict"] == "à couper"
+
+    # Ordres réels : la case coupée est celle des marchés chers, pas celle des marchés courants.
+    explore, cfg, broker, desk = explore_desk(tmp_path / "ordres", scores, ideas=[move], per_cycle=1)
+    broker.price = {"CHEAP2": 100.6, "DEAR2": 109.0}
+    quotes = {name: explore.quote(market_row(name, broker.price[name], spreads[name], kind="SHARES")) for name in broker.price}
+    signal = lambda name: {"idea": "elan-5", "direction": 1, "strength": 5, "move": 0.05, "hold": 30}
+    fresh = [explore.open_trade(signal(name), quotes[name], now) for name in ("DEAR2", "CHEAP2")]
+    assert explore.send_orders(cfg, desk, {}, fresh, quotes, now) == 1 and [o["epic"] for o in broker.orders] == ["CHEAP2"]
+
+    # Le rejeu sur l'historique reste sur les marchés courants.
+    assert replay.config()["max_spread_pct"] == 0.5 and "dépasse 0,5 %" in replay.to_markdown(
+        journal.assign(fermeture_utc=journal["ouverture_utc"]), replay.halves(journal, replay.config()), {"CHEAP1": {}}, replay.config())
+
+
+def test_explore_counts_a_vanished_position_at_its_guaranteed_stop(tmp_path):
+    explore, cfg, broker, desk = explore_desk(tmp_path, ideas=[{"name": "elan-5", "kind": "move", "window": 5, "z": 4.0, "side": "follow", "hold": 30}])
+    tape, book = quiet_tape(explore), {}
+    now = EXPLORE_START + timedelta(minutes=45)
+    broker.price["US100"] = 100.5
+    explore.cycle(cfg, tape, book, [market_row("US100", 100.5, 0.02) | {"tickSize": 0.1}], now, tmp_path, desk=desk)
+    trade = book[("elan-5", "US100")]
+    assert trade["reel"] and trade["stop_reel"] == broker.orders[0]["stop_level"]
+    broker.held.clear()   # le stop garanti a été touché : la position n'est plus sur le compte
+    explore.cycle(cfg, tape, book, [market_row("US100", 96.0, 0.02)], now + timedelta(minutes=31), tmp_path, desk=desk)
+    row = explore.load_trades(tmp_path).iloc[0]
+    assert not book and "stop garanti" in row["note"] and row["prix_reel_sortie"] == trade["stop_reel"]
+    assert row["resultat_reel_pct"] == pytest.approx(-3.05, abs=0.1) and row["resultat_eur"] == pytest.approx(-6.1, abs=0.2)
+    assert desk["tally"]["resultat_eur"] == pytest.approx(row["resultat_eur"])   # la perte entre dans le garde-fou du jour
+    # Un trade ouvert avant ce réglage n'a pas son stop en mémoire : noté comme avant, sans résultat réel.
+    assert explore.settle(broker, {"deal": "absent", "marche": "US100"}) == {"note": "position disparue : stop touché ou fermée à la main"}
