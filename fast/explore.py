@@ -562,6 +562,20 @@ def measure_all(trades: pd.DataFrame, cfg: dict) -> pd.DataFrame:
                          for r in review(trades, cfg)["cells"] if r["cout"] == "courant"])
 
 
+def room(client, cfg: dict) -> str:
+    """Dit si le compte peut porter le nombre maximal de positions, sans afficher son solde (journaux publics).
+    Marge comptée au taux le plus exigeant, celui des cryptos : la moitié de la position."""
+    need = cfg["max_positions"] * cfg["position_eur"] * 0.5
+    try:
+        funds = client.funds()
+    except Exception as exc:
+        return f"fonds du compte illisibles ({type(exc).__name__})"
+    if funds is None:
+        return "fonds du compte illisibles"
+    return (f"fonds {'suffisants' if funds >= need else 'insuffisants'} pour {cfg['max_positions']} positions de {cfg['position_eur']} €"
+            f" (marge comptée à 50 %, soit {need:.0f} €)")
+
+
 def open_desk(client, cfg: dict, state_dir: Path, book: dict | None = None, rng=None) -> dict | None:
     """De quoi passer des ordres réels, ou None : ordres coupés, ou pas de compte propre à l'explorateur.
     Ordres coupés mais positions réelles encore ouvertes : de quoi les fermer, sans en ouvrir d'autres."""
@@ -578,6 +592,7 @@ def open_desk(client, cfg: dict, state_dir: Path, book: dict | None = None, rng=
         strays = sum(p["position"]["dealId"] not in known for p in client.positions())
         if strays:
             print(f"Attention : {strays} positions ouvertes sur le compte de l'explorateur ne viennent pas de son journal")
+        print("Compte de l'explorateur :", room(client, cfg))
     except Exception as exc:
         print(f"positions du compte illisibles : {type(exc).__name__} {exc}")
     return desk
@@ -795,6 +810,7 @@ def check(client, cfg: dict, state_dir: Path) -> None:
         held = client.positions()
         known = {t.get("deal") for t in book.values()}
         print("Compte de l'explorateur :", len(held), "positions ouvertes, dont", sum(p["position"]["dealId"] not in known for p in held), "hors de son journal")
+        print("Compte de l'explorateur :", room(client, cfg))
 
 
 def selftest(client, cfg: dict, epics: list[str], pause=time.sleep) -> int:

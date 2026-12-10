@@ -1185,7 +1185,8 @@ def test_explore_config_describes_each_idea_in_both_directions():
     from fast.capital import chosen_account
     rule_bots = chosen_account(explore.ROOT / "compte.yaml")
     assert rule_bots and cfg["account"] and cfg["account"] != rule_bots   # jamais le compte des bots à règles
-    assert cfg["position_eur"] <= 500 and cfg["max_positions"] * cfg["position_eur"] <= 5000 and cfg["max_stop_pct"] <= 90
+    assert cfg["position_eur"] <= 500 and cfg["max_positions"] * cfg["position_eur"] <= 10000 and cfg["max_stop_pct"] <= 90
+    assert cfg["max_per_class"] * 5 >= cfg["max_positions"] and cfg["max_daily_loss_eur"] * 30 <= 11000   # le compte tient plus de 30 séances
     # Depuis le 10 décembre 2026 (demande de Ben) : plus de plafond d'écart, les marchés chers sont tradés et jugés à part.
     assert cfg["max_spread_pct"] == float("inf") and cfg["review"]["cost_split_pct"] == 0.5
     assert cfg["max_daily_loss_eur"] > 0 and cfg["max_orders_per_day"] <= 1000 and cfg["stop_pct"] > 0
@@ -1756,3 +1757,22 @@ def test_explore_counts_a_vanished_position_at_its_guaranteed_stop(tmp_path):
     assert desk["tally"]["resultat_eur"] == pytest.approx(row["resultat_eur"])   # la perte entre dans le garde-fou du jour
     # Un trade ouvert avant ce réglage n'a pas son stop en mémoire : noté comme avant, sans résultat réel.
     assert explore.settle(broker, {"deal": "absent", "marche": "US100"}) == {"note": "position disparue : stop touché ou fermée à la main"}
+
+
+def test_explore_says_whether_the_account_can_carry_its_positions_without_showing_the_balance(capsys):
+    from fast import capital, explore
+
+    cfg = explore_config(max_positions=40, position_eur=200)
+    client = capital.CapitalClient("key", "id", "pw", account=None)
+    answers = {"/api/v1/session": {"accountId": "222"},
+               "/api/v1/accounts": {"accounts": [{"accountId": "111", "balance": {"available": 950.0}}, {"accountId": "222", "balance": {"available": 10873.42}}]}}
+    client._get = lambda path, params=None: answers[path]
+    assert client.funds() == 10873.42   # le compte de la session, pas le premier de la liste
+    text = explore.room(client, cfg)
+    assert text.startswith("fonds suffisants pour 40 positions de 200 €") and "4000 €" in text and "10873" not in text and "10 873" not in text
+    answers["/api/v1/session"] = {"accountId": "111"}
+    assert explore.room(client, cfg).startswith("fonds insuffisants")
+    answers["/api/v1/accounts"] = {"accounts": [{"accountId": "111", "balance": {}}]}
+    assert client.funds() is None and explore.room(client, cfg) == "fonds du compte illisibles"
+    client._get = lambda path, params=None: (_ for _ in ()).throw(capital.CapitalError("HTTP 500"))
+    assert explore.room(client, cfg) == "fonds du compte illisibles (CapitalError)"

@@ -13,17 +13,20 @@ orders: true                 # false : aucun ordre, les trades sont seulement no
 # Ordres réels sur le compte démo de l'explorateur. Une partie des trades notés est
 # aussi passée en ordres, pour mesurer l'écart entre le prix noté et le prix servi.
 # Les idées au meilleur bilan passent d'abord, une idée « à couper » n'a plus d'ordre.
-# Ce qui reste borné, et pourquoi : le stop garanti est imposé par le courtier, la taille et le nombre de
-# positions tiennent à la marge d'un compte de 1 000 €, la perte du jour protège la durée du test.
+# Ce qui reste borné, et pourquoi : le stop garanti est imposé par le courtier, la taille est fixe pour
+# comparer les résultats, la perte du jour protège la durée du test.
+# Le 10 décembre à 14 h 23, Ben a ajouté 10 000 € sur ce compte (environ 11 000 €) pour tester plus d'idées
+# en parallèle. La taille reste à 200 € pour que les résultats restent comparables : 40 positions font
+# 8 000 € engagés au plus, moins que les fonds du compte. Avant : 10 positions, 4 par classe, 300 ordres, 60 €.
 position_eur: 200            # taille d'une position
 max_notional_eur: 600        # marché dont la taille minimale dépasse cela : pas d'ordre
-max_positions: 10            # positions ouvertes en même temps
-max_per_class: 4             # dont quatre au plus par classe d'actifs
+max_positions: 40            # positions ouvertes en même temps
+max_per_class: 12            # dont douze au plus par classe d'actifs
 orders_per_cycle: 3          # ordres ouverts par minute au plus
 stop_pct: 3.0                # stop garanti à 3 % du cours, ou au minimum exigé par le marché
 max_stop_pct: 90.0           # marché qui exige un stop garanti plus loin : pas d'ordre (10 % jusqu'au 10 décembre)
-max_orders_per_day: 300      # garde-fou contre un emballement (150 jusqu'au 10 décembre)
-max_daily_loss_eur: 60       # plus d'ordre ce jour-là après cette perte réelle : le compte de 1 000 € doit durer
+max_orders_per_day: 800      # garde-fou contre un emballement
+max_daily_loss_eur: 300      # plus d'ordre ce jour-là après cette perte réelle : le compte tient au moins 36 séances
 
 cycle_seconds: 60            # une lecture de tous les marchés par minute
 start: "08:00"               # heure de Paris : pas de lecture avant

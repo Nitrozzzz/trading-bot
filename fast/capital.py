@@ -174,6 +174,17 @@ class CapitalClient:
         return [{"empreinte": account_tag(a.get("accountId")), "par_defaut": bool(a.get("preferred")), "devise": a.get("currency"),
                  "type": a.get("accountType"), "etat": a.get("status")} for a in self.accounts()]
 
+    def funds(self) -> float | None:
+        """Fonds disponibles du compte de cette session, ou None. À ne jamais afficher tels quels : les journaux sont publics."""
+        active = str((self._get("/api/v1/session") or {}).get("accountId") or "")
+        for account in self.accounts():
+            if active and str(account.get("accountId")) == active:
+                try:
+                    return float((account.get("balance") or {}).get("available"))
+                except (TypeError, ValueError):
+                    return None
+        return None
+
     def active_account(self) -> str:
         """Empreinte du compte sur lequel cette session passe ses ordres."""
         return account_tag((self._get("/api/v1/session") or {}).get("accountId"))
