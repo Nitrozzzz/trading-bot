@@ -456,7 +456,8 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
         due = datetime.fromisoformat(trade["sortie_prevue"])
         if now < due and not final:
             continue
-        q, note, real = quotes.get(trade["marche"]), "fin de séance" if now < due else "", None
+        late = "sortie en retard" if now > due + timedelta(minutes=2 * GRACE_MINUTES) else ""
+        q, note, real = quotes.get(trade["marche"]), "fin de séance" if now < due else late, None
         live = q is not None and q["open"]
         if trade.get("reel"):
             if not live or desk is None:
@@ -493,21 +494,32 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
             counts["entrees"] += 1
             print(f"{now:%H:%M} entrée {sig['idea']} {sig['epic']} {'achat' if sig['direction'] > 0 else 'vente'} à {trade['entree']}"
                   f" | mouvement {trade['mouvement_pct']:+.3f} % | force {trade['force']} | écart {trade['ecart_pct']} %")
-        if desk is not None and fresh:
+        if desk is not None and fresh and not desk.get("closing_only"):
             counts["ordres"] = send_orders(cfg, desk, book, fresh, quotes, now)
     if desk is not None:
         save_desk(state_dir, desk["tally"])
     return counts
 
 
-def open_desk(client, cfg: dict, state_dir: Path, rng=None) -> dict | None:
-    """De quoi passer des ordres réels, ou None : ordres coupés, ou pas de compte propre à l'explorateur."""
-    if not cfg.get("orders"):
+def open_desk(client, cfg: dict, state_dir: Path, book: dict | None = None, rng=None) -> dict | None:
+    """De quoi passer des ordres réels, ou None : ordres coupés, ou pas de compte propre à l'explorateur.
+    Ordres coupés mais positions réelles encore ouvertes : de quoi les fermer, sans en ouvrir d'autres."""
+    pending = any(t.get("reel") for t in (book or {}).values())
+    if not cfg.get("orders") and not pending:
         return None
     if not cfg.get("account") or cfg["account"] == chosen_account() or getattr(client, "account", None) != cfg["account"]:
         print("Ordres réels refusés : l'explorateur n'a pas son propre compte. Les trades sont seulement notés.")
         return None
-    return {"client": client, "scores": load_scores(state_dir), "tally": load_desk(state_dir), "rng": rng or random.Random(), "rates": {}}
+    desk = {"client": client, "scores": load_scores(state_dir), "tally": load_desk(state_dir), "rng": rng or random.Random(), "rates": {},
+            "closing_only": not cfg.get("orders")}
+    try:   # positions du compte que le journal ne connaît pas : comptées, jamais touchées
+        known = {t.get("deal") for t in (book or {}).values()}
+        strays = sum(p["position"]["dealId"] not in known for p in client.positions())
+        if strays:
+            print(f"Attention : {strays} positions ouvertes sur le compte de l'explorateur ne viennent pas de son journal")
+    except Exception as exc:
+        print(f"positions du compte illisibles : {type(exc).__name__} {exc}")
+    return desk
 
 
 def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: clock_time | None = None,
@@ -530,9 +542,9 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: clock_tim
     tape = Tape([idea["window"] for idea in cfg["ideas"] if idea["kind"] == "move"], cfg["warmup"], cfg["memory"])
     tape.load(state_dir)
     book = load_book(state_dir)
-    desk = open_desk(client, cfg, state_dir, rng)
+    desk = open_desk(client, cfg, state_dir, book, rng)
     print(f"Départ : {len(book)} trades ouverts repris, mouvement habituel connu pour {len(tape.usual)} marchés,"
-          f" ordres réels {'actifs' if desk else 'coupés'}")
+          f" ordres réels {'actifs' if desk and not desk['closing_only'] else 'coupés'}")
     beat, totals = clock(), {"sorties": 0, "entrees": 0, "ordres": 0}
     while (now := clock()) < stop:
         try:

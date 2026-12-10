@@ -8,7 +8,7 @@
 # Compte démo de l'explorateur, par son empreinte (affichée par le mode check).
 # Sans compte, aucun ordre ne part : tout reste sur le papier.
 account: cpt-e9276fbc1f4b    # deuxième compte démo, créé par Ben le 10 décembre 2026
-orders: false                # false : aucun ordre, les trades sont seulement notés
+orders: true                 # false : aucun ordre, les trades sont seulement notés (ordres actifs depuis le 10 décembre, 13 h)
 
 # Ordres réels sur le compte démo de l'explorateur. Une partie des trades notés est
 # aussi passée en ordres, pour mesurer l'écart entre le prix noté et le prix servi.

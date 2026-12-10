@@ -1184,8 +1184,8 @@ def test_explore_config_describes_each_idea_in_both_directions():
     assert all(found == {"follow", "fade"} for found in sides.values())
     from fast.capital import chosen_account
     rule_bots = chosen_account(explore.ROOT / "compte.yaml")
-    assert cfg["orders"] is False                                         # les trades sont notés, aucun ordre ne part
     assert rule_bots and cfg["account"] and cfg["account"] != rule_bots   # jamais le compte des bots à règles
+    assert cfg["position_eur"] <= 500 and cfg["max_positions"] * cfg["position_eur"] <= 5000 and cfg["max_stop_pct"] <= 10
 
 
 def test_explore_judges_a_move_against_the_usual_one():
@@ -1541,6 +1541,11 @@ def test_explore_never_orders_on_the_account_of_the_rule_bots(tmp_path, monkeypa
     assert explore.open_desk(ExploreDesk("cpt-explorateur"), cfg, tmp_path) is not None
     assert explore.open_desk(ExploreDesk("cpt-autre"), cfg, tmp_path) is None          # la session n'est pas sur le compte de l'explorateur
     assert explore.open_desk(ExploreDesk("cpt-explorateur"), {**cfg, "orders": False}, tmp_path) is None
+    # Ordres coupés avec une position réelle encore ouverte : de quoi la fermer, rien de plus. Une position inconnue est signalée.
+    left = ExploreDesk("cpt-explorateur")
+    left.held = {"d1": {"direction": "BUY", "size": 1, "level": 100.0, "epic": "US100"}, "d9": {"direction": "BUY", "size": 1, "level": 5.0, "epic": "GOLD"}}
+    closing = explore.open_desk(left, {**cfg, "orders": False}, tmp_path, {("elan-5", "US100"): {"reel": True, "deal": "d1"}})
+    assert closing["closing_only"] and "1 positions ouvertes sur le compte de l'explorateur ne viennent pas de son journal" in capsys.readouterr().out
     (tmp_path / "compte.yaml").write_text("account: cpt-explorateur\n", encoding="utf-8")
     monkeypatch.setattr(capital, "ACCOUNT_FILE", tmp_path / "compte.yaml")
     assert explore.open_desk(ExploreDesk("cpt-explorateur"), cfg, tmp_path) is None    # même compte que les bots à règles
