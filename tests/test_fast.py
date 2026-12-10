@@ -1644,3 +1644,31 @@ def test_replay_fetch_keeps_minute_closes_and_asset_classes(tmp_path, capsys):
     markets = replay.load(tmp_path)
     assert list(markets) == ["US100"] and markets["US100"]["kind"] == "INDICES" and list(markets["US100"]["mid"]) == [100.0, 100.1, 100.2, 100.1, 100.0]
     assert "ABSENT : GET" in capsys.readouterr().out
+    # Un deuxième passage le même jour ne retélécharge pas ce qui est déjà là.
+    replay.fetch(None, tmp_path, pd.Timestamp("2026-12-10 13:00", tz="UTC"), 2, ["US100"])
+    assert "US100 : déjà là" in capsys.readouterr().out
+
+
+def test_explore_ranks_the_day_leaders_of_each_class_once_per_hour(tmp_path):
+    from fast import explore
+
+    ideas = [{"name": "meneurs", "kind": "rank", "every": 60, "top": 2, "min_pct": 1.0, "side": "follow", "hold": 60},
+             {"name": "rattrapage", "kind": "rank", "every": 60, "top": 2, "min_pct": 1.0, "side": "fade", "hold": 60}]
+    cfg = explore_config(ideas=ideas, per_cycle=10)
+    changes = {"A": 5.0, "B": 3.0, "C": 1.5, "D": 0.4, "E": -2.0, "F": -0.5}
+    rows = [market_row(name, 100.0, kind="SHARES", change=change) for name, change in changes.items()]
+    rows += [market_row("GOLD", 100.0, kind="COMMODITIES", change=2.0), market_row("WIDE", 100.0, 0.6, kind="SHARES", change=9.0),
+             market_row("SHUT", 100.0, kind="SHARES", status="CLOSED", change=8.0)]
+    tape, book = explore.Tape([5]), {}
+    at = lambda hour, minute: EXPLORE_START.replace(hour=hour, minute=minute)
+    explore.cycle(cfg, tape, book, rows, at(10, 20), tmp_path)
+    explore.cycle(cfg, tape, book, rows, at(10, 59), tmp_path)
+    assert not book   # le premier relevé d'un passage ne compte pas, et rien ne part en cours d'heure
+    explore.cycle(cfg, tape, book, rows, at(11, 0), tmp_path)
+    taken = {(idea, epic): trade["direction"] for (idea, epic), trade in book.items()}
+    # Actions : les deux plus fortes hausses (A, B) et la seule baisse d'au moins 1 % (E). Un marché fermé ou trop
+    # cher à trader n'entre pas au classement. Chaque classe a le sien : l'or est seul dans les matières premières.
+    assert taken == {("meneurs", "A"): 1, ("meneurs", "B"): 1, ("meneurs", "E"): -1, ("meneurs", "GOLD"): 1,
+                     ("rattrapage", "A"): -1, ("rattrapage", "B"): -1, ("rattrapage", "E"): 1, ("rattrapage", "GOLD"): -1}
+    explore.cycle(cfg, tape, book, rows, at(11, 1), tmp_path)
+    assert len(book) == 8   # une fois par heure

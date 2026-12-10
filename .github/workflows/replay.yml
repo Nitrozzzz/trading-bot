@@ -31,6 +31,12 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      # Les cours déjà téléchargés par un passage récent sont repris : seul le rejeu est refait.
+      - uses: actions/cache@v4
+        with:
+          path: fast/data/replay
+          key: rejeu-${{ inputs.months }}-${{ github.run_id }}
+          restore-keys: rejeu-${{ inputs.months }}-
       - name: Cours à la minute
         env:
           CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}

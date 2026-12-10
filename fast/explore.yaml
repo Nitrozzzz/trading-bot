@@ -47,6 +47,10 @@ ideas:
   # Un marché qui rouvre loin de sa clôture de la veille (en %).
   - {name: ecart-suivi,  kind: gap, min_pct: 3.0, side: follow, hold: 60}
   - {name: ecart-retour, kind: gap, min_pct: 3.0, side: fade,   hold: 60}
+  # Toutes les heures, dans chaque classe d'actifs : les trois plus fortes hausses et les trois plus
+  # fortes baisses du jour (1 % au moins). On les suit, ou on parie sur leur retour.
+  - {name: meneurs,    kind: rank, every: 60, top: 3, min_pct: 1.0, side: follow, hold: 60}
+  - {name: rattrapage, kind: rank, every: 60, top: 3, min_pct: 1.0, side: fade,   hold: 60}
 
 review:
   bucket_minutes: 15         # des trades ouverts dans le même quart d'heure comptent pour un seul essai

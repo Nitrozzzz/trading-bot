@@ -12,7 +12,8 @@ une seule requête. Pour chaque marché il tient à jour le mouvement habituel
 sur 5, 15 et 60 minutes, le plus haut et le plus bas du jour, et l'état ouvert
 ou fermé. Une idée (fast/explore.yaml) se déclenche quand ce qu'elle guette
 arrive : un mouvement inhabituel, un record du jour franchi, une réouverture
-loin de la clôture de la veille. Chaque idée existe dans les deux sens, suivre
+loin de la clôture de la veille, ou toutes les heures les plus fortes hausses
+et baisses du jour. Chaque idée existe dans les deux sens, suivre
 ou prendre à contre-pied, parce qu'on ne sait pas d'avance lequel gagne.
 
 Un trade est noté au prix coté à la minute où l'idée se déclenche : achat au
@@ -74,7 +75,7 @@ def load_config(path: Path = CONFIG) -> dict:
     if len(set(names)) != len(names):
         raise ValueError("Deux idées portent le même nom")
     for idea in cfg["ideas"]:
-        if idea["kind"] not in ("move", "breakout", "gap") or idea["side"] not in ("follow", "fade"):
+        if idea["kind"] not in ("move", "breakout", "gap", "rank") or idea["side"] not in ("follow", "fade"):
             raise ValueError(f"Idée mal décrite : {idea['name']}")
     return cfg
 
@@ -111,6 +112,7 @@ class Tape:
         self.extremes: dict[str, dict] = {}
         self.was_open: dict[str, bool] = {}
         self.last: dict[str, dict] = {}                      # dernière cotation vue marché ouvert
+        self.ranked: dict[str, int] = {}                     # idée de classement -> dernière période relevée
 
     @staticmethod
     def _past(series, now: datetime, minutes: int) -> float | None:
@@ -221,6 +223,35 @@ def triggers(ideas: list[dict], q: dict, seen: dict, min_move_spreads: float) ->
             change = q["change"] / 100
             if abs(q["change"]) >= idea["min_pct"] and abs(change) >= floor:
                 signal(idea, change, abs(q["change"]), change)
+    return found
+
+
+def rankings(ideas: list[dict], quotes: dict, tape: Tape, now: datetime, cfg: dict) -> list[dict]:
+    """Idées de classement : à chaque période (toutes les heures par exemple), dans chaque classe
+    d'actifs, les plus fortes hausses et les plus fortes baisses du jour. « follow » achète les
+    hausses et vend les baisses, « fade » fait l'inverse. Le premier relevé d'un passage ne compte
+    pas : il tomberait à une heure quelconque."""
+    found = []
+    for idea in ideas:
+        if idea["kind"] != "rank":
+            continue
+        period = int(now.timestamp() // 60) // idea["every"]
+        before = tape.ranked.get(idea["name"])
+        tape.ranked[idea["name"]] = period
+        if before is None or before == period:
+            continue
+        way = 1 if idea["side"] == "follow" else -1
+        by_class: dict[str, list] = {}
+        for q in quotes.values():
+            move = q["change"] / 100
+            if q["open"] and q["spread"] * 100 <= cfg["max_spread_pct"] and abs(q["change"]) >= idea["min_pct"] \
+                    and abs(move) >= cfg["min_move_spreads"] * q["spread"]:
+                by_class.setdefault(q["kind"], []).append(q)
+        for rows in by_class.values():
+            rows.sort(key=lambda q: q["change"])
+            for q in [r for r in rows[-idea["top"]:] if r["change"] > 0] + [r for r in rows[:idea["top"]] if r["change"] < 0]:
+                found.append({"idea": idea["name"], "epic": q["epic"], "kind": q["kind"], "direction": way * (1 if q["change"] > 0 else -1),
+                              "strength": abs(q["change"]), "move": q["change"] / 100, "hold": idea["hold"]})
     return found
 
 
@@ -454,6 +485,7 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
         seen = tape.add(q, now)
         if q["open"] and q["spread"] * 100 <= cfg["max_spread_pct"]:
             candidates += triggers(cfg["ideas"], q, seen, cfg["min_move_spreads"])
+    candidates += rankings(cfg["ideas"], quotes, tape, now, cfg)
     counts = {"marches": len(quotes), "ouverts": sum(q["open"] for q in quotes.values()), "sorties": 0, "entrees": 0, "ordres": 0}
     for key, trade in list(book.items()):
         due = datetime.fromisoformat(trade["sortie_prevue"])

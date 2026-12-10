@@ -53,6 +53,11 @@ def fetch(client, out: Path, now: pd.Timestamp, months: int, only: list[str] | N
     start = (now - pd.DateOffset(months=months)).floor("D")
     for epic in only or MARKETS:
         path = out / f"{epic}.csv.gz"
+        if path.exists() and epic in kinds:   # déjà téléchargé depuis moins d'un jour : gardé tel quel
+            last = pd.read_csv(path, index_col=0, parse_dates=True).index[-1]
+            if now - (last.tz_convert("UTC") if last.tzinfo else last.tz_localize("UTC")) < pd.Timedelta(days=1):
+                print(f"{epic} : déjà là, jusqu'au {last:%Y-%m-%d %H:%M}")
+                continue
         try:
             kinds[epic] = (client.market(epic).get("instrument") or {}).get("type") or ""
             bars = client.candles(epic, "MINUTE", start, now)
@@ -102,8 +107,6 @@ def run(markets: dict[str, dict], cfg: dict, progress=print) -> pd.DataFrame:
     opens, closes = clock_time.fromisoformat(cfg["start"]), clock_time.fromisoformat(cfg["end"])
     windows = [idea["window"] for idea in cfg["ideas"] if idea["kind"] == "move"]
     pointer = {epic: 0 for epic in markets}
-    previous_close: dict[str, float] = {}     # dernier cours avant la dernière fermeture, pour mesurer un écart à la réouverture
-    was_open: dict[str, bool] = {}
     usual: dict = {}
     days = 0
     while day <= end:
@@ -111,6 +114,13 @@ def run(markets: dict[str, dict], cfg: dict, progress=print) -> pd.DataFrame:
             tape = explore.Tape(windows, cfg["warmup"], cfg["memory"])
             tape.usual = usual
             book: dict = {}
+            # Variation du jour, comme la donne le courtier : par rapport au dernier cours d'avant minuit (UTC).
+            midnight = int(pd.Timestamp(day.date(), tz="UTC").timestamp()) // 60
+            base = {}
+            for epic, m in markets.items():
+                i = int(np.searchsorted(m["minute"], midnight)) - 1
+                if i >= 0:
+                    base[epic] = float(m["mid"][i])
             start = datetime.combine(day.date(), opens, PARIS)
             stop = datetime.combine(day.date(), closes, PARIS)
             now = start
@@ -125,13 +135,9 @@ def run(markets: dict[str, dict], cfg: dict, progress=print) -> pd.DataFrame:
                     age = minute - int(stamps[i])
                     is_open = 0 <= age <= STALE_MINUTES
                     mid, half = float(m["mid"][i]), float(m["spread"][i]) / 2
-                    if is_open and not was_open.get(epic, False) and i > 0:
-                        previous_close[epic] = float(m["mid"][i - 1])
-                    was_open[epic] = is_open
-                    base = previous_close.get(epic)
                     rows.append({"epic": epic, "instrumentType": m["kind"], "bid": mid - half, "offer": mid + half,
                                  "marketStatus": "TRADEABLE" if is_open else "CLOSED",
-                                 "percentageChange": (mid / base - 1) * 100 if base else 0.0})
+                                 "percentageChange": (mid / base[epic] - 1) * 100 if epic in base else 0.0})
                 explore.cycle(cfg, tape, book, rows, now, trades, final=now >= stop, say=lambda *_: None)
                 now += timedelta(minutes=1)
             usual = tape.usual
