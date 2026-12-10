@@ -6,10 +6,13 @@ tout autre serveur. Documentation : https://open-api.capital.com/
 
 from __future__ import annotations
 
+import hashlib
 import time
+from pathlib import Path
 
 import pandas as pd
 import requests
+import yaml
 
 DEMO_URL = "https://demo-api-capital.backend-capital.com"
 LIVE_URL = "https://api-capital.backend-capital.com"
@@ -19,8 +22,26 @@ TRANSIENT = (429, 500, 502, 503, 504)
 COLUMNS = ["open", "high", "low", "close", "volume", "spread"]
 
 
+ACCOUNT_FILE = Path(__file__).resolve().parent / "compte.yaml"
+
+
 class CapitalError(RuntimeError):
     pass
+
+
+def account_tag(account_id) -> str:
+    """Empreinte d'un compte : assez pour le reconnaître, sans afficher son identifiant."""
+    return "cpt-" + hashlib.sha256(str(account_id).encode()).hexdigest()[:12]
+
+
+def chosen_account(path: Path | None = None) -> str | None:
+    """Empreinte du compte que les bots doivent utiliser (fast/compte.yaml), ou
+    None : celui que Capital.com ouvre par défaut."""
+    try:
+        data = yaml.safe_load((path or ACCOUNT_FILE).read_text(encoding="utf-8")) or {}
+    except OSError:
+        return None
+    return str(data["account"]) if data.get("account") else None
 
 
 class CapitalClient:
@@ -32,8 +53,10 @@ class CapitalClient:
         base_url: str = DEMO_URL,
         session: requests.Session | None = None,
         pause: float = 0.15,
+        account: str | None = "auto",
     ):
         self.api_key, self.identifier, self.password = api_key, identifier, password
+        self.account = chosen_account() if account == "auto" else account  # empreinte du compte à utiliser
         self.base_url = base_url.rstrip("/")
         self.http = session or requests.Session()
         self.pause = pause
@@ -53,6 +76,40 @@ class CapitalClient:
         if response.status_code != 200:
             raise CapitalError(f"Connexion refusée par Capital.com (HTTP {response.status_code})")
         self.tokens = {"CST": response.headers["CST"], "X-SECURITY-TOKEN": response.headers["X-SECURITY-TOKEN"]}
+        if self.account:
+            self._use_account()
+
+    def _raw(self, method: str, path: str, body: dict | None = None) -> dict:
+        """Requête de mise en place de la session, sans reconnexion automatique."""
+        response = self.http.request(method, f"{self.base_url}{path}", headers=self.tokens, params=None, json=body, timeout=30)
+        try:
+            payload = response.json() or {}
+        except Exception:
+            payload = {}
+        if response.status_code != 200:
+            raise CapitalError(f"{method} {path} : HTTP {response.status_code} {str(payload.get('errorCode', ''))[:80]}".strip())
+        for name in ("CST", "X-SECURITY-TOKEN"):   # un changement de compte peut renouveler les jetons
+            if response.headers.get(name):
+                self.tokens[name] = response.headers[name]
+        return payload
+
+    def _use_account(self) -> None:
+        """Place la session sur le compte choisi. Seule la lecture de la session
+        fait foi, avant comme après la bascule. Au moindre doute la session est
+        abandonnée : aucun ordre ne part sur un autre compte."""
+        try:
+            listed = self._raw("GET", "/api/v1/accounts").get("accounts", [])
+            wanted = [str(a.get("accountId")) for a in listed if account_tag(a.get("accountId")) == self.account]
+            if not wanted:
+                raise CapitalError("Le compte choisi n'existe pas sous cet identifiant")
+            active = lambda: str(self._raw("GET", "/api/v1/session").get("accountId") or "")
+            if active() != wanted[0]:
+                self._raw("PUT", "/api/v1/session", {"accountId": wanted[0]})
+                if active() != wanted[0]:
+                    raise CapitalError("Le compte actif n'est pas le compte choisi")
+        except Exception:
+            self.tokens = {}
+            raise
 
     def _send(self, method: str, path: str, params: dict | None = None, body: dict | None = None):
         """Envoie une requête. Une session expirée (401) est rouverte une fois : le
@@ -105,6 +162,23 @@ class CapitalClient:
 
     def accounts(self) -> list[dict]:
         return (self._get("/api/v1/accounts") or {}).get("accounts", [])
+
+    def account_tags(self) -> list[dict]:
+        """Les comptes de cet identifiant, reconnaissables sans montrer ni identifiant ni solde."""
+        return [{"empreinte": account_tag(a.get("accountId")), "par_defaut": bool(a.get("preferred")), "devise": a.get("currency"),
+                 "type": a.get("accountType"), "etat": a.get("status")} for a in self.accounts()]
+
+    def active_account(self) -> str:
+        """Empreinte du compte sur lequel cette session passe ses ordres."""
+        return account_tag((self._get("/api/v1/session") or {}).get("accountId"))
+
+    def all_markets(self) -> list[dict]:
+        """Tous les marchés avec leur cotation du moment, en une lecture."""
+        return (self._get("/api/v1/markets") or {}).get("markets", [])
+
+    def navigation(self, node: str = "") -> dict:
+        """Arborescence des marchés : catégories, puis marchés d'une catégorie."""
+        return self._get(f"/api/v1/marketnavigation/{node}" if node else "/api/v1/marketnavigation", {"limit": 500} if node else None) or {}
 
     def positions(self) -> list[dict]:
         return (self._get("/api/v1/positions") or {}).get("positions", [])

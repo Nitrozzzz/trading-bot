@@ -1073,3 +1073,317 @@ def test_scan_selects_on_the_first_period_only_and_reports_the_control(tmp_path,
     text = scan.to_markdown(results)
     assert "2026" in text and all(label in text for label in scan.SESSION_RULES)
     assert len(scan.table(results)) == len(results)
+
+
+# --- Choix du compte ----------------------------------------------------------
+
+class AccountSession:
+    """Faux serveur avec deux comptes : A, ouvert par défaut, et B."""
+
+    def __init__(self, sticky=False):
+        self.active, self.sticky, self.calls = "A", sticky, []
+
+    def post(self, url, headers, json, timeout):
+        self.active = "A"
+        return CapitalResponse(200, {"currentAccountId": "A"}, {"CST": "cst", "X-SECURITY-TOKEN": "tok"})
+
+    def request(self, method, url, headers=None, params=None, json=None, timeout=None):
+        path = url.split("/api/v1")[1]
+        self.calls.append((method, path))
+        if (method, path) == ("GET", "/accounts"):
+            return CapitalResponse(200, {"accounts": [{"accountId": "A", "preferred": True, "currency": "EUR", "accountType": "CFD", "status": "ENABLED"},
+                                                      {"accountId": "B", "preferred": False, "currency": "EUR", "accountType": "CFD", "status": "ENABLED"}]})
+        if (method, path) == ("PUT", "/session"):
+            assert json["accountId"] != self.active   # pas de bascule inutile
+            if not self.sticky:
+                self.active = json["accountId"]
+            return CapitalResponse(200, {"dealingEnabled": True})
+        if (method, path) == ("GET", "/session"):
+            return CapitalResponse(200, {"accountId": self.active})
+        raise AssertionError((method, path))
+
+
+def test_capital_client_moves_to_the_chosen_account_and_checks_it():
+    from fast.capital import CapitalClient, CapitalError, account_tag
+
+    server = AccountSession()
+    client = CapitalClient("key", "id", "pw", session=server, account=account_tag("B"))
+    client.login()
+    assert server.active == "B" and ("PUT", "/session") in server.calls
+    assert client.active_account() == account_tag("B")
+    assert [row["par_defaut"] for row in client.account_tags()] == [True, False]
+    assert "A" not in str(client.account_tags()) or "accountId" not in str(client.account_tags())  # ni identifiant ni solde
+
+    # Le compte par défaut est déjà le bon : pas de bascule.
+    same = AccountSession()
+    CapitalClient("key", "id", "pw", session=same, account=account_tag("A")).login()
+    assert same.active == "A" and ("PUT", "/session") not in same.calls
+
+    # Sans compte choisi, rien de plus qu'une connexion.
+    plain = AccountSession()
+    CapitalClient("key", "id", "pw", session=plain, account=None).login()
+    assert plain.calls == []
+
+    # La bascule n'a pas pris, ou le compte n'existe pas : pas de session, donc aucun ordre possible.
+    for broken, tag in ((AccountSession(sticky=True), account_tag("B")), (AccountSession(), account_tag("C"))):
+        stuck = CapitalClient("key", "id", "pw", session=broken, account=tag)
+        with pytest.raises(CapitalError):
+            stuck.login()
+        assert stuck.tokens == {}
+
+
+def test_account_file_names_the_account_of_every_bot(tmp_path, monkeypatch):
+    from fast import capital
+
+    assert capital.chosen_account(tmp_path / "absent.yaml") is None
+    (tmp_path / "compte.yaml").write_text("account: cpt-abc\n", encoding="utf-8")
+    assert capital.chosen_account(tmp_path / "compte.yaml") == "cpt-abc"
+    monkeypatch.setattr(capital, "ACCOUNT_FILE", tmp_path / "compte.yaml")
+    assert capital.CapitalClient("key", "id", "pw").account == "cpt-abc"
+    assert capital.CapitalClient("key", "id", "pw", account=None).account is None
+
+
+# --- Bot explorateur ----------------------------------------------------------
+
+from datetime import time as clock_time
+
+EXPLORE_START = datetime(2026, 12, 10, 10, 0, tzinfo=ZoneInfo("Europe/Paris"))
+
+
+def market_row(epic, mid, spread_pct=0.01, kind="INDICES", status="TRADEABLE", change=0.0, high=None, low=None):
+    half = mid * spread_pct / 200
+    return {"epic": epic, "instrumentType": kind, "bid": mid - half, "offer": mid + half, "marketStatus": status,
+            "percentageChange": change, "high": high, "low": low}
+
+
+def explore_config(**changes):
+    from fast import explore
+
+    cfg = explore.load_config()
+    cfg.update(changes)
+    return cfg
+
+
+def quiet_tape(explore, epic="US100", minutes=45, spread_pct=0.01, **row):
+    """Un marché qui oscille de 0,01 % pendant 45 minutes : de quoi connaître son mouvement habituel."""
+    tape = explore.Tape([5, 15, 60], warmup=30, memory=200)
+    for i in range(minutes):
+        mid = 100.0 * (1 + 0.0001 * (i % 2))
+        tape.add(explore.quote(market_row(epic, mid, spread_pct, **row)), EXPLORE_START + timedelta(minutes=i))
+    return tape
+
+
+def test_explore_config_describes_each_idea_in_both_directions():
+    from fast import explore
+
+    cfg = explore.load_config()
+    sides = {}
+    for idea in cfg["ideas"]:
+        key = tuple(sorted((k, v) for k, v in idea.items() if k not in ("name", "side")))
+        sides.setdefault(key, set()).add(idea["side"])
+    assert all(found == {"follow", "fade"} for found in sides.values())
+    assert cfg["account"] is None and cfg["orders"] is False   # aucun ordre tant qu'un compte n'est pas choisi
+
+
+def test_explore_judges_a_move_against_the_usual_one():
+    from fast import explore
+
+    cfg = explore.load_config()
+    tape = quiet_tape(explore)
+    now = EXPLORE_START + timedelta(minutes=45)
+    calm = tape.add(explore.quote(market_row("US100", 100.01)), now)
+    assert abs(calm["moves"][5][1]) < 4 and not explore.triggers(cfg["ideas"], explore.quote(market_row("US100", 100.01)), calm, 3)
+
+    jump = explore.quote(market_row("US100", 100.5))
+    seen = tape.add(jump, now + timedelta(minutes=1))
+    assert seen["moves"][5][1] > 20 and 60 not in seen["moves"]   # pas encore une heure de recul : rien à juger sur 60 minutes
+    found = {s["idea"]: s for s in explore.triggers(cfg["ideas"], jump, seen, 3)}
+    assert found["elan-5"]["direction"] == 1 and found["retour-5"]["direction"] == -1 and found["elan-5"]["hold"] == 30
+    assert "elan-60" not in found
+
+    # Le même saut sur un marché cher à trader ne paie pas trois fois l'écart : aucune idée ne part.
+    wide = quiet_tape(explore, spread_pct=0.2)
+    costly = explore.quote(market_row("US100", 100.5, 0.2))
+    assert not explore.triggers(cfg["ideas"], costly, wide.add(costly, now + timedelta(minutes=1)), 3)
+
+
+def test_explore_does_not_measure_a_move_across_a_close_and_sees_the_reopening():
+    from fast import explore
+
+    cfg = explore.load_config()
+    tape = quiet_tape(explore, epic="AAPL", kind="SHARES")
+    now = EXPLORE_START + timedelta(minutes=45)
+    assert tape.add(explore.quote(market_row("AAPL", 100.0, kind="SHARES", status="CLOSED")), now) == {"moves": {}, "broke": None, "reopened": False}
+    back = explore.quote(market_row("AAPL", 104.0, kind="SHARES", change=4.0))
+    seen = tape.add(back, now + timedelta(minutes=1))
+    assert seen["reopened"] and seen["moves"] == {}   # le saut de 4 % n'est pas un mouvement de 5 minutes
+    found = {s["idea"]: s["direction"] for s in explore.triggers(cfg["ideas"], back, seen, 3)}
+    assert found == {"ecart-suivi": 1, "ecart-retour": -1}
+    small = explore.quote(market_row("MSFT", 101.0, kind="SHARES", change=1.0))
+    assert not explore.triggers(cfg["ideas"], small, {"moves": {}, "broke": None, "reopened": True}, 3)
+    # Un marché vu ouvert dès la première lecture n'est pas une réouverture.
+    assert not explore.Tape([5]).add(back, now)["reopened"]
+
+
+def test_explore_breakout_needs_a_record_that_held_two_hours():
+    from fast import explore
+
+    cfg = explore.load_config()
+    tape = explore.Tape([5])
+    first = explore.quote(market_row("GOLD", 100.0, kind="COMMODITIES", high=101.0, low=99.0))
+    assert tape.add(first, EXPLORE_START)["broke"] is None
+    early = explore.quote(market_row("GOLD", 101.2, kind="COMMODITIES"))
+    seen = tape.add(early, EXPLORE_START + timedelta(minutes=30))
+    assert seen["broke"][0] == 1 and not [s for s in explore.triggers(cfg["ideas"], early, seen, 3) if "cassure" in s["idea"]]
+    late = explore.quote(market_row("GOLD", 101.5, kind="COMMODITIES"))
+    seen = tape.add(late, EXPLORE_START + timedelta(minutes=151))
+    found = {s["idea"]: s["direction"] for s in explore.triggers(cfg["ideas"], late, seen, 3) if "cassure" in s["idea"]}
+    assert found == {"cassure": 1, "fausse-cassure": -1}
+    low = explore.quote(market_row("GOLD", 98.5, kind="COMMODITIES"))
+    seen = tape.add(low, EXPLORE_START + timedelta(minutes=152))
+    assert {s["idea"]: s["direction"] for s in explore.triggers(cfg["ideas"], low, seen, 3) if "cassure" in s["idea"]} == {"cassure": -1, "fausse-cassure": 1}
+
+
+def test_explore_trade_pays_the_spread_and_leaves_after_its_hold(tmp_path):
+    from fast import explore
+
+    cfg = explore_config(ideas=[{"name": "elan-5", "kind": "move", "window": 5, "z": 4.0, "side": "follow", "hold": 30}])
+    tape, book = quiet_tape(explore), {}
+    now = EXPLORE_START + timedelta(minutes=45)
+    counts = explore.cycle(cfg, tape, book, [market_row("US100", 100.5, 0.02), market_row("ETF1", 50.0, kind="ETF")], now, tmp_path)
+    assert counts["entrees"] == 1 and counts["marches"] == 1   # une classe non suivie n'est même pas lue
+    trade = book[("elan-5", "US100")]
+    assert trade["entree"] == pytest.approx(100.5 * 1.0001) and trade["direction"] == 1
+    # Tant que la durée n'est pas écoulée, le trade reste, et la même idée ne rentre pas deux fois sur ce marché.
+    explore.cycle(cfg, tape, book, [market_row("US100", 101.2, 0.02)], now + timedelta(minutes=1), tmp_path)
+    assert list(book) == [("elan-5", "US100")] and not list(tmp_path.glob("trades-*.csv"))
+    counts = explore.cycle(cfg, tape, book, [market_row("US100", 101.0, 0.02)], now + timedelta(minutes=30), tmp_path)
+    assert counts["sorties"] == 1 and not book
+    row = pd.read_csv(tmp_path / "trades-2026-12-10.csv").iloc[0]
+    assert row["sens"] == "achat" and row["idee"] == "elan-5" and row["reel"] == 0
+    assert row["resultat_pct"] == pytest.approx((101.0 * 0.9999 / (100.5 * 1.0001) - 1) * 100, abs=1e-3)
+    assert row["brut_pct"] == pytest.approx((101.0 / 100.5 - 1) * 100, abs=1e-3) and row["brut_pct"] > row["resultat_pct"]
+
+
+def test_explore_short_trade_and_market_closed_at_the_exit(tmp_path):
+    from fast import explore
+
+    cfg = explore_config(ideas=[{"name": "retour-5", "kind": "move", "window": 5, "z": 4.0, "side": "fade", "hold": 30}])
+    tape, book = quiet_tape(explore, epic="AAPL", kind="SHARES"), {}
+    now = EXPLORE_START + timedelta(minutes=45)
+    explore.cycle(cfg, tape, book, [market_row("AAPL", 100.5, 0.02, kind="SHARES")], now, tmp_path)
+    assert book[("retour-5", "AAPL")]["direction"] == -1 and book[("retour-5", "AAPL")]["entree"] == pytest.approx(100.5 * 0.9999)
+    closed = [market_row("AAPL", 100.2, 0.02, kind="SHARES", status="CLOSED")]
+    explore.cycle(cfg, tape, book, closed, now + timedelta(minutes=31), tmp_path)
+    assert book   # marché fermé à l'heure de sortie : on attend un quart d'heure
+    explore.cycle(cfg, tape, book, closed, now + timedelta(minutes=46), tmp_path)
+    row = pd.read_csv(tmp_path / "trades-2026-12-10.csv").iloc[0]
+    assert not book and row["sens"] == "vente" and "dernier cours" in row["note"]
+    assert row["resultat_pct"] == pytest.approx((1 - 100.5 * 1.0001 / (100.5 * 0.9999)) * 100, abs=1e-3)   # sorti au dernier cours vu : l'écart est perdu
+
+
+def test_explore_keeps_the_strongest_signals_of_each_idea_and_class(tmp_path):
+    from fast import explore
+
+    cfg = explore_config(per_cycle=2, ideas=[{"name": "elan-5", "kind": "move", "window": 5, "z": 4.0, "side": "follow", "hold": 30}])
+    tape = explore.Tape([5], warmup=30)
+    names = [f"S{i}" for i in range(4)]
+    for i in range(45):
+        for name in names + ["DE40"]:
+            kind = "INDICES" if name == "DE40" else "SHARES"
+            tape.add(explore.quote(market_row(name, 100.0 * (1 + 0.0001 * (i % 2)), kind=kind)), EXPLORE_START + timedelta(minutes=i))
+    rows = [market_row(name, 100.0 + 0.3 * (k + 1), kind="SHARES") for k, name in enumerate(names)] + [market_row("DE40", 100.4)]
+    book = {}
+    explore.cycle(cfg, tape, book, rows, EXPLORE_START + timedelta(minutes=45), tmp_path)
+    assert sorted(epic for _, epic in book) == ["DE40", "S2", "S3"]   # deux actions au plus, les plus fortes, et l'indice à part
+
+
+class ExploreBroker:
+    """Faux serveur : un marché calme qui saute à la 46e lecture, puis ne bouge plus."""
+
+    def __init__(self):
+        self.reads = 0
+
+    def all_markets(self):
+        self.reads += 1
+        if self.reads == 20:
+            raise RuntimeError("panne passagère")
+        mid = 100.0 * (1 + 0.0001 * (self.reads % 2)) if self.reads <= 45 else 100.5
+        return [market_row("US100", mid, 0.02)]
+
+
+def explore_run(tmp_path, broker, start, until=None, **changes):
+    from fast import explore
+
+    cfg = explore_config(ideas=[{"name": "elan-5", "kind": "move", "window": 5, "z": 4.0, "side": "follow", "hold": 30}], **changes)
+    current = [start]
+
+    def sleep(seconds):
+        current[0] += timedelta(seconds=seconds)
+
+    explore.run_session(broker, cfg, tmp_path, until, clock=lambda: current[0], sleep=sleep)
+    return current[0]
+
+
+def test_explore_session_hands_open_trades_to_the_next_run_and_ends_the_day_flat(tmp_path, capsys):
+    from fast import explore
+
+    broker = ExploreBroker()
+    explore_run(tmp_path, broker, EXPLORE_START, until=clock_time(10, 50))
+    assert broker.reads == 50 and "panne passagère" in capsys.readouterr().out   # une lecture ratée n'arrête rien
+    assert list(explore.load_book(tmp_path)) == [("elan-5", "US100")] and not list(tmp_path.glob("trades-*.csv"))
+    assert (tmp_path / "usuel.csv").exists()
+
+    # Le passage suivant reprend le trade, connaît déjà le mouvement habituel, et sort à l'heure prévue.
+    explore_run(tmp_path, broker, EXPLORE_START.replace(hour=10, minute=52), until=clock_time(11, 30))
+    out = capsys.readouterr().out
+    assert "1 trades ouverts repris, mouvement habituel connu pour 1 marchés" in out
+    trades = explore.load_trades(tmp_path)
+    assert len(trades) == 1 and not explore.load_book(tmp_path)
+    assert trades["fermeture_utc"].iloc[0] == "2026-12-10 10:15:00" and trades["note"].isna().all()
+
+    # En fin de journée, un trade encore ouvert sort au cours du moment.
+    late = tmp_path / "soir"
+    explore.save_book(late, {("elan-5", "US100"): explore.open_trade(
+        {"idea": "elan-5", "direction": 1, "strength": 5.0, "move": 0.004, "hold": 30},
+        explore.quote(market_row("US100", 100.0, 0.02)), EXPLORE_START.replace(hour=22, minute=0))})
+    explore_run(late, ExploreBroker(), EXPLORE_START.replace(hour=22, minute=5))
+    closed = explore.load_trades(late)
+    assert len(closed) == 1 and closed["note"].iloc[0] == "fin de séance" and not explore.load_book(late)
+
+
+def test_explore_session_started_at_the_wrong_time_does_nothing(tmp_path, capsys):
+    broker = ExploreBroker()
+    explore_run(tmp_path, broker, EXPLORE_START.replace(hour=3))
+    explore_run(tmp_path, broker, EXPLORE_START.replace(hour=14), until=clock_time(13, 0))
+    explore_run(tmp_path, broker, datetime(2026, 12, 12, 10, 0, tzinfo=ZoneInfo("Europe/Paris")))
+    out = capsys.readouterr().out
+    assert broker.reads == 0 and "trop tôt" in out and "Lancé après 13:00" in out and "Week-end" in out
+
+
+def test_explore_review_counts_a_quarter_hour_as_one_try(tmp_path):
+    from fast import explore
+
+    cfg = explore.load_config()
+    rows = []
+    for k in range(40):   # 40 quarts d'heure, 5 trades chacun : 200 trades mais 40 essais
+        opened = pd.Timestamp("2026-12-10 09:00", tz="UTC") + pd.Timedelta(minutes=15 * k)
+        for j in range(5):
+            rows.append({"ouverture_utc": opened + pd.Timedelta(minutes=j), "marche": f"S{j}", "classe": "SHARES", "idee": "elan-5",
+                         "resultat_pct": -0.10 + 0.02 * (k % 3), "brut_pct": 0.0, "ecart_pct": 0.08, "reel": 0})
+            rows.append({"ouverture_utc": opened + pd.Timedelta(minutes=j), "marche": f"S{j}", "classe": "SHARES", "idee": "retour-5",
+                         "resultat_pct": 0.005 + (0.1 if k % 2 else -0.1), "brut_pct": 0.0, "ecart_pct": 0.08, "reel": 0})
+    for j in range(10):
+        rows.append({"ouverture_utc": pd.Timestamp("2026-12-10 10:00", tz="UTC") + pd.Timedelta(minutes=j), "marche": "GOLD", "classe": "COMMODITIES",
+                     "idee": "cassure", "resultat_pct": 0.5, "brut_pct": 0.52, "ecart_pct": 0.02, "reel": 0})
+    trades = pd.DataFrame(rows)
+    result = explore.review(trades, cfg)
+    by_idea = {r["idee"]: r for r in result["ideas"]}
+    assert by_idea["elan-5"]["trades"] == 200 and by_idea["elan-5"]["groupes"] == 40
+    assert by_idea["elan-5"]["verdict"] == "à couper" and by_idea["elan-5"]["t"] < -2
+    assert by_idea["retour-5"]["verdict"] == "rien de net"
+    assert by_idea["cassure"]["verdict"] == "trop tôt"   # dix trades gagnants dans le même quart d'heure : un seul essai
+    assert {(r["idee"], r["classe"]) for r in result["cells"]} == {("elan-5", "SHARES"), ("retour-5", "SHARES"), ("cassure", "COMMODITIES")}
+    text = explore.to_markdown(result, trades, cfg)
+    assert "| elan-5 | 200 | 40 | -0,08" in text and "à couper" in text and "par hasard" in text
+    assert "Aucun trade" in explore.to_markdown(explore.review(explore.load_trades(tmp_path), cfg), explore.load_trades(tmp_path), cfg)

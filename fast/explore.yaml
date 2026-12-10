@@ -1,0 +1,42 @@
+# Bot explorateur, en démo : tous les marchés, plusieurs idées à la fois.
+#
+# Chaque idée qui se déclenche ouvre un trade noté dans le journal, au prix coté
+# à ce moment-là (achat au prix vendeur, vente au prix acheteur : l'écart est
+# payé). La revue classe ensuite les idées. Rien ici n'est une règle prouvée :
+# c'est un banc d'essai, fait pour mesurer.
+
+# Compte démo de l'explorateur, par son empreinte (affichée par le mode check).
+# Sans compte, aucun ordre ne part : tout reste sur le papier.
+account: null
+orders: false
+
+cycle_seconds: 60            # une lecture de tous les marchés par minute
+start: "08:00"               # heure de Paris : pas de lecture avant
+end: "22:10"                 # heure de Paris : tout est fermé à cette heure
+max_spread_pct: 0.20         # marché plus cher que cela à trader : ignoré
+min_move_spreads: 3          # un mouvement doit valoir au moins 3 fois l'écart achat-vente
+warmup: 30                   # mesures d'un marché avant de juger ses mouvements
+memory: 200                  # mesures qui comptent dans le mouvement habituel
+per_cycle: 5                 # par idée et par classe d'actifs : les 5 signaux les plus forts de la minute
+classes: [INDICES, CURRENCIES, COMMODITIES, CRYPTOCURRENCIES, SHARES]
+
+ideas:
+  # Un mouvement inhabituel sur la fenêtre (en minutes), suivi ou pris à contre-pied.
+  - {name: elan-5,    kind: move, window: 5,  z: 4.0, side: follow, hold: 30}
+  - {name: retour-5,  kind: move, window: 5,  z: 4.0, side: fade,   hold: 30}
+  - {name: elan-15,   kind: move, window: 15, z: 4.0, side: follow, hold: 60}
+  - {name: retour-15, kind: move, window: 15, z: 4.0, side: fade,   hold: 60}
+  - {name: elan-60,   kind: move, window: 60, z: 4.0, side: follow, hold: 120}
+  - {name: retour-60, kind: move, window: 60, z: 4.0, side: fade,   hold: 120}
+  # Un plus haut ou un plus bas du jour franchi après deux heures sans nouveau record.
+  - {name: cassure,        kind: breakout, quiet: 120, side: follow, hold: 60}
+  - {name: fausse-cassure, kind: breakout, quiet: 120, side: fade,   hold: 60}
+  # Un marché qui rouvre loin de sa clôture de la veille (en %).
+  - {name: ecart-suivi,  kind: gap, min_pct: 3.0, side: follow, hold: 60}
+  - {name: ecart-retour, kind: gap, min_pct: 3.0, side: fade,   hold: 60}
+
+review:
+  bucket_minutes: 15         # des trades ouverts dans le même quart d'heure comptent pour un seul essai
+  min_groups: 30             # en dessous, pas de verdict
+  cut_t: -2.0                # idée coupée
+  keep_t: 2.0                # idée à confirmer sur les jours suivants

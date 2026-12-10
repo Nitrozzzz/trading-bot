@@ -28,3 +28,11 @@ def make_series(start: str, days: int, daily_return: float, noise: float = 0.0, 
 @pytest.fixture
 def series_factory():
     return make_series
+
+
+@pytest.fixture(autouse=True)
+def default_broker_account(monkeypatch, tmp_path):
+    """Les tests ne lisent pas le compte choisi pour les vrais bots (fast/compte.yaml)."""
+    from fast import capital
+
+    monkeypatch.setattr(capital, "ACCOUNT_FILE", tmp_path / "pas-de-compte.yaml")

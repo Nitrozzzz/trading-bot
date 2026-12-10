@@ -103,6 +103,31 @@ def planned_size(client, market: dict) -> dict:
             "plafond_ok": size * price <= market["max_notional"]}
 
 
+def show_accounts(client, keys: list[str], watched: set[str] | None = None) -> None:
+    """Lecture seule : les comptes de l'identifiant par leur empreinte, celui que
+    les bots utilisent, et un essai de bascule vers chacun. Aucun ordre.
+
+    Deux bots sur deux comptes tournent en même temps : la bascule d'une
+    session ne doit pas déplacer les autres. L'essai le vérifie. Pour chaque
+    compte, seules les positions sur les marchés des bots sont nommées."""
+    tags = client.account_tags()
+    print("Comptes :", tags)
+    print("Compte choisi pour les bots à règles :", client.account or "celui que Capital.com ouvre par défaut")
+    mine = client.active_account()
+    print("Compte de cette session :", mine)
+    for row in tags:
+        try:
+            other = CapitalClient(*keys, account=row["empreinte"])
+            other.login()
+            held = [p.get("market", {}).get("epic") for p in other.positions()]
+            print("   bascule vers", row["empreinte"], ": possible" if other.active_account() == row["empreinte"] else ": la session reste ailleurs",
+                  "| la première session n'a pas bougé :", client.active_account() == mine,
+                  "| positions ouvertes :", len(held), "dont marchés des bots :", sorted(e for e in held if e in (watched or set())))
+        except CapitalError as exc:
+            print("   bascule vers", row["empreinte"], ": refusée,", exc)
+        time.sleep(1.5)   # une connexion par seconde au plus
+
+
 def decision_times(now: datetime, market: dict) -> list[datetime]:
     """Heures de décision du jour : chaque clôture de bougie, jusqu'à la clôture de la séance."""
     zone = _zone(market)
@@ -169,6 +194,8 @@ def main() -> int:
     client = CapitalClient(*keys)
     root = Path(args.state_dir)
     now = datetime.now(PARIS)
+    if args.mode == "check":
+        show_accounts(client, keys, {demo.load_config()["epic"], "US500", *(m["epic"] for m in markets)})
     if args.mode == "session":
         run_session(client, markets, root, clock_time.fromisoformat(args.until) if args.until else None)
         return 0
