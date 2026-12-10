@@ -1,0 +1,63 @@
+name: Explorateur sur l'historique
+
+# Télécharge les cours à la minute d'une quarantaine de marchés puis rejoue les idées de
+# l'explorateur dessus (fast/replay.py). Lecture seule côté compte : aucun ordre.
+
+on:
+  workflow_dispatch:
+    inputs:
+      months:
+        description: "Nombre de mois d'historique à rejouer"
+        default: "3"
+      only:
+        description: "Marchés à télécharger, séparés par des virgules (vide = la liste du programme)"
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: explorateur-historique
+  cancel-in-progress: false
+
+jobs:
+  rejeu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Cours à la minute
+        env:
+          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
+          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
+          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
+          MONTHS: ${{ inputs.months }}
+          ONLY: ${{ inputs.only }}
+        run: python -u -m fast.replay --mode fetch --months "$MONTHS" --only "$ONLY"
+      - name: Rejeu
+        shell: bash   # avec pipefail : un échec du programme n'est pas masqué par tee
+        run: python -u -m fast.replay --mode run | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Trades du rejeu
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trades-du-rejeu
+          path: fast/data/replay/trades.csv.gz
+          if-no-files-found: ignore
+      - name: Enregistrer
+        if: always()
+        run: |
+          git config user.name "trading-bot"
+          git config user.email "trading-bot@users.noreply.github.com"
+          git add fast/RESULTATS-exploration-historique.md fast/data/exploration-historique.csv || true
+          git diff --cached --quiet || git commit -m "Explorateur : rejeu sur l'historique du $(date -u +%F)"
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase && git push; then break; fi
+            sleep $((attempt * 7))
+          done
+          test -z "$(git log origin/main..HEAD --oneline)"

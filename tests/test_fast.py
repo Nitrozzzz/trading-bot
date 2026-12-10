@@ -1579,3 +1579,68 @@ def test_explore_journal_started_with_fewer_columns_is_kept(tmp_path):
     trades = explore.load_trades(tmp_path)
     assert list(trades["marche"]) == ["EURUSD", "GOLD"] and list(trades.columns) == explore.TRADE_FIELDS
     assert trades["resultat_pct"].iloc[0] == 0.08 and trades["resultat_pct"].iloc[1] > 0.9
+
+
+def replay_markets():
+    """Trois jours de cours à la minute : un indice calme qui saute le deuxième jour, une action qui rouvre 4 % plus haut."""
+    from fast import replay
+
+    index_rows, share_rows = [], []
+    for d, day in enumerate(pd.date_range("2026-12-08", periods=3, freq="D", tz="UTC")):
+        for i in range(6 * 60, 22 * 60):
+            stamp = day + pd.Timedelta(minutes=i)
+            mid = 100.0 * (1 + 0.0001 * (i % 2))
+            if d == 1 and i >= 10 * 60:
+                mid += 0.5            # saut à 10 h UTC le deuxième jour, puis plus rien
+            index_rows.append((stamp, mid, 0.02))
+            if 14 * 60 + 30 <= i < 21 * 60:
+                share_rows.append((stamp, (50.0 if d == 0 else 52.0) * (1 + 0.0001 * (i % 2)), 0.05))
+    frame = lambda rows: pd.DataFrame(rows, columns=["ts", "close", "spread"]).set_index("ts")
+    return {"US100": replay.market(frame(index_rows), "INDICES"), "AAPL": replay.market(frame(share_rows), "SHARES")}
+
+
+def test_replay_runs_the_explorer_minute_by_minute_on_history(tmp_path):
+    from fast import explore, replay
+
+    cfg = explore.load_config()
+    markets = replay_markets()
+    assert markets["US100"]["minute"][1] - markets["US100"]["minute"][0] == 1
+    trades = replay.run(markets, cfg, progress=lambda *_: None)
+    jump = trades[(trades["marche"] == "US100") & (trades["idee"] == "elan-5")]
+    assert len(jump) == 1 and jump["sens"].iloc[0] == "achat" and jump["ouverture_utc"].iloc[0] == pd.Timestamp("2026-12-09 10:00", tz="UTC")
+    assert jump["resultat_pct"].iloc[0] == pytest.approx(-0.02, abs=0.011)   # le saut ne continue pas : l'écart est perdu
+    # L'action rouvre 4 % au-dessus de sa clôture de la veille, le deuxième jour seulement.
+    gaps = trades[trades["idee"].isin(["ecart-suivi", "ecart-retour"])]
+    assert set(gaps["marche"]) == {"AAPL"} and sorted(gaps["sens"]) == ["achat", "vente"]
+    assert (gaps["ouverture_utc"] == pd.Timestamp("2026-12-09 14:30", tz="UTC")).all() and (gaps["mouvement_pct"].round(1) == 4.0).all()
+    # Tout est sorti le soir, rien ne passe la nuit.
+    assert (pd.to_datetime(trades["fermeture_utc"], utc=True).dt.tz_convert("Europe/Paris").dt.time <= clock_time(22, 10)).all()
+    assert (trades["reel"] == 0).all()
+
+    table = replay.halves(trades, cfg)
+    assert {"net_debut_pct", "net_fin_pct", "t", "verdict"} <= set(table.columns) and len(table) >= 3
+    text = replay.to_markdown(trades, table, markets, cfg)
+    assert "2 marchés (AAPL, US100)" in text and "| elan-5, indices | 1 |" in text and "deux moitiés" in text
+    assert "Aucun trade" in replay.to_markdown(trades.iloc[0:0], table.iloc[0:0], markets, cfg)
+    assert replay.run({}, cfg).empty
+
+
+def test_replay_fetch_keeps_minute_closes_and_asset_classes(tmp_path, capsys):
+    from fast import replay
+    from fast.capital import CapitalError
+
+    class History:
+        def market(self, epic):
+            if epic == "ABSENT":
+                raise CapitalError("GET /api/v1/markets/ABSENT : HTTP 404")
+            return {"instrument": {"type": "INDICES"}}
+
+        def candles(self, epic, resolution, start, end):
+            assert resolution == "MINUTE" and end - start > pd.Timedelta(days=55)
+            index = pd.date_range(end - pd.Timedelta(minutes=5), periods=5, freq="min")
+            return pd.DataFrame({"open": 1.0, "high": 1.0, "low": 1.0, "close": [100.0, 100.1, 100.2, 100.1, 100.0], "volume": 0.0, "spread": 0.02}, index=index)
+
+    replay.fetch(History(), tmp_path, pd.Timestamp("2026-12-10 12:00", tz="UTC"), 2, ["US100", "ABSENT"])
+    markets = replay.load(tmp_path)
+    assert list(markets) == ["US100"] and markets["US100"]["kind"] == "INDICES" and list(markets["US100"]["mid"]) == [100.0, 100.1, 100.2, 100.1, 100.0]
+    assert "ABSENT : GET" in capsys.readouterr().out

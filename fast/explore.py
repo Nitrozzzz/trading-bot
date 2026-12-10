@@ -255,7 +255,7 @@ def _append(path: Path, row: dict) -> None:
         csv.DictWriter(handle, fieldnames=TRADE_FIELDS, restval="").writerow(row)
 
 
-def close_trade(trade: dict, q: dict, now: datetime, state_dir: Path, note: str = "", real: dict | None = None) -> dict:
+def close_trade(trade: dict, q: dict, now: datetime, state_dir: Path | list, note: str = "", real: dict | None = None) -> dict:
     """Ferme un trade au prix coté et l'écrit dans le journal du jour de son ouverture.
     real : ce que l'ordre réel a donné, quand le trade en avait un."""
     way = trade["direction"]
@@ -273,7 +273,10 @@ def close_trade(trade: dict, q: dict, now: datetime, state_dir: Path, note: str 
             gain = way * (real["level"] - trade["prix_reel"])
             row.update(prix_reel_sortie=real["level"], resultat_reel_pct=round(gain / trade["prix_reel"] * 100, 4),
                        resultat_eur=round(gain * trade["taille"] / trade["fx"], 4))
-    _append(state_dir / f"trades-{opened.astimezone(UTC):%Y-%m-%d}.csv", row)
+    if isinstance(state_dir, list):   # rejeu sur l'historique : les trades restent en mémoire
+        state_dir.append(row)
+    else:
+        _append(state_dir / f"trades-{opened.astimezone(UTC):%Y-%m-%d}.csv", row)
     return row
 
 
@@ -436,7 +439,7 @@ def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: di
 
 
 def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, state_dir: Path, final: bool = False,
-          desk: dict | None = None) -> dict:
+          desk: dict | None = None, say=print) -> dict:
     """Une lecture de tous les marchés : sorties dues, puis entrées des idées déclenchées.
     desk : de quoi passer des ordres réels (client, bilans, compteurs). Sans lui, tout reste noté."""
     classes = set(cfg["classes"])
@@ -479,7 +482,7 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
         if desk is not None and row.get("resultat_eur") not in (None, ""):
             desk["tally"]["resultat_eur"] = round(desk["tally"]["resultat_eur"] + row["resultat_eur"], 4)
         served = f" | ordre réel : {row['resultat_reel_pct']:+.3f} %, {row['resultat_eur']:+.2f} €" if row.get("resultat_eur") not in (None, "") else ""
-        print(f"{now:%H:%M} sortie {row['idee']} {row['marche']} {row['sens']} : {row['resultat_pct']:+.3f} %{served} {note}".rstrip())
+        say(f"{now:%H:%M} sortie {row['idee']} {row['marche']} {row['sens']} : {row['resultat_pct']:+.3f} %{served} {note}".rstrip())
     if not final:
         taken: dict[tuple, int] = {}
         fresh = []
@@ -492,13 +495,19 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
             book[(sig["idea"], sig["epic"])] = trade
             fresh.append(trade)
             counts["entrees"] += 1
-            print(f"{now:%H:%M} entrée {sig['idea']} {sig['epic']} {'achat' if sig['direction'] > 0 else 'vente'} à {trade['entree']}"
-                  f" | mouvement {trade['mouvement_pct']:+.3f} % | force {trade['force']} | écart {trade['ecart_pct']} %")
+            say(f"{now:%H:%M} entrée {sig['idea']} {sig['epic']} {'achat' if sig['direction'] > 0 else 'vente'} à {trade['entree']}"
+                f" | mouvement {trade['mouvement_pct']:+.3f} % | force {trade['force']} | écart {trade['ecart_pct']} %")
         if desk is not None and fresh and not desk.get("closing_only"):
             counts["ordres"] = send_orders(cfg, desk, book, fresh, quotes, now)
     if desk is not None:
         save_desk(state_dir, desk["tally"])
     return counts
+
+
+def measure_all(trades: pd.DataFrame, cfg: dict) -> pd.DataFrame:
+    """Le bilan de chaque case idée et classe, en tableau."""
+    return pd.DataFrame([{"idee": r["idee"], "classe": r["classe"], **{k: r[k] for k in ("trades", "groupes", "net_pct", "brut_pct", "ecart_pct", "gagnants", "t", "verdict")}}
+                         for r in review(trades, cfg)["cells"]])
 
 
 def open_desk(client, cfg: dict, state_dir: Path, book: dict | None = None, rng=None) -> dict | None:

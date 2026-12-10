@@ -1,0 +1,224 @@
+"""Rejoue les idées de l'explorateur sur l'historique à la minute.
+
+Usage : python -m fast.replay --mode fetch|run [--months 3] [--only EPICS]
+
+  fetch  télécharge les cours à la minute des marchés de la liste (lecture seule)
+  run    rejoue les idées minute par minute et écrit le classement
+
+Attendre des semaines de trades en direct pour juger une idée est lent. Ici le
+même code que l'explorateur (fast/explore.py, mêmes idées, mêmes seuils, même
+écart payé) relit plusieurs mois de cours, sur une quarantaine de marchés
+parmi les plus traités de chaque classe d'actifs. Une journée va de 8 h à
+22 h 10, heure de Paris, comme en direct, et tout est fermé le soir.
+
+Ce que le rejeu ne dit pas : l'écart entre le prix noté et le prix servi (seuls
+les ordres réels le mesurent), et ce que donnent les milliers de marchés peu
+traités que l'explorateur suit aussi en direct. Le classement est coupé en deux
+moitiés de période : une idée qui ne gagne que sur l'une des deux n'a rien montré.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from datetime import datetime, time as clock_time, timedelta
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from . import explore
+from .capital import CapitalClient, CapitalError
+
+PARIS = explore.PARIS
+DATA_DIR = explore.ROOT / "data" / "replay"          # cours à la minute : hors du dépôt
+REPORT = explore.ROOT / "RESULTATS-exploration-historique.md"
+SUMMARY = explore.ROOT / "data" / "exploration-historique.csv"
+STALE_MINUTES = 10     # sans cours depuis plus longtemps : marché compté fermé
+MARKETS = [
+    "US100", "US500", "US30", "RTY", "DE40", "FR40", "UK100", "EU50", "J225", "HK50",
+    "EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "EURGBP", "EURJPY", "GBPJPY", "NZDUSD",
+    "GOLD", "SILVER", "OIL_CRUDE", "OIL_BRENT", "NATURALGAS", "COPPER", "PLATINUM",
+    "BTCUSD", "ETHUSD", "SOLUSD", "XRPUSD",
+    "NVDA", "TSLA", "AAPL", "MSFT", "AMZN", "META", "GOOGL", "AMD", "PLTR", "COIN", "MSTR", "NFLX",
+]
+
+
+def fetch(client, out: Path, now: pd.Timestamp, months: int, only: list[str] | None = None) -> int:
+    """Cours à la minute de chaque marché : un fichier par marché, plus la classe d'actifs de chacun."""
+    out.mkdir(parents=True, exist_ok=True)
+    kinds_path = out / "classes.json"
+    kinds = json.loads(kinds_path.read_text(encoding="utf-8")) if kinds_path.exists() else {}
+    start = (now - pd.DateOffset(months=months)).floor("D")
+    for epic in only or MARKETS:
+        path = out / f"{epic}.csv.gz"
+        try:
+            kinds[epic] = (client.market(epic).get("instrument") or {}).get("type") or ""
+            bars = client.candles(epic, "MINUTE", start, now)
+        except CapitalError as exc:
+            print(f"{epic} : {exc}")
+            continue
+        if bars.empty:
+            print(f"{epic} : aucun cours")
+            continue
+        bars[["close", "spread"]].to_csv(path, compression="gzip")
+        kinds_path.write_text(json.dumps(kinds, indent=1) + "\n", encoding="utf-8")
+        print(f"{epic} ({kinds[epic]}) : {len(bars)} minutes du {bars.index[0]:%Y-%m-%d} au {bars.index[-1]:%Y-%m-%d}")
+    return 0
+
+
+def market(frame: pd.DataFrame, kind: str) -> dict:
+    """Un marché prêt à rejouer : minutes depuis 1970 (UTC), cours milieu, écart achat-vente, classe d'actifs."""
+    stamps = frame.index.tz_convert("UTC") if frame.index.tz is not None else frame.index.tz_localize("UTC")
+    return {"minute": stamps.tz_localize(None).to_numpy().astype("datetime64[m]").astype(np.int64),
+            "mid": frame["close"].to_numpy(float), "spread": frame["spread"].to_numpy(float), "kind": kind}
+
+
+def load(data_dir: Path = DATA_DIR) -> dict[str, dict]:
+    """Cours de chaque marché en tableaux : minutes (UTC, en entiers), cours milieu, écart, classe."""
+    kinds_path = data_dir / "classes.json"
+    kinds = json.loads(kinds_path.read_text(encoding="utf-8")) if kinds_path.exists() else {}
+    markets = {}
+    for path in sorted(data_dir.glob("*.csv.gz")):
+        epic = path.name[:-len(".csv.gz")]
+        frame = pd.read_csv(path, index_col=0, parse_dates=True)
+        frame = frame[(frame["close"] > 0) & (frame["spread"] >= 0)]
+        if frame.empty or not kinds.get(epic):
+            continue
+        markets[epic] = market(frame, kinds[epic])
+    return markets
+
+
+def run(markets: dict[str, dict], cfg: dict, progress=print) -> pd.DataFrame:
+    """Rejoue l'explorateur minute par minute, jour après jour. Rend tous les trades."""
+    trades: list[dict] = []
+    if not markets:
+        return pd.DataFrame(columns=explore.TRADE_FIELDS)
+    first = min(int(m["minute"][0]) for m in markets.values())
+    last = max(int(m["minute"][-1]) for m in markets.values())
+    day = pd.Timestamp(first * 60, unit="s", tz="UTC").tz_convert(PARIS).normalize()
+    end = pd.Timestamp(last * 60, unit="s", tz="UTC").tz_convert(PARIS)
+    opens, closes = clock_time.fromisoformat(cfg["start"]), clock_time.fromisoformat(cfg["end"])
+    windows = [idea["window"] for idea in cfg["ideas"] if idea["kind"] == "move"]
+    pointer = {epic: 0 for epic in markets}
+    previous_close: dict[str, float] = {}     # dernier cours avant la dernière fermeture, pour mesurer un écart à la réouverture
+    was_open: dict[str, bool] = {}
+    usual: dict = {}
+    days = 0
+    while day <= end:
+        if day.weekday() < 5:
+            tape = explore.Tape(windows, cfg["warmup"], cfg["memory"])
+            tape.usual = usual
+            book: dict = {}
+            start = datetime.combine(day.date(), opens, PARIS)
+            stop = datetime.combine(day.date(), closes, PARIS)
+            now = start
+            while now <= stop:
+                minute = int(now.timestamp()) // 60
+                rows = []
+                for epic, m in markets.items():
+                    stamps, i = m["minute"], pointer[epic]
+                    while i + 1 < len(stamps) and stamps[i + 1] <= minute:
+                        i += 1
+                    pointer[epic] = i
+                    age = minute - int(stamps[i])
+                    is_open = 0 <= age <= STALE_MINUTES
+                    mid, half = float(m["mid"][i]), float(m["spread"][i]) / 2
+                    if is_open and not was_open.get(epic, False) and i > 0:
+                        previous_close[epic] = float(m["mid"][i - 1])
+                    was_open[epic] = is_open
+                    base = previous_close.get(epic)
+                    rows.append({"epic": epic, "instrumentType": m["kind"], "bid": mid - half, "offer": mid + half,
+                                 "marketStatus": "TRADEABLE" if is_open else "CLOSED",
+                                 "percentageChange": (mid / base - 1) * 100 if base else 0.0})
+                explore.cycle(cfg, tape, book, rows, now, trades, final=now >= stop, say=lambda *_: None)
+                now += timedelta(minutes=1)
+            usual = tape.usual
+            days += 1
+            if days % 10 == 0:
+                progress(f"{day:%Y-%m-%d} : {days} jours rejoués, {len(trades)} trades")
+        day += pd.Timedelta(days=1)
+    frame = pd.DataFrame(trades).reindex(columns=explore.TRADE_FIELDS)
+    frame["ouverture_utc"] = pd.to_datetime(frame["ouverture_utc"], utc=True)
+    return frame
+
+
+def halves(trades: pd.DataFrame, cfg: dict) -> pd.DataFrame:
+    """Le bilan de chaque case idée et classe, avec le net moyen de chaque moitié de la période."""
+    if trades.empty:
+        return pd.DataFrame()
+    table = explore.measure_all(trades, cfg)
+    middle = trades["ouverture_utc"].min() + (trades["ouverture_utc"].max() - trades["ouverture_utc"].min()) / 2
+    early = trades[trades["ouverture_utc"] < middle].groupby(["idee", "classe"])["resultat_pct"].mean().rename("net_debut_pct")
+    late = trades[trades["ouverture_utc"] >= middle].groupby(["idee", "classe"])["resultat_pct"].mean().rename("net_fin_pct")
+    return table.join(early, on=["idee", "classe"]).join(late, on=["idee", "classe"])
+
+
+def to_markdown(trades: pd.DataFrame, table: pd.DataFrame, markets: dict, cfg: dict) -> str:
+    fr = explore._fr
+    lines = ["# Exploration : les idées rejouées sur l'historique", ""]
+    if trades.empty:
+        return "\n".join(lines + ["Aucun trade.", ""])
+    first, last = trades["ouverture_utc"].min(), trades["ouverture_utc"].max()
+    rules = cfg["review"]
+    lines += [
+        f"Du {first.tz_convert(PARIS):%d/%m/%Y} au {last.tz_convert(PARIS):%d/%m/%Y}, cours à la minute de {len(markets)} marchés "
+        f"({', '.join(sorted(markets))}) : {len(trades)} trades.",
+        "",
+        "Même code que l'explorateur en direct : mêmes idées, mêmes seuils, achat au prix vendeur et vente au prix acheteur "
+        "(écart payé), journée de 8 h à 22 h 10 à Paris, tout fermé le soir. Ce n'est pas un ordre passé : l'écart entre prix "
+        "noté et prix servi n'y est pas.",
+        "",
+        f"Le t compte comme un seul essai les trades d'une idée ouverts dans le même quart d'heure. « À confirmer » : t de "
+        f"{fr(rules['keep_t'], 1, False)} ou plus. Avec {len(table)} cases, une ou deux passent ce seuil par hasard. Une case "
+        "n'est crédible que si ses deux moitiés de période sont positives.",
+        "",
+        "| Idée, classe | Trades | Essais | Net moyen | Brut moyen | Écart moyen | Gagnants | t | 1re moitié | 2e moitié | Verdict |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|",
+    ]
+    for r in table.sort_values("t", ascending=False, na_position="last").to_dict("records"):
+        kind = explore.CLASS_NAMES.get(r["classe"], r["classe"]).lower()
+        steady = r["verdict"] == "à confirmer" and (r.get("net_debut_pct") or 0) > 0 and (r.get("net_fin_pct") or 0) > 0
+        verdict = "à confirmer, tient sur les deux moitiés" if steady else ("une seule moitié" if r["verdict"] == "à confirmer" else r["verdict"])
+        lines.append(f"| {r['idee']}, {kind} | {r['trades']} | {r['groupes']} | {fr(r['net_pct'])} % | {fr(r['brut_pct'])} % | "
+                     f"{fr(r['ecart_pct'], 3, False)} % | {r['gagnants'] * 100:.0f} % | {fr(r['t'], 1)} | "
+                     f"{fr(r.get('net_debut_pct', float('nan')))} % | {fr(r.get('net_fin_pct', float('nan')))} % | {verdict} |")
+    by_idea = explore.review(trades, cfg)["ideas"]
+    lines += ["", "## Par idée, toutes classes confondues", "", "| Idée | Trades | Essais | Net moyen | Brut moyen | Gagnants | t |", "|---|---:|---:|---:|---:|---:|---:|"]
+    lines += [f"| {r['idee']} | {r['trades']} | {r['groupes']} | {fr(r['net_pct'])} % | {fr(r['brut_pct'])} % | {r['gagnants'] * 100:.0f} % | {fr(r['t'], 1)} |"
+              for r in by_idea]
+    return "\n".join(lines) + "\n"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--mode", choices=["fetch", "run"], default="run")
+    parser.add_argument("--months", type=int, default=3)
+    parser.add_argument("--only", default="", help="marchés séparés par des virgules")
+    parser.add_argument("--data", default=str(DATA_DIR))
+    args = parser.parse_args()
+    data = Path(args.data)
+    if args.mode == "fetch":
+        keys = [os.environ.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")]
+        if not all(keys):
+            print("Clé démo Capital.com absente des secrets")
+            return 1
+        only = [e.strip() for e in args.only.split(",") if e.strip()]
+        return fetch(CapitalClient(*keys, account=None), data, pd.Timestamp.now(tz="UTC").floor("min"), args.months, only or None)
+    cfg = explore.load_config()
+    markets = load(data)
+    trades = run(markets, cfg)
+    table = halves(trades, cfg)
+    text = to_markdown(trades, table, markets, cfg)
+    REPORT.write_text(text, encoding="utf-8")
+    if not table.empty:
+        SUMMARY.parent.mkdir(parents=True, exist_ok=True)
+        table.round(4).to_csv(SUMMARY, index=False)
+        trades.to_csv(data / "trades.csv.gz", index=False, compression="gzip")
+    print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

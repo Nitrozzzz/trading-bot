@@ -6,3 +6,4 @@ __pycache__/
 data_cache/
 # cours à la minute : trop lourds pour le dépôt
 fast/data/evenements/minutes/
+fast/data/replay/
