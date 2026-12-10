@@ -928,3 +928,118 @@ def test_sessions_started_hours_too_early_stop_at_once(tmp_path):
     midnight_paris = datetime(2026, 12, 10, 0, 21, tzinfo=ZoneInfo("Europe/Paris"))
     engine.run_session(FakeBroker(bars=paris_bars()), [DE40], tmp_path, clock=lambda: midnight_paris, sleep=slept.append)
     assert slept == [] and not any(tmp_path.iterdir())
+
+
+# --- Tour des marchés ---
+
+def all_hours_bars(days=80, seed=5, drift=0.0):
+    """Marché coté de 18 h à 17 h à New York, bougies de 30 minutes en UTC."""
+    rng = np.random.default_rng(seed)
+    rows, index, price = [], [], 2000.0
+    for day in pd.bdate_range("2025-09-01", periods=days, tz="America/New_York"):
+        start = day - pd.Timedelta(hours=6)   # 18 h la veille
+        for i in range(46):
+            open_ = price
+            price = open_ * (1 + drift + rng.normal(0, 0.0015))
+            rows.append((open_, max(open_, price) * 1.0001, min(open_, price) * 0.9999, price, 0.4))
+            index.append((start + pd.Timedelta(minutes=30 * i)).tz_convert("UTC"))
+    return pd.DataFrame(rows, columns=["open", "high", "low", "close", "spread"], index=pd.DatetimeIndex(index))
+
+
+def test_scan_clock_keeps_a_trading_day_inside_one_date():
+    from fast import scan
+
+    bars = scan.clock(all_hours_bars(days=6))
+    per_day = bars.groupby(bars.index.date).size()
+    assert len(per_day) == 6 and (per_day == 46).all()                     # 18 h à 16 h 30, d'un seul tenant
+    assert bars.index[0].strftime("%H:%M") == "00:00" and bars.index[45].strftime("%H:%M") == "22:30"
+
+
+def test_scan_session_rules_are_flat_when_the_session_ends():
+    from fast import scan
+
+    bars = all_hours_bars().tz_convert("America/New_York").between_time("09:30", "15:30")
+    assert scan.range_breakout(bars).equals(rules.opening_range(bars))
+    last = pd.Series(bars.index.date, index=bars.index)
+    last = last != last.shift(-1)
+    for label, rule in scan.SESSION_RULES.items():
+        position = rule(bars)
+        assert set(position.unique()) <= {-1.0, 0.0, 1.0} and (position[last] == 0).all(), label
+        assert rule(bars.iloc[:400]).iloc[:380].equals(position.iloc[:380]), label     # rien ne dépend de la suite
+    drive = scan.open_drive(bars)
+    first_day = bars.index.date == bars.index.date[0]
+    assert (drive[first_day] == 0).all()                                   # pas de clôture précédente le premier jour
+    second = bars[bars.index.date == sorted(set(bars.index.date))[1]]
+    expected = np.sign(second["close"].iloc[0] / bars[first_day]["close"].iloc[-1] - 1)
+    assert (drive[second.index[:-1]] == expected).all()
+
+
+def test_scan_two_way_rules_take_both_sides_without_looking_ahead():
+    from fast import scan
+
+    bars = scan.clock(all_hours_bars())
+    for rule in (scan.channel, scan.ema_cross, scan.band_fade):
+        position = rule(bars)
+        assert set(position.unique()) <= {-1.0, 0.0, 1.0} and (position > 0).any() and (position < 0).any()
+        assert rule(bars.iloc[:1500]).equals(position.iloc[:1500])
+    rising = scan.clock(all_hours_bars(drift=0.001))
+    assert scan.channel(rising).iloc[-1] == 1.0 and scan.ema_cross(rising).iloc[-1] == 1.0
+    assert (scan.band_fade(rising) <= 0).all()                             # contre une hausse continue : jamais acheteur
+
+
+def test_scan_simulation_pays_the_quoted_spread_and_the_nights():
+    from fast import scan
+
+    bars = scan.clock(all_hours_bars(days=6))                              # du lundi au lundi suivant
+    held = pd.Series(1.0, index=bars.index)
+    free = scan.simulate(bars, held, 0.0)
+    assert free.sum() == pytest.approx(bars["close"].pct_change().sum())
+    paid = scan.simulate(bars, held, 1.0)
+    assert free.sum() - paid.sum() == pytest.approx(0.4 / bars["close"].iloc[0] / 2)   # une seule entrée
+    nights = scan.simulate(bars, held, 0.0, rates=(-0.02, 0.01))
+    assert free.sum() - nights.sum() == pytest.approx(0.0002 * 7)          # sept nuits de calendrier, week-end compris
+    short = scan.simulate(bars, -held, 0.0, rates=(-0.02, 0.01))
+    assert short.sum() + free.sum() == pytest.approx(0.0001 * 7)           # le vendeur est payé
+    flat_at_night = held.where(bars.index.strftime("%H:%M") != "22:30", 0.0)
+    assert scan.night_carry(flat_at_night, (-0.02, 0.01)).abs().sum() == 0
+
+
+def test_scan_alpha_ignores_a_gain_that_only_follows_the_market():
+    from fast import scan
+
+    rng = np.random.default_rng(7)
+    days = pd.bdate_range("2025-01-01", periods=300)
+    market = pd.Series(0.0005 + 0.01 * rng.standard_normal(300), index=days)
+    rider = market * 0.8 + 0.0002 * np.tile([1.0, -1.0], 150)              # suit le marché, sans rien de plus
+    skilled = 0.002 + 0.004 * rng.standard_normal(300)                     # gagne quel que soit le sens du marché
+    assert abs(scan.alpha_t(rider, market)) < 2 < scan.alpha_t(pd.Series(skilled, index=days), market)
+    assert scan.t_stat(pd.Series(skilled, index=days)) > 2
+
+
+def test_scan_selects_on_the_first_period_only_and_reports_the_control(tmp_path, monkeypatch):
+    from fast import scan
+
+    session_dir, data_dir = tmp_path / "univers", tmp_path / "tour"
+    session_dir.mkdir(), data_dir.mkdir()
+    raw = all_hours_bars(days=200)
+    frame = raw.copy()
+    frame.index = frame.index.strftime("%Y-%m-%d %H:%M")
+    frame.to_csv(data_dir / "GOLD.csv.gz")
+    us = raw.tz_convert("America/New_York").between_time("09:30", "15:30").tz_convert("UTC")
+    us.assign(volume=1).to_csv(session_dir / "US500.csv")
+    results = scan.run(data_dir, session_dir, only=["GOLD", "US500"])
+    gold = [r for r in results if r["epic"] == "GOLD"]
+    assert {r["session"] for r in gold} == {"Asie", "Londres", "New York", "jour et nuit"}
+    assert len(gold) == 3 * len(scan.SESSION_RULES) + len(scan.SWING_RULES)
+    assert len([r for r in results if r["epic"] == "US500"]) == len(scan.SESSION_RULES) + len(scan.SWING_RULES)
+    one = results[0]
+    assert one["sel_days"] > 0 and one["ctl_days"] > 0                     # les cours enjambent le 1er janvier 2026
+    assert one["sel_net"] + one["ctl_net"] == pytest.approx(one["daily"].sum())
+    lucky = {**one, "sel_t": 3.0, "sel_alpha_t": 3.0, "sel_net2": 0.01}
+    unlucky = {**one, "sel_t": 3.0, "sel_alpha_t": 3.0, "sel_net2": -0.01, "ctl_net": 9.0}   # un bon contrôle ne rattrape rien
+    assert scan.selected([lucky, unlucky]) == [lucky]
+    book = scan.portfolio([lucky, lucky])
+    assert book["rules"] == 2 and book["ctl_net"] == pytest.approx(one["ctl_net"])
+    text = scan.to_markdown(results)
+    assert "2026" in text and all(label in text for label in scan.SESSION_RULES)
+    assert len(scan.table(results)) == len(results)
