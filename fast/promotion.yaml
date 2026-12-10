@@ -1,0 +1,31 @@
+# Promotion entre le compte Explorateur et le compte Règles (les deux comptes démo).
+#
+# Critères fixés le 10 décembre 2026 à 14 h 40, à la demande de Ben, avant d'avoir des résultats en direct.
+# Ils ne se retouchent pas après coup : tout changement est daté ici et ne vaut que pour les trades suivants.
+#
+# Une « case » est une idée de l'explorateur sur une classe d'actifs et une tranche de coût (marchés
+# courants ou marchés chers), mesurée sur son journal en direct : prix coté, écart achat-vente payé.
+
+promotion:                          # de l'Explorateur vers le compte Règles : toutes les conditions à la fois
+  min_trades: 300                   # trades notés en direct
+  min_groups: 100                   # essais : des trades ouverts dans le même quart d'heure comptent pour un seul
+  min_days: 15                      # jours de bourse différents avec des trades
+  min_t: 3.0                        # t du résultat net par essai. 3 et non 2 : environ 120 cases sont regardées chaque soir
+  both_halves_positive: true        # net moyen positif sur chaque moitié de la période
+  positive_without_best_day: true   # encore positif une fois le meilleur jour retiré
+  min_real_orders: 30               # ordres réels de la case passés sur le compte Explorateur
+  real_net_positive: true           # résultat moyen servi positif, pas seulement le résultat noté
+  replay_not_cut: true              # pas de verdict « à couper » dans le rejeu sur l'historique, quand il couvre la case
+
+size:                               # ce que reçoit une idée promue sur le compte Règles
+  position_eur: 500                 # par position (200 sur l'Explorateur)
+  max_positions: 4                  # 2 000 € engagés au plus, le budget d'un bot à règles
+  excluded_markets: [US100, DE40, USDJPY, GOLD, US500]   # marchés déjà pris par un bot à règles : un seul sens par marché et par compte
+
+demotion:                           # sur le compte Règles, idée promue ou règle d'origine
+  max_loss_eur: 250                 # perte cumulée qui coupe la règle (déjà appliquée par fast/markets.yaml)
+  min_trades: 30                    # à partir de 30 trades réels,
+  cut_t: -2.0                       # un t du résultat réel par trade à ce niveau ou en dessous la rétrograde
+  back_to: explorateur              # elle retourne sur l'Explorateur à 200 € ; une nouvelle promotion repart de zéro, sur les seuls trades postérieurs
+
+frozen_until: 2026-12-14            # le test de base US Tech 100 ne bouge pas avant cette date incluse
