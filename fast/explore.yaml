@@ -10,6 +10,19 @@
 account: cpt-e9276fbc1f4b    # deuxième compte démo, créé par Ben le 10 décembre 2026
 orders: false                # false : aucun ordre, les trades sont seulement notés
 
+# Ordres réels sur le compte démo de l'explorateur. Une partie des trades notés est
+# aussi passée en ordres, pour mesurer l'écart entre le prix noté et le prix servi.
+# Les idées au meilleur bilan passent d'abord, une idée « à couper » n'a plus d'ordre.
+position_eur: 200            # taille d'une position
+max_notional_eur: 600        # marché dont la taille minimale dépasse cela : pas d'ordre
+max_positions: 10            # positions ouvertes en même temps
+max_per_class: 4             # dont quatre au plus par classe d'actifs
+orders_per_cycle: 3          # ordres ouverts par minute au plus
+stop_pct: 3.0                # stop garanti à 3 % du cours, ou au minimum exigé par le marché
+max_stop_pct: 10.0           # marché qui exige un stop garanti plus loin : pas d'ordre
+max_orders_per_day: 150      # garde-fou contre un emballement
+max_daily_loss_eur: 60       # plus d'ordre ce jour-là après cette perte réelle
+
 cycle_seconds: 60            # une lecture de tous les marchés par minute
 start: "08:00"               # heure de Paris : pas de lecture avant
 end: "22:10"                 # heure de Paris : tout est fermé à cette heure

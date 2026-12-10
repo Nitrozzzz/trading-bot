@@ -8,10 +8,13 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = lecture seule, session = suivre la journée, review = classer les idées"
+        description: "check = lecture seule, session = suivre la journée, review = classer les idées, selftest = essai d'ordres"
         type: choice
-        options: [check, session, review]
+        options: [check, session, review, selftest]
         default: check
+      epics:
+        description: "Marchés de l'essai d'ordres, séparés par des virgules"
+        default: "EURUSD,GOLD,US100,BTCUSD"
 
 permissions:
   contents: write
@@ -39,11 +42,12 @@ jobs:
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
           MODE: ${{ inputs.mode }}
+          EPICS: ${{ inputs.epics }}
         run: |
           if [ "$MODE" = "session" ]; then
             python -u -m fast.explore --mode session --until 13:00
           else
-            python -u -m fast.explore --mode "$MODE"
+            python -u -m fast.explore --mode "$MODE" --epics "$EPICS"
           fi
       - name: Enregistrer le journal
         if: always()

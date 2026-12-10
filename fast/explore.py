@@ -2,9 +2,10 @@
 
 Usage : python -m fast.explore --mode check|session|review [--until HH:MM]
 
-  check    lecture seule : combien de marchés, par classe d'actifs, à quel écart
-  session  lit tous les marchés chaque minute et note les trades de chaque idée
-  review   classe les idées d'après les trades notés
+  check     lecture seule : combien de marchés, par classe d'actifs, à quel écart
+  session   lit tous les marchés chaque minute et note les trades de chaque idée
+  review    classe les idées d'après les trades notés
+  selftest  ouvre puis referme une petite position par marché demandé (--epics)
 
 Chaque minute, le bot lit la cotation de tous les marchés de Capital.com en
 une seule requête. Pour chaque marché il tient à jour le mouvement habituel
@@ -20,6 +21,11 @@ compte. Il sort après la durée prévue par l'idée, au prix coté à ce moment
 La revue compte ensuite, par idée et par classe d'actifs, ce que ces trades
 ont donné, et dit quelles idées couper et lesquelles méritent d'être confirmées.
 
+Quand les ordres sont actifs (orders: true), une partie des trades notés part
+aussi en ordres réels sur le compte démo de l'explorateur : une position par
+marché, dix au plus, avec stop garanti. La revue compare alors le résultat
+noté et le résultat servi.
+
 Ce n'est pas une règle prouvée, c'est un banc d'essai. Le bot n'apprend pas
 tout seul : il mesure, la revue classe, et les idées sont corrigées d'après
 ce classement.
@@ -32,6 +38,7 @@ import csv
 import json
 import math
 import os
+import random
 import time
 from collections import deque
 from datetime import datetime, time as clock_time, timedelta
@@ -41,7 +48,8 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import yaml
 
-from .capital import CapitalClient, CapitalError
+from . import demo
+from .capital import CapitalClient, CapitalError, chosen_account
 
 PARIS = ZoneInfo("Europe/Paris")
 UTC = ZoneInfo("UTC")
@@ -53,7 +61,9 @@ EARLY_MINUTES = 90     # un passage lancé plus tôt que cela avant l'heure de d
 GRACE_MINUTES = 15     # marché fermé à l'heure de sortie : on attend ce délai, puis on sort au dernier cours vu
 NEAR_SECONDS = 45      # une mesure passée sert si elle est à moins de 45 secondes de l'heure voulue
 TRADE_FIELDS = ["ouverture_utc", "fermeture_utc", "marche", "classe", "idee", "sens", "force", "mouvement_pct",
-                "ecart_pct", "entree", "sortie", "brut_pct", "resultat_pct", "reel", "note"]
+                "ecart_pct", "entree", "sortie", "brut_pct", "resultat_pct", "reel", "note",
+                "taille", "prix_reel_entree", "prix_reel_sortie", "resultat_reel_pct", "resultat_eur"]
+DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 CLASS_NAMES = {"INDICES": "Indices", "CURRENCIES": "Devises", "COMMODITIES": "Matières premières",
                "CRYPTOCURRENCIES": "Crypto", "SHARES": "Actions"}
 
@@ -84,7 +94,8 @@ def quote(row: dict) -> dict | None:
     mid = (bid + offer) / 2
     return {"epic": row["epic"], "kind": row.get("instrumentType") or "", "bid": bid, "offer": offer, "mid": mid,
             "spread": (offer - bid) / mid, "open": row.get("marketStatus") == "TRADEABLE",
-            "change": _number(row, "percentageChange") or 0.0, "high": _number(row, "high"), "low": _number(row, "low")}
+            "change": _number(row, "percentageChange") or 0.0, "high": _number(row, "high"), "low": _number(row, "low"),
+            "tick": _number(row, "tickSize")}
 
 
 class Tape:
@@ -226,8 +237,27 @@ def open_trade(sig: dict, q: dict, now: datetime) -> dict:
             "ecart_pct": round(q["spread"] * 100, 4), "reel": False}
 
 
-def close_trade(trade: dict, q: dict, now: datetime, state_dir: Path, note: str = "") -> dict:
-    """Ferme un trade au prix coté et l'écrit dans le journal du jour de son ouverture."""
+def _append(path: Path, row: dict) -> None:
+    """Ajoute une ligne au journal. Un journal commencé avec moins de colonnes est réécrit avec les nouvelles."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = []
+    if path.exists():
+        with path.open(newline="", encoding="utf-8") as handle:
+            reader = csv.DictReader(handle)
+            if reader.fieldnames != TRADE_FIELDS:
+                rows = list(reader)
+    if rows or not path.exists():
+        with path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=TRADE_FIELDS, restval="", extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(rows)
+    with path.open("a", newline="", encoding="utf-8") as handle:
+        csv.DictWriter(handle, fieldnames=TRADE_FIELDS, restval="").writerow(row)
+
+
+def close_trade(trade: dict, q: dict, now: datetime, state_dir: Path, note: str = "", real: dict | None = None) -> dict:
+    """Ferme un trade au prix coté et l'écrit dans le journal du jour de son ouverture.
+    real : ce que l'ordre réel a donné, quand le trade en avait un."""
     way = trade["direction"]
     leave = q["bid"] if way > 0 else q["offer"]
     net = leave / trade["entree"] - 1 if way > 0 else 1 - leave / trade["entree"]
@@ -237,14 +267,13 @@ def close_trade(trade: dict, q: dict, now: datetime, state_dir: Path, note: str 
            "mouvement_pct": trade["mouvement_pct"], "ecart_pct": trade["ecart_pct"], "entree": trade["entree"], "sortie": leave,
            "brut_pct": round(way * (q["mid"] / trade["milieu"] - 1) * 100, 4), "resultat_pct": round(net * 100, 4),
            "reel": int(bool(trade.get("reel"))), "note": note}
-    state_dir.mkdir(parents=True, exist_ok=True)
-    path = state_dir / f"trades-{opened.astimezone(UTC):%Y-%m-%d}.csv"
-    new = not path.exists()
-    with path.open("a", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=TRADE_FIELDS)
-        if new:
-            writer.writeheader()
-        writer.writerow(row)
+    if trade.get("reel"):
+        row.update(taille=trade["taille"], prix_reel_entree=trade["prix_reel"])
+        if real and real.get("level") is not None:
+            gain = way * (real["level"] - trade["prix_reel"])
+            row.update(prix_reel_sortie=real["level"], resultat_reel_pct=round(gain / trade["prix_reel"] * 100, 4),
+                       resultat_eur=round(gain * trade["taille"] / trade["fx"], 4))
+    _append(state_dir / f"trades-{opened.astimezone(UTC):%Y-%m-%d}.csv", row)
     return row
 
 
@@ -260,8 +289,156 @@ def save_book(state_dir: Path, book: dict) -> None:
     (state_dir / "ouverts.json").write_text(json.dumps(list(book.values()), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, state_dir: Path, final: bool = False) -> dict:
-    """Une lecture de tous les marchés : sorties dues, puis entrées des idées déclenchées."""
+# --- Ordres réels sur le compte démo de l'explorateur ------------------------------
+
+def closes_within(hours: dict | None, now: datetime, minutes: float) -> bool:
+    """Vrai si le marché ferme dans les minutes qui viennent. Des horaires illisibles comptent comme une fermeture."""
+    try:
+        zone = ZoneInfo(hours.get("zone") or "UTC")
+        local, spans = now.astimezone(zone), []
+        for ahead in (0, 1):
+            day = (local + timedelta(days=ahead)).date()
+            for text in hours.get(DAYS[day.weekday()]) or []:
+                first, last = (clock_time.fromisoformat(part.strip()) for part in text.split("-"))
+                spans.append((datetime.combine(day, first, zone), datetime.combine(day, last, zone) + timedelta(days=int(last <= first))))
+    except Exception:
+        return True
+    edge = None
+    for start, end in sorted(spans):
+        if edge is None and start <= local < end:
+            edge = end
+        elif edge is not None and start <= edge:
+            edge = max(edge, end)    # la plage suivante commence quand celle-ci finit : le marché ne ferme pas
+    return edge is None or edge - local < timedelta(minutes=minutes)
+
+
+def to_tick(value: float, tick: float | None) -> float:
+    """Prix arrondi au pas de cotation du marché."""
+    if not tick or tick <= 0:
+        return float(f"{value:.6g}")
+    return float(f"{round(value / tick) * tick:.10g}")
+
+
+def eur_rate(client, currency: str | None, rates: dict) -> float | None:
+    """Unités de la devise pour un euro, ou None si Capital.com ne cote pas la paire."""
+    if currency == "EUR":
+        return 1.0
+    if currency not in rates:
+        try:
+            snap = (client.market(f"EUR{currency}") or {}).get("snapshot") or {}
+            rates[currency] = (float(snap["bid"]) + float(snap["offer"])) / 2
+        except Exception:
+            rates[currency] = None
+    return rates[currency]
+
+
+def place(client, cfg: dict, trade: dict, q: dict, now: datetime, rates: dict) -> str:
+    """Passe l'ordre réel d'un trade déjà noté, avec un stop garanti. Rend la raison
+    du refus, ou une chaîne vide quand l'ordre est passé."""
+    epic, way = trade["marche"], trade["direction"]
+    details = client.market(epic)
+    instrument, dealing = details.get("instrument") or {}, details.get("dealingRules") or {}
+    if not instrument.get("guaranteedStopAllowed"):
+        return "pas de stop garanti sur ce marché"
+    hold = (datetime.fromisoformat(trade["sortie_prevue"]) - datetime.fromisoformat(trade["ouverture"])).total_seconds() / 60
+    if closes_within(instrument.get("openingHours"), now, hold + GRACE_MINUTES):
+        return "le marché ferme avant la sortie"
+    floor = dealing.get("minGuaranteedStopDistance") or {}
+    floor_pct = float(floor.get("value") or 0.0)
+    if floor.get("unit") != "PERCENTAGE":
+        floor_pct = floor_pct / q["mid"] * 100
+    stop_pct = max(cfg["stop_pct"], floor_pct * 1.1)
+    if stop_pct > cfg["max_stop_pct"]:
+        return f"stop garanti minimal de {floor_pct:g} %"
+    fx = eur_rate(client, instrument.get("currency"), rates)
+    if not fx:
+        return "devise sans taux de change"
+    size = demo.position_size({"stake_eur": cfg["position_eur"], "leverage": 1.0}, details, q["mid"], fx)
+    if size * q["mid"] / fx > cfg["max_notional_eur"]:
+        return "taille minimale trop grosse"
+    before = {p["position"]["dealId"] for p in client.positions()}
+    confirm = client.open_position(epic, "BUY" if way > 0 else "SELL", size, guaranteed_stop=True,
+                                   stop_level=to_tick(q["mid"] * (1 - way * stop_pct / 100), q.get("tick")))
+    opened = [p for p in client.positions() if p["market"]["epic"] == epic and p["position"]["dealId"] not in before]
+    if confirm.get("dealStatus") != "ACCEPTED" or not opened:
+        return f"ordre refusé : {confirm.get('rejectReason', confirm.get('dealStatus', ''))}"
+    position = opened[0]["position"]
+    trade.update(reel=True, deal=position["dealId"], taille=float(position["size"]), prix_reel=float(position["level"]), fx=fx)
+    return ""
+
+
+def settle(client, trade: dict) -> dict | None:
+    """Ferme la position réelle d'un trade. None : fermeture refusée, à retenter à la lecture suivante."""
+    try:
+        if trade["deal"] not in {p["position"]["dealId"] for p in client.positions()}:
+            return {"note": "position disparue : stop touché ou fermée à la main"}
+        confirm = client.close_position(trade["deal"])
+    except Exception as exc:
+        print(f"fermeture ratée {trade['marche']} : {type(exc).__name__} {exc}")
+        return None
+    if confirm.get("dealStatus") != "ACCEPTED" or confirm.get("level") is None:
+        print(f"fermeture refusée {trade['marche']} : {confirm.get('rejectReason', confirm.get('dealStatus', ''))}")
+        return None
+    return {"level": float(confirm["level"])}
+
+
+def load_desk(state_dir: Path) -> dict:
+    path = state_dir / "ordres.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"jour": None, "ordres": 0, "resultat_eur": 0.0}
+
+
+def save_desk(state_dir: Path, tally: dict) -> None:
+    state_dir.mkdir(parents=True, exist_ok=True)
+    (state_dir / "ordres.json").write_text(json.dumps(tally, indent=1) + "\n", encoding="utf-8")
+
+
+def load_scores(state_dir: Path) -> dict:
+    path = state_dir / "scores.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: dict, now: datetime) -> int:
+    """Choisit, parmi les trades notés à cette lecture, ceux qui partent aussi en ordres réels.
+    Une position par marché, les idées au meilleur bilan d'abord, jamais une idée « à couper »."""
+    tally, scores = desk["tally"], desk["scores"]
+    today = f"{now.astimezone(PARIS):%Y-%m-%d}"
+    if tally.get("jour") != today:
+        tally.update(jour=today, ordres=0, resultat_eur=0.0)
+    if tally["ordres"] >= cfg["max_orders_per_day"] or tally["resultat_eur"] <= -cfg["max_daily_loss_eur"]:
+        return 0
+
+    def rank(trade):
+        score = scores.get(f"{trade['idee']}|{trade['classe']}") or {}
+        proven = (score.get("groupes") or 0) >= 5 and score.get("t") is not None
+        return (-(score["t"] if proven else 0.0), desk["rng"].random())
+
+    sent = 0
+    for trade in sorted(fresh, key=rank):
+        live = [t for t in book.values() if t.get("reel")]
+        if sent >= cfg["orders_per_cycle"] or len(live) >= cfg["max_positions"] or tally["ordres"] >= cfg["max_orders_per_day"]:
+            break
+        if (scores.get(f"{trade['idee']}|{trade['classe']}") or {}).get("verdict") == "à couper":
+            continue
+        if any(t["marche"] == trade["marche"] for t in live) or sum(t["classe"] == trade["classe"] for t in live) >= cfg["max_per_class"]:
+            continue
+        try:
+            refusal = place(desk["client"], cfg, trade, quotes[trade["marche"]], now, desk["rates"])
+        except Exception as exc:
+            refusal = f"{type(exc).__name__} {exc}"
+        if refusal:
+            print(f"{now:%H:%M} pas d'ordre {trade['idee']} {trade['marche']} : {refusal}")
+            continue
+        sent += 1
+        tally["ordres"] += 1
+        print(f"{now:%H:%M} ordre {trade['idee']} {trade['marche']} {'achat' if trade['direction'] > 0 else 'vente'} : taille {trade['taille']}"
+              f" servie à {trade['prix_reel']} (noté {trade['entree']})")
+    return sent
+
+
+def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, state_dir: Path, final: bool = False,
+          desk: dict | None = None) -> dict:
+    """Une lecture de tous les marchés : sorties dues, puis entrées des idées déclenchées.
+    desk : de quoi passer des ordres réels (client, bilans, compteurs). Sans lui, tout reste noté."""
     classes = set(cfg["classes"])
     quotes, candidates = {}, []
     for row in rows:
@@ -274,25 +451,37 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
         seen = tape.add(q, now)
         if q["open"] and q["spread"] * 100 <= cfg["max_spread_pct"]:
             candidates += triggers(cfg["ideas"], q, seen, cfg["min_move_spreads"])
-    counts = {"marches": len(quotes), "ouverts": sum(q["open"] for q in quotes.values()), "sorties": 0, "entrees": 0}
+    counts = {"marches": len(quotes), "ouverts": sum(q["open"] for q in quotes.values()), "sorties": 0, "entrees": 0, "ordres": 0}
     for key, trade in list(book.items()):
         due = datetime.fromisoformat(trade["sortie_prevue"])
         if now < due and not final:
             continue
-        q, note = quotes.get(trade["marche"]), "fin de séance" if now < due else ""
-        if q is None or not q["open"]:
+        q, note, real = quotes.get(trade["marche"]), "fin de séance" if now < due else "", None
+        live = q is not None and q["open"]
+        if trade.get("reel"):
+            if not live or desk is None:
+                continue   # une position réelle ne se ferme que marché ouvert : elle attend, et le trade avec elle
+            real = settle(desk["client"], trade)
+            if real is None:
+                continue
+            note = real.get("note", note)
+        elif not live:
             if not final and now < due + timedelta(minutes=GRACE_MINUTES):
                 continue
             q, note = tape.last.get(trade["marche"]), "marché fermé : dernier cours vu"
             if q is None:   # jamais vu ouvert dans ce passage : le trade sort à son prix d'entrée, écart payé
                 half = trade["milieu"] * trade["ecart_pct"] / 200
                 q, note = {"bid": trade["milieu"] - half, "offer": trade["milieu"] + half, "mid": trade["milieu"]}, "marché fermé : sans cours"
-        row = close_trade(trade, q, now, state_dir, note)
+        row = close_trade(trade, q, now, state_dir, note, real)
         del book[key]
         counts["sorties"] += 1
-        print(f"{now:%H:%M} sortie {row['idee']} {row['marche']} {row['sens']} : {row['resultat_pct']:+.3f} % {note}".rstrip())
+        if desk is not None and row.get("resultat_eur") not in (None, ""):
+            desk["tally"]["resultat_eur"] = round(desk["tally"]["resultat_eur"] + row["resultat_eur"], 4)
+        served = f" | ordre réel : {row['resultat_reel_pct']:+.3f} %, {row['resultat_eur']:+.2f} €" if row.get("resultat_eur") not in (None, "") else ""
+        print(f"{now:%H:%M} sortie {row['idee']} {row['marche']} {row['sens']} : {row['resultat_pct']:+.3f} %{served} {note}".rstrip())
     if not final:
         taken: dict[tuple, int] = {}
+        fresh = []
         for sig in sorted(candidates, key=lambda s: -s["strength"]):
             group = (sig["idea"], sig["kind"])
             if (sig["idea"], sig["epic"]) in book or taken.get(group, 0) >= cfg["per_cycle"]:
@@ -300,14 +489,29 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
             taken[group] = taken.get(group, 0) + 1
             trade = open_trade(sig, quotes[sig["epic"]], now)
             book[(sig["idea"], sig["epic"])] = trade
+            fresh.append(trade)
             counts["entrees"] += 1
             print(f"{now:%H:%M} entrée {sig['idea']} {sig['epic']} {'achat' if sig['direction'] > 0 else 'vente'} à {trade['entree']}"
                   f" | mouvement {trade['mouvement_pct']:+.3f} % | force {trade['force']} | écart {trade['ecart_pct']} %")
+        if desk is not None and fresh:
+            counts["ordres"] = send_orders(cfg, desk, book, fresh, quotes, now)
+    if desk is not None:
+        save_desk(state_dir, desk["tally"])
     return counts
 
 
+def open_desk(client, cfg: dict, state_dir: Path, rng=None) -> dict | None:
+    """De quoi passer des ordres réels, ou None : ordres coupés, ou pas de compte propre à l'explorateur."""
+    if not cfg.get("orders"):
+        return None
+    if not cfg.get("account") or cfg["account"] == chosen_account() or getattr(client, "account", None) != cfg["account"]:
+        print("Ordres réels refusés : l'explorateur n'a pas son propre compte. Les trades sont seulement notés.")
+        return None
+    return {"client": client, "scores": load_scores(state_dir), "tally": load_desk(state_dir), "rng": rng or random.Random(), "rates": {}}
+
+
 def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: clock_time | None = None,
-                clock=lambda: datetime.now(PARIS), sleep=time.sleep) -> None:
+                clock=lambda: datetime.now(PARIS), sleep=time.sleep, rng=None) -> None:
     now = clock()
     if now.weekday() >= 5:
         print("Week-end : pas de séance")
@@ -326,15 +530,18 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: clock_tim
     tape = Tape([idea["window"] for idea in cfg["ideas"] if idea["kind"] == "move"], cfg["warmup"], cfg["memory"])
     tape.load(state_dir)
     book = load_book(state_dir)
-    print(f"Départ : {len(book)} trades ouverts repris, mouvement habituel connu pour {len(tape.usual)} marchés")
-    beat, totals = clock(), {"sorties": 0, "entrees": 0}
+    desk = open_desk(client, cfg, state_dir, rng)
+    print(f"Départ : {len(book)} trades ouverts repris, mouvement habituel connu pour {len(tape.usual)} marchés,"
+          f" ordres réels {'actifs' if desk else 'coupés'}")
+    beat, totals = clock(), {"sorties": 0, "entrees": 0, "ordres": 0}
     while (now := clock()) < stop:
         try:
-            counts = cycle(cfg, tape, book, client.all_markets(), now, state_dir)
+            counts = cycle(cfg, tape, book, client.all_markets(), now, state_dir, desk=desk)
             totals = {k: totals[k] + counts[k] for k in totals}
             if now >= beat:
                 print(f"{now:%H:%M} | {counts['marches']} marchés lus, {counts['ouverts']} ouverts | trades en cours : {len(book)}"
-                      f" | depuis le départ : {totals['entrees']} entrées, {totals['sorties']} sorties")
+                      f" dont {sum(bool(t.get('reel')) for t in book.values())} en ordres réels"
+                      f" | depuis le départ : {totals['entrees']} entrées, {totals['sorties']} sorties, {totals['ordres']} ordres")
                 beat = now + timedelta(minutes=15)
         except Exception as exc:   # une lecture ratée ne doit pas arrêter la séance
             print(f"{clock():%H:%M:%S} erreur : {type(exc).__name__} {exc}")
@@ -346,10 +553,11 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: clock_tim
         except Exception as exc:
             print(f"dernière lecture ratée : {type(exc).__name__} {exc}")
             rows = []
-        cycle(cfg, tape, book, rows, clock(), state_dir, final=True)
+        cycle(cfg, tape, book, rows, clock(), state_dir, final=True, desk=desk)
     save_book(state_dir, book)
     tape.save(state_dir)
-    print(f"Arrêt à {clock():%H:%M} : {totals['entrees']} entrées, {totals['sorties']} sorties, {len(book)} trades laissés au passage suivant")
+    print(f"Arrêt à {clock():%H:%M} : {totals['entrees']} entrées, {totals['sorties']} sorties, {totals['ordres']} ordres réels,"
+          f" {len(book)} trades laissés au passage suivant dont {sum(bool(t.get('reel')) for t in book.values())} en ordres réels")
 
 
 # --- Revue -------------------------------------------------------------------
@@ -358,7 +566,7 @@ def load_trades(state_dir: Path = STATE_DIR) -> pd.DataFrame:
     frames = [pd.read_csv(path) for path in sorted(state_dir.glob("trades-*.csv"))]
     if not frames:
         return pd.DataFrame(columns=TRADE_FIELDS)
-    trades = pd.concat(frames, ignore_index=True)
+    trades = pd.concat(frames, ignore_index=True).reindex(columns=TRADE_FIELDS)
     trades["ouverture_utc"] = pd.to_datetime(trades["ouverture_utc"], utc=True)
     return trades
 
@@ -391,7 +599,12 @@ def review(trades: pd.DataFrame, cfg: dict) -> dict:
     by_day = [{"jour": day, "trades": int(len(group)), "net_pct": float(group["resultat_pct"].mean()),
                "gagnants": float((group["resultat_pct"] > 0).mean())} for day, group in days.groupby("jour")]
     order = lambda r: (-(r["t"] if r["t"] == r["t"] else -99), r["idee"])
-    return {"ideas": sorted(by_idea, key=order), "cells": sorted(by_cell, key=order), "days": by_day}
+    # Ordres réels : le même trade, noté au prix coté et servi sur le compte. La différence est l'écart d'exécution.
+    served = trades[(trades["reel"] == 1) & trades["resultat_reel_pct"].notna()] if "resultat_reel_pct" in trades else trades.iloc[0:0]
+    by_real = [{"classe": kind, "ordres": int(len(group)), "note_pct": float(group["resultat_pct"].mean()),
+                "servi_pct": float(group["resultat_reel_pct"].mean()), "total_eur": float(group["resultat_eur"].sum())}
+               for kind, group in served.groupby("classe")]
+    return {"ideas": sorted(by_idea, key=order), "cells": sorted(by_cell, key=order), "days": by_day, "real": by_real}
 
 
 def _fr(value: float, digits: int = 3, sign: bool = True) -> str:
@@ -428,6 +641,12 @@ def to_markdown(result: dict, trades: pd.DataFrame, cfg: dict) -> str:
               "| Idée, classe | Trades | Essais | Net moyen | Brut moyen | Écart moyen | Gagnants | t | Verdict |",
               "|---|---:|---:|---:|---:|---:|---:|---:|---|"]
     lines += [row(r, f"{r['idee']}, {CLASS_NAMES.get(r['classe'], r['classe']).lower()}") for r in result["cells"]]
+    if result.get("real"):
+        lines += ["", "## Ordres réels sur le compte démo", "",
+                  "Le même trade, noté au prix coté puis servi sur le compte. L'écart d'exécution est la différence entre les deux.", "",
+                  "| Classe | Ordres | Résultat noté | Résultat servi | Écart d'exécution | Total |", "|---|---:|---:|---:|---:|---:|"]
+        lines += [f"| {CLASS_NAMES.get(r['classe'], r['classe'])} | {r['ordres']} | {_fr(r['note_pct'])} % | {_fr(r['servi_pct'])} % | "
+                  f"{_fr(r['servi_pct'] - r['note_pct'])} % | {_fr(r['total_eur'], 2)} € |" for r in result["real"]]
     lines += ["", "## Par jour", "", "| Jour | Trades | Net moyen | Gagnants |", "|---|---:|---:|---:|"]
     lines += [f"| {d['jour']} | {d['trades']} | {_fr(d['net_pct'])} % | {d['gagnants'] * 100:.0f} % |" for d in result["days"]]
     return "\n".join(lines) + "\n"
@@ -483,9 +702,44 @@ def check(client, cfg: dict, state_dir: Path) -> None:
     print("Trades ouverts notés :", len(load_book(state_dir)), "| trades clos notés :", len(load_trades(state_dir)))
 
 
+def selftest(client, cfg: dict, epics: list[str], pause=time.sleep) -> int:
+    """Ouvre puis referme une petite position sur chaque marché demandé, sur le compte de
+    l'explorateur, pour vérifier la chaîne d'ordres. Rien n'est écrit dans le journal des trades."""
+    if not cfg.get("account") or cfg["account"] == chosen_account() or getattr(client, "account", None) != cfg["account"]:
+        print("Essai refusé : l'explorateur n'a pas son propre compte")
+        return 1
+    rows = {row.get("epic"): row for row in client.all_markets()}
+    rates, failures = {}, 0
+    for epic in epics:
+        q = quote(rows.get(epic) or {})
+        if q is None or not q["open"]:
+            print(f"{epic} : marché fermé ou sans cotation")
+            continue
+        now = datetime.now(PARIS)
+        trade = open_trade({"idea": "essai", "direction": 1, "strength": 0.0, "move": 0.0, "hold": 5}, q, now)
+        try:
+            refusal = place(client, cfg, trade, q, now, rates)
+        except Exception as exc:
+            refusal = f"{type(exc).__name__} {exc}"
+        if refusal:
+            print(f"{epic} : pas d'ordre, {refusal}")
+            continue
+        print(f"{epic} : achat de {trade['taille']} servi à {trade['prix_reel']} (prix vendeur coté {q['offer']}, écart {trade['ecart_pct']} %)")
+        real = None
+        for _ in range(3):
+            pause(2)
+            real = settle(client, trade)
+            if real is not None:
+                break
+        print(f"{epic} : fermeture", real if real is not None else "RATÉE, position encore ouverte")
+        failures += real is None
+    return 1 if failures else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mode", choices=["check", "session", "review"], default="check")
+    parser.add_argument("--mode", choices=["check", "session", "review", "selftest"], default="check")
+    parser.add_argument("--epics", default="EURUSD,GOLD,US100,BTCUSD", help="marchés de l'essai d'ordres, séparés par des virgules")
     parser.add_argument("--until", help="heure de fin de ce passage, à Paris (HH:MM)")
     parser.add_argument("--state-dir", default=str(STATE_DIR))
     args = parser.parse_args()
@@ -502,6 +756,8 @@ def main() -> int:
     client = CapitalClient(*keys, account=cfg.get("account"))
     if args.mode == "check":
         check(client, cfg, state_dir)
+    elif args.mode == "selftest":
+        return selftest(client, cfg, [e.strip() for e in args.epics.split(",") if e.strip()])
     else:
         run_session(client, cfg, state_dir, clock_time.fromisoformat(args.until) if args.until else None)
         write_review(cfg, state_dir)

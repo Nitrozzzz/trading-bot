@@ -213,16 +213,20 @@ class CapitalClient:
         return {"dealStatus": "INCONNU", "dealReference": deal_reference}
 
     def open_position(
-        self, epic: str, direction: str, size: float, stop_distance: float | None = None, guaranteed_stop: bool = False
+        self, epic: str, direction: str, size: float, stop_distance: float | None = None, guaranteed_stop: bool = False,
+        stop_level: float | None = None,
     ) -> dict:
         """Ouvre une position au marché et rend la confirmation du serveur.
-        Un compte français exige un stop garanti sur chaque position."""
+        Un compte français exige un stop garanti sur chaque position. Le stop se
+        donne en distance au cours, ou en niveau de prix (stop_level)."""
         if self.base_url != DEMO_URL:
             raise CapitalError("Ordres réservés au serveur de démonstration")
         if direction not in ("BUY", "SELL"):
             raise ValueError(direction)
         body = {"epic": epic, "direction": direction, "size": size}
-        if stop_distance:
+        if stop_level:
+            body["stopLevel"] = stop_level
+        elif stop_distance:
             body["stopDistance"] = stop_distance
         if guaranteed_stop:
             body["guaranteedStop"] = True

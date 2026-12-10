@@ -1413,3 +1413,164 @@ def test_capital_client_retries_a_login_refused_for_pace(monkeypatch):
     assert server.posts == 3 and waits == [1.5, 3] and client.tokens["CST"] == "cst"
     with pytest.raises(capital.CapitalError):
         capital.CapitalClient("key", "id", "pw", session=Busy(9), account=None).login()
+
+
+def test_explore_reads_opening_hours_to_avoid_a_position_stuck_overnight():
+    from fast import explore
+
+    index = {"mon": ["00:00 - 22:00", "22:05 - 00:00"], "tue": ["00:00 - 22:00", "22:05 - 00:00"], "wed": ["00:00 - 22:00", "22:05 - 00:00"],
+             "thu": ["00:00 - 22:00", "22:05 - 00:00"], "fri": ["00:00 - 22:00"], "sat": [], "sun": ["23:00 - 00:00"], "zone": "UTC"}
+    share = {"wed": ["00:00 - 01:15", "01:15 - 00:00"], "thu": ["00:00 - 01:15", "01:15 - 00:00"], "fri": ["00:00 - 01:15", "01:15 - 22:00"], "zone": "UTC"}
+    at = lambda hour, minute=0, day=10: datetime(2026, 12, day, hour, minute, tzinfo=ZoneInfo("UTC"))   # le 10 décembre 2026 est un jeudi
+    assert not explore.closes_within(index, at(15), 135) and explore.closes_within(index, at(21, 30), 45)
+    assert not explore.closes_within(index, at(22, 30), 135)       # la plage du soir se poursuit le lendemain sans coupure
+    assert explore.closes_within(index, at(22, 2), 30)             # pendant la coupure : fermé
+    assert not explore.closes_within(share, at(1, 0), 600)         # deux plages qui se touchent : pas de fermeture entre elles
+    assert explore.closes_within(share, at(21, 0, day=11), 75) and explore.closes_within(share, at(12, day=12), 30)
+    assert explore.closes_within(None, at(15), 30) and explore.closes_within({"thu": ["n'importe quoi"]}, at(15), 30)
+    assert explore.to_tick(1.086437, 0.00001) == 1.08644 and explore.to_tick(26412.37, 0.1) == 26412.4 and explore.to_tick(187.3333333, None) == 187.333
+
+
+class ExploreDesk:
+    """Faux compte de l'explorateur : sert les ordres un peu plus mal que le prix coté."""
+
+    def __init__(self, account="cpt-explorateur", slip=0.0005):
+        self.account, self.slip, self.held, self.orders, self.count, self.price = account, slip, {}, [], 0, {}
+        self.hours = {day: ["00:00 - 00:00"] for day in ("mon", "tue", "wed", "thu", "fri", "sat", "sun")} | {"zone": "UTC"}
+
+    def market(self, epic):
+        if epic == "EURUSD":
+            return {"snapshot": {"bid": 1.25, "offer": 1.25}}
+        if epic.startswith("EUR"):
+            raise RuntimeError("paire inconnue")
+        return {"instrument": {"currency": "SEK" if epic == "VOLVO" else "USD", "guaranteedStopAllowed": epic != "NOSTOP", "openingHours": self.hours},
+                "dealingRules": {"minDealSize": {"value": 0.01}, "minSizeIncrement": {"value": 0.01},
+                                 "minGuaranteedStopDistance": {"unit": "PERCENTAGE", "value": 20.0 if epic == "FARSTOP" else 0.5}}}
+
+    def positions(self):
+        return [{"position": {"dealId": k, **v}, "market": {"epic": v["epic"]}} for k, v in self.held.items()]
+
+    def open_position(self, epic, direction, size, stop_distance=None, guaranteed_stop=False, stop_level=None):
+        self.count += 1
+        level = self.price[epic] * (1 + self.slip if direction == "BUY" else 1 - self.slip)
+        self.orders.append({"epic": epic, "direction": direction, "size": size, "stop_level": stop_level, "guaranteed": guaranteed_stop})
+        self.held[f"d{self.count}"] = {"direction": direction, "size": size, "level": level, "epic": epic}
+        return {"dealStatus": "ACCEPTED", "level": level}
+
+    def close_position(self, deal_id):
+        held = self.held.pop(deal_id)
+        return {"dealStatus": "ACCEPTED", "level": self.price[held["epic"]] * (1 - self.slip if held["direction"] == "BUY" else 1 + self.slip)}
+
+
+def explore_desk(tmp_path, scores=None, **changes):
+    import random
+
+    from fast import explore
+
+    cfg = explore_config(orders=True, account="cpt-explorateur", **changes)
+    broker = ExploreDesk()
+    desk = {"client": broker, "scores": scores or {}, "tally": explore.load_desk(tmp_path), "rng": random.Random(1), "rates": {}}
+    return explore, cfg, broker, desk
+
+
+def test_explore_sends_a_noted_trade_as_a_real_order_with_a_guaranteed_stop(tmp_path):
+    explore, cfg, broker, desk = explore_desk(tmp_path, ideas=[{"name": "elan-5", "kind": "move", "window": 5, "z": 4.0, "side": "follow", "hold": 30}])
+    tape, book = quiet_tape(explore), {}
+    now = EXPLORE_START + timedelta(minutes=45)
+    broker.price["US100"] = 100.5
+    counts = explore.cycle(cfg, tape, book, [market_row("US100", 100.5, 0.02) | {"tickSize": 0.1}], now, tmp_path, desk=desk)
+    assert counts["ordres"] == 1 and desk["tally"]["ordres"] == 1
+    order = broker.orders[0]
+    assert order["direction"] == "BUY" and order["guaranteed"] and order["stop_level"] == pytest.approx(100.5 * 0.97, abs=0.06)
+    assert order["size"] == pytest.approx(200 * 1.25 / 100.5, abs=0.01)   # 200 € au cours du moment, en dollars
+    trade = book[("elan-5", "US100")]
+    assert trade["reel"] and trade["prix_reel"] == pytest.approx(100.5 * 1.0005)
+
+    # Marché fermé à l'heure de sortie : une position réelle attend la réouverture, elle ne sort pas sur un cours fictif.
+    shut = [market_row("US100", 101.0, 0.02, status="CLOSED")]
+    explore.cycle(cfg, tape, book, shut, now + timedelta(minutes=60), tmp_path, desk=desk)
+    assert book and broker.held
+    broker.price["US100"] = 101.0
+    explore.cycle(cfg, tape, book, [market_row("US100", 101.0, 0.02)], now + timedelta(minutes=61), tmp_path, desk=desk)
+    row = explore.load_trades(tmp_path).iloc[0]
+    assert not book and not broker.held and row["reel"] == 1
+    assert row["resultat_reel_pct"] == pytest.approx((101.0 * 0.9995 / (100.5 * 1.0005) - 1) * 100, abs=1e-3)
+    assert row["resultat_reel_pct"] < row["resultat_pct"]   # servi moins bien que noté : c'est l'écart d'exécution
+    assert row["resultat_eur"] == pytest.approx(row["taille"] * (101.0 * 0.9995 - 100.5 * 1.0005) / 1.25, abs=1e-3)
+    assert desk["tally"]["resultat_eur"] == pytest.approx(row["resultat_eur"]) and explore.load_desk(tmp_path)["ordres"] == 1
+    result = explore.review(explore.load_trades(tmp_path), cfg)
+    assert result["real"][0]["ordres"] == 1 and "Écart d'exécution" in explore.to_markdown(result, explore.load_trades(tmp_path), cfg)
+
+
+def test_explore_orders_take_one_position_per_market_and_skip_what_the_review_cut(tmp_path):
+    ideas = [{"name": "elan-5", "kind": "move", "window": 5, "z": 4.0, "side": "follow", "hold": 30},
+             {"name": "retour-5", "kind": "move", "window": 5, "z": 4.0, "side": "fade", "hold": 30}]
+    scores = {"elan-5|INDICES": {"groupes": 40, "t": -3.0, "verdict": "à couper"}, "retour-5|INDICES": {"groupes": 40, "t": 1.0, "verdict": "rien de net"},
+              "retour-5|SHARES": {"groupes": 12, "t": 1.5, "verdict": "trop tôt"}, "elan-5|SHARES": {"groupes": 12, "t": -0.5, "verdict": "trop tôt"}}
+    explore, cfg, broker, desk = explore_desk(tmp_path, scores, ideas=ideas)
+    tape = explore.Tape([5], warmup=30)
+    names = {"US100": "INDICES", "AAPL": "SHARES", "NOSTOP": "SHARES", "FARSTOP": "SHARES", "VOLVO": "SHARES"}
+    for i in range(45):
+        for name, kind in names.items():
+            tape.add(explore.quote(market_row(name, 100.0 * (1 + 0.0001 * (i % 2)), kind=kind)), EXPLORE_START + timedelta(minutes=i))
+    broker.price = {name: 100.5 for name in names}
+    book, now = {}, EXPLORE_START + timedelta(minutes=45)
+    cfg["orders_per_cycle"] = 10
+    explore.cycle(cfg, tape, book, [market_row(name, 100.5, kind=kind) for name, kind in names.items()], now, tmp_path, desk=desk)
+    assert len(book) == 10   # les dix trades sont notés
+    real = {(t["idee"], t["marche"]) for t in book.values() if t.get("reel")}
+    # US100 : l'idée coupée n'a pas d'ordre, l'autre oui. AAPL : une seule position, pour l'idée au meilleur bilan.
+    # Pas d'ordre sans stop garanti, avec un stop garanti trop loin, ou dans une devise sans taux.
+    assert real == {("retour-5", "US100"), ("retour-5", "AAPL")}
+    assert [o["direction"] for o in broker.orders] == ["SELL", "SELL"] and all(o["stop_level"] > 100.5 for o in broker.orders)
+
+    # Garde-fou du jour : après la perte maximale, plus d'ordre.
+    desk["tally"]["resultat_eur"] = -cfg["max_daily_loss_eur"]
+    fresh = [explore.open_trade({"idea": "retour-5", "direction": 1, "strength": 5, "move": 0.004, "hold": 30}, explore.quote(market_row("GOLD", 100.0, kind="COMMODITIES")), now)]
+    assert explore.send_orders(cfg, desk, {}, fresh, {"GOLD": explore.quote(market_row("GOLD", 100.0, kind="COMMODITIES"))}, now) == 0
+    # Le lendemain les compteurs repartent de zéro : l'ordre passe.
+    desk["tally"]["resultat_eur"], broker.price["GOLD"] = -cfg["max_daily_loss_eur"], 100.0
+    assert explore.send_orders(cfg, desk, {}, fresh, {"GOLD": explore.quote(market_row("GOLD", 100.0, kind="COMMODITIES"))}, now + timedelta(days=1)) == 1
+    assert desk["tally"] == {"jour": "2026-12-11", "ordres": 1, "resultat_eur": 0.0} and broker.orders[-1]["direction"] == "BUY"
+
+
+def test_explore_never_orders_on_the_account_of_the_rule_bots(tmp_path, monkeypatch, capsys):
+    from fast import capital, explore
+
+    cfg = explore_config(orders=True, account="cpt-explorateur")
+    assert explore.open_desk(ExploreDesk("cpt-explorateur"), cfg, tmp_path) is not None
+    assert explore.open_desk(ExploreDesk("cpt-autre"), cfg, tmp_path) is None          # la session n'est pas sur le compte de l'explorateur
+    assert explore.open_desk(ExploreDesk("cpt-explorateur"), {**cfg, "orders": False}, tmp_path) is None
+    (tmp_path / "compte.yaml").write_text("account: cpt-explorateur\n", encoding="utf-8")
+    monkeypatch.setattr(capital, "ACCOUNT_FILE", tmp_path / "compte.yaml")
+    assert explore.open_desk(ExploreDesk("cpt-explorateur"), cfg, tmp_path) is None    # même compte que les bots à règles
+    assert explore.selftest(ExploreDesk("cpt-explorateur"), cfg, ["US100"]) == 1
+    assert "pas son propre compte" in capsys.readouterr().out
+
+
+def test_explore_selftest_opens_and_closes_without_touching_the_journal(tmp_path, capsys):
+    from fast import explore
+
+    cfg = explore_config(orders=False, account="cpt-explorateur")
+    broker = ExploreDesk()
+    broker.price = {"US100": 100.0, "NOSTOP": 50.0}
+    broker.all_markets = lambda: [market_row("US100", 100.0, 0.02), market_row("NOSTOP", 50.0, kind="SHARES"), market_row("AAPL", 10.0, kind="SHARES", status="CLOSED")]
+    assert explore.selftest(broker, cfg, ["US100", "NOSTOP", "AAPL", "ABSENT"], pause=lambda s: None) == 0
+    out = capsys.readouterr().out
+    assert "US100 : achat de" in out and "US100 : fermeture {'level'" in out and "NOSTOP : pas d'ordre, pas de stop garanti" in out
+    assert "AAPL : marché fermé" in out and "ABSENT : marché fermé ou sans cotation" in out
+    assert not broker.held and len(broker.orders) == 1
+
+
+def test_explore_journal_started_with_fewer_columns_is_kept(tmp_path):
+    from fast import explore
+
+    path = tmp_path / "trades-2026-12-10.csv"
+    path.write_text("ouverture_utc,fermeture_utc,marche,classe,idee,sens,force,mouvement_pct,ecart_pct,entree,sortie,brut_pct,resultat_pct,reel,note\n"
+                    "2026-12-10 11:30:00,2026-12-10 12:00:00,EURUSD,CURRENCIES,elan-5,achat,5.1,0.08,0.01,1.08,1.081,0.09,0.08,0,\n", encoding="utf-8")
+    trade = explore.open_trade({"idea": "elan-5", "direction": -1, "strength": 5.0, "move": -0.004, "hold": 30},
+                               explore.quote(market_row("GOLD", 100.0, kind="COMMODITIES")), EXPLORE_START)
+    explore.close_trade(trade, explore.quote(market_row("GOLD", 99.0, kind="COMMODITIES")), EXPLORE_START + timedelta(minutes=30), tmp_path)
+    trades = explore.load_trades(tmp_path)
+    assert list(trades["marche"]) == ["EURUSD", "GOLD"] and list(trades.columns) == explore.TRADE_FIELDS
+    assert trades["resultat_pct"].iloc[0] == 0.08 and trades["resultat_pct"].iloc[1] > 0.9
