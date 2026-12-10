@@ -1182,7 +1182,10 @@ def test_explore_config_describes_each_idea_in_both_directions():
         key = tuple(sorted((k, v) for k, v in idea.items() if k not in ("name", "side")))
         sides.setdefault(key, set()).add(idea["side"])
     assert all(found == {"follow", "fade"} for found in sides.values())
-    assert cfg["account"] is None and cfg["orders"] is False   # aucun ordre tant qu'un compte n'est pas choisi
+    from fast.capital import chosen_account
+    rule_bots = chosen_account(explore.ROOT / "compte.yaml")
+    assert cfg["orders"] is False                                         # les trades sont notés, aucun ordre ne part
+    assert rule_bots and cfg["account"] and cfg["account"] != rule_bots   # jamais le compte des bots à règles
 
 
 def test_explore_judges_a_move_against_the_usual_one():
@@ -1387,3 +1390,26 @@ def test_explore_review_counts_a_quarter_hour_as_one_try(tmp_path):
     text = explore.to_markdown(result, trades, cfg)
     assert "| elan-5 | 200 | 40 | -0,08" in text and "à couper" in text and "par hasard" in text
     assert "Aucun trade" in explore.to_markdown(explore.review(explore.load_trades(tmp_path), cfg), explore.load_trades(tmp_path), cfg)
+
+
+def test_capital_client_retries_a_login_refused_for_pace(monkeypatch):
+    from fast import capital
+
+    class Busy:
+        def __init__(self, refusals):
+            self.refusals, self.posts = refusals, 0
+
+        def post(self, url, headers, json, timeout):
+            self.posts += 1
+            if self.posts <= self.refusals:
+                return CapitalResponse(429)
+            return CapitalResponse(200, headers={"CST": "cst", "X-SECURITY-TOKEN": "tok"})
+
+    waits = []
+    monkeypatch.setattr(capital.time, "sleep", waits.append)
+    server = Busy(2)
+    client = capital.CapitalClient("key", "id", "pw", session=server, account=None)
+    client.login()
+    assert server.posts == 3 and waits == [1.5, 3] and client.tokens["CST"] == "cst"
+    with pytest.raises(capital.CapitalError):
+        capital.CapitalClient("key", "id", "pw", session=Busy(9), account=None).login()

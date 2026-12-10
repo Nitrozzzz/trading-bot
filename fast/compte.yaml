@@ -1,0 +1,4 @@
+# Compte démo des bots à règles (test de base, bot complet, suivi des posts), par son
+# empreinte : celle qu'affiche le mode check du bot complet. L'empreinte ne permet pas
+# de retrouver l'identifiant du compte. L'explorateur a son propre compte (fast/explore.yaml).
+account: cpt-992e7805fb35

@@ -65,14 +65,20 @@ class CapitalClient:
         self.last_miss = ""
         self.window_bars = 900  # taille de fenêtre d'historique acceptée par le serveur
         self.retry_waits: tuple[float, ...] = (2, 5, 10, 20)  # attentes avant de relire après un 429 ou un 5xx
+        self.login_waits: tuple[float, ...] = (1.5, 3, 6)     # attentes avant de retenter une connexion refusée pour cadence
 
     def login(self) -> None:
-        response = self.http.post(
-            f"{self.base_url}/api/v1/session",
-            headers={"X-CAP-API-KEY": self.api_key},
-            json={"identifier": self.identifier, "password": self.password, "encryptedPassword": False},
-            timeout=30,
-        )
+        # Une connexion par seconde et par clé au plus : deux bots qui se connectent en même temps reçoivent un 429.
+        for wait in (*self.login_waits, None):
+            response = self.http.post(
+                f"{self.base_url}/api/v1/session",
+                headers={"X-CAP-API-KEY": self.api_key},
+                json={"identifier": self.identifier, "password": self.password, "encryptedPassword": False},
+                timeout=30,
+            )
+            if response.status_code != 429 or wait is None:
+                break
+            time.sleep(wait)
         if response.status_code != 200:
             raise CapitalError(f"Connexion refusée par Capital.com (HTTP {response.status_code})")
         self.tokens = {"CST": response.headers["CST"], "X-SECURITY-TOKEN": response.headers["X-SECURITY-TOKEN"]}

@@ -7,13 +7,13 @@
 
 # Compte démo de l'explorateur, par son empreinte (affichée par le mode check).
 # Sans compte, aucun ordre ne part : tout reste sur le papier.
-account: null
-orders: false
+account: cpt-e9276fbc1f4b    # deuxième compte démo, créé par Ben le 10 décembre 2026
+orders: false                # false : aucun ordre, les trades sont seulement notés
 
 cycle_seconds: 60            # une lecture de tous les marchés par minute
 start: "08:00"               # heure de Paris : pas de lecture avant
 end: "22:10"                 # heure de Paris : tout est fermé à cette heure
-max_spread_pct: 0.20         # marché plus cher que cela à trader : ignoré
+max_spread_pct: 0.50         # marché plus cher que cela à trader : ignoré (écart médian d'une action : 0,47 %)
 min_move_spreads: 3          # un mouvement doit valoir au moins 3 fois l'écart achat-vente
 warmup: 30                   # mesures d'un marché avant de juger ses mouvements
 memory: 200                  # mesures qui comptent dans le mouvement habituel

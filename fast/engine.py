@@ -116,6 +116,7 @@ def show_accounts(client, keys: list[str], watched: set[str] | None = None) -> N
     mine = client.active_account()
     print("Compte de cette session :", mine)
     for row in tags:
+        time.sleep(1.5)   # une connexion par seconde au plus
         try:
             other = CapitalClient(*keys, account=row["empreinte"])
             other.login()
@@ -125,7 +126,6 @@ def show_accounts(client, keys: list[str], watched: set[str] | None = None) -> N
                   "| positions ouvertes :", len(held), "dont marchés des bots :", sorted(e for e in held if e in (watched or set())))
         except CapitalError as exc:
             print("   bascule vers", row["empreinte"], ": refusée,", exc)
-        time.sleep(1.5)   # une connexion par seconde au plus
 
 
 def decision_times(now: datetime, market: dict) -> list[datetime]:
