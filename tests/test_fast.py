@@ -916,3 +916,15 @@ def test_news_session_survives_a_source_that_fails_and_closes_at_the_bell(tmp_pa
     assert broker.held == {} and news.load_memo(tmp_path)["exit_at"] is None
     news.run_session(broker, NEWS, tmp_path, clock=lambda: datetime(2026, 12, 12, 10, 0, tzinfo=NY), sleep=sleep, get=get)  # samedi
     assert len(pd.read_csv(tmp_path / "journal.csv")) == 2
+
+
+def test_sessions_started_hours_too_early_stop_at_once(tmp_path):
+    from fast import engine, news
+
+    slept = []
+    midnight_ny = datetime(2026, 12, 10, 0, 3, tzinfo=NY)   # ce que le planificateur de GitHub a fait le 10 décembre 2026
+    news.run_session(NewsBroker({"now": midnight_ny}, []), NEWS, tmp_path, clock=lambda: midnight_ny, sleep=slept.append,
+                     get=lambda *a, **k: FakeFeed(status=500))
+    midnight_paris = datetime(2026, 12, 10, 0, 21, tzinfo=ZoneInfo("Europe/Paris"))
+    engine.run_session(FakeBroker(bars=paris_bars()), [DE40], tmp_path, clock=lambda: midnight_paris, sleep=slept.append)
+    assert slept == [] and not any(tmp_path.iterdir())

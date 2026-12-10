@@ -46,6 +46,7 @@ CONFIG = demo.ROOT / "news.yaml"
 STATE_DIR = demo.ROOT / "state" / "v2" / "posts"
 POST_FIELDS = ["post_utc", "vu_utc", "retard_s", "id", "avant", "cours", "reaction_pct", "ecart_pct", "decision", "texte"]
 KEEP_SEEN = 400
+EARLY_MINUTES = 90   # un passage ne démarre pas plus tôt que cela avant l'ouverture
 PLACEHOLDER = re.compile(r"^(\w+ )?post from [a-z]+ \d{1,2}, \d{4}$", re.IGNORECASE)
 
 
@@ -230,6 +231,10 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: clock_tim
         print("Week-end : pas de séance")
         return
     opens, last_entry, closes = session_window(cfg, now)
+    if now < opens - timedelta(minutes=EARLY_MINUTES):
+        # Un passage lancé des heures trop tôt serait coupé par la limite de durée en pleine séance : il s'arrête là.
+        print(f"Lancé trop tôt ({now:%H:%M} à New York, séance à {opens:%H:%M}) : rien à faire")
+        return
     stop = closes if until is None else min(closes, datetime.combine(closes.date(), until, NY))
     memo = load_memo(state_dir)
     cache: dict = {}

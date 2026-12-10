@@ -4,10 +4,8 @@ name: Bot complet (démo)
 # Compte démo uniquement. États et journaux sous fast/state/v2/.
 
 on:
-  schedule:
-    # Séance européenne : première décision à 9 h 30 à Paris, soit 8 h 30 UTC en hiver.
-    - cron: "40 7 * * 1-5"
-    - cron: "5 8 * * 1-5"
+  # Pas de démarrage planifié par GitHub : dans ce dépôt il part avec 10 à 15 heures de retard (constaté du 8 au
+  # 10 décembre 2026), donc la nuit suivante, et la séance du lendemain se retrouve coupée. Le démarrage est lancé de l'extérieur.
   workflow_dispatch:
     inputs:
       mode:

@@ -4,10 +4,8 @@ name: "Bot complet : posts (démo)"
 # Compte démo uniquement. État et journaux sous fast/state/v2/posts/.
 
 on:
-  schedule:
-    # Séance de New York : ouverture à 9 h 30 là-bas, soit 14 h 30 UTC en hiver.
-    # Le planificateur de GitHub peut avoir des heures de retard : le démarrage est vérifié chaque jour.
-    - cron: "15 14 * * 1-5"
+  # Pas de démarrage planifié par GitHub : dans ce dépôt il part avec 10 à 15 heures de retard (constaté du 8 au
+  # 10 décembre 2026), donc la nuit suivante, et la séance du lendemain se retrouve coupée. Le démarrage est lancé de l'extérieur.
   workflow_dispatch:
     inputs:
       mode:
@@ -62,7 +60,7 @@ jobs:
 
   apres-midi:
     needs: matin
-    if: ${{ always() && (inputs.mode == 'session' || github.event_name == 'schedule') }}
+    if: ${{ !cancelled() && inputs.mode == 'session' }}   # reprend même si le premier job a échoué, pas si la séance est annulée
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:

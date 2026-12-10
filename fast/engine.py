@@ -29,6 +29,7 @@ from .capital import CapitalClient, CapitalError
 PARIS = ZoneInfo("Europe/Paris")
 STATE_ROOT = demo.ROOT / "state" / "v2"
 MARKETS_FILE = demo.ROOT / "markets.yaml"
+EARLY_MINUTES = 120   # un passage ne démarre pas plus tôt que cela avant la première décision
 
 
 def load_markets(path: Path = MARKETS_FILE, base_epic: str | None = None) -> list[dict]:
@@ -114,6 +115,10 @@ def run_session(client, markets: list[dict], root: Path = STATE_ROOT, until: clo
         print("Week-end : pas de séance")
         return
     events = sorted(((moment, market) for market in markets for moment in decision_times(now, market)), key=lambda e: e[0])
+    if events and now < events[0][0] - pd.Timedelta(minutes=EARLY_MINUTES):
+        # Un passage lancé des heures trop tôt serait coupé par la limite de durée en pleine séance : il s'arrête là.
+        print(f"Lancé trop tôt ({now:%H:%M}, première décision à {events[0][0]:%H:%M}) : rien à faire")
+        return
     for moment, market in events:
         if until is not None and pd.Timestamp(moment).tz_convert(PARIS).time() > until:
             break

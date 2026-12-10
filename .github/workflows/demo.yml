@@ -1,12 +1,8 @@
 name: Démo trading rapide
 
 on:
-  schedule:
-    # Séance de New York : première décision à 10 h là-bas, soit 15 h UTC en hiver.
-    # Deux horaires car le planificateur de GitHub retarde ou saute des passages ;
-    # le second attend la fin du premier et ne trouve alors plus rien à faire.
-    - cron: "20 14 * * 1-5"
-    - cron: "45 14 * * 1-5"
+  # Pas de démarrage planifié par GitHub : dans ce dépôt il part avec 10 à 15 heures de retard (constaté du 8 au
+  # 10 décembre 2026), donc la nuit suivante, et la séance du lendemain se retrouve coupée. Le démarrage est lancé de l'extérieur.
   workflow_dispatch:
     inputs:
       mode:
