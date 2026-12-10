@@ -2,21 +2,22 @@
 # l'US Tech 100 pour lui : ce fichier ne doit jamais le reprendre.
 #
 # Chaque marché vient du tour des marchés (fast/RESULTATS-tour.md) : seules les
-# combinaisons positives sur 2024-2025 puis sur 2026 sont ici. Tailles relevées
-# le 10 décembre 2026 avec l'accord de Ben : environ 10 000 € par position.
+# combinaisons positives sur 2024-2025 puis sur 2026 sont ici. Depuis le
+# 10 décembre 2026 à midi, le compte démo est celui de 1 000 € créé par Ben :
+# environ 2 000 € par position.
 defaults:
   resolution: MINUTE_30
   bar_minutes: 30
   rule: noise_area           # noise_area, open_drive ou range_breakout
   lookback_days: 14
   size: null                 # taille imposée ; null = calculée depuis la mise et le levier
-  stake_eur: 2500            # mise de référence : le coupe-circuit se mesure sur elle
-  leverage: 4.0              # position = mise x levier, soit 10 000 €
-  kill_switch_floor: 0.50    # marché arrêté après 1 250 € de perte cumulée
-  max_daily_loss_pct: 3.0    # plus de nouvelle position après 300 € de perte dans la journée
-  stop_distance_pct: 2.5     # stop garanti : 250 € au plus par trade, hors prime
+  stake_eur: 500             # mise de référence : le coupe-circuit se mesure sur elle
+  leverage: 4.0              # position = mise x levier, soit 2 000 €
+  kill_switch_floor: 0.50    # marché arrêté après 250 € de perte cumulée
+  max_daily_loss_pct: 3.0    # plus de nouvelle position après 60 € de perte dans la journée
+  stop_distance_pct: 2.5     # stop garanti : 50 € au plus par trade, hors prime
   guaranteed_stop: true
-  max_notional: 15000        # plafond d'une position, dans la devise du marché
+  max_notional: 3000         # plafond d'une position, dans la devise du marché
 
 markets:
   # Momentum par zone de bruit : +7,8 % par an sur 2024-2025 (t = 1,8), +4,4 % en 2026.
@@ -36,7 +37,7 @@ markets:
     open: "08:00"
     last_bar: "16:30"
     close: "17:00"
-    max_notional: 2500000    # en yens
+    max_notional: 500000     # en yens
 
   # Sens de l'ouverture gardé toute la séance de New York : +14,4 % par an sur 2024-2025 (t = 2,3), +8,0 % en 2026.
   - epic: GOLD
