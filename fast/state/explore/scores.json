@@ -1,1 +1,102 @@
-{}
+{
+ "retour-5|CURRENCIES": {
+  "trades": 7,
+  "groupes": 3,
+  "net_pct": -0.038271428571428574,
+  "brut_pct": -0.02318571428571428,
+  "ecart_pct": 0.015414285714285714,
+  "gagnants": 0.14285714285714285,
+  "t": -0.07096485952663449,
+  "verdict": "trop tôt"
+ },
+ "elan-5|CURRENCIES": {
+  "trades": 7,
+  "groupes": 3,
+  "net_pct": 0.0081,
+  "brut_pct": 0.02318571428571428,
+  "ecart_pct": 0.015414285714285714,
+  "gagnants": 0.7142857142857143,
+  "t": -0.4805734315180222,
+  "verdict": "trop tôt"
+ },
+ "ecart-retour|SHARES": {
+  "trades": 2,
+  "groupes": 1,
+  "net_pct": -0.060300000000000006,
+  "brut_pct": 0.29805,
+  "ecart_pct": 0.30695,
+  "gagnants": 0.5,
+  "t": null,
+  "verdict": "trop tôt"
+ },
+ "ecart-suivi|SHARES": {
+  "trades": 2,
+  "groupes": 1,
+  "net_pct": -0.6564,
+  "brut_pct": -0.29805,
+  "ecart_pct": 0.30695,
+  "gagnants": 0.0,
+  "t": null,
+  "verdict": "trop tôt"
+ },
+ "elan-5|COMMODITIES": {
+  "trades": 3,
+  "groupes": 1,
+  "net_pct": -0.3891333333333334,
+  "brut_pct": -0.2677333333333333,
+  "ecart_pct": 0.12776666666666667,
+  "gagnants": 0.0,
+  "t": null,
+  "verdict": "trop tôt"
+ },
+ "elan-5|INDICES": {
+  "trades": 1,
+  "groupes": 1,
+  "net_pct": -0.1209,
+  "brut_pct": -0.0672,
+  "ecart_pct": 0.0537,
+  "gagnants": 0.0,
+  "t": null,
+  "verdict": "trop tôt"
+ },
+ "elan-5|SHARES": {
+  "trades": 2,
+  "groupes": 1,
+  "net_pct": 0.38280000000000003,
+  "brut_pct": 0.7516,
+  "ecart_pct": 0.3786,
+  "gagnants": 1.0,
+  "t": null,
+  "verdict": "trop tôt"
+ },
+ "retour-5|COMMODITIES": {
+  "trades": 3,
+  "groupes": 1,
+  "net_pct": 0.1462,
+  "brut_pct": 0.2677333333333333,
+  "ecart_pct": 0.12776666666666667,
+  "gagnants": 0.6666666666666666,
+  "t": null,
+  "verdict": "trop tôt"
+ },
+ "retour-5|INDICES": {
+  "trades": 1,
+  "groupes": 1,
+  "net_pct": 0.0134,
+  "brut_pct": 0.0672,
+  "ecart_pct": 0.0537,
+  "gagnants": 1.0,
+  "t": null,
+  "verdict": "trop tôt"
+ },
+ "retour-5|SHARES": {
+  "trades": 2,
+  "groupes": 1,
+  "net_pct": -1.1188,
+  "brut_pct": -0.7516,
+  "ecart_pct": 0.3786,
+  "gagnants": 0.0,
+  "t": null,
+  "verdict": "trop tôt"
+ }
+}
