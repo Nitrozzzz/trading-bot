@@ -711,7 +711,13 @@ def check(client, cfg: dict, state_dir: Path) -> None:
                   f" | stop garanti possible : {(details.get('instrument') or {}).get('guaranteedStopAllowed')}")
         except CapitalError as exc:
             print(f"  {epic} : {exc}")
-    print("Trades ouverts notés :", len(load_book(state_dir)), "| trades clos notés :", len(load_trades(state_dir)))
+    book = load_book(state_dir)
+    print("Trades ouverts notés :", len(book), "dont en ordres réels :", sum(bool(t.get("reel")) for t in book.values()),
+          "| trades clos notés :", len(load_trades(state_dir)), "| compteurs du jour :", load_desk(state_dir))
+    if getattr(client, "account", None) and client.account == cfg.get("account"):
+        held = client.positions()
+        known = {t.get("deal") for t in book.values()}
+        print("Compte de l'explorateur :", len(held), "positions ouvertes, dont", sum(p["position"]["dealId"] not in known for p in held), "hors de son journal")
 
 
 def selftest(client, cfg: dict, epics: list[str], pause=time.sleep) -> int:

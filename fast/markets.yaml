@@ -43,7 +43,7 @@ markets:
   - epic: GOLD
     name: Or
     rule: open_drive
-    start: 2026-12-11
+    start: 2026-12-10        # première séance le 10 décembre à 15 h 30, heure de Paris
     zone: America/New_York
     open: "09:30"
     last_bar: "15:30"
