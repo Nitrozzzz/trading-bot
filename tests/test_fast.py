@@ -1776,3 +1776,39 @@ def test_explore_says_whether_the_account_can_carry_its_positions_without_showin
     assert client.funds() is None and explore.room(client, cfg) == "fonds du compte illisibles"
     client._get = lambda path, params=None: (_ for _ in ()).throw(capital.CapitalError("HTTP 500"))
     assert explore.room(client, cfg) == "fonds du compte illisibles (CapitalError)"
+
+
+def idea_bars(moves, per_day=4):
+    """Des journées de quatre bougies : la première ouvre à `move` % de la clôture de la veille."""
+    rows, price = [], 100.0
+    for k, move in enumerate(moves):
+        day = pd.Timestamp("2025-01-01 09:30") + pd.Timedelta(days=k)
+        price *= 1 + move / 100
+        for j in range(per_day):
+            rows.append({"t": day + pd.Timedelta(minutes=30 * j), "open": price, "high": price, "low": price, "close": price, "spread": 0.01})
+    return pd.DataFrame(rows).set_index("t")
+
+
+def test_ideas_keep_the_busy_days_only_and_size_on_past_volatility():
+    from fast import ideas, rules
+
+    moves = [0.1 if k % 2 else -0.1 for k in range(60)] + [0.1, 2.0, -0.1, -3.0, 0.1]
+    bars = idea_bars(moves)
+    base, busy = rules.first_to_last(bars), ideas.first_to_last_volatile(bars)
+    days = pd.Series(bars.index.date, index=bars.index)
+    traded = sorted(set(days[busy != 0]))
+    big = [pd.Timestamp("2025-01-01").date() + pd.Timedelta(days=61), pd.Timestamp("2025-01-01").date() + pd.Timedelta(days=63)]
+    assert all(day in traded for day in big)                      # les deux jours à 2 % et 3 % sont gardés
+    assert (busy[busy != 0] == base[busy != 0]).all() and (busy != 0).sum() < (base != 0).sum()
+    assert busy[days.isin(big).to_numpy()].abs().sum() == 2 and set(busy[days.isin(big).to_numpy()][busy != 0]) == {1.0, -1.0}
+
+    calm = idea_bars([0.1 if k % 2 else -0.1 for k in range(60)] + [3.0 if k % 2 else -3.0 for k in range(30)])
+    weights = ideas.volatility_weights(calm)
+    assert weights.iloc[:20].eq(1.0).all()                        # pas encore de mesure : taille normale
+    assert weights.iloc[59] == pytest.approx(1.0, abs=0.05) and weights.iloc[-1] < 0.3   # marché agité : taille réduite
+    shaken = calm.copy()
+    shaken.iloc[-4:, shaken.columns.get_loc("close")] *= 1.5     # le dernier jour ne change pas son propre poids
+    assert ideas.volatility_weights(shaken).iloc[-1] == weights.iloc[-1]
+    text = ideas.to_markdown({"momentum": [{"epic": "US500", "variante": "jours agités", "trades": 254, "win_rate": 0.46, "sel_year": -0.03,
+                                            "sel_t": -1.7, "ctl_year": -0.031, "ctl_t": -1.6, "fall": -0.092}], "sizing": []})
+    assert "| US500 | jours agités | 254 | 46 % | -3,0 % | -1,7 | -3,1 % | -1,6 | -9,2 % |" in text and "Restent à tester" in text
