@@ -12,20 +12,28 @@ Une règle est retenue si, sur 2024-2025 seulement, son gain net a un t d'au moi
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Or | New York | Sens de l'ouverture gardé toute la séance | 759 | +0,061 % | 0,013 % | +14,4 % | 2,3 | 2,3 | +8,0 % | 0,6 | +5,2 % |
 
-1 combinaisons retenues sur 333. Le hasard seul en ferait passer environ 8 (2,3 % des combinaisons dépassent t = 2 sans aucun avantage). En 2026, 1 sur 1 restent positives ; une règle sans avantage a un peu moins d'une chance sur deux de l'être, à cause des frais.
+Combinaisons retenues : 1 sur 333. Sans frais et sans aucun avantage, le hasard seul en ferait passer environ 8 (2,3 % dépassent t = 2) ; les frais tirent tout vers le bas. Encore positives en 2026 : 1 sur 1.
 
 Repère : la moyenne des 333 combinaisons en 2026, retenues ou non, est de -14,3 %, et 23 % sont positives.
 
-## Les règles retenues, tenues ensemble
+## Juste sous la barre
 
-Capital partagé entre les règles retenues, chacune pesée à l'inverse de sa volatilité de 2024-2025. Sans levier.
+Même filtre avec un t d'au moins 1,5 au lieu de 2. Ce seuil a été fixé après avoir lu les résultats : c'est une liste à surveiller, moins solide que la sélection.
 
-| Période | Gain | Par an | t | Pire baisse |
-| --- | --- | --- | --- | --- |
-| 2024-2025 (a servi à choisir : flatteur par construction) | +28,7 % | +14,4 % | 2,3 | -5,3 % |
-| 2026 (contrôle) | +8,0 % | +8,6 % | 0,6 | -10,7 % |
+| Marché | Séance | Règle | Trades | Gain moyen par trade, avant frais | Spread payé | 2024-2025, par an | t | 2026 | t 2026 | 2026, spread doublé |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Allemagne 40 | Europe | Momentum (sortie de la zone de bruit) | 760 | +0,033 % | 0,007 % | +7,8 % | 1,8 | +4,4 % | 0,7 | +2,7 % |
+| USD/JPY | Londres | Cassure de la première demi-heure | 759 | +0,029 % | 0,007 % | +6,4 % | 1,6 | +3,7 % | 0,9 | +1,8 % |
+| US Tech 100 | New York | Momentum (sortie de la zone de bruit) | 577 | +0,054 % | 0,008 % | +9,8 % | 1,5 | +7,0 % | 0,9 | +5,7 % |
 
-Levier où la pire baisse mesurée coûterait la moitié du compte : 4,7. À ce levier, le gain de 2026 serait de +37,5 %, et la pire baisse de 50 %.
+## Tenues ensemble
+
+Les 4 règles ci-dessus (retenues et juste sous la barre), une position de 10 000 € chacune, sans rien réinvestir. Elles ne sont pas toutes en position en même temps.
+
+| Période | Gain | Par an | t | Pire baisse | Pire journée |
+| --- | --- | --- | --- | --- | --- |
+| 2024-2025 (a servi à choisir : flatteur par construction) | +7 652 € | +3 834 € | 3,5 | -1 136 € | -288 € |
+| 2026 (contrôle) | +2 304 € | +2 461 € | 1,2 | -971 € | -286 € |
 
 ## Par règle, tous marchés confondus
 

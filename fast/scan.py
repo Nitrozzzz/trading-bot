@@ -31,6 +31,8 @@ OUT = Path(__file__).resolve().parent / "RESULTATS-tour.md"
 TOKYO = "Asia/Tokyo"
 CONTROL_FROM = pd.Timestamp("2026-01-01")   # avant : sélection ; à partir de là : contrôle
 T_MIN = 2.0
+T_WATCH = 1.5      # juste sous la barre : montré à part, seuil fixé après avoir lu les résultats
+POSITION = 10_000  # euros par position, pour donner les ordres de grandeur
 SHIFT = pd.Timedelta(hours=6)  # 18 h à New York devient 0 h : une journée de cotation tient dans une date
 
 ALL_HOURS = ["GOLD", "SILVER", "OIL_CRUDE", "NATURALGAS", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD", "ETHUSD"]
@@ -50,18 +52,20 @@ def _day_slices(index: pd.DatetimeIndex) -> list[tuple[int, int]]:
     return list(zip(cuts[:-1], cuts[1:]))
 
 
-def range_breakout(bars: pd.DataFrame, range_bars: int = 1) -> pd.Series:
+def range_breakout(bars: pd.DataFrame, range_bars: int = 1, flat_last: bool = True) -> pd.Series:
     """Cassure de la plage des `range_bars` premières bougies du jour : un seul
     trade par jour, dans le sens de la première sortie, coupé si le prix repasse
-    de l'autre côté. Avec une seule bougie, c'est rules.opening_range."""
+    de l'autre côté. Avec une seule bougie, c'est rules.opening_range.
+    `flat_last=False` sert au bot en séance, qui coupe lui-même à la clôture."""
     high, low, close = (bars[c].to_numpy() for c in ("high", "low", "close"))
     out = np.zeros(len(bars))
     for a, b in _day_slices(bars.index):
-        if b - a < range_bars + 2:
+        end = b - 1 if flat_last else b
+        if end - a < range_bars + 1:
             continue
         top, bottom = high[a:a + range_bars].max(), low[a:a + range_bars].min()
         side, done = 0.0, False
-        for i in range(a + range_bars, b - 1):
+        for i in range(a + range_bars, end):
             if side == 0.0 and not done:
                 side = 1.0 if close[i] > top else -1.0 if close[i] < bottom else 0.0
             elif (side > 0 and close[i] < bottom) or (side < 0 and close[i] > top):
@@ -70,15 +74,16 @@ def range_breakout(bars: pd.DataFrame, range_bars: int = 1) -> pd.Series:
     return pd.Series(out, index=bars.index)
 
 
-def open_drive(bars: pd.DataFrame) -> pd.Series:
+def open_drive(bars: pd.DataFrame, flat_last: bool = True) -> pd.Series:
     """Le sens pris depuis la clôture de la séance précédente jusqu'à la fin de la
-    première bougie est gardé toute la séance, à plat sur la dernière bougie."""
+    première bougie est gardé toute la séance, à plat sur la dernière bougie.
+    `flat_last=False` sert au bot en séance, qui coupe lui-même à la clôture."""
     close = bars["close"].to_numpy()
     out = np.zeros(len(bars))
     previous = None
     for a, b in _day_slices(bars.index):
-        if previous is not None and b - a >= 3:
-            out[a:b - 1] = np.sign(close[a] / previous - 1)
+        if previous is not None and (b - a >= 3 or not flat_last):
+            out[a:b - 1 if flat_last else b] = np.sign(close[a] / previous - 1)
         previous = close[b - 1]
     return pd.Series(out, index=bars.index)
 
@@ -326,19 +331,19 @@ def selected(results: list[dict]) -> list[dict]:
     return [r for r in results if r["sel_alpha_t"] >= T_MIN and r["sel_t"] >= T_MIN and r["sel_net2"] > 0]
 
 
-def portfolio(rows: list[dict], control_from: pd.Timestamp = CONTROL_FROM) -> dict | None:
-    """Les règles retenues ensemble, chacune pesée à l'inverse de sa volatilité
-    mesurée sur la période de sélection, le capital partagé entre elles."""
+def watched(results: list[dict]) -> list[dict]:
+    """Règles juste sous la barre sur la période de sélection."""
+    kept = {id(r) for r in selected(results)}
+    return [r for r in results if id(r) not in kept and min(r["sel_alpha_t"], r["sel_t"]) >= T_WATCH and r["sel_net2"] > 0]
+
+
+def together(rows: list[dict], control_from: pd.Timestamp = CONTROL_FROM) -> dict | None:
+    """Les règles données tenues ensemble, une position de même taille chacune.
+    Les gains sont en fraction de la taille d'une position."""
     if not rows:
         return None
-    risk = {i: r["daily"][r["daily"].index < control_from].std(ddof=1) for i, r in enumerate(rows)}
-    weights = {i: 1 / v for i, v in risk.items() if v and v > 0}
-    if not weights:
-        return None
-    scale = sum(weights.values())
-    table = pd.DataFrame({i: rows[i]["daily"] * w / scale for i, w in weights.items()}).fillna(0.0)
-    daily = table.sum(axis=1).sort_index()
-    out = {"rules": len(weights), "daily": daily}
+    daily = pd.DataFrame({i: r["daily"] for i, r in enumerate(rows)}).fillna(0.0).sum(axis=1).sort_index()
+    out = {"rules": len(rows), "daily": daily}
     for label, keep in (("sel", daily.index < control_from), ("ctl", daily.index >= control_from)):
         part = daily[keep]
         out[f"{label}_net"] = float(part.sum())
@@ -346,6 +351,7 @@ def portfolio(rows: list[dict], control_from: pd.Timestamp = CONTROL_FROM) -> di
         out[f"{label}_t"] = t_stat(part)
         total = part.cumsum()
         out[f"{label}_fall"] = float((total - total.cummax()).min()) if len(total) else 0.0
+        out[f"{label}_worst_day"] = float(part.min()) if len(part) else 0.0
     return out
 
 
@@ -389,9 +395,9 @@ def to_markdown(results: list[dict]) -> str:
         by_luck = len(results) * 0.023
         lines += [
             "",
-            f"{len(chosen)} combinaisons retenues sur {len(results)}. Le hasard seul en ferait passer environ {num(by_luck, 0)} "
-            f"(2,3 % des combinaisons dépassent t = 2 sans aucun avantage). En 2026, {len(held)} sur {len(chosen)} restent positives ; "
-            "une règle sans avantage a un peu moins d'une chance sur deux de l'être, à cause des frais.",
+            f"Combinaisons retenues : {len(chosen)} sur {len(results)}. Sans frais et sans aucun avantage, le hasard seul en ferait passer "
+            f"environ {num(by_luck, 0)} (2,3 % dépassent t = 2) ; les frais tirent tout vers le bas. "
+            f"Encore positives en 2026 : {len(held)} sur {len(chosen)}.",
         ]
     else:
         lines += ["Aucune combinaison ne passe la sélection."]
@@ -400,24 +406,36 @@ def to_markdown(results: list[dict]) -> str:
         "",
         f"Repère : la moyenne des {len(results)} combinaisons en 2026, retenues ou non, est de {pct(everyone_ctl)}, "
         f"et {(everything['ctl_net'] > 0).mean() * 100:.0f} % sont positives.",
-        "",
-        "## Les règles retenues, tenues ensemble",
-        "",
     ]
-    book = portfolio(chosen)
-    if book:
-        worst = min(book["sel_fall"], book["ctl_fall"])
-        safe = 0.5 / abs(worst) if worst < 0 else float("inf")
+    near = sorted(watched(results), key=lambda r: -r["sel_t"])
+    if near:
         lines += [
-            "Capital partagé entre les règles retenues, chacune pesée à l'inverse de sa volatilité de 2024-2025. Sans levier.",
             "",
-            "| Période | Gain | Par an | t | Pire baisse |",
-            "| --- | --- | --- | --- | --- |",
-            f"| 2024-2025 (a servi à choisir : flatteur par construction) | {pct(book['sel_net'])} | {pct(book['sel_year'])} | {num(book['sel_t'])} | {pct(book['sel_fall'])} |",
-            f"| 2026 (contrôle) | {pct(book['ctl_net'])} | {pct(book['ctl_year'])} | {num(book['ctl_t'])} | {pct(book['ctl_fall'])} |",
+            "## Juste sous la barre",
             "",
-            f"Levier où la pire baisse mesurée coûterait la moitié du compte : {num(safe)}. "
-            f"À ce levier, le gain de 2026 serait de {pct(book['ctl_net'] * safe) if np.isfinite(safe) else 'sans objet'}, et la pire baisse de 50 %.",
+            f"Même filtre avec un t d'au moins {num(T_WATCH)} au lieu de {num(T_MIN, 0)}. Ce seuil a été fixé après avoir lu les résultats : "
+            "c'est une liste à surveiller, moins solide que la sélection.",
+            "",
+            "| Marché | Séance | Règle | Trades | Gain moyen par trade, avant frais | Spread payé | 2024-2025, par an | t | 2026 | t 2026 | 2026, spread doublé |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        ]
+        for r in near:
+            lines.append(
+                f"| {r['name']} | {r['session']} | {r['rule']} | {r['trades']} | {pct(r['avg_trade'], 3)} | {num(r['paid'] * 100, 3)} % | "
+                f"{pct(r['sel_year'])} | {num(r['sel_t'])} | {pct(r['ctl_net'])} | {num(r['ctl_t'])} | {pct(r['ctl_net2'])} |"
+            )
+    lines += ["", "## Tenues ensemble", ""]
+    book = together(chosen + near)
+    if book:
+        money = lambda value: f"{value * POSITION:+,.0f} €".replace(",", " ")
+        lines += [
+            f"Les {book['rules']} règles ci-dessus (retenues et juste sous la barre), une position de {f'{POSITION:,}'.replace(',', ' ')} € "
+            "chacune, sans rien réinvestir. Elles ne sont pas toutes en position en même temps.",
+            "",
+            "| Période | Gain | Par an | t | Pire baisse | Pire journée |",
+            "| --- | --- | --- | --- | --- | --- |",
+            f"| 2024-2025 (a servi à choisir : flatteur par construction) | {money(book['sel_net'])} | {money(book['sel_year'])} | {num(book['sel_t'])} | {money(book['sel_fall'])} | {money(book['sel_worst_day'])} |",
+            f"| 2026 (contrôle) | {money(book['ctl_net'])} | {money(book['ctl_year'])} | {num(book['ctl_t'])} | {money(book['ctl_fall'])} | {money(book['ctl_worst_day'])} |",
         ]
     else:
         lines += ["Rien à tenir ensemble."]

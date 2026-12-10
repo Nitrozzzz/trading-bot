@@ -1,4 +1,4 @@
-"""Bot complet, en démo : la règle de zone de bruit sur plusieurs marchés, chacun sur sa séance.
+"""Bot complet, en démo : plusieurs marchés, chacun avec sa règle et sa séance.
 
 Usage : python -m fast.engine --mode check|session|flatten [--until HH:MM]
 
@@ -16,14 +16,14 @@ from __future__ import annotations
 import argparse
 import os
 import time
-from datetime import datetime, time as clock_time
+from datetime import date, datetime, time as clock_time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
 import yaml
 
-from . import demo, rules
+from . import demo, rules, scan
 from .capital import CapitalClient, CapitalError
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -31,16 +31,29 @@ STATE_ROOT = demo.ROOT / "state" / "v2"
 MARKETS_FILE = demo.ROOT / "markets.yaml"
 EARLY_MINUTES = 120   # un passage ne démarre pas plus tôt que cela avant la première décision
 
+# Règles disponibles : la position voulue à la dernière bougie close. Le bot coupe lui-même en fin de séance.
+RULES = {
+    "noise_area": lambda bars, market: rules.noise_area(bars, market["lookback_days"], flat_overnight=False),
+    "open_drive": lambda bars, market: scan.open_drive(bars, flat_last=False),
+    "range_breakout": lambda bars, market: scan.range_breakout(bars, market.get("range_bars", 1), flat_last=False),
+}
 
-def load_markets(path: Path = MARKETS_FILE, base_epic: str | None = None) -> list[dict]:
-    """Marchés du bot complet, réglages par défaut fusionnés. Refuse le marché du test de base."""
+
+def load_markets(path: Path = MARKETS_FILE, base_epic: str | None = None, today: date | None = None) -> list[dict]:
+    """Marchés du bot complet, réglages par défaut fusionnés. Refuse le marché du
+    test de base. Un marché daté (`start`) n'est pas pris avant ce jour-là."""
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     reserved = base_epic if base_epic is not None else demo.load_config()["epic"]
+    today = today or datetime.now(PARIS).date()
     markets = []
     for row in data.get("markets") or []:
         market = {**data.get("defaults", {}), **row}
+        if market.get("start") and today < date.fromisoformat(str(market["start"])):
+            continue
         if market["epic"] == reserved:
             raise CapitalError(f"{reserved} est réservé au test de base")
+        if market.setdefault("rule", "noise_area") not in RULES:
+            raise CapitalError(f"{market['epic']} : règle inconnue ({market['rule']})")
         markets.append(market)
     return markets
 
@@ -68,14 +81,26 @@ def decide(bars: pd.DataFrame, now: datetime, market: dict, expected_bar: pd.Tim
     info = {"bar": last, "close": float(closed["close"].iloc[-1])}
     if expected_bar is not None and last != expected_bar:
         return {**info, "target": None, "reason": f"bougie de {expected_bar:%H:%M} pas encore publiée"}
-    bounds = rules.noise_bounds(closed, market["lookback_days"]).iloc[-1]
-    info.update(upper=float(bounds["upper"]), lower=float(bounds["lower"]))
+    name = market.get("rule", "noise_area")
+    bounds = rules.noise_bounds(closed, market["lookback_days"]).iloc[-1] if name == "noise_area" else None
+    if bounds is not None:
+        info.update(upper=float(bounds["upper"]), lower=float(bounds["lower"]))
     if last.time() >= clock_time.fromisoformat(market["last_bar"]):
         return {**info, "target": 0.0, "reason": "fin de séance"}
-    if pd.isna(bounds["upper"]):
+    if bounds is not None and pd.isna(bounds["upper"]):
         return {**info, "target": 0.0, "reason": "historique insuffisant"}
-    target = float(rules.noise_area(closed, market["lookback_days"], flat_overnight=False).iloc[-1])
-    return {**info, "target": target, "reason": ""}
+    return {**info, "target": float(RULES[name](closed, market).iloc[-1]), "reason": ""}
+
+
+def planned_size(client, market: dict) -> dict:
+    """Lecture seule : la taille que le bot prendrait maintenant sur ce marché, et ce qu'elle pèse en euros."""
+    details = client.market(market["epic"])
+    snap = details.get("snapshot") or {}
+    price = (float(snap["bid"]) + float(snap["offer"])) / 2
+    fx = demo.usd_per_eur(client, (details.get("instrument") or {}).get("currency", "USD"))
+    size = demo.position_size(market, details, price, fx)
+    return {"taille": size, "cours": round(price, 3), "change": round(fx, 4), "position_eur": round(size * price / fx),
+            "plafond_ok": size * price <= market["max_notional"]}
 
 
 def decision_times(now: datetime, market: dict) -> list[datetime]:
@@ -136,7 +161,7 @@ def main() -> int:
     parser.add_argument("--until", help="dernière décision à traiter, heure de Paris (HH:MM)")
     parser.add_argument("--state-dir", default=str(STATE_ROOT))
     args = parser.parse_args()
-    markets = load_markets()
+    markets = load_markets(today=date.max if args.mode == "check" else None)   # la lecture montre aussi les marchés pas encore démarrés
     keys = [os.environ.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")]
     if not all(keys):
         print("Clé démo Capital.com absente des secrets")
@@ -155,7 +180,8 @@ def main() -> int:
             continue
         info = decide(session_bars(client, market, now), now, market)
         shown = {k: (f"{v:%Y-%m-%d %H:%M}" if k == "bar" and v is not None else v) for k, v in info.items()}
-        print(market["epic"], "| décision :", shown, "| positions du bot :", len(demo.my_positions(client, market, state)))
+        print(market["epic"], "| règle :", market["rule"], "| décision :", shown, "| positions du bot :", len(demo.my_positions(client, market, state)))
+        print("   taille prévue :", planned_size(client, market))
     return 0
 
 

@@ -532,6 +532,12 @@ def test_engine_markets_exclude_the_base_test_market(tmp_path):
     markets = engine.load_markets()
     assert markets and all(m["epic"] != demo.load_config()["epic"] for m in markets)
     assert all({"zone", "open", "last_bar", "close", "stake_eur", "stop_distance_pct"} <= set(m) for m in markets)
+    assert all(m["rule"] in engine.RULES for m in markets)
+    dated = tmp_path / "dated.yaml"
+    dated.write_text("defaults: {}\nmarkets:\n  - epic: GOLD\n    start: 2026-12-11\n  - epic: DE40\n", encoding="utf-8")
+    from datetime import date
+    assert [m["epic"] for m in engine.load_markets(dated, base_epic="US100", today=date(2026, 12, 10))] == ["DE40"]
+    assert [m["epic"] for m in engine.load_markets(dated, base_epic="US100", today=date(2026, 12, 11))] == ["GOLD", "DE40"]
     bad = tmp_path / "markets.yaml"
     bad.write_text("defaults: {}\nmarkets:\n  - epic: US100\n", encoding="utf-8")
     with pytest.raises(demo.CapitalError):
@@ -554,6 +560,27 @@ def test_engine_decision_matches_the_backtest_rule_on_a_european_session():
     assert engine.decide(bars, (last + pd.Timedelta(minutes=31)).to_pydatetime(), DE40)["target"] == 0.0
     times = engine.decision_times(last.to_pydatetime(), DE40)
     assert len(times) == 17 and times[0].strftime("%H:%M") == "09:30" and times[-1].strftime("%H:%M") == "17:30"
+
+
+def test_engine_other_rules_match_their_backtest_bar_by_bar(tmp_path):
+    from fast import engine, scan
+
+    bars = paris_bars()
+    day = bars.index[-1].date()
+    for name, expected in (("open_drive", scan.open_drive(bars)), ("range_breakout", scan.range_breakout(bars))):
+        market = {**DE40, "rule": name}
+        targets = []
+        for bar in bars.index[bars.index.date == day][:-1]:
+            now = (bar + pd.Timedelta(minutes=30, seconds=5)).to_pydatetime()
+            targets.append(engine.decide(bars, now, market, expected_bar=bar)["target"])
+            assert targets[-1] == expected.loc[bar], (name, bar)
+        assert any(targets), name                                          # la règle a bien pris position ce jour-là
+        last = bars.index[-1]
+        assert engine.decide(bars, (last + pd.Timedelta(minutes=31)).to_pydatetime(), market)["target"] == 0.0
+    bad = tmp_path / "markets.yaml"
+    bad.write_text("defaults: {}\nmarkets:\n  - epic: GOLD\n    rule: boule_de_cristal\n", encoding="utf-8")
+    with pytest.raises(demo.CapitalError):
+        engine.load_markets(bad, base_epic="US100")
 
 
 def test_engine_session_follows_the_clock_and_ends_flat(tmp_path):
@@ -1038,8 +1065,11 @@ def test_scan_selects_on_the_first_period_only_and_reports_the_control(tmp_path,
     lucky = {**one, "sel_t": 3.0, "sel_alpha_t": 3.0, "sel_net2": 0.01}
     unlucky = {**one, "sel_t": 3.0, "sel_alpha_t": 3.0, "sel_net2": -0.01, "ctl_net": 9.0}   # un bon contrôle ne rattrape rien
     assert scan.selected([lucky, unlucky]) == [lucky]
-    book = scan.portfolio([lucky, lucky])
-    assert book["rules"] == 2 and book["ctl_net"] == pytest.approx(one["ctl_net"])
+    near = {**one, "sel_t": 1.7, "sel_alpha_t": 1.6, "sel_net2": 0.01}
+    assert scan.watched([lucky, unlucky, near]) == [near]                  # sous la barre, montré à part
+    book = scan.together([lucky, near])
+    assert book["rules"] == 2 and book["ctl_net"] == pytest.approx(2 * one["ctl_net"])   # une position de même taille chacune
+    assert book["ctl_fall"] <= 0 and book["ctl_worst_day"] <= 0
     text = scan.to_markdown(results)
     assert "2026" in text and all(label in text for label in scan.SESSION_RULES)
     assert len(scan.table(results)) == len(results)

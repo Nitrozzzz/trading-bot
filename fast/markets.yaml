@@ -1,23 +1,49 @@
 # Marchés du bot complet, en démo. Le test de base (fast/config.yaml) garde
 # l'US Tech 100 pour lui : ce fichier ne doit jamais le reprendre.
+#
+# Chaque marché vient du tour des marchés (fast/RESULTATS-tour.md) : seules les
+# combinaisons positives sur 2024-2025 puis sur 2026 sont ici. Tailles relevées
+# le 10 décembre 2026 avec l'accord de Ben : environ 10 000 € par position.
 defaults:
   resolution: MINUTE_30
   bar_minutes: 30
+  rule: noise_area           # noise_area, open_drive ou range_breakout
   lookback_days: 14
   size: null                 # taille imposée ; null = calculée depuis la mise et le levier
-  stake_eur: 150
-  leverage: 1.0
-  kill_switch_floor: 0.60
-  max_daily_loss_pct: 3.0
-  stop_distance_pct: 2.5
+  stake_eur: 2500            # mise de référence : le coupe-circuit se mesure sur elle
+  leverage: 4.0              # position = mise x levier, soit 10 000 €
+  kill_switch_floor: 0.50    # marché arrêté après 1 250 € de perte cumulée
+  max_daily_loss_pct: 3.0    # plus de nouvelle position après 300 € de perte dans la journée
+  stop_distance_pct: 2.5     # stop garanti : 250 € au plus par trade, hors prime
   guaranteed_stop: true
-  max_notional: 1000
+  max_notional: 15000        # plafond d'une position, dans la devise du marché
 
 markets:
-  # En observation : +22 % en trois ans au backtest, sans preuve statistique (t = 1,9).
+  # Momentum par zone de bruit : +7,8 % par an sur 2024-2025 (t = 1,8), +4,4 % en 2026.
   - epic: DE40
     name: Allemagne 40
     zone: Europe/Paris
     open: "09:00"            # première bougie de la séance
     last_bar: "17:00"        # dernière bougie : plus de nouvelle position après elle
     close: "17:30"           # tout est fermé à cette heure
+
+  # Cassure de la première demi-heure de Londres : +6,4 % par an sur 2024-2025 (t = 1,6), +3,7 % en 2026.
+  - epic: USDJPY
+    name: USD/JPY
+    rule: range_breakout
+    start: 2026-12-11
+    zone: Europe/London
+    open: "08:00"
+    last_bar: "16:30"
+    close: "17:00"
+    max_notional: 2500000    # en yens
+
+  # Sens de l'ouverture gardé toute la séance de New York : +14,4 % par an sur 2024-2025 (t = 2,3), +8,0 % en 2026.
+  - epic: GOLD
+    name: Or
+    rule: open_drive
+    start: 2026-12-11
+    zone: America/New_York
+    open: "09:30"
+    last_bar: "15:30"
+    close: "16:00"
