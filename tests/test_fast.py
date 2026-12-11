@@ -2021,3 +2021,19 @@ def test_review_report_has_the_promotion_section(tmp_path):
     text = explore.to_markdown(explore.review(done, cfg, rules, {}), done, cfg)
     assert "Cases qui remplissent toutes les conditions : cassure, indices." in text
     assert "## Promotion" not in explore.to_markdown(explore.review(done, cfg), done, cfg)     # sans critères, pas de section
+
+
+# --- Zone de bruit : sorties plus larges (demande de Ben du 10 décembre) ---
+
+def test_noise_area_exit_defaults_to_the_rule_in_place_and_wider_exits_hold_longer():
+    from fast import ideas
+    bars = half_hour_bars()
+    base = rules.noise_area(bars)
+    assert (ideas.noise_area_exit(bars) == base).all()
+    two, held = ideas.noise_area_exit(bars, confirm=2), ideas.noise_area_exit(bars, hold=True)
+    last = pd.Series(bars.index.date, index=bars.index) != pd.Series(bars.index.date, index=bars.index).shift(-1)
+    assert (held[last] == 0).all() and (two[last] == 0).all()                 # tout est fermé le soir
+    assert (held != 0).sum() >= (two != 0).sum() >= (base != 0).sum()         # une sortie plus large garde plus longtemps
+    assert ((base != 0) <= (held != 0)).all()                                 # et ne sort jamais plus tôt que la règle en place
+    entries = lambda pos: ((pos != 0) & (pos.shift(1).fillna(0) == 0)).sum()
+    assert entries(held) <= entries(base)                                     # moins d'allers-retours

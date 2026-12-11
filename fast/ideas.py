@@ -7,6 +7,7 @@ des marchés (sélection 2024-2025, contrôle 2026). Aucune clé, aucun ordre.
 1. La dernière demi-heure reprend le sens de la première (Gao, Han, Li et Zhou, 2018).
 2. La même, les seuls jours agités (première demi-heure plus forte que d'habitude).
 3. Taille réglée sur la volatilité, pour les quatre règles du compte Règles.
+7. Zone de bruit : une sortie plus large (deux bougies de suite, marge sous la frontière, fin de séance).
 """
 from __future__ import annotations
 
@@ -52,6 +53,48 @@ def volatility_weights(bars: pd.DataFrame, fast: int = 20, low: float = 0.25, hi
     return weights
 
 
+def noise_area_exit(bars: pd.DataFrame, lookback: int = 14, confirm: int = 1, margin: float = 0.0, hold: bool = False) -> pd.Series:
+    """La règle de zone de bruit avec une sortie plus large. L'entrée ne change pas : le cours sort de la zone.
+
+    confirm : bougies de suite dans la zone avant de couper (1 : la règle en place).
+    margin : la position n'est coupée que si le cours est rentré de cette part de la largeur de la zone (0 : dès la frontière).
+    hold : la position est gardée jusqu'à la fin de la séance, sauf si le cours sort de l'autre côté (elle se retourne).
+    Dans tous les cas, tout est fermé sur la dernière bougie du jour."""
+    bounds = rules.noise_bounds(bars, lookback)
+    close, upper, lower = bars["close"].to_numpy(), bounds["upper"].to_numpy(), bounds["lower"].to_numpy()
+    days = bars.index.date
+    out = np.zeros(len(bars))
+    side, inside = 0.0, 0
+    for i in range(len(bars)):
+        if i == 0 or days[i] != days[i - 1]:
+            side, inside = 0.0, 0
+        if upper[i] != upper[i]:           # pas encore assez d'historique pour la zone
+            side = 0.0
+        elif close[i] > upper[i] or close[i] < lower[i]:
+            side, inside = (1.0 if close[i] > upper[i] else -1.0), 0
+        elif side != 0.0 and not hold:
+            depth = margin * (upper[i] - lower[i])
+            if (side > 0 and close[i] <= upper[i] - depth) or (side < 0 and close[i] >= lower[i] + depth):
+                inside += 1
+                if inside >= confirm:
+                    side, inside = 0.0, 0
+            else:
+                inside = 0
+        out[i] = side
+    position = pd.Series(out, index=bars.index)
+    return rules._flat_on_last_bar(position, rules._days(bars))
+
+
+EXITS = [  # variante, réglages
+    ("règle en place : coupe dès que le cours rentre dans la zone", {}),
+    ("coupe après 2 bougies de suite dans la zone", {"confirm": 2}),
+    ("coupe après 3 bougies de suite dans la zone", {"confirm": 3}),
+    ("coupe si le cours est rentré de 10 % de la largeur de la zone", {"margin": 0.10}),
+    ("coupe si le cours est rentré de 25 % de la largeur de la zone", {"margin": 0.25}),
+    ("garde jusqu'à la fin de la séance", {"hold": True}),
+]
+
+
 def session(epic: str, label: str | None = None) -> pd.DataFrame | None:
     found, _ = scan.frames(epic)
     for name, bars in found:
@@ -89,7 +132,22 @@ def run() -> dict:
         for variant, series in (("taille fixe", daily), ("taille selon la volatilité", daily * weights)):
             sizing.append({"epic": epic, "regle": name, "variante": variant, "poids_moyen": float(weights.mean()) if variant != "taille fixe" else 1.0,
                            **measure(series)})
-    return {"momentum": momentum, "sizing": sizing}
+    exits = []
+    for epic, label in (("DE40", "Europe"), ("US100", "New York")):
+        bars = session(epic, label)
+        if bars is None:
+            continue
+        base = None
+        for name, settings in EXITS:
+            row = scan.evaluate(bars, noise_area_exit(bars, **settings))
+            daily = row["daily"]
+            base = daily if base is None else base
+            gap = daily - base           # le même jour, la variante moins la règle en place
+            exits.append({"epic": epic, "variante": name, **{k: row[k] for k in ("trades", "win_rate", "avg_trade", "sel_year", "sel_t", "ctl_year", "ctl_t", "fall")},
+                          "pire_jour": float(daily.min()), "gros_perdants": int((daily < -0.01).sum()),
+                          "ecart_t": scan.t_stat(gap) if settings else float("nan"),
+                          "par_an": {int(year): float(total) for year, total in daily.groupby(daily.index.year).sum().items()}})
+    return {"momentum": momentum, "sizing": sizing, "exits": exits}
 
 
 def fr(value: float, digits: int = 1, sign: bool = True) -> str:
@@ -119,6 +177,27 @@ def to_markdown(result: dict) -> str:
     for r in result["sizing"]:
         lines.append(f"| {r['epic']} | {r['regle']} | {r['variante']} | {fr(r['poids_moyen'], 2, False)} | {fr(r['sel_year'] * 100)} % | {fr(r['sel_t'])} | "
                      f"{fr(r['ctl_year'] * 100)} % | {fr(r['ctl_t'])} | {fr(r['fall'] * 100)} % |")
+    if result.get("exits"):
+        lines += ["", "## 7. Zone de bruit : une sortie plus large (demande de Ben du 10 décembre)", "",
+                  "La règle en place coupe la position dès que le cours rentre dans la zone de bruit. Le 10 décembre, sur l'Allemagne 40, "
+                  "elle a ainsi fait cinq trades pour -132 points au total ; la vente de 9 h 30 gardée jusqu'à 17 h 30 aurait fini à +247 points. "
+                  "Un jour ne prouve rien : voici les mêmes entrées avec des sorties plus larges sur trois ans. « Écart avec la règle en place » "
+                  "est le t de la différence de gain, jour par jour, entre la variante et la règle en place : en dessous de 2, la différence "
+                  "peut venir du hasard.", "",
+                  "| Marché | Sortie | Trades | Gagnants | Par an, 2024-2025 | t | Par an, 2026 | t | Écart avec la règle en place (t) | Pire jour | Jours à plus de 1 % de perte |",
+                  "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+        for r in result["exits"]:
+            lines.append(f"| {r['epic']} | {r['variante']} | {r['trades']} | {r['win_rate'] * 100:.0f} % | {fr(r['sel_year'] * 100)} % | {fr(r['sel_t'])} | "
+                         f"{fr(r['ctl_year'] * 100)} % | {fr(r['ctl_t'])} | {fr(r['ecart_t'])} | {fr(r['pire_jour'] * 100)} % | {r['gros_perdants']} |")
+        years = sorted({year for r in result["exits"] for year in r["par_an"]})
+        lines += ["", "Gain de chaque année (somme des rendements, sans levier) :", "",
+                  "| Marché | Sortie | " + " | ".join(str(y) for y in years) + " |", "|---|---|" + "---:|" * len(years)]
+        for r in result["exits"]:
+            lines.append(f"| {r['epic']} | {r['variante']} | " + " | ".join(f"{fr(r['par_an'].get(y, float('nan')) * 100)} %" for y in years) + " |")
+        lines += ["", "Lecture : sur l'Allemagne 40, garder la position jusqu'à la fin de la séance fait mieux que la règle en place chacune des "
+                  "trois années, et couper après deux bougies aussi sur deux années sur trois. Mais aucun écart n'atteint un t de 2 : l'avantage "
+                  "n'est pas établi, il est seulement du bon côté. En échange, les mauvais jours sont plus gros (pire jour doublé). Sur l'US Tech 100, "
+                  "rien de net en 2024-2025, mieux en 2026. Le stop garanti du bot (2,5 %) et l'écart d'exécution ne sont pas dans ce calcul."]
     lines += ["", "## Restent à tester", "",
               "- 4. Annonces macro américaines (inflation, emploi, Fed) : suivre la première réaction, ou éviter ces jours-là.",
               "- 5. Limite d'exposition par groupe de marchés liés : comparée sur les trades du rejeu, jamais imposée.",
