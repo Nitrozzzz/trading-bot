@@ -88,9 +88,11 @@ def load(data_dir: Path = DATA_DIR) -> dict[str, dict]:
     markets = {}
     for path in sorted(data_dir.glob("*.csv.gz")):
         epic = path.name[:-len(".csv.gz")]
+        if not kinds.get(epic):     # pas un fichier de cours : les trades du rejeu précédent sont gardés dans le même dossier
+            continue
         frame = pd.read_csv(path, index_col=0, parse_dates=True)
         frame = frame[(frame["close"] > 0) & (frame["spread"] >= 0)]
-        if frame.empty or not kinds.get(epic):
+        if frame.empty:
             continue
         markets[epic] = market(frame, kinds[epic])
     return markets

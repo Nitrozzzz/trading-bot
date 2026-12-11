@@ -2115,3 +2115,12 @@ def test_exit_table_and_group_cap(tmp_path):
     text = exits.to_markdown(trades, compared, table, exits.group_caps(book))
     assert "## Sorties comparées sur les mêmes entrées" in text and "## Limite par groupe de marchés liés" in text and "toutes les idées" in text
 
+
+
+def test_replay_load_skips_files_that_are_not_prices(tmp_path):
+    from fast import replay
+    stamps = pd.date_range("2026-12-01 10:00", periods=3, freq="min", tz="UTC")
+    pd.DataFrame({"close": [1.0, 1.1, 1.2], "spread": [0.01] * 3}, index=stamps).to_csv(tmp_path / "US500.csv.gz", compression="gzip")
+    pd.DataFrame({"idee": ["elan-5"], "marche": ["US500"]}).to_csv(tmp_path / "trades.csv.gz", index=False, compression="gzip")
+    (tmp_path / "classes.json").write_text('{"US500": "INDICES"}', encoding="utf-8")
+    assert list(replay.load(tmp_path)) == ["US500"]
