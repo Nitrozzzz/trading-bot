@@ -49,7 +49,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import yaml
 
-from . import demo
+from . import demo, guard as protections
 from .capital import CapitalClient, CapitalError, chosen_account
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -507,13 +507,18 @@ def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: di
             continue
         if any(t["marche"] == trade["marche"] for t in live) or sum(t["classe"] == trade["classe"] for t in live) >= cfg["max_per_class"]:
             continue
+        q, watch = quotes[trade["marche"]], desk.get("guard")   # watch : les protections (fast/guard.py), None quand elles sont coupées
         try:
-            refusal = place(desk["client"], cfg, trade, quotes[trade["marche"]], now, desk["rates"])
+            refusal = watch.entry({"epic": trade["marche"], "direction": trade["direction"], "notional_eur": cfg["position_eur"],
+                                   "spread_pct": q["spread"] * 100, "mid": q["mid"]}, now) if watch is not None else ""
+            refusal = f"protections : {refusal}" if refusal else place(desk["client"], cfg, trade, q, now, desk["rates"])
         except Exception as exc:
             refusal = f"{type(exc).__name__} {exc}"
         if refusal:
             print(f"{now:%H:%M} pas d'ordre {trade['idee']} {trade['marche']} : {refusal}")
             continue
+        if watch is not None:
+            watch.filled(trade["marche"], trade["direction"], trade["entree"], trade["prix_reel"], now)
         sent += 1
         tally["ordres"] += 1
         print(f"{now:%H:%M} ordre {trade['idee']} {trade['marche']} {'achat' if trade['direction'] > 0 else 'vente'} : taille {trade['taille']}"
@@ -538,6 +543,8 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
         if q["open"] and q["spread"] * 100 <= cfg["max_spread_pct"]:
             candidates += triggers(cfg["ideas"], q, seen, cfg["min_move_spreads"])
     candidates += rankings(cfg["ideas"], quotes, tape, now, cfg)
+    if desk is not None and desk.get("guard") is not None:
+        desk["guard"].watch(quotes, now)   # écart habituel et cours figés, pour les protections
     counts = {"marches": len(quotes), "ouverts": sum(q["open"] for q in quotes.values()), "sorties": 0, "entrees": 0, "ordres": 0}
     for key, trade in list(book.items()):
         due = datetime.fromisoformat(trade["sortie_prevue"])
@@ -622,7 +629,7 @@ def open_desk(client, cfg: dict, state_dir: Path, book: dict | None = None, rng=
         print("Ordres réels refusés : l'explorateur n'a pas son propre compte. Les trades sont seulement notés.")
         return None
     desk = {"client": client, "scores": load_scores(state_dir), "tally": load_desk(state_dir), "rng": rng or random.Random(), "rates": {},
-            "closing_only": not cfg.get("orders")}
+            "closing_only": not cfg.get("orders"), "guard": protections.start(client, state_dir)}   # None en démo : protections coupées
     try:   # positions du compte que le journal ne connaît pas : comptées, jamais touchées
         known = {t.get("deal") for t in (book or {}).values()}
         strays = sum(p["position"]["dealId"] not in known for p in client.positions())

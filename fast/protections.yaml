@@ -1,0 +1,35 @@
+# Protections pour l'argent réel (fast/guard.py). Explications : fast/PROTECTIONS.md.
+#
+# Ben, le 10 décembre 2026 : « Prépare les limites et protection mais ne les active pas pour l'instant,
+# on ne les activera que quand on passera à de l'argent réel, à part si un moment tu trouves utile de
+# les ajouter pour l'apprentissage des bots. » En démo le mode reste donc « off » : rien n'est lu, rien
+# n'est refusé, les bots se comportent exactement comme sans ce fichier.
+#
+#   "off"      protections coupées
+#   "observe"  chaque protection est évaluée et ce qu'elle aurait refusé est noté ; aucun ordre n'est bloqué
+#   "on"       un ordre refusé par une protection ne part pas
+mode: "off"
+
+# Les seuils sont des valeurs de départ, à fixer avec Ben au passage en argent réel.
+# Un seuil vide coupe sa protection. Une protection empêche d'ouvrir une position, elle n'en ferme jamais une.
+
+# Pertes du compte (toutes positions et tous bots du compte confondus)
+max_daily_loss_pct: 2.0        # plus d'entrée ce jour-là quand le compte a perdu 2 % depuis minuit, positions ouvertes comprises
+max_weekly_loss_pct: 5.0       # plus d'entrée jusqu'au lundi quand le compte a perdu 5 % depuis lundi
+max_drawdown_pct: 15.0         # coupe-circuit : compte à 15 % sous son plus haut, plus aucune entrée avant une relance à la main
+
+# Exposition
+max_leverage: 2.0              # somme des positions, nouvel ordre compris, en multiple de la valeur du compte
+max_market_pct: 100.0          # position sur un seul marché, en % du compte
+max_group_pct: 150.0           # exposition nette d'un groupe de marchés liés (indices américains, dollar, métaux...), en % du compte
+
+# Moments et marchés à éviter
+macro_before_minutes: 15       # pas d'entrée de 15 minutes avant une annonce américaine (inflation, emploi, Fed)...
+macro_after_minutes: 30        # ...à 30 minutes après
+max_spread_ratio: 3.0          # pas d'entrée quand l'écart achat-vente dépasse 3 fois l'écart habituel du marché
+frozen_minutes: 10             # pas d'entrée sur un cours qui n'a pas bougé depuis 10 minutes
+
+# Exécution
+max_slippage_pct: 0.10         # écart toléré entre le prix décidé et le prix servi, en % du prix
+slippage_strikes: 3            # au troisième ordre du jour servi au-delà : plus d'entrée ce jour-là
+max_orders_per_day: 100        # plafond d'ordres par bot et par jour

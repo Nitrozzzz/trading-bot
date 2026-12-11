@@ -2,6 +2,8 @@ name: Audit du compte démo
 
 # Ce que le compte dit lui-même de quelques marchés nommés : positions, ordres passés,
 # résultats encaissés. Sur demande, ferme les positions ouvertes sur ces marchés.
+# Avec « protections », montre aussi ce que chaque protection pour l'argent réel (fast/guard.py) dit du
+# compte maintenant, quel que soit son mode : lecture seule, des pourcentages, aucun montant.
 # Aucun commit. Journal public : seuls les marchés nommés sont montrés.
 
 on:
@@ -20,6 +22,10 @@ on:
         default: "24"
       close:
         description: "Fermer les positions ouvertes sur ces marchés"
+        type: boolean
+        default: false
+      protections:
+        description: "Montrer ce que disent les protections pour l'argent réel (lecture seule)"
         type: boolean
         default: false
 
@@ -52,3 +58,11 @@ jobs:
           else
             python -u -m fast.audit --account "$ACCOUNT" --epics "$EPICS" --hours "$HOURS"
           fi
+      - name: Protections (lecture seule)
+        if: ${{ inputs.protections }}
+        env:
+          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
+          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
+          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
+          ACCOUNT: ${{ inputs.account }}
+        run: python -u -m fast.guard --account "$ACCOUNT"

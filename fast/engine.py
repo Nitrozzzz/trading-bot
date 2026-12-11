@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import yaml
 
-from . import demo, rules, scan
+from . import demo, guard as protections, rules, scan
 from .capital import CapitalClient, CapitalError
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -146,8 +146,26 @@ def decision_times(now: datetime, market: dict) -> list[datetime]:
     return list(pd.date_range(start, end, freq=f"{market['bar_minutes']}min").to_pydatetime())[1:]
 
 
-def step(client, market: dict, state_dir: Path, moment: datetime, clock, sleep) -> None:
-    """Une décision sur un marché, ordres compris."""
+def guarded(client, market: dict, state: dict, info: dict, watch) -> dict:
+    """Passe une nouvelle position par les protections (fast/guard.py). Un refus ramène la cible à zéro :
+    pas d'ouverture, et une position en cours dans le même sens n'est jamais touchée."""
+    held = demo.my_positions(client, market, state)
+    current = 0.0 if not held else (1.0 if held[0]["position"]["direction"] == "BUY" else -1.0)
+    if not info.get("target") or info["target"] == current:
+        return info
+    try:
+        snap = client.market(market["epic"]).get("snapshot") or {}
+        bid, offer = float(snap["bid"]), float(snap["offer"])
+        mid = (bid + offer) / 2
+        refusal = watch.entry({"epic": market["epic"], "direction": info["target"], "notional_eur": planned_size(client, market)["position_eur"],
+                               "spread_pct": (offer - bid) / mid * 100, "mid": mid})
+    except Exception as exc:   # dans le doute, le mode « on » refuse ; le mode « observe » ne bloque jamais rien
+        refusal = f"lecture impossible ({type(exc).__name__})" if watch.cfg["mode"] == "on" else ""
+    return {**info, "target": 0.0, "reason": f"protections : {refusal}"} if refusal else info
+
+
+def step(client, market: dict, state_dir: Path, moment: datetime, clock, sleep, watch=None) -> None:
+    """Une décision sur un marché, ordres compris. watch : les protections, ou None quand elles sont coupées."""
     expected = pd.Timestamp(moment) - pd.Timedelta(minutes=market["bar_minutes"])
     state = demo.load_state(state_dir)
     info = {"target": None, "bar": None, "reason": "aucune donnée"}
@@ -162,13 +180,19 @@ def step(client, market: dict, state_dir: Path, moment: datetime, clock, sleep) 
     if pd.Timestamp(moment).tz_convert(_zone(market)).time() >= clock_time.fromisoformat(market["close"]):
         info = {**info, "target": 0.0, "reason": "fin de séance"}
     try:
+        if watch is not None:
+            info = guarded(client, market, state, info, watch)
+        before = set(state["deals"])
         demo.sync(client, market, state, state_dir, clock(), info)
+        for deal in set(state["deals"]) - before if watch is not None else ():
+            entry = state["deals"][deal]
+            watch.filled(market["epic"], 1.0 if entry["direction"] == "BUY" else -1.0, info["close"], entry["level"])
     except CapitalError as exc:
         demo.log(state_dir, clock(), market, info, "erreur", note=str(exc))
 
 
 def run_session(client, markets: list[dict], root: Path = STATE_ROOT, until: clock_time | None = None,
-                clock=lambda: datetime.now(PARIS), sleep=time.sleep) -> None:
+                clock=lambda: datetime.now(PARIS), sleep=time.sleep, watch=None) -> None:
     now = clock()
     if now.weekday() >= 5:
         print("Week-end : pas de séance")
@@ -186,7 +210,7 @@ def run_session(client, markets: list[dict], root: Path = STATE_ROOT, until: clo
             continue  # décision déjà passée : on attend la suivante
         if now < moment:
             sleep((moment - now).total_seconds() + 5)
-        step(client, market, root / market["epic"], moment, clock, sleep)
+        step(client, market, root / market["epic"], moment, clock, sleep, watch)
 
 
 def main() -> int:
@@ -206,7 +230,8 @@ def main() -> int:
     if args.mode == "check":
         show_accounts(client, keys, {demo.load_config()["epic"], "US500", *(m["epic"] for m in markets)})
     if args.mode == "session":
-        run_session(client, markets, root, clock_time.fromisoformat(args.until) if args.until else None)
+        run_session(client, markets, root, clock_time.fromisoformat(args.until) if args.until else None,
+                    watch=protections.start(client, root))   # None en démo : protections coupées (fast/protections.yaml)
         return 0
     for market in markets:
         state_dir = root / market["epic"]

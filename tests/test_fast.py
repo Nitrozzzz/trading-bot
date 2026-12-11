@@ -2150,3 +2150,300 @@ def test_macro_calendar_and_reaction_trades():
     assert ideas.reaction_trades(cash, [date(2026, 3, 11)], "08:30").iloc[0] == pytest.approx(0.02)
     down = frame.assign(close=200.0 - frame["close"], open=200.0 - frame["open"])
     assert ideas.reaction_trades(down, [date(2026, 3, 11)], "08:30").iloc[0] > 0      # une baisse se suit à la vente
+
+
+# --- Protections pour l'argent réel (fast/guard.py) ---------------------------
+
+import json
+
+PROTECTIONS = {"mode": "on", "max_daily_loss_pct": 2.0, "max_weekly_loss_pct": 5.0, "max_drawdown_pct": 15.0, "max_leverage": 2.0,
+               "max_market_pct": 100.0, "max_group_pct": 150.0, "macro_before_minutes": 15, "macro_after_minutes": 30,
+               "max_spread_ratio": 3.0, "frozen_minutes": 10, "max_slippage_pct": 0.10, "slippage_strikes": 3, "max_orders_per_day": 100}
+QUIET = datetime(2026, 12, 8, 11, 0, tzinfo=ZoneInfo("Europe/Paris"))   # un mardi sans annonce
+
+
+class GuardBroker:
+    """Faux compte pour les protections : sa valeur, ce qu'il a encaissé depuis minuit, ses positions."""
+
+    def __init__(self, value=10_000.0, open_pnl=0.0, cashed=(), held=()):
+        self.value, self.open_pnl, self.cashed, self.held, self.reads, self.asked = value, open_pnl, list(cashed), list(held), 0, None
+
+    def account_value(self):
+        self.reads += 1
+        return {"valeur": self.value, "latent": self.open_pnl}
+
+    def transactions(self, last_seconds):
+        self.asked = last_seconds
+        return [{"transactionType": kind, "size": amount} for kind, amount in self.cashed]
+
+    def positions(self):
+        return [{"position": {"direction": way, "size": size, "level": level, "currency": currency}, "market": {"epic": epic, "bid": level, "offer": level}}
+                for epic, way, size, level, currency in self.held]
+
+    def market(self, epic):
+        rates = {"EURUSD": 1.25, "EURJPY": 187.5}
+        if epic not in rates:
+            raise RuntimeError("paire inconnue")
+        return {"snapshot": {"bid": rates[epic], "offer": rates[epic]}}
+
+
+def protections(tmp_path, broker=None, now=QUIET, **changes):
+    from fast import guard
+
+    said = []
+    watch = guard.Guard({**PROTECTIONS, **changes}, broker or GuardBroker(), tmp_path, clock=lambda: now, say=said.append)
+    return guard, watch, said
+
+
+def order(epic="DE40", way=1, eur=2000.0, **more):
+    return {"epic": epic, "direction": way, "notional_eur": eur, **more}
+
+
+def test_protections_are_off_in_demo_and_read_nothing(tmp_path):
+    from fast import guard
+
+    assert guard.load_config()["mode"] == "off"                       # le fichier du dépôt : coupées tant que Ben n'a pas dit oui
+    assert guard.start(None, tmp_path) is None and not list(tmp_path.iterdir())
+    off = guard.Guard({**PROTECTIONS, "mode": "off"}, None, tmp_path)   # aucun compte : rien ne doit être lu
+    assert off.entry(order()) == "" and off.filled("DE40", 1, 100.0, 101.0) is None and not list(tmp_path.iterdir())
+    path = tmp_path / "protections.yaml"
+    for text, mode in (("mode: on", "on"), ("mode: off", "off"), ('mode: "observe"', "observe"), ("max_leverage: 2", "off")):
+        path.write_text(text, encoding="utf-8")
+        assert guard.load_config(path)["mode"] == mode                # YAML lit on et off comme vrai et faux
+    assert guard.load_config(path)["max_daily_loss_pct"] is None      # un seuil absent coupe sa protection
+    for text in ("mode: parfois", "mode: on\nmax_leverage: -1", "mode: on\nmax_orders_per_day: beaucoup"):
+        path.write_text(text, encoding="utf-8")
+        with pytest.raises(ValueError):
+            guard.load_config(path)
+    path.write_text("mode: observe", encoding="utf-8")
+    said = []
+    assert guard.start(GuardBroker(), tmp_path, say=said.append, path=path).cfg["mode"] == "observe" and "rien n'est bloqué" in said[0]
+    # Sur le serveur réel, un bot ne démarre pas tant que les protections ne sont pas en mode « on ».
+    real = GuardBroker()
+    real.base_url = "https://api-capital.backend-capital.com"
+    for text in ("mode: observe", "mode: off"):
+        path.write_text(text, encoding="utf-8")
+        with pytest.raises(guard.CapitalError, match="Serveur réel"):
+            guard.start(real, tmp_path, path=path)
+    path.write_text("mode: on", encoding="utf-8")
+    assert guard.start(real, tmp_path, say=said.append, path=path).cfg["mode"] == "on"
+
+
+def test_protections_stop_new_entries_after_the_daily_and_the_weekly_loss(tmp_path):
+    # 150 € perdus sur des trades fermés, 10 € de frais de nuit, 40 € de perte latente : 200 € sur un compte parti de 10 000 €.
+    broker = GuardBroker(value=9_800.0, open_pnl=-40.0, cashed=[("TRADE", -150.0), ("SWAP", -10.0), ("DEPOSIT", 5_000.0)])
+    guard, watch, _ = protections(tmp_path, broker)
+    assert watch.entry(order()) == "compte à -2.00 % sur la journée, limite de -2 %"
+    assert broker.asked == 11 * 3600 + 1                               # les résultats encaissés depuis minuit, heure de Paris
+    watch.entry(order())
+    assert broker.reads == 1                                           # le compte n'est relu qu'une fois par minute
+    text = (tmp_path / guard.LEDGER).read_text(encoding="utf-8")
+    assert guard.load_ledger(tmp_path)["jours"]["2026-12-08"]["resultat_pct"] == -2.0
+    assert "9800" not in text and "10000" not in text and "200" not in text   # aucun montant dans le dépôt, seulement des pourcentages
+
+    calm = GuardBroker(value=9_890.0, cashed=[("TRADE", -110.0)])      # -1,1 % aujourd'hui : sous la limite du jour
+    (tmp_path / guard.LEDGER).write_text(json.dumps({"jours": {"2026-12-04": {"resultat_pct": -9.0}, "2026-12-07": {"resultat_pct": -2.0},
+                                                               "2026-12-08": {"resultat_pct": -2.0}}}), encoding="utf-8")
+    wednesday = QUIET + timedelta(days=1, hours=3)                     # mercredi 9, 14 h : hors de la fenêtre de la Fed (20 h)
+    _, week, _ = protections(tmp_path, calm, now=wednesday, max_drawdown_pct=None)
+    assert week.week_pct(wednesday, -1.1) == pytest.approx(((0.98 * 0.98 * 0.989) - 1) * 100)   # le vendredi d'avant ne compte pas
+    assert week.entry(order()).startswith("compte à -5.02 % sur la semaine, limite de -5 %")
+    _, loose, _ = protections(tmp_path, calm, now=wednesday, max_drawdown_pct=None, max_weekly_loss_pct=None)
+    assert loose.entry(order()) == ""
+
+
+def test_protections_circuit_breaker_stays_tripped_until_someone_resets_it(tmp_path):
+    from fast import guard
+
+    days = {"2026-12-01": 10.0, "2026-12-02": -8.0, "2026-12-03": -6.0}
+    (tmp_path / guard.LEDGER).write_text(json.dumps({"jours": {day: {"resultat_pct": pct} for day, pct in days.items()}}), encoding="utf-8")
+    broker = GuardBroker(value=9_900.0, cashed=[("TRADE", -100.0)])    # -1 % aujourd'hui
+    _, watch, _ = protections(tmp_path, broker, max_weekly_loss_pct=None)
+    fall = (1 - 1.10 * 0.92 * 0.94 * 0.99 / 1.10) * 100
+    assert watch.drawdown_pct(QUIET, -1.0) == pytest.approx(fall) and fall < 15
+    assert watch.entry(order()) == ""
+    broker.value, broker.cashed = 9_750.0, [("TRADE", -250.0)]         # -2,5 % : 0,92 x 0,94 x 0,975, soit 15,7 % sous le plus haut
+    _, watch, _ = protections(tmp_path, broker, max_weekly_loss_pct=None, max_daily_loss_pct=None)
+    assert watch.entry(order()).startswith("compte à 15.7 % sous son plus haut, coupe-circuit à 15 %")
+    assert guard.load_ledger(tmp_path)["arret"].startswith("2026-12-08 11:00 : compte à 15.7 %")
+    # Le lendemain le compte va mieux et la limite a même été retirée : le coupe-circuit reste déclenché.
+    later = QUIET + timedelta(days=1, hours=3)
+    _, after, _ = protections(tmp_path, GuardBroker(), now=later, max_drawdown_pct=None, max_weekly_loss_pct=None)
+    assert "coupe-circuit déclenché" in after.entry(order()) and "relance à la main" in after.entry(order())
+    ledger = json.loads((tmp_path / guard.LEDGER).read_text(encoding="utf-8"))
+    (tmp_path / guard.LEDGER).write_text(json.dumps({**ledger, "arret": ""}), encoding="utf-8")   # la relance à la main
+    _, reset, _ = protections(tmp_path, GuardBroker(), now=later, max_drawdown_pct=None, max_weekly_loss_pct=None)
+    assert reset.entry(order()) == ""
+
+
+def test_protections_cap_leverage_one_market_and_a_group_of_related_markets(tmp_path):
+    held = [("US500", "BUY", 1.8, 6_250.0, "USD")]                     # 1,8 x 6 250 $ à 1,25 $ l'euro : 9 000 €
+    guard, watch, _ = protections(tmp_path, GuardBroker(held=held))
+    assert watch.entry(order("US100", 1, 7_000.0)) == "groupe « indices américains » à 160 % du compte avec cet ordre, limite de 150 %"
+    assert watch.entry(order("US100", -1, 7_000.0)) == ""              # une vente réduit le pari commun du groupe
+    assert watch.entry(order("US100", 1, 6_000.0)) == ""               # 150 % tout juste
+    assert watch.entry(order("US500", 1, 1_500.0)) == "US500 à 105 % du compte avec cet ordre, limite de 100 %"
+    assert watch.entry(order("GOLD", 1, 11_500.0)) == "positions à 2.05 fois le compte avec cet ordre, levier maximal de 2"
+    # Le dollar : acheter EURUSD, c'est en vendre. La position en yens est convertie au cours de l'euro-yen.
+    _, dollar, _ = protections(tmp_path, GuardBroker(held=[("USDJPY", "BUY", 11_250.0, 150.0, "JPY")]))
+    assert dollar.account(QUIET)["positions"] == [{"epic": "USDJPY", "direction": 1, "eur": 9_000.0}]
+    lines = []
+    guard.report(dollar, QUIET, say=lines.append)
+    assert len(lines) == 13 and all("laisse passer" in line for line in lines[:12])
+    assert "1 positions ouvertes dont 1 dans un groupe" in lines[12] and "9000" not in "".join(lines) and "10000" not in "".join(lines)
+    assert dollar.entry(order("EURUSD", 1, 7_000.0)) == "" and "groupe « dollar » à 160 %" in dollar.entry(order("EURUSD", -1, 7_000.0))
+    # Une devise sans taux de change : l'exposition est illisible. Le mode « on » refuse, le mode « observe » ne bloque rien.
+    strange = [("VOLVO", "BUY", 10.0, 300.0, "SEK")]
+    _, blind, _ = protections(tmp_path, GuardBroker(held=strange))
+    assert blind.entry(order()) == "protection illisible (RuntimeError)"
+    _, seen, said = protections(tmp_path, GuardBroker(held=strange), mode="observe")
+    assert seen.entry(order()) == "" and "observation, ordre non bloqué" in said[0] and "protection illisible" in said[0]
+
+
+def test_protections_avoid_macro_announcements_wide_spreads_and_frozen_quotes(tmp_path):
+    paris = ZoneInfo("Europe/Paris")
+    cpi = datetime(2026, 12, 10, 14, 30, tzinfo=paris)                 # inflation américaine du 10 décembre 2026, 8 h 30 à New York
+    for minutes, refused in ((-16, False), (-15, True), (0, True), (30, True), (31, False)):
+        _, watch, _ = protections(tmp_path, now=cpi + timedelta(minutes=minutes))
+        assert (watch.entry(order()) == "annonce macro américaine à 14 h 30") is refused
+    _, stale, _ = protections(tmp_path, now=datetime(2027, 3, 1, 11, 0, tzinfo=paris))
+    assert "calendrier des annonces macro périmé" in stale.entry(order())
+    _, without, _ = protections(tmp_path, now=cpi, macro_before_minutes=None, macro_after_minutes=None)
+    assert without.entry(order()) == ""
+
+    _, watch, _ = protections(tmp_path)
+    quotes = lambda mid, spread: {"DE40": {"epic": "DE40", "mid": mid, "spread": spread / 100}}
+    for minute in range(4):
+        watch.watch(quotes(25_000.0 + minute, 0.02), QUIET + timedelta(minutes=minute))
+    assert watch.entry(order(spread_pct=0.50, mid=25_010.0), QUIET + timedelta(minutes=4)) == ""   # trop peu de lectures pour juger
+    watch.watch(quotes(25_011.0, 0.02), QUIET + timedelta(minutes=5))
+    assert watch.entry(order(spread_pct=0.05, mid=25_012.0), QUIET + timedelta(minutes=6)) == ""
+    assert watch.entry(order(spread_pct=0.20, mid=25_013.0), QUIET + timedelta(minutes=7)).startswith("écart achat-vente de 0.200 %")
+    for minute in range(8, 20):                                        # le cours ne bouge plus
+        watch.watch(quotes(25_020.0, 0.02), QUIET + timedelta(minutes=minute))
+    assert watch.entry(order(spread_pct=0.02, mid=25_020.0), QUIET + timedelta(minutes=20)) == "cours figé depuis 12 min"
+    watch.watch(quotes(25_021.0, 0.02), QUIET + timedelta(minutes=21))
+    assert watch.entry(order(spread_pct=0.02, mid=25_021.0), QUIET + timedelta(minutes=22)) == ""
+
+
+def test_protections_count_orders_and_orders_served_far_from_the_decided_price(tmp_path):
+    guard, watch, said = protections(tmp_path, max_orders_per_day=5)
+    watch.filled("DE40", 1, 100.0, 100.05)                             # 0,05 % : toléré
+    watch.filled("DE40", -1, 100.0, 100.3)                             # une vente servie plus haut : tant mieux
+    watch.filled("DE40", 1, 100.0, 100.2)
+    watch.filled("DE40", -1, 100.0, 99.8)
+    assert watch.entry(order()) == "" and len(said) == 2
+    watch.filled("DE40", 1, 100.0, 100.11)
+    assert watch.entry(order()) == "5 ordres aujourd'hui, plafond de 5"
+    _, loose, _ = protections(tmp_path, max_orders_per_day=None)
+    assert loose.entry(order()) == "3 ordres servis aujourd'hui à plus de 0.1 % du prix décidé"
+    assert guard.load_ledger(tmp_path)["jours"]["2026-12-08"] == {"resultat_pct": 0.0, "ordres": 5, "ecarts_hors_norme": 3, "refus": 2}
+    _, next_day, _ = protections(tmp_path, now=QUIET + timedelta(days=1, hours=3), max_orders_per_day=5)
+    assert next_day.entry(order()) == ""                               # les compteurs repartent chaque jour
+
+
+def test_engine_with_protections_opens_nothing_they_refuse_and_keeps_what_is_held(tmp_path):
+    from fast import engine
+
+    class Watch:
+        cfg = {"mode": "on"}
+
+        def __init__(self, refusal):
+            self.refusal, self.asked, self.fills = refusal, [], []
+
+        def entry(self, wanted):
+            self.asked.append(wanted)
+            return self.refusal
+
+        def filled(self, *fill):
+            self.fills.append(fill)
+
+    class Broker(FakeBroker):
+        def market(self, epic):
+            return super().market(epic) if epic == "EURUSD" else super().market(epic) | {"snapshot": {"bid": 99.99, "offer": 100.01}}
+
+    info = {"target": 1.0, "bar": None, "close": 100.0, "reason": ""}
+    broker, state = Broker(), demo.load_state(tmp_path)
+    refused = engine.guarded(broker, DE40, state, info, Watch("levier maximal"))
+    assert refused["target"] == 0.0 and refused["reason"] == "protections : levier maximal"
+    watch = Watch("")
+    assert engine.guarded(broker, DE40, state, info, watch) == info
+    assert watch.asked[0]["epic"] == "DE40" and watch.asked[0]["direction"] == 1.0 and watch.asked[0]["spread_pct"] == pytest.approx(0.02)
+    assert watch.asked[0]["notional_eur"] == engine.planned_size(broker, DE40)["position_eur"] > 0
+    # Une position déjà ouverte dans le même sens n'est pas une nouvelle entrée : les protections ne sont pas consultées.
+    broker.held["d1"] = {"direction": "BUY", "size": 1.0, "level": 100.0, "epic": "DE40"}
+    state["deals"]["d1"] = {"direction": "BUY", "size": 1.0, "level": 100.0}
+    strict = Watch("perte du jour")
+    assert engine.guarded(broker, DE40, state, info, strict) == info and strict.asked == []
+    assert engine.guarded(broker, DE40, state, {**info, "target": -1.0}, strict)["target"] == 0.0   # retournement refusé : la position sort, rien ne rouvre
+    assert engine.guarded(broker, DE40, state, {**info, "target": 0.0}, strict)["target"] == 0.0 and len(strict.asked) == 1
+
+    # Dans une séance : refus partout, aucun ordre ne part et le journal dit pourquoi.
+    bars = paris_bars()
+    day = bars.index[-1]
+    live = Broker(bars=bars, price=float(bars["close"].iloc[-1]))
+    current = {"now": datetime(day.year, day.month, day.day, 8, 50, tzinfo=ZoneInfo("Europe/Paris"))}
+
+    def sleep(seconds):
+        current["now"] += timedelta(seconds=seconds)
+
+    start = current["now"]
+    engine.run_session(live, [DE40], tmp_path / "refus", clock=lambda: current["now"], sleep=sleep, watch=Watch("perte du jour"))
+    notes = pd.read_csv(tmp_path / "refus" / "DE40" / "journal.csv")["note"].astype(str)
+    assert live.count == 0 and notes.str.contains("protections : perte du jour").any()
+    # Les mêmes protections qui laissent passer : les ordres partent, et chacun leur est signalé avec son prix décidé et son prix servi.
+    current["now"], free, lenient = start, Broker(bars=bars, price=live.price), Watch("")
+    engine.run_session(free, [DE40], tmp_path / "libre", clock=lambda: current["now"], sleep=sleep, watch=lenient)
+    journal = pd.read_csv(tmp_path / "libre" / "DE40" / "journal.csv")
+    opened = journal[journal["action"].isin(["achat", "vente"])]
+    assert free.count == len(opened) == len(lenient.fills) > 0 and free.held == {}
+    epic, way, decided, served = lenient.fills[0]
+    assert (epic, way, served) == ("DE40", 1.0 if opened["action"].iloc[0] == "achat" else -1.0, free.price) and decided == pytest.approx(opened["cours"].iloc[0])
+
+
+def test_explore_with_protections_sends_only_what_they_let_through(tmp_path, capsys):
+    class Watch:
+        def __init__(self, refusal):
+            self.refusal, self.asked, self.fills, self.seen = refusal, [], [], 0
+
+        def entry(self, wanted, now):
+            self.asked.append(wanted)
+            return self.refusal
+
+        def filled(self, *fill):
+            self.fills.append(fill)
+
+        def watch(self, quotes, now):
+            self.seen += len(quotes)
+
+    ideas = [{"name": "elan-5", "kind": "move", "window": 5, "z": 4.0, "side": "follow", "hold": 30}]
+    now = EXPLORE_START + timedelta(minutes=45)
+    explore, cfg, broker, desk = explore_desk(tmp_path / "refus", ideas=ideas)
+    desk["guard"] = Watch("perte du jour")
+    broker.price["US100"] = 100.5
+    counts = explore.cycle(cfg, quiet_tape(explore), {}, [market_row("US100", 100.5, 0.02)], now, tmp_path / "refus", desk=desk)
+    assert counts["entrees"] == 1 and counts["ordres"] == 0 and broker.orders == []     # le trade reste noté, l'ordre ne part pas
+    assert "pas d'ordre elan-5 US100 : protections : perte du jour" in capsys.readouterr().out and desk["guard"].seen == 1
+
+    explore, cfg, broker, desk = explore_desk(tmp_path / "libre", ideas=ideas)
+    desk["guard"] = Watch("")
+    broker.price["US100"] = 100.5
+    book = {}
+    counts = explore.cycle(cfg, quiet_tape(explore), book, [market_row("US100", 100.5, 0.02)], now, tmp_path / "libre", desk=desk)
+    assert counts["ordres"] == 1 and len(broker.orders) == 1
+    asked, trade = desk["guard"].asked[0], book[("elan-5", "US100")]
+    assert asked == {"epic": "US100", "direction": 1, "notional_eur": 200, "spread_pct": pytest.approx(0.02), "mid": pytest.approx(100.5)}
+    assert desk["guard"].fills == [("US100", 1, trade["entree"], trade["prix_reel"], now)]   # prix noté contre prix servi
+
+
+def test_capital_client_reads_the_account_value_of_its_own_session():
+    from fast import capital
+
+    client = capital.CapitalClient("key", "id", "pw", account=None)
+    answers = {"/api/v1/session": {"accountId": "222"},
+               "/api/v1/accounts": {"accounts": [{"accountId": "111", "balance": {"balance": 950.0, "profitLoss": 0.0}},
+                                                 {"accountId": "222", "balance": {"balance": 92.89, "deposit": 90.38, "profitLoss": 2.51, "available": 64.66}}]}}
+    client._get = lambda path, params=None: answers[path]
+    assert client.account_value() == {"valeur": 92.89, "latent": 2.51} and client.funds() == 64.66
+    answers["/api/v1/accounts"] = {"accounts": [{"accountId": "222", "balance": {}}]}
+    assert client.account_value() is None

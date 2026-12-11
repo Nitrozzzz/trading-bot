@@ -28,6 +28,7 @@ import numpy as np
 import pandas as pd
 
 from . import explore
+from .guard import GROUP_OF, GROUPS  # noqa: F401
 
 PARIS = explore.PARIS
 LOOKBACK_MINUTES = 240      # le mouvement habituel se mesure sur les quatre heures d'avant l'entrée
@@ -35,20 +36,7 @@ MIN_BARS = 30               # en dessous, pas de mesure : le trade sort de la co
 VARIANTS = ["heure fixe", "stop fixe", "stop suiveur", "objectif", "moitié à l'objectif", "objectif 2, stop 1", "durée doublée"]
 FOLLOW = {"elan-5", "elan-15", "elan-60", "cassure", "ecart-suivi", "meneurs"}
 
-# Groupes de marchés liés. Le signe dit dans quel sens un achat pèse sur le pari commun du groupe :
-# acheter EURUSD, c'est vendre du dollar.
-GROUPS = {
-    "indices américains": {"US100": 1, "US500": 1, "US30": 1, "RTY": 1},
-    "indices européens": {"DE40": 1, "FR40": 1, "UK100": 1, "EU50": 1},
-    "indices asiatiques": {"J225": 1, "HK50": 1},
-    "dollar": {"EURUSD": -1, "GBPUSD": -1, "AUDUSD": -1, "NZDUSD": -1, "USDCAD": 1, "USDCHF": 1, "USDJPY": 1},
-    "devises croisées": {"EURGBP": 1, "EURJPY": 1, "GBPJPY": 1},
-    "métaux": {"GOLD": 1, "SILVER": 1, "PLATINUM": 1, "COPPER": 1},
-    "pétrole": {"OIL_CRUDE": 1, "OIL_BRENT": 1},
-    "crypto": {"BTCUSD": 1, "ETHUSD": 1, "SOLUSD": 1, "XRPUSD": 1, "COIN": 1, "MSTR": 1},
-    "actions américaines": {"NVDA": 1, "TSLA": 1, "AAPL": 1, "MSFT": 1, "AMZN": 1, "META": 1, "GOOGL": 1, "AMD": 1, "PLTR": 1, "NFLX": 1},
-}
-GROUP_OF = {epic: (name, sign) for name, members in GROUPS.items() for epic, sign in members.items()}
+# Groupes de marchés liés : la liste est dans fast/guard.py, qui s'en sert aussi pour la protection par groupe.
 
 
 def _minute(stamp) -> int:

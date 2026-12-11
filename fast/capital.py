@@ -175,16 +175,29 @@ class CapitalClient:
         return [{"empreinte": account_tag(a.get("accountId")), "par_defaut": bool(a.get("preferred")), "devise": a.get("currency"),
                  "type": a.get("accountType"), "etat": a.get("status")} for a in self.accounts()]
 
-    def funds(self) -> float | None:
-        """Fonds disponibles du compte de cette session, ou None. À ne jamais afficher tels quels : les journaux sont publics."""
+    def _balance(self) -> dict:
+        """Soldes du compte de cette session, tels que le courtier les donne. À ne jamais afficher : les journaux sont publics."""
         active = str((self._get("/api/v1/session") or {}).get("accountId") or "")
         for account in self.accounts():
             if active and str(account.get("accountId")) == active:
-                try:
-                    return float((account.get("balance") or {}).get("available"))
-                except (TypeError, ValueError):
-                    return None
-        return None
+                return account.get("balance") or {}
+        return {}
+
+    def funds(self) -> float | None:
+        """Fonds disponibles du compte de cette session, ou None. À ne jamais afficher tels quels : les journaux sont publics."""
+        try:
+            return float(self._balance().get("available"))
+        except (TypeError, ValueError):
+            return None
+
+    def account_value(self) -> dict | None:
+        """Valeur du compte de cette session, positions ouvertes comprises, et résultat latent de ces positions.
+        Dans la réponse du courtier, `balance` vaut `deposit` plus `profitLoss`. À ne jamais afficher : les journaux sont publics."""
+        balance = self._balance()
+        try:
+            return {"valeur": float(balance.get("balance")), "latent": float(balance.get("profitLoss") or 0.0)}
+        except (TypeError, ValueError):
+            return None
 
     def active_account(self) -> str:
         """Empreinte du compte sur lequel cette session passe ses ordres."""
