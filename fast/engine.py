@@ -112,6 +112,16 @@ def planned_size(client, market: dict) -> dict:
             "plafond_ok": size * price <= market["max_notional"]}
 
 
+def last_sessions(bars: pd.DataFrame, count: int = 3) -> list[dict]:
+    """Lecture seule : les dernières séances telles que la règle les voit (première et dernière bougie, clôtures).
+    Sert à vérifier les repères d'une règle : clôture de la veille, première bougie du jour."""
+    rows = []
+    for a, b in scan._day_slices(bars.index)[-count:]:
+        rows.append({"jour": f"{bars.index[a]:%Y-%m-%d}", "bougies": b - a, "premiere": f"{bars.index[a]:%H:%M}", "derniere": f"{bars.index[b - 1]:%H:%M}",
+                     "cloture_premiere": round(float(bars["close"].iloc[a]), 4), "cloture_derniere": round(float(bars["close"].iloc[b - 1]), 4)})
+    return rows
+
+
 def show_accounts(client, keys: list[str], watched: set[str] | None = None) -> None:
     """Lecture seule : les comptes de l'identifiant par leur empreinte, celui que
     les bots utilisent, et un essai de bascule vers chacun. Aucun ordre.
@@ -239,9 +249,16 @@ def main() -> int:
         if args.mode == "flatten":
             demo.close_all(client, market, state, state_dir, now, {"bar": None, "target": 0.0}, note="fermeture demandée")
             continue
-        info = decide(session_bars(client, market, now), now, market)
+        bars = session_bars(client, market, now)
+        info = decide(bars, now, market)
         shown = {k: (f"{v:%Y-%m-%d %H:%M}" if k == "bar" and v is not None else v) for k, v in info.items()}
         print(market["epic"], "| règle :", market["rule"], "| décision :", shown, "| positions du bot :", len(demo.my_positions(client, market, state)))
+        print("   séances vues :", last_sessions(bars))
+        again = session_bars(client, market, datetime.now(PARIS))   # deux lectures de suite : les cours d'une bougie close ne devraient pas changer
+        both = bars.index.intersection(again.index)
+        moved = (bars.loc[both, "close"] - again.loc[both, "close"]).abs()
+        print("   relecture :", len(both), "bougies communes,", int((moved > 0).sum()), "clôtures différentes, écart maximal", round(float(moved.max()), 4) if len(moved) else 0.0,
+              "| signe de la règle par bougie aujourd'hui :", [int(v) for v in RULES[market["rule"]](bars, market).iloc[-last_sessions(bars, 1)[0]["bougies"]:]] if len(bars) else [])
         print("   taille prévue :", planned_size(client, market))
     return 0
 
