@@ -1,17 +1,9 @@
 {
-  "deals": {
-    "00000000-7a3f-6c82-04a4-62c60015549e": {
-      "direction": "BUY",
-      "size": 2100.0,
-      "level": 161.259,
-      "opened": "2026-12-11 12:30",
-      "fx": 174.582
-    }
-  },
-  "realized": -264.6,
-  "realized_eur": -1.5172,
+  "deals": {},
+  "realized": -132.3,
+  "realized_eur": -0.7552,
   "day": "2026-12-11",
-  "day_pnl": -264.6,
+  "day_pnl": -132.3,
   "halted": false,
   "halt_reason": ""
 }

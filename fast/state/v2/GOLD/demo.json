@@ -1,9 +1,17 @@
 {
-  "deals": {},
-  "realized": 39.5922,
-  "realized_eur": 36.6617,
-  "day": "2026-12-10",
-  "day_pnl": 39.5922,
+  "deals": {
+    "00000000-7a8f-9889-04a4-62c60015549e": {
+      "direction": "BUY",
+      "size": 0.57,
+      "level": 3719.73,
+      "opened": "2026-12-11 18:00",
+      "fx": 1.078955
+    }
+  },
+  "realized": 20.7248,
+  "realized_eur": 19.1688,
+  "day": "2026-12-11",
+  "day_pnl": -18.8674,
   "halted": false,
   "halt_reason": ""
 }
