@@ -20,8 +20,8 @@ from fast.capital import CapitalClient, CapitalError, chosen_account
 
 
 def short(deal_id) -> str:
-    """Début d'un numéro d'ordre : assez pour relier deux lignes entre elles."""
-    return str(deal_id or "")[:8]
+    """Fin d'un numéro d'ordre (le début est le même pour tous) : assez pour relier deux lignes entre elles."""
+    return str(deal_id or "")[-8:]
 
 
 def account_for(name: str) -> str | None:

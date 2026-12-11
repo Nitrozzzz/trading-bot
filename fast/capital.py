@@ -66,6 +66,7 @@ class CapitalClient:
         self.window_bars = 900  # taille de fenêtre d'historique acceptée par le serveur
         self.retry_waits: tuple[float, ...] = (2, 5, 10, 20)  # attentes avant de relire après un 429 ou un 5xx
         self.login_waits: tuple[float, ...] = (1.5, 3, 6)     # attentes avant de retenter une connexion refusée pour cadence
+        self.settle_waits: tuple[float, ...] = (0.5, 1, 1.5, 2, 3)  # attentes avant de relire le compte après une fermeture
 
     def login(self) -> None:
         # Une connexion par seconde et par clé au plus : deux bots qui se connectent en même temps reçoivent un 429.
@@ -245,10 +246,60 @@ class CapitalClient:
         return self.confirm(reference)
 
     def close_position(self, deal_id: str) -> dict:
+        """Ferme une position et rend la confirmation du serveur, corrigée par ce que le compte en dit.
+
+        La confirmation seule ne suffit pas : quand la fermeture tarde ou qu'elle est rejetée, elle décrit
+        la position encore ouverte (statut accepté, prix d'entrée). Constaté le 10 décembre 2026 : une
+        fermeture réglée quatre secondes plus tard et notée à son prix d'entrée, deux fermetures rejetées
+        et notées comme faites. La fermeture n'est donc acquise que si la position a quitté le compte, et
+        son prix est celui de l'historique des ordres (« source » dit d'où vient le prix rendu)."""
         if self.base_url != DEMO_URL:
             raise CapitalError("Ordres réservés au serveur de démonstration")
+        before = self._held(deal_id)
         reference = self._write("DELETE", f"/api/v1/positions/{deal_id}")["dealReference"]
-        return self.confirm(reference)
+        confirm = self.confirm(reference)
+        for wait in (0, *self.settle_waits):
+            time.sleep(wait)
+            if self._held(deal_id) is None:
+                break
+        else:
+            return {**confirm, "dealStatus": "REJECTED", "level": None, "source": "compte",
+                    "rejectReason": "position encore ouverte après la demande de fermeture"}
+        level = self._closing_level(before) if before else None
+        if level is None:
+            return {**confirm, "dealStatus": "ACCEPTED", "source": "confirmation"}
+        return {**confirm, "dealStatus": "ACCEPTED", "level": level, "source": "historique"}
+
+    def _held(self, deal_id: str) -> dict | None:
+        return next((p for p in self.positions() if (p.get("position") or {}).get("dealId") == deal_id), None)
+
+    def _closing_level(self, held: dict) -> float | None:
+        """Prix de fermeture d'une position qui vient de quitter le compte : dans l'historique, l'ordre accepté
+        de sens opposé et de même taille passé sur ce marché après son ouverture. None s'il n'y est pas."""
+        position, epic = held.get("position") or {}, (held.get("market") or {}).get("epic")
+        opposite = "SELL" if position.get("direction") == "BUY" else "BUY"
+        for wait in (0, *self.settle_waits[:3]):
+            time.sleep(wait)
+            try:
+                rows = self.activity(600)
+            except CapitalError:
+                return None
+            fits = []
+            for row in rows:
+                details = row.get("details") or {}
+                try:
+                    same_size = abs(float(details.get("size")) - float(position.get("size"))) < 1e-9
+                except (TypeError, ValueError):
+                    continue
+                if (row.get("epic") == epic and row.get("type") == "POSITION" and row.get("status") == "ACCEPTED" and same_size
+                        and details.get("direction") == opposite and str(row.get("dateUTC") or "") > str(position.get("createdDateUTC") or "")):
+                    fits.append(row)
+            if fits:
+                try:
+                    return float(max(fits, key=lambda r: str(r.get("dateUTC")))["details"]["level"]) or None
+                except (KeyError, TypeError, ValueError):
+                    return None
+        return None
 
     def markets(self, term: str) -> list[dict]:
         data = self._get("/api/v1/markets", {"searchTerm": term}) or {}

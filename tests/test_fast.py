@@ -1819,16 +1819,16 @@ def test_ideas_keep_the_busy_days_only_and_size_on_past_volatility():
 class AuditClient:
     def __init__(self):
         self.closed = []
-        self.open = [{"position": {"dealId": "aaaaaaaa-1", "direction": "SELL", "size": 3.5, "level": 61.39, "stopLevel": 63.2,
+        self.open = [{"position": {"dealId": "00000000-0001-aaaaaaaa", "direction": "SELL", "size": 3.5, "level": 61.39, "stopLevel": 63.2,
                                    "createdDateUTC": "2026-12-10T20:56:10"}, "market": {"epic": "ON"}},
-                     {"position": {"dealId": "bbbbbbbb-2", "direction": "BUY", "size": 1, "level": 10.0}, "market": {"epic": "SECRET"}}]
+                     {"position": {"dealId": "00000000-0002-bbbbbbbb", "direction": "BUY", "size": 1, "level": 10.0}, "market": {"epic": "SECRET"}}]
 
     def positions(self):
         return [p for p in self.open if p["position"]["dealId"] not in self.closed]
 
     def activity(self, seconds):
-        return [{"dateUTC": "2026-12-10T20:56:10", "epic": "ON", "type": "POSITION", "status": "ACCEPTED", "source": "USER", "dealId": "aaaaaaaa-1",
-                 "details": {"direction": "SELL", "size": 3.5, "level": 61.39, "actions": [{"actionType": "POSITION_OPENED", "affectedDealId": "aaaaaaaa-1"}]}},
+        return [{"dateUTC": "2026-12-10T20:56:10", "epic": "ON", "type": "POSITION", "status": "ACCEPTED", "source": "USER", "dealId": "00000000-0001-aaaaaaaa",
+                 "details": {"direction": "SELL", "size": 3.5, "level": 61.39, "actions": [{"actionType": "POSITION_OPENED", "affectedDealId": "00000000-0001-aaaaaaaa"}]}},
                 {"dateUTC": "2026-12-10T10:00:00", "epic": "SECRET", "type": "POSITION", "status": "ACCEPTED", "details": {}}]
 
     def transactions(self, seconds):
@@ -1852,11 +1852,121 @@ def test_audit_shows_only_the_named_markets():
     text = "\n".join(lines)
     assert counts == {"positions": 1, "ordres": 1, "resultats": 1}
     assert "autres marchés : 1" in text and "SECRET" not in text and "10000" not in text
-    assert "aaaaaaaa" in text and "aaaaaaaa-1" not in text      # numéro d'ordre abrégé
+    assert "aaaaaaaa" in text and "00000000-0001" not in text      # numéro d'ordre abrégé
 
 
 def test_audit_closes_only_the_named_markets():
     from fast import audit
     client = AuditClient()
     assert audit.close(client, {"ON"}, lambda *parts: None) == 0
-    assert client.closed == ["aaaaaaaa-1"]
+    assert client.closed == ["00000000-0001-aaaaaaaa"]
+
+
+# --- Fermeture : seul le compte fait foi (confirmations fausses du 10 décembre 2026) ---
+
+class ClosingServer:
+    """Faux serveur : la confirmation d'une fermeture décrit toujours la position encore ouverte.
+    gone_after : nombre de lectures du compte avant que la position le quitte (None : jamais, fermeture rejetée)."""
+
+    def __init__(self, gone_after, history=True):
+        self.gone_after, self.history, self.reads, self.deleted = gone_after, history, 0, False
+
+    def post(self, url, headers, json, timeout):
+        return CapitalResponse(200, headers={"CST": "cst", "X-SECURITY-TOKEN": "tok"})
+
+    def request(self, method, url, headers=None, params=None, json=None, timeout=None):
+        held = {"position": {"dealId": "d1", "direction": "SELL", "size": 0.077, "level": 25794.6, "createdDateUTC": "2026-12-10T12:30:08.484"},
+                "market": {"epic": "DE40"}}
+        if method == "DELETE":
+            self.deleted = True
+            return CapitalResponse(200, {"dealReference": "p_d1"})
+        if "/confirms/" in url:
+            return CapitalResponse(200, {"dealStatus": "ACCEPTED", "status": "OPEN", "level": 25794.6})
+        if url.endswith("/positions"):
+            if self.deleted:
+                self.reads += 1
+            gone = self.deleted and self.gone_after is not None and self.reads > self.gone_after
+            return CapitalResponse(200, {"positions": [] if gone else [held]})
+        if url.endswith("/history/activity"):
+            rows = [{"dateUTC": "2026-12-10T12:30:08.484", "epic": "DE40", "type": "POSITION", "status": "ACCEPTED",
+                     "details": {"direction": "SELL", "size": 0.077, "level": 25794.6}},
+                    {"dateUTC": "2026-12-10T09:00:00.000", "epic": "DE40", "type": "POSITION", "status": "ACCEPTED",
+                     "details": {"direction": "BUY", "size": 0.077, "level": 1.0}},          # fermeture d'une position plus ancienne
+                    {"dateUTC": "2026-12-10T13:30:09.568", "epic": "DE40", "type": "WORKING_ORDER", "status": "EXECUTED",
+                     "details": {"direction": "BUY", "size": 0.077, "level": 0}}]
+            if self.history:
+                rows.append({"dateUTC": "2026-12-10T13:30:09.568", "epic": "DE40", "type": "POSITION", "status": "ACCEPTED",
+                             "details": {"direction": "BUY", "size": 0.077, "level": 25841.1}})
+            return CapitalResponse(200, {"activities": rows})
+        raise AssertionError(url)
+
+
+def closing_client(server):
+    from fast.capital import CapitalClient
+    client = CapitalClient("key", "me", "pw", session=server, pause=0, account=None)
+    client.settle_waits = (0, 0, 0)
+    return client
+
+
+def test_a_slow_close_is_priced_from_the_order_history_not_from_the_confirmation():
+    confirm = closing_client(ClosingServer(gone_after=2)).close_position("d1")
+    assert confirm["dealStatus"] == "ACCEPTED" and confirm["level"] == 25841.1 and confirm["source"] == "historique"
+
+
+def test_a_rejected_close_is_not_taken_for_done():
+    confirm = closing_client(ClosingServer(gone_after=None)).close_position("d1")
+    assert confirm["dealStatus"] == "REJECTED" and confirm["level"] is None and "encore ouverte" in confirm["rejectReason"]
+
+
+def test_a_close_missing_from_the_history_falls_back_on_the_confirmation():
+    confirm = closing_client(ClosingServer(gone_after=0, history=False)).close_position("d1")
+    assert confirm["dealStatus"] == "ACCEPTED" and confirm["level"] == 25794.6 and confirm["source"] == "confirmation"
+
+
+# --- Explorateur : cotation fausse, fermeture refusée ---
+
+def test_a_quote_unrelated_to_the_previous_one_is_ignored_until_confirmed():
+    from fast import explore
+    tape = explore.Tape([5])
+    q = lambda mid, **more: {"epic": "MSM", "mid": mid, "low": None, "high": None, **more}
+    assert tape.sane(q(114.0)) and tape.sane(q(115.0))
+    assert not tape.sane(q(1.81))                       # une ligne fausse du flux
+    assert tape.sane(q(114.5)) and "MSM" not in tape.doubt
+    assert not tape.sane(q(60.0)) and not tape.sane(q(60.1))
+    assert tape.sane(q(60.2)) and tape.ref["MSM"] == 60.2    # vu trois lectures de suite : un vrai saut
+    assert not tape.sane({"epic": "NEW", "mid": 1.81, "low": 110.0, "high": 116.0})   # première lecture : jugée sur les extrêmes du jour
+    assert tape.sane({"epic": "OK", "mid": 112.0, "low": 110.0, "high": 116.0})
+
+
+def test_a_refused_close_keeps_the_trade_open_and_is_not_asked_again_every_minute(tmp_path):
+    class Refusing:
+        def __init__(self):
+            self.asked, self.accept = 0, False
+
+        def positions(self):
+            return [] if self.accept and self.asked > 1 else [{"position": {"dealId": "d1"}, "market": {"epic": "ON"}}]
+
+        def close_position(self, deal_id):
+            self.asked += 1
+            if self.accept:
+                return {"dealStatus": "ACCEPTED", "level": 62.0, "source": "historique"}
+            return {"dealStatus": "REJECTED", "level": None, "rejectReason": "position encore ouverte après la demande de fermeture"}
+
+    from fast import explore
+    cfg = explore.load_config()
+    client, start = Refusing(), datetime(2026, 12, 10, 21, 0, tzinfo=explore.PARIS)
+    row = {"epic": "ON", "instrumentType": "SHARES", "bid": 61.9, "offer": 62.1, "marketStatus": "TRADEABLE"}
+    trade = {"marche": "ON", "classe": "SHARES", "idee": "elan-5", "direction": -1, "force": 4.0, "mouvement_pct": -1.0, "ecart_pct": 0.3,
+             "entree": 61.4, "milieu": 61.5, "ouverture": start.isoformat(), "sortie_prevue": (start + timedelta(minutes=5)).isoformat(),
+             "reel": True, "deal": "d1", "taille": 3.5, "prix_reel": 61.39, "fx": 1.08, "stop_reel": 66.6}
+    book, tape = {("elan-5", "ON"): trade}, explore.Tape([5])
+    desk = {"client": client, "tally": {"jour": "2026-12-10", "ordres": 1, "resultat_eur": 0.0}, "scores": {}, "closing_only": True}
+    quiet = lambda *parts: None
+    for minute in (6, 7, 8):                     # fermeture refusée : une seule demande en trois lectures
+        explore.cycle(cfg, tape, book, [row], start + timedelta(minutes=minute), tmp_path, desk=desk, say=quiet)
+    assert client.asked == 1 and ("elan-5", "ON") in book and desk["tally"]["resultat_eur"] == 0.0
+    explore.cycle(cfg, tape, book, [row], start + timedelta(minutes=9), tmp_path, final=True, desk=desk, say=quiet)
+    assert client.asked == 2 and ("elan-5", "ON") in book           # fin de séance : on redemande, et le trade attend le lendemain
+    client.accept = True
+    explore.cycle(cfg, tape, book, [row], start + timedelta(minutes=20), tmp_path, desk=desk, say=quiet)
+    assert not book and desk["tally"]["resultat_eur"] < 0           # vente à 61,39 rachetée à 62,0

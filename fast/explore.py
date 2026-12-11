@@ -61,6 +61,9 @@ REPORT = ROOT / "RESULTATS-exploration.md"
 EARLY_MINUTES = 90     # un passage lancé plus tôt que cela avant l'heure de début s'arrête
 GRACE_MINUTES = 15     # marché fermé à l'heure de sortie : on attend ce délai, puis on sort au dernier cours vu
 NEAR_SECONDS = 45      # une mesure passée sert si elle est à moins de 45 secondes de l'heure voulue
+JUMP = 1.5             # un cours à plus de moitié du précédent est tenu pour faux, tant qu'il n'est pas confirmé
+JUMP_READINGS = 3      # lectures de suite au même cours hors norme avant de l'admettre
+CLOSE_RETRY_MINUTES = 5   # délai avant de redemander une fermeture refusée
 TRADE_FIELDS = ["ouverture_utc", "fermeture_utc", "marche", "classe", "idee", "sens", "force", "mouvement_pct",
                 "ecart_pct", "entree", "sortie", "brut_pct", "resultat_pct", "reel", "note",
                 "taille", "prix_reel_entree", "prix_reel_sortie", "resultat_reel_pct", "resultat_eur"]
@@ -126,6 +129,8 @@ class Tape:
         self.extremes: dict[str, dict] = {}
         self.was_open: dict[str, bool] = {}
         self.last: dict[str, dict] = {}                      # dernière cotation vue marché ouvert
+        self.ref: dict[str, float] = {}                      # dernier cours admis, marché ouvert ou non
+        self.doubt: dict[str, tuple[float, int]] = {}        # cours hors norme en attente : (cours, lectures de suite)
         self.ranked: dict[str, int] = {}                     # idée de classement -> dernière période relevée
 
     @staticmethod
@@ -155,6 +160,28 @@ class Tape:
             ext["lo"], ext["lo_at"] = mid, now
             return broke
         return None
+
+    def sane(self, q: dict) -> bool:
+        """Faux quand le cours est sans rapport avec le précédent, ou avec les extrêmes du jour à la première
+        lecture : une ligne fausse du flux ne doit ni déclencher ni solder un trade (le 10 décembre 2026, une
+        action cotée 1,81 pendant une lecture, puis 114). Un vrai saut finit par être admis : le même cours
+        hors norme vu trois lectures de suite devient la référence."""
+        epic, mid = q["epic"], q["mid"]
+        ref = self.ref.get(epic)
+        if ref is None:
+            low, high = q.get("low"), q.get("high")
+            plausible = not (low and high) or low / JUMP <= mid <= high * JUMP
+        else:
+            plausible = ref / JUMP <= mid <= ref * JUMP
+        if not plausible:
+            seen, count = self.doubt.get(epic, (mid, 0))
+            count = count + 1 if seen / 1.05 <= mid <= seen * 1.05 else 1
+            if count < JUMP_READINGS:
+                self.doubt[epic] = (mid, count)
+                return False
+        self.ref[epic] = mid
+        self.doubt.pop(epic, None)
+        return True
 
     def add(self, q: dict, now: datetime) -> dict:
         """Ajoute une mesure et rend ce qu'elle montre : mouvements par fenêtre
@@ -499,7 +526,7 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
         if row.get("instrumentType") not in classes:
             continue
         q = quote(row)
-        if q is None:
+        if q is None or not tape.sane(q):
             continue
         quotes[q["epic"]] = q
         seen = tape.add(q, now)
@@ -517,8 +544,12 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
         if trade.get("reel"):
             if not live or desk is None:
                 continue   # une position réelle ne se ferme que marché ouvert : elle attend, et le trade avec elle
+            retry = trade.get("fermeture_apres")
+            if retry and not final and now < datetime.fromisoformat(retry):
+                continue   # fermeture refusée il y a peu : la redemander chaque minute userait le quota d'ordres
             real = settle(desk["client"], trade)
             if real is None:
+                trade["fermeture_apres"] = (now + timedelta(minutes=CLOSE_RETRY_MINUTES)).isoformat()
                 continue
             note = real.get("note", note)
         elif not live:
