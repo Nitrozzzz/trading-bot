@@ -3,16 +3,17 @@
  "ecarts": {},
  "jours": {
   "2026-12-11": {
-   "demandes": 168,
-   "ecarts_hors_norme": 4,
-   "ordres": 101,
+   "demandes": 416,
+   "ecarts_hors_norme": 5,
+   "ordres": 131,
    "par_protection": {
-    "ordres du jour": 3,
-    "écart achat-vente": 2,
-    "écart d'exécution": 115
+    "cours figé": 4,
+    "ordres du jour": 251,
+    "écart achat-vente": 3,
+    "écart d'exécution": 363
    },
-   "refus": 117,
-   "resultat_pct": -0.703
+   "refus": 365,
+   "resultat_pct": -0.717
   }
  }
 }
