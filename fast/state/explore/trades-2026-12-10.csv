@@ -1451,7 +1451,7 @@ ouverture_utc,fermeture_utc,marche,classe,idee,sens,force,mouvement_pct,ecart_pc
 2026-12-10 20:55:09,2026-12-10 21:10:09,US100,INDICES,fausse-cassure,achat,1.17,-0.0081,0.0069,26030.1,25966.5,-0.2374,-0.2443,0,fin de séance,,,,,
 2026-12-10 20:55:09,2026-12-10 21:10:09,TECL,SHARES,cassure,vente,1.01,-0.4853,0.4813,78.76,78.0,1.4883,0.965,0,marché fermé : dernier cours vu,,,,,
 2026-12-10 20:55:09,2026-12-10 21:10:09,TECL,SHARES,fausse-cassure,achat,1.01,-0.4853,0.4813,79.14,77.55,-1.4883,-2.0091,0,marché fermé : dernier cours vu,,,,,
-2026-12-10 20:56:09,2026-12-10 21:10:09,ON,SHARES,elan-5,vente,4.83,-1.3703,0.325,61.44,62.18,-0.6256,-1.2044,1,"fin de séance ; fermeture réelle rejetée, position encore ouverte le 11",3.5,61.39,61.39,-0.0,-0.0
+2026-12-10 20:56:09,2026-12-10 21:10:09,ON,SHARES,elan-5,vente,4.83,-1.3703,0.325,61.44,62.18,-0.6256,-1.2044,1,"fermeture réelle rejetée le 10, faite le 11 à 15 h 37",3.5,61.39,62.14,-1.2217,-2.43
 2026-12-10 20:56:09,2026-12-10 21:10:09,ON,SHARES,retour-5,achat,4.83,-1.3703,0.325,61.64,61.67,0.6256,0.0487,0,fin de séance,,,,,
 2026-12-10 20:56:09,2026-12-10 21:10:09,MU,SHARES,cassure,vente,4.13,-0.372,0.0902,709.31,712.52,-0.3558,-0.4526,1,fin de séance,0.3,709.16,712.52,-0.4738,-0.933
 2026-12-10 20:56:09,2026-12-10 21:10:09,MU,SHARES,fausse-cassure,achat,4.13,-0.372,0.0902,709.95,711.79,0.3558,0.2592,0,fin de séance,,,,,
