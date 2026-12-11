@@ -1,0 +1,18 @@
+{
+ "arret": "",
+ "ecarts": {},
+ "jours": {
+  "2026-12-11": {
+   "demandes": 168,
+   "ecarts_hors_norme": 4,
+   "ordres": 101,
+   "par_protection": {
+    "ordres du jour": 3,
+    "écart achat-vente": 2,
+    "écart d'exécution": 115
+   },
+   "refus": 117,
+   "resultat_pct": -0.703
+  }
+ }
+}
