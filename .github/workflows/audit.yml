@@ -28,6 +28,9 @@ on:
         description: "Montrer ce que disent les protections pour l'argent réel (lecture seule)"
         type: boolean
         default: false
+      probe:
+        description: "Sonde de l'historique : instants UTC à rejouer pour le premier marché nommé (ex. 2026-12-11T17:00:10)"
+        default: ""
 
 permissions:
   contents: read
@@ -66,3 +69,12 @@ jobs:
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
           ACCOUNT: ${{ inputs.account }}
         run: python -u -m fast.guard --account "$ACCOUNT"
+      - name: Sonde de l'historique des cours (lecture seule)
+        if: ${{ inputs.probe != '' }}
+        env:
+          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
+          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
+          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
+          EPICS: ${{ inputs.epics }}
+          PROBE: ${{ inputs.probe }}
+        run: python -u -m fast.probe --epic "${EPICS%%,*}" --at "$PROBE"
