@@ -9,6 +9,7 @@ defaults:
   resolution: MINUTE_30
   bar_minutes: 30
   rule: noise_area           # noise_area, open_drive ou range_breakout
+  exit: zone                 # sortie de la zone de bruit : zone (dès que le cours y rentre), deux_bougies ou fin_de_seance
   lookback_days: 14
   size: null                 # taille imposée ; null = calculée depuis la mise et le levier
   stake_eur: 500             # mise de référence : le coupe-circuit se mesure sur elle

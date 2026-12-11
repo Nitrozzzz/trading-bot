@@ -32,8 +32,15 @@ MARKETS_FILE = demo.ROOT / "markets.yaml"
 EARLY_MINUTES = 120   # un passage ne démarre pas plus tôt que cela avant la première décision
 
 # Règles disponibles : la position voulue à la dernière bougie close. Le bot coupe lui-même en fin de séance.
+# Sorties de la règle de zone de bruit (réglage « exit » d'un marché), comparées dans fast/RESULTATS-idees.md.
+EXITS = {
+    "zone": {},                          # coupe dès que le cours rentre dans la zone
+    "deux_bougies": {"confirm": 2},      # coupe après deux bougies de suite dans la zone
+    "fin_de_seance": {"hold": True},     # garde jusqu'à la fin de la séance, se retourne si le cours sort de l'autre côté
+}
 RULES = {
-    "noise_area": lambda bars, market: rules.noise_area(bars, market["lookback_days"], flat_overnight=False),
+    "noise_area": lambda bars, market: rules.noise_area_exit(bars, market["lookback_days"], flat_overnight=False,
+                                                             **EXITS[market.get("exit") or "zone"]),
     "open_drive": lambda bars, market: scan.open_drive(bars, flat_last=False),
     "range_breakout": lambda bars, market: scan.range_breakout(bars, market.get("range_bars", 1), flat_last=False),
 }
@@ -54,6 +61,8 @@ def load_markets(path: Path = MARKETS_FILE, base_epic: str | None = None, today:
             raise CapitalError(f"{reserved} est réservé au test de base")
         if market.setdefault("rule", "noise_area") not in RULES:
             raise CapitalError(f"{market['epic']} : règle inconnue ({market['rule']})")
+        if (market.get("exit") or "zone") not in EXITS:
+            raise CapitalError(f"{market['epic']} : sortie inconnue ({market['exit']})")
         markets.append(market)
     return markets
 

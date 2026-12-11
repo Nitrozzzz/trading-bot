@@ -2029,11 +2029,28 @@ def test_noise_area_exit_defaults_to_the_rule_in_place_and_wider_exits_hold_long
     from fast import ideas
     bars = half_hour_bars()
     base = rules.noise_area(bars)
-    assert (ideas.noise_area_exit(bars) == base).all()
-    two, held = ideas.noise_area_exit(bars, confirm=2), ideas.noise_area_exit(bars, hold=True)
+    assert (rules.noise_area_exit(bars) == base).all()
+    two, held = rules.noise_area_exit(bars, confirm=2), rules.noise_area_exit(bars, hold=True)
     last = pd.Series(bars.index.date, index=bars.index) != pd.Series(bars.index.date, index=bars.index).shift(-1)
     assert (held[last] == 0).all() and (two[last] == 0).all()                 # tout est fermé le soir
     assert (held != 0).sum() >= (two != 0).sum() >= (base != 0).sum()         # une sortie plus large garde plus longtemps
     assert ((base != 0) <= (held != 0)).all()                                 # et ne sort jamais plus tôt que la règle en place
     entries = lambda pos: ((pos != 0) & (pos.shift(1).fillna(0) == 0)).sum()
     assert entries(held) <= entries(base)                                     # moins d'allers-retours
+
+
+def test_engine_exit_setting_keeps_the_rule_in_place_by_default_and_refuses_an_unknown_exit(tmp_path):
+    from datetime import date
+    from fast import engine
+    bars = half_hour_bars()
+    market = {"lookback_days": 14}
+    in_place = rules.noise_area(bars, 14, flat_overnight=False)
+    assert (engine.RULES["noise_area"](bars, market) == in_place).all()
+    assert (engine.RULES["noise_area"](bars, {**market, "exit": "zone"}) == in_place).all()
+    held = engine.RULES["noise_area"](bars, {**market, "exit": "fin_de_seance"})
+    assert (held != 0).sum() > (in_place != 0).sum()
+    assert all(m.get("exit", "zone") == "zone" for m in engine.load_markets(today=date.max) if m["rule"] == "noise_area")   # rien n'est activé
+    path = tmp_path / "markets.yaml"
+    path.write_text("defaults: {rule: noise_area}\nmarkets:\n  - {epic: DE40, exit: nimporte}\n", encoding="utf-8")
+    with pytest.raises(engine.CapitalError):
+        engine.load_markets(path, base_epic="US100")

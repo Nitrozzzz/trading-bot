@@ -57,6 +57,39 @@ def noise_area(bars: pd.DataFrame, lookback: int = 14, allow_short: bool = True,
     return _flat_on_last_bar(position, _days(bars)) if flat_overnight else position
 
 
+def noise_area_exit(bars: pd.DataFrame, lookback: int = 14, confirm: int = 1, margin: float = 0.0, hold: bool = False,
+                    flat_overnight: bool = True) -> pd.Series:
+    """La règle de zone de bruit avec une sortie plus large. L'entrée ne change pas : le cours sort de la zone.
+
+    confirm : bougies de suite dans la zone avant de couper (1 : la règle en place).
+    margin : la position n'est coupée que si le cours est rentré de cette part de la largeur de la zone (0 : dès la frontière).
+    hold : la position est gardée jusqu'à la fin de la séance, sauf si le cours sort de l'autre côté (elle se retourne).
+    Avec flat_overnight, tout est fermé sur la dernière bougie du jour (le bot en direct le fait lui-même)."""
+    bounds = noise_bounds(bars, lookback)
+    close, upper, lower = bars["close"].to_numpy(), bounds["upper"].to_numpy(), bounds["lower"].to_numpy()
+    days = bars.index.date
+    out = np.zeros(len(bars))
+    side, inside = 0.0, 0
+    for i in range(len(bars)):
+        if i == 0 or days[i] != days[i - 1]:
+            side, inside = 0.0, 0
+        if upper[i] != upper[i]:           # pas encore assez d'historique pour la zone
+            side = 0.0
+        elif close[i] > upper[i] or close[i] < lower[i]:
+            side, inside = (1.0 if close[i] > upper[i] else -1.0), 0
+        elif side != 0.0 and not hold:
+            depth = margin * (upper[i] - lower[i])
+            if (side > 0 and close[i] <= upper[i] - depth) or (side < 0 and close[i] >= lower[i] + depth):
+                inside += 1
+                if inside >= confirm:
+                    side, inside = 0.0, 0
+            else:
+                inside = 0
+        out[i] = side
+    position = pd.Series(out, index=bars.index)
+    return _flat_on_last_bar(position, _days(bars)) if flat_overnight else position
+
+
 def first_to_last(bars: pd.DataFrame) -> pd.Series:
     """Gao, Han, Li et Zhou (2018) : le sens de la première bougie du jour,
     mesuré depuis la clôture de la veille, est repris sur la dernière bougie."""
