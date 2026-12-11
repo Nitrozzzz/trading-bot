@@ -583,6 +583,129 @@ def test_engine_other_rules_match_their_backtest_bar_by_bar(tmp_path):
         engine.load_markets(bad, base_epic="US100")
 
 
+def test_engine_refuses_to_decide_on_a_history_with_holes():
+    """Le 11 décembre 2026, l'or s'est retourné quatre fois : la règle ne recevait pas les repères que le courtier rend après coup."""
+    from fast import engine, scan
+
+    bars = paris_bars()
+    day = bars.index[-1].date()
+    today = bars.index[bars.index.date == day]
+    first, bar = today[0], today[6]
+    now = (bar + pd.Timedelta(minutes=30, seconds=5)).to_pydatetime()
+    drive = {**DE40, "rule": "open_drive"}
+    previous = float(bars["close"][bars.index.date < day].iloc[-1])
+    bars.loc[first, "close"], bars.loc[today[1], "close"] = previous * 0.999, previous * 1.002   # ouverture en baisse, deuxième bougie au-dessus de la veille
+    assert engine.decide(bars, now, drive, expected_bar=bar)["target"] == -1.0
+    holed = bars.drop(first)
+    assert scan.open_drive(holed[holed.index <= bar], flat_last=False).iloc[-1] == 1.0     # sans la première bougie, la règle dit l'inverse
+    info = engine.decide(holed, now, drive, expected_bar=bar)
+    assert info["target"] is None and info["reason"] == "bougies manquantes aujourd'hui : 09:00 (1 sur 7)"
+    assert "aujourd'hui 09:30 à 12:00 (6 bougies" in info["vu"]
+    for name in ("noise_area", "range_breakout"):
+        assert engine.decide(bars.drop(today[3]), now, {**DE40, "rule": name}, expected_bar=bar)["target"] is None, name
+    late = bars.drop(today[:5])                                                              # il ne reste que les dernières bougies du jour
+    assert "5 sur 7" in engine.decide(late, now, drive, expected_bar=bar)["reason"]
+
+    days = sorted(set(bars.index.date))
+    lost = bars[(bars.index.date < days[3]) | (bars.index.date > days[14])]                 # une fenêtre entière de l'historique perdue
+    for name in ("noise_area", "open_drive", "range_breakout"):
+        assert engine.decide(lost, now, {**DE40, "rule": name}, expected_bar=bar)["reason"] == "historique troué : 13 séances reçues pour 25 jours ouvrés", name
+
+    eve = bars.index[bars.index.date == days[-2]]
+    holed = bars.drop(eve[5:7])                                                              # deux bougies absentes au milieu de la veille
+    assert engine.decide(holed, now, drive, expected_bar=bar)["reason"].startswith("séance précédente trouée (")
+    assert engine.decide(bars.drop(eve[:4]), now, drive, expected_bar=bar)["reason"].startswith("séance précédente trouée (")   # ou son début
+    assert engine.decide(holed, now, {**DE40, "rule": "range_breakout"}, expected_bar=bar)["target"] is not None   # cette règle ne dépend pas de la veille
+    assert engine.decide(holed, now, DE40, expected_bar=bar)["target"] is not None
+    early = bars.drop(eve[-4:])                                                              # veille écourtée (jour de fête) : repère valable, comme dans le backtest
+    assert engine.decide(early, now, drive, expected_bar=bar)["target"] == scan.open_drive(early[early.index <= bar], flat_last=False).iloc[-1]
+    old = bars[~np.isin(bars.index.date, days[-5:-1])]                                       # quatre séances de suite absentes : la « veille » a une semaine
+    assert engine.decide(old, now, drive, expected_bar=bar)["reason"].startswith("séance précédente trop ancienne (")
+    assert engine.missing(bars[bars.index <= bar], now, drive) == ""
+
+
+def test_engine_reads_again_when_bars_are_missing_and_keeps_its_position(tmp_path, capsys):
+    from fast import engine
+
+    bars = paris_bars()
+    day = bars.index[-1]
+    today = bars.index[bars.index.date == day.date()]
+    paris = ZoneInfo("Europe/Paris")
+    drive = {**DE40, "rule": "open_drive"}
+    moment = (today[4] + pd.Timedelta(minutes=30)).to_pydatetime()
+
+    class Flaky(FakeBroker):
+        """Le début de la séance manque dans les `holes` premières lectures."""
+        def __init__(self, holes, **kwargs):
+            super().__init__(**kwargs)
+            self.holes, self.reads = holes, 0
+
+        def candles(self, epic, resolution, start, end):
+            self.reads += 1
+            frame = super().candles(epic, resolution, start, end)
+            return frame.drop(today[:3].tz_convert("UTC")) if self.reads <= self.holes else frame
+
+    def run(holes, folder):
+        broker = Flaky(holes, bars=bars, price=float(bars["close"].iloc[-1]))
+        current = {"now": moment + timedelta(seconds=5), "naps": 0}
+
+        def sleep(seconds):
+            current["now"] += timedelta(seconds=seconds)
+            current["naps"] += 1
+
+        engine.step(broker, drive, folder, moment, lambda: current["now"], sleep)
+        return broker, current, pd.read_csv(folder / "journal.csv").fillna("")
+
+    steady, _, clean = run(0, tmp_path / "net")
+    assert clean["action"].iloc[-1] in ("achat", "vente") and len(steady.held) == 1
+    capsys.readouterr()
+    broker, current, journal = run(1, tmp_path / "relu")                  # trou passager : la deuxième lecture est la bonne
+    assert current["naps"] == 1 and broker.reads == 2
+    assert list(journal["action"]) == list(clean["action"]) and list(journal["cible"]) == list(clean["cible"])
+    assert "bougies reçues : 25 séances, aujourd'hui 09:00 à 11:00 (5 bougies" in capsys.readouterr().out
+
+    folder = tmp_path / "tenu"
+    broker, current, journal = run(99, folder)                             # trou qui dure : aucun ordre
+    assert current["naps"] == 8 and broker.held == {} and list(journal["action"]) == ["attente"]
+    assert journal["note"].iloc[0] == "bougies manquantes aujourd'hui : 09:00, 09:30, 10:00 (3 sur 5)"
+    assert "bougies manquantes aujourd'hui" in capsys.readouterr().out
+
+    class Refusing(FakeBroker):
+        """Le courtier refuse une fenêtre de la première lecture : le client la compte et la rend vide."""
+        def __init__(self, **kwargs):
+            super().__init__(**kwargs)
+            self.misses, self.window_bars, self.reads = {}, 900, 0
+
+        def candles(self, epic, resolution, start, end):
+            self.reads += 1
+            if self.reads == 1:
+                self.misses["HTTP 400 error.invalid.daterange"] = 1
+            return super().candles(epic, resolution, start, end)
+
+    refusing = Refusing(bars=bars, price=float(bars["close"].iloc[-1]))
+    clock = {"now": moment + timedelta(seconds=5), "naps": 0}
+    engine.step(refusing, drive, tmp_path / "refus", moment, lambda: clock["now"],
+                lambda seconds: clock.update(now=clock["now"] + timedelta(seconds=seconds), naps=clock["naps"] + 1))
+    assert clock["naps"] == 1 and refusing.reads == 2                      # lecture refaite, décision prise sur la seconde
+    assert list(pd.read_csv(tmp_path / "refus" / "journal.csv")["action"]) == list(clean["action"])
+    assert "réponses vides : {'HTTP 400 error.invalid.daterange': 1}" in capsys.readouterr().out
+
+    held, _, _ = run(0, tmp_path / "position")                             # le bot tient une position…
+    state = demo.load_state(tmp_path / "position")
+    assert len(state["deals"]) == 1
+    held.bars = bars[bars.index.date < day.date()]                         # … et le courtier ne rend plus aucune bougie du jour
+    later = (today[5] + pd.Timedelta(minutes=30)).to_pydatetime()
+    clock = {"now": later + timedelta(seconds=5)}
+    engine.step(held, drive, tmp_path / "position", later, lambda: clock["now"], lambda seconds: clock.update(now=clock["now"] + timedelta(seconds=seconds)))
+    journal = pd.read_csv(tmp_path / "position" / "journal.csv").fillna("")
+    assert journal["action"].iloc[-1] == "attente" and journal["note"].iloc[-1] == "cours du jour illisibles, position gardée"
+    assert len(held.held) == 1                                             # position gardée, pas fermée sur un historique vide
+    close = datetime.combine(day.date(), datetime(2026, 1, 1, 17, 30).time(), tzinfo=paris)
+    clock = {"now": close + timedelta(seconds=5)}
+    engine.step(held, drive, tmp_path / "position", close, lambda: clock["now"], lambda seconds: clock.update(now=clock["now"] + timedelta(seconds=seconds)))
+    assert held.held == {}                                                 # la clôture de la séance ferme quand même tout
+
+
 def test_engine_session_follows_the_clock_and_ends_flat(tmp_path):
     from fast import engine
 
