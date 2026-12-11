@@ -28,12 +28,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import explore
+from . import exits, explore
 from .capital import CapitalClient, CapitalError
 
 PARIS = explore.PARIS
 DATA_DIR = explore.ROOT / "data" / "replay"          # cours à la minute : hors du dépôt
 REPORT = explore.ROOT / "RESULTATS-exploration-historique.md"
+EXITS_REPORT = explore.ROOT / "RESULTATS-sorties.md"
 SUMMARY = explore.ROOT / "data" / "exploration-historique.csv"
 STALE_MINUTES = 10     # sans cours depuis plus longtemps : marché compté fermé
 MARKETS = [
@@ -225,6 +226,9 @@ def main() -> int:
         return fetch(CapitalClient(*keys, account=None), data, pd.Timestamp.now(tz="UTC").floor("min"), args.months, only or None)
     cfg = config()
     markets = load(data)
+    if not markets:     # ni téléchargement ni cache : ne pas écraser les bilans avec du vide
+        print("Aucun cours à rejouer dans", data)
+        return 1
     trades = run(markets, cfg)
     table = halves(trades, cfg)
     text = to_markdown(trades, table, markets, cfg)
@@ -233,6 +237,8 @@ def main() -> int:
         SUMMARY.parent.mkdir(parents=True, exist_ok=True)
         table.round(4).to_csv(SUMMARY, index=False)
         trades.to_csv(data / "trades.csv.gz", index=False, compression="gzip")
+        # Mêmes trades, autres sorties, puis limite par groupe de marchés liés : comparaisons après coup.
+        EXITS_REPORT.write_text(exits.report(trades, markets, cfg), encoding="utf-8")
     print(text)
     return 0
 

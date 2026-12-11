@@ -2054,3 +2054,64 @@ def test_engine_exit_setting_keeps_the_rule_in_place_by_default_and_refuses_an_u
     path.write_text("defaults: {rule: noise_area}\nmarkets:\n  - {epic: DE40, exit: nimporte}\n", encoding="utf-8")
     with pytest.raises(engine.CapitalError):
         engine.load_markets(path, base_epic="US100")
+
+
+# --- Sorties comparées et limite par groupe, sur les trades du rejeu ---
+
+def exit_market():
+    """Quatre heures de cours calmes autour de 100, puis une baisse de 0,5 % en dix minutes et une remontée à 101."""
+    minutes = np.arange(0, 400)
+    mid = np.where(minutes < 300, 100 + 0.01 * ((minutes % 2) * 2 - 1), 0.0).astype(float)
+    mid[300] = 100.0
+    mid[301:311] = 100.0 - 0.05 * np.arange(1, 11)
+    mid[311:331] = 99.5 + 0.075 * np.arange(1, 21)
+    mid[331:] = 101.0 + 0.05 * np.arange(1, 70)
+    return {"minute": minutes.astype(np.int64), "mid": mid, "spread": np.full(len(minutes), 0.02), "kind": "INDICES"}
+
+
+def exit_trade(way="achat", idea="elan-5"):
+    stamp = lambda minute: pd.Timestamp(minute * 60, unit="s", tz="UTC")
+    return {"ouverture_utc": stamp(300), "fermeture_utc": stamp(330).strftime("%Y-%m-%d %H:%M:%S"), "marche": "US500", "classe": "INDICES",
+            "idee": idea, "sens": way, "entree": 100.01 if way == "achat" else 99.99, "resultat_pct": 0.98 if way == "achat" else -1.02}
+
+
+def test_exits_are_compared_on_the_same_entry():
+    from fast import exits
+    market = exit_market()
+    sigma = exits.usual_move(market, 300, 30)
+    assert 0.0005 < sigma < 0.002                              # environ 0,1 % sur 30 minutes
+    out = exits.outcomes(exit_trade(), market, 30, day_end=10_000)
+    assert out["heure fixe"] == pytest.approx((100.99 / 100.01 - 1) * 100)          # sortie à la minute 330, au prix acheteur
+    assert out["stop fixe"] < -0.1 and out["stop suiveur"] == out["stop fixe"]      # coupé pendant la baisse, avant la remontée
+    assert out["objectif 2, stop 1"] == out["stop fixe"]
+    assert 0.05 < out["objectif"] < out["heure fixe"]                               # encaissé tôt pendant la remontée
+    assert out["moitié à l'objectif"] == pytest.approx((out["objectif"] + out["heure fixe"]) / 2)
+    assert out["durée doublée"] > out["heure fixe"]                                  # le cours monte encore après la sortie prévue
+    short = exits.outcomes(exit_trade("vente"), market, 30, day_end=10_000)
+    assert short["heure fixe"] == pytest.approx((1 - 101.01 / 99.99) * 100)
+    assert short["objectif"] > 0 and short["stop fixe"] > short["heure fixe"]       # la vente gagne d'abord, puis le stop limite la perte
+    assert exits.outcomes(exit_trade(), {**market, "minute": market["minute"] + 290}, 30, 10_000) is None    # pas quatre heures de cours avant
+
+
+def test_exit_table_and_group_cap(tmp_path):
+    from fast import exits, explore
+    cfg = explore.load_config()
+    market = exit_market()
+    stamp = lambda minute: pd.Timestamp(minute * 60, unit="s", tz="UTC")
+    trades = pd.DataFrame([exit_trade(), exit_trade("vente", "retour-5")])
+    compared = exits.compare_exits(trades, {"US500": market}, cfg)
+    assert list(compared["idee"]) == ["elan-5", "retour-5"] and set(exits.VARIANTS) <= set(compared.columns)
+    table = exits.exits_table(compared)
+    assert [r["idee"] for r in table] == ["elan-5", "retour-5", "toutes les idées"] and table[-1]["trades"] == 2
+    # Quatre achats de suivi en même temps sur quatre indices américains : la limite à 1 n'en garde qu'un.
+    book = pd.DataFrame([{**exit_trade(), "marche": epic, "resultat_pct": gain}
+                         for epic, gain in (("US500", -1.0), ("US100", -1.0), ("US30", -1.0), ("RTY", -1.0))]
+                        + [{**exit_trade(), "marche": "DE40", "resultat_pct": 0.5}])
+    caps = {(r["carnet"], r["limite"]): r for r in exits.group_caps(book)}
+    assert caps[("idées de suivi", None)]["trades"] == 5 and caps[("idées de suivi", 1)]["trades"] == 2
+    assert caps[("idées de suivi", 2)]["trades"] == 3 and caps[("idées de suivi", 1)]["pire_jour"] == pytest.approx(-0.5)
+    opposite = pd.DataFrame([{**exit_trade(), "marche": "USDJPY"}, {**exit_trade(), "marche": "EURUSD"}])
+    assert exits.group_caps(opposite, caps=(1,))[0]["trades"] == 2           # acheter USDJPY et EURUSD : deux paris opposés sur le dollar
+    text = exits.to_markdown(trades, compared, table, exits.group_caps(book))
+    assert "## Sorties comparées sur les mêmes entrées" in text and "## Limite par groupe de marchés liés" in text and "toutes les idées" in text
+

@@ -12,6 +12,10 @@ on:
       only:
         description: "Marchés à télécharger, séparés par des virgules (vide = la liste du programme)"
         default: ""
+      fetch:
+        description: "Télécharger les cours (non = rejouer sur les cours déjà en cache)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -38,6 +42,7 @@ jobs:
           key: rejeu-${{ inputs.months }}-${{ github.run_id }}
           restore-keys: rejeu-${{ inputs.months }}-
       - name: Cours à la minute
+        if: ${{ inputs.fetch }}
         env:
           CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
@@ -60,7 +65,7 @@ jobs:
         run: |
           git config user.name "trading-bot"
           git config user.email "trading-bot@users.noreply.github.com"
-          git add fast/RESULTATS-exploration-historique.md fast/data/exploration-historique.csv || true
+          git add fast/RESULTATS-exploration-historique.md fast/RESULTATS-sorties.md fast/data/exploration-historique.csv || true
           git diff --cached --quiet || git commit -m "Explorateur : rejeu sur l'historique du $(date -u +%F)"
           for attempt in 1 2 3 4 5; do
             if git pull --rebase && git push; then break; fi
