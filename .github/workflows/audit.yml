@@ -1,0 +1,54 @@
+name: Audit du compte démo
+
+# Ce que le compte dit lui-même de quelques marchés nommés : positions, ordres passés,
+# résultats encaissés. Sur demande, ferme les positions ouvertes sur ces marchés.
+# Aucun commit. Journal public : seuls les marchés nommés sont montrés.
+
+on:
+  workflow_dispatch:
+    inputs:
+      account:
+        description: "Compte : regles ou explorateur"
+        type: choice
+        options: [regles, explorateur]
+        default: explorateur
+      epics:
+        description: "Marchés à regarder, séparés par des virgules"
+        required: true
+      hours:
+        description: "Heures d'historique (24 au plus)"
+        default: "24"
+      close:
+        description: "Fermer les positions ouvertes sur ces marchés"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Audit
+        env:
+          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
+          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
+          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
+          ACCOUNT: ${{ inputs.account }}
+          EPICS: ${{ inputs.epics }}
+          HOURS: ${{ inputs.hours }}
+          CLOSE: ${{ inputs.close }}
+        run: |
+          if [ "$CLOSE" = "true" ]; then
+            python -u -m fast.audit --account "$ACCOUNT" --epics "$EPICS" --hours "$HOURS" --close
+          else
+            python -u -m fast.audit --account "$ACCOUNT" --epics "$EPICS" --hours "$HOURS"
+          fi

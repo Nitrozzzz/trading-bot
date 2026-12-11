@@ -1812,3 +1812,51 @@ def test_ideas_keep_the_busy_days_only_and_size_on_past_volatility():
     text = ideas.to_markdown({"momentum": [{"epic": "US500", "variante": "jours agités", "trades": 254, "win_rate": 0.46, "sel_year": -0.03,
                                             "sel_t": -1.7, "ctl_year": -0.031, "ctl_t": -1.6, "fall": -0.092}], "sizing": []})
     assert "| US500 | jours agités | 254 | 46 % | -3,0 % | -1,7 | -3,1 % | -1,6 | -9,2 % |" in text and "Restent à tester" in text
+
+
+# --- Audit d'un compte : seuls les marchés nommés sont montrés ---
+
+class AuditClient:
+    def __init__(self):
+        self.closed = []
+        self.open = [{"position": {"dealId": "aaaaaaaa-1", "direction": "SELL", "size": 3.5, "level": 61.39, "stopLevel": 63.2,
+                                   "createdDateUTC": "2026-12-10T20:56:10"}, "market": {"epic": "ON"}},
+                     {"position": {"dealId": "bbbbbbbb-2", "direction": "BUY", "size": 1, "level": 10.0}, "market": {"epic": "SECRET"}}]
+
+    def positions(self):
+        return [p for p in self.open if p["position"]["dealId"] not in self.closed]
+
+    def activity(self, seconds):
+        return [{"dateUTC": "2026-12-10T20:56:10", "epic": "ON", "type": "POSITION", "status": "ACCEPTED", "source": "USER", "dealId": "aaaaaaaa-1",
+                 "details": {"direction": "SELL", "size": 3.5, "level": 61.39, "actions": [{"actionType": "POSITION_OPENED", "affectedDealId": "aaaaaaaa-1"}]}},
+                {"dateUTC": "2026-12-10T10:00:00", "epic": "SECRET", "type": "POSITION", "status": "ACCEPTED", "details": {}}]
+
+    def transactions(self, seconds):
+        return [{"dateUtc": "2026-12-10T21:00:00", "instrumentName": "ON", "transactionType": "TRADE", "size": "-1.20", "currency": "EUR"},
+                {"dateUtc": "2026-12-10T21:00:00", "instrumentName": "ON", "transactionType": "DEPOSIT", "size": "10000", "currency": "EUR"},
+                {"dateUtc": "2026-12-10T21:00:00", "instrumentName": "SECRET", "transactionType": "TRADE", "size": "5", "currency": "EUR"}]
+
+    def market(self, epic):
+        return {"instrument": {"name": "ON Semiconductor"}}
+
+    def close_position(self, deal_id):
+        self.closed.append(deal_id)
+        return {"dealStatus": "ACCEPTED", "level": 61.0, "affectedDeals": [{"dealId": deal_id, "status": "FULLY_CLOSED"}]}
+
+
+def test_audit_shows_only_the_named_markets():
+    from fast import audit
+    lines = []
+    say = lambda *parts: lines.append(" ".join(str(p) for p in parts))
+    counts = audit.report(AuditClient(), {"ON"}, 24, say)
+    text = "\n".join(lines)
+    assert counts == {"positions": 1, "ordres": 1, "resultats": 1}
+    assert "autres marchés : 1" in text and "SECRET" not in text and "10000" not in text
+    assert "aaaaaaaa" in text and "aaaaaaaa-1" not in text      # numéro d'ordre abrégé
+
+
+def test_audit_closes_only_the_named_markets():
+    from fast import audit
+    client = AuditClient()
+    assert audit.close(client, {"ON"}, lambda *parts: None) == 0
+    assert client.closed == ["aaaaaaaa-1"]
