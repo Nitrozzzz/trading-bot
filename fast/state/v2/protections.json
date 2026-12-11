@@ -6,7 +6,10 @@
   ],
   "GOLD": [
    0.01356,
-   0.01344
+   0.01344,
+   0.01345,
+   0.01347,
+   0.01343
   ],
   "USDJPY": [
    0.00744,
@@ -15,17 +18,17 @@
  },
  "jours": {
   "2026-12-11": {
-   "demandes": 5,
+   "demandes": 8,
    "ecarts_hors_norme": 0,
-   "ordres": 5,
+   "ordres": 8,
    "par_protection": {
     "groupe de marchés": 2,
-    "levier": 5,
-    "perte du jour": 1,
+    "levier": 8,
+    "perte du jour": 3,
     "taille par marché": 2
    },
-   "refus": 5,
-   "resultat_pct": -2.351
+   "refus": 8,
+   "resultat_pct": -1.795
   }
  }
 }
