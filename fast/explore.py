@@ -58,6 +58,9 @@ ROOT = Path(__file__).resolve().parent
 CONFIG = ROOT / "explore.yaml"
 STATE_DIR = ROOT / "state" / "explore"
 REPORT = ROOT / "RESULTATS-exploration.md"
+PROMOTION = ROOT / "promotion.yaml"                           # critères de promotion vers le compte Règles
+REPLAY_SUMMARY = ROOT / "data" / "exploration-historique.csv"   # bilan par case du rejeu sur l'historique
+PROMOTION_SHOWN = 5    # cases les plus proches de la promotion montrées dans le bilan
 EARLY_MINUTES = 90     # un passage lancé plus tôt que cela avant l'heure de début s'arrête
 GRACE_MINUTES = 15     # marché fermé à l'heure de sortie : on attend ce délai, puis on sort au dernier cours vu
 NEAR_SECONDS = 45      # une mesure passée sert si elle est à moins de 45 secondes de l'heure voulue
@@ -179,6 +182,8 @@ class Tape:
             if count < JUMP_READINGS:
                 self.doubt[epic] = (mid, count)
                 return False
+            self.series.pop(epic, None)      # saut admis : aucun mouvement ne se mesure à travers lui
+            self.extremes.pop(epic, None)
         self.ref[epic] = mid
         self.doubt.pop(epic, None)
         return True
@@ -710,7 +715,7 @@ def measure(trades: pd.DataFrame, review: dict) -> dict:
             "gagnants": float((trades["resultat_pct"] > 0).mean()), "t": float(t), "verdict": verdict}
 
 
-def review(trades: pd.DataFrame, cfg: dict) -> dict:
+def review(trades: pd.DataFrame, cfg: dict, promotion: dict | None = None, replay: dict | None = None) -> dict:
     rules = cfg["review"]
     trades = trades.assign(cout=[tier(spread, cfg) for spread in trades["ecart_pct"]])
     by_idea = [{"cout": cost, "idee": idea, **measure(group, rules)} for (cost, idea), group in trades.groupby(["cout", "idee"])]
@@ -725,7 +730,62 @@ def review(trades: pd.DataFrame, cfg: dict) -> dict:
     by_real = [{"cout": cost, "classe": kind, "ordres": int(len(group)), "note_pct": float(group["resultat_pct"].mean()),
                 "servi_pct": float(group["resultat_reel_pct"].mean()), "total_eur": float(group["resultat_eur"].sum())}
                for (cost, kind), group in served.groupby(["cout", "classe"])]
-    return {"ideas": sorted(by_idea, key=order), "cells": sorted(by_cell, key=order), "days": by_day, "real": by_real}
+    result = {"ideas": sorted(by_idea, key=order), "cells": sorted(by_cell, key=order), "days": by_day, "real": by_real}
+    if promotion and len(trades):
+        result["promotion"] = {"rules": promotion, "cells": promotion_check(trades, cfg, promotion, replay)}
+    return result
+
+
+def load_promotion(path: Path = PROMOTION) -> dict | None:
+    """Critères de promotion vers le compte Règles (fast/promotion.yaml), ou None si le fichier manque."""
+    try:
+        return (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("promotion")
+    except OSError:
+        return None
+
+
+def replay_verdicts(path: Path = REPLAY_SUMMARY) -> dict:
+    """Verdict du rejeu sur l'historique pour chaque case qu'il couvre (marchés courants seulement)."""
+    try:
+        table = pd.read_csv(path)
+    except (OSError, ValueError):
+        return {}
+    return {(row["idee"], row["classe"]): row["verdict"] for _, row in table.iterrows()}
+
+
+def promotion_check(trades: pd.DataFrame, cfg: dict, rules: dict, replay: dict | None = None) -> list[dict]:
+    """Où en est chaque case (idée, classe, tranche de coût) face aux critères de promotion : ce qui est
+    rempli, ce qui manque. Les plus proches d'abord. Lecture seule : rien n'est promu ici."""
+    replay = replay or {}
+    trades = trades.assign(cout=[tier(spread, cfg) for spread in trades["ecart_pct"]],
+                           jour=trades["ouverture_utc"].dt.tz_convert(PARIS).dt.strftime("%Y-%m-%d"))
+    whole, out = lambda n: f"{n:,}".replace(",", " "), []
+    for (cost, idea, kind), group in trades.groupby(["cout", "idee", "classe"]):
+        m = measure(group, cfg["review"])
+        days = group["jour"].nunique()
+        first, last = group["ouverture_utc"].min(), group["ouverture_utc"].max()
+        middle = first + (last - first) / 2
+        early, late = group[group["ouverture_utc"] < middle]["resultat_pct"].mean(), group[group["ouverture_utc"] >= middle]["resultat_pct"].mean()
+        rest = group[group["jour"] != group.groupby("jour")["resultat_pct"].sum().idxmax()]["resultat_pct"]
+        served = group[(group["reel"] == 1) & group["resultat_reel_pct"].notna()]["resultat_reel_pct"]
+        verdict = replay.get((idea, kind)) if cost == "courant" else None      # le rejeu ne couvre que les marchés courants
+        t = m["t"]
+        checks = [(m["trades"] >= rules["min_trades"], f"{whole(m['trades'])} trades sur {whole(rules['min_trades'])}"),
+                  (m["groupes"] >= rules["min_groups"], f"{whole(m['groupes'])} essais sur {whole(rules['min_groups'])}"),
+                  (days >= rules["min_days"], f"{days} jour{'s' if days > 1 else ''} sur {rules['min_days']}"),
+                  (t == t and t >= rules["min_t"], f"t de {_fr(t, 1)} pour {_fr(rules['min_t'], 1, False)} demandé")]
+        if rules.get("both_halves_positive"):
+            checks.append((early > 0 and late > 0, "une moitié de la période négative"))
+        if rules.get("positive_without_best_day"):
+            checks.append((len(rest) > 0 and rest.mean() > 0, "négatif sans son meilleur jour" if len(rest) else "un seul jour de trades"))
+        checks.append((len(served) >= rules["min_real_orders"], f"{len(served)} ordre{'s' if len(served) > 1 else ''} réel{'s' if len(served) > 1 else ''} sur {rules['min_real_orders']}"))
+        if rules.get("real_net_positive"):
+            checks.append((len(served) > 0 and served.mean() > 0, "résultat servi négatif" if len(served) else ""))
+        if rules.get("replay_not_cut"):
+            checks.append((verdict != "à couper", "à couper dans le rejeu sur l'historique"))
+        out.append({"cout": cost, "idee": idea, "classe": kind, "t": t, "net_pct": m["net_pct"], "conditions": len(checks),
+                    "remplies": sum(ok for ok, _ in checks), "manque": [text for ok, text in checks if not ok and text]})
+    return sorted(out, key=lambda r: (-r["remplies"], -(r["t"] if r["t"] == r["t"] else -99), r["idee"], r["classe"]))
 
 
 def _fr(value: float, digits: int = 3, sign: bool = True) -> str:
@@ -780,14 +840,40 @@ def to_markdown(result: dict, trades: pd.DataFrame, cfg: dict) -> str:
         lines += [f"| {CLASS_NAMES.get(r['classe'], r['classe'])}{', marchés chers' if r['cout'] == 'cher' else ''} | {r['ordres']} | "
                   f"{_fr(r['note_pct'])} % | {_fr(r['servi_pct'])} % | "
                   f"{_fr(r['servi_pct'] - r['note_pct'])} % | {_fr(r['total_eur'], 2)} € |" for r in result["real"]]
+    if result.get("promotion"):
+        lines += promotion_lines(result["promotion"])
     lines += ["", "## Par jour", "", "| Jour | Trades | Net moyen | Gagnants |", "|---|---:|---:|---:|"]
     lines += [f"| {d['jour']} | {d['trades']} | {_fr(d['net_pct'])} % | {d['gagnants'] * 100:.0f} % |" for d in result["days"]]
     return "\n".join(lines) + "\n"
 
 
-def write_review(cfg: dict, state_dir: Path = STATE_DIR, report: Path = REPORT) -> dict:
+def promotion_lines(promotion: dict) -> list[str]:
+    """La section « Promotion vers le compte Règles » du bilan : les cases promues, sinon les plus proches et ce qui leur manque."""
+    rules, cells = promotion["rules"], promotion["cells"]
+    name = lambda r: f"{r['idee']}, {CLASS_NAMES.get(r['classe'], r['classe']).lower()}{', marchés chers' if r['cout'] == 'cher' else ''}"
+    lines = ["", "## Promotion vers le compte Règles", "",
+             f"Une case (idée, classe d'actifs, marchés courants ou chers) passe sur le compte Règles quand elle remplit toutes les "
+             f"conditions fixées le 10 décembre 2026 dans fast/promotion.yaml : {rules['min_trades']} trades, {rules['min_groups']} essais, "
+             f"{rules['min_days']} jours de bourse, un t d'au moins {_fr(rules['min_t'], 1, False)}, un net positif sur chaque moitié de la "
+             f"période et sans son meilleur jour, {rules['min_real_orders']} ordres réels au résultat servi positif, et pas de verdict "
+             f"« à couper » dans le rejeu sur l'historique.", ""]
+    ready = [r for r in cells if r["remplies"] == r["conditions"]]
+    if ready:
+        lines += ["Cases qui remplissent toutes les conditions : " + " ; ".join(name(r) for r in ready) + ".", ""]
+    else:
+        lines += ["Aucune case ne les remplit. Les plus proches :", ""]
+    shown = [r for r in cells if r["remplies"] < r["conditions"]][:PROMOTION_SHOWN]
+    if shown:
+        lines += ["| Case | Net moyen | t | Conditions remplies | Ce qui manque |", "|---|---:|---:|---:|---|"]
+        lines += [f"| {name(r)} | {_fr(r['net_pct'])} % | {_fr(r['t'], 1)} | {r['remplies']} sur {r['conditions']} | {' ; '.join(r['manque'])} |" for r in shown]
+    else:
+        lines.pop()
+    return lines
+
+
+def write_review(cfg: dict, state_dir: Path = STATE_DIR, report: Path = REPORT, promotion: dict | None = None, replay: dict | None = None) -> dict:
     trades = load_trades(state_dir)
-    result = review(trades, cfg)
+    result = review(trades, cfg, load_promotion() if promotion is None else promotion, replay_verdicts() if replay is None else replay)
     report.write_text(to_markdown(result, trades, cfg), encoding="utf-8")
     scores = {score_key(r["idee"], r["classe"], r["cout"]): {k: (None if isinstance(v, float) and v != v else v)
                                                              for k, v in r.items() if k not in ("idee", "classe", "cout")}

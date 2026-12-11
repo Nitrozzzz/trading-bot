@@ -1933,7 +1933,9 @@ def test_a_quote_unrelated_to_the_previous_one_is_ignored_until_confirmed():
     assert not tape.sane(q(1.81))                       # une ligne fausse du flux
     assert tape.sane(q(114.5)) and "MSM" not in tape.doubt
     assert not tape.sane(q(60.0)) and not tape.sane(q(60.1))
+    tape.series["MSM"] = [("avant", 114.5)]
     assert tape.sane(q(60.2)) and tape.ref["MSM"] == 60.2    # vu trois lectures de suite : un vrai saut
+    assert "MSM" not in tape.series                          # aucun mouvement ne se mesure à travers le saut
     assert not tape.sane({"epic": "NEW", "mid": 1.81, "low": 110.0, "high": 116.0})   # première lecture : jugée sur les extrêmes du jour
     assert tape.sane({"epic": "OK", "mid": 112.0, "low": 110.0, "high": 116.0})
 
@@ -1970,3 +1972,52 @@ def test_a_refused_close_keeps_the_trade_open_and_is_not_asked_again_every_minut
     client.accept = True
     explore.cycle(cfg, tape, book, [row], start + timedelta(minutes=20), tmp_path, desk=desk, say=quiet)
     assert not book and desk["tally"]["resultat_eur"] < 0           # vente à 61,39 rachetée à 62,0
+
+
+# --- Promotion vers le compte Règles : contrôle de chaque soir ---
+
+def promotion_trades(days=16, per_day=20, net=0.30, real_every=5, kind="INDICES", idea="cassure", spread=0.02):
+    """Une case régulière : per_day trades par jour, un par quart d'heure, tous gagnants d'un net proche de `net`."""
+    rows = []
+    for d in range(days):
+        for i in range(per_day):
+            opened = pd.Timestamp("2026-12-01 09:00", tz="UTC") + pd.Timedelta(days=d, minutes=15 * i)
+            result = net + 0.05 * ((i + d) % 3 - 1)
+            real = int(i % real_every == 0)
+            rows.append({"ouverture_utc": opened, "marche": "US500", "classe": kind, "idee": idea, "ecart_pct": spread, "brut_pct": result + spread,
+                         "resultat_pct": result, "reel": real, "resultat_reel_pct": result - 0.01 if real else float("nan"),
+                         "resultat_eur": 2 * result if real else float("nan")})
+    return pd.DataFrame(rows)
+
+
+def test_promotion_check_says_what_each_cell_fulfils_and_what_is_missing():
+    from fast import explore
+    cfg, rules = explore.load_config(), explore.load_promotion()
+    assert rules["min_trades"] == 300 and rules["min_t"] == 3.0      # critères du 10 décembre, à ne pas retoucher
+    good = promotion_trades()
+    short = promotion_trades(days=1, idea="elan-5", kind="SHARES", real_every=99)
+    cells = explore.promotion_check(pd.concat([good, short], ignore_index=True), cfg, rules, {})
+    first, second = cells
+    assert (first["idee"], first["classe"], first["cout"]) == ("cassure", "INDICES", "courant")
+    assert first["remplies"] == first["conditions"] == 9 and first["manque"] == []
+    assert second["idee"] == "elan-5" and second["remplies"] < 9
+    assert "20 trades sur 300" in second["manque"] and "1 jour sur 15" in second["manque"] and "1 ordre réel sur 30" in second["manque"]
+    cut = explore.promotion_check(good, cfg, rules, {("cassure", "INDICES"): "à couper"})[0]
+    assert cut["remplies"] == 8 and cut["manque"] == ["à couper dans le rejeu sur l'historique"]
+    losing_real = good.assign(resultat_reel_pct=good["resultat_reel_pct"] - 1.0)
+    assert "résultat servi négatif" in explore.promotion_check(losing_real, cfg, rules, {})[0]["manque"]
+    one_day = good.assign(resultat_pct=[5.0 if t.day == 1 else -0.01 for t in good["ouverture_utc"]])
+    assert "négatif sans son meilleur jour" in explore.promotion_check(one_day, cfg, rules, {})[0]["manque"]
+
+
+def test_review_report_has_the_promotion_section(tmp_path):
+    from fast import explore
+    cfg, rules = explore.load_config(), explore.load_promotion()
+    trades = promotion_trades(days=2)
+    text = explore.to_markdown(explore.review(trades, cfg, rules, {}), trades, cfg)
+    assert "## Promotion vers le compte Règles" in text and "Aucune case ne les remplit. Les plus proches :" in text
+    assert "| cassure, indices |" in text and "2 jours sur 15" in text
+    done = promotion_trades()
+    text = explore.to_markdown(explore.review(done, cfg, rules, {}), done, cfg)
+    assert "Cases qui remplissent toutes les conditions : cassure, indices." in text
+    assert "## Promotion" not in explore.to_markdown(explore.review(done, cfg), done, cfg)     # sans critères, pas de section
