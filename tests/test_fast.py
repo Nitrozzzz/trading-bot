@@ -2124,3 +2124,29 @@ def test_replay_load_skips_files_that_are_not_prices(tmp_path):
     pd.DataFrame({"idee": ["elan-5"], "marche": ["US500"]}).to_csv(tmp_path / "trades.csv.gz", index=False, compression="gzip")
     (tmp_path / "classes.json").write_text('{"US500": "INDICES"}', encoding="utf-8")
     assert list(replay.load(tmp_path)) == ["US500"]
+
+
+# --- Annonces macro américaines ---
+
+def test_macro_calendar_and_reaction_trades():
+    from datetime import date
+    from fast import ideas
+    assert len(ideas.MACRO["inflation"][1]) == 35 and len(ideas.MACRO["emploi"][1]) == 35 and len(ideas.MACRO["Fed"][1]) == 24
+    assert date(2025, 11, 13) not in ideas.MACRO["inflation"][1] and date(2025, 10, 24) in ideas.MACRO["inflation"][1]   # fermeture de 2025
+    assert all(day.weekday() < 5 for _, days in ideas.MACRO.values() for day in days)
+    # Marché coté jour et nuit : la bougie de 8 h 30 monte de 1 %, la position suit de 9 h à 16 h.
+    stamps = pd.date_range("2026-03-11 08:00", "2026-03-11 16:00", freq="30min", tz="America/New_York")
+    close = pd.Series(100.0, index=stamps)
+    close[stamps >= pd.Timestamp("2026-03-11 08:30", tz="America/New_York")] = 101.0
+    close[stamps >= pd.Timestamp("2026-03-11 15:30", tz="America/New_York")] = 103.02
+    frame = pd.DataFrame({"open": close.shift(1).fillna(100.0), "close": close, "spread": 0.0})
+    gains = ideas.reaction_trades(frame, [date(2026, 3, 11), date(2026, 3, 12)], "08:30")
+    assert list(gains.index) == [pd.Timestamp("2026-03-11")] and gains.iloc[0] == pytest.approx(0.02)
+    paid = ideas.reaction_trades(frame.assign(spread=1.01), [date(2026, 3, 11)], "08:30")
+    assert paid.iloc[0] == pytest.approx(0.02 - (1.01 / 101.0 + 1.01 / 103.02) / 2)
+    # Marché fermé à 8 h 30 : la réaction se lit sur la première bougie de la séance, depuis la clôture de la veille.
+    eve = pd.DataFrame({"open": [100.0], "close": [100.0], "spread": [0.0]}, index=[pd.Timestamp("2026-03-10 15:30", tz="America/New_York")])
+    cash = pd.concat([eve, frame[frame.index >= pd.Timestamp("2026-03-11 09:30", tz="America/New_York")].assign(open=101.0)])
+    assert ideas.reaction_trades(cash, [date(2026, 3, 11)], "08:30").iloc[0] == pytest.approx(0.02)
+    down = frame.assign(close=200.0 - frame["close"], open=200.0 - frame["open"])
+    assert ideas.reaction_trades(down, [date(2026, 3, 11)], "08:30").iloc[0] > 0      # une baisse se suit à la vente

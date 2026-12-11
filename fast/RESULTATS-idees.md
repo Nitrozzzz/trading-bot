@@ -78,8 +78,52 @@ Gain de chaque année (somme des rendements, sans levier) :
 
 Lecture : sur l'Allemagne 40, garder la position jusqu'à la fin de la séance fait mieux que la règle en place chacune des trois années, et couper après deux bougies aussi sur deux années sur trois. Mais aucun écart n'atteint un t de 2 : l'avantage n'est pas établi, il est seulement du bon côté. En échange, les mauvais jours sont plus gros (pire jour doublé). Sur l'US Tech 100, rien de net en 2024-2025, mieux en 2026. Le stop garanti du bot (2,5 %) et l'écart d'exécution ne sont pas dans ce calcul.
 
-## Restent à tester
+## 4. Annonces macro américaines (inflation, emploi, Fed)
 
-- 4. Annonces macro américaines (inflation, emploi, Fed) : suivre la première réaction, ou éviter ces jours-là.
-- 5. Limite d'exposition par groupe de marchés liés : comparée sur les trades du rejeu, jamais imposée.
-- 6. Sorties comparées sur les mêmes entrées : heure fixe, stop fixe, stop suiveur, moitié au premier objectif.
+Dates réelles de publication de janvier 2024 à décembre 2026, reports dus aux fermetures de l'administration compris : 35 publications pour l'inflation, 35 publications pour l'emploi, 24 publications pour la Fed. Inflation et emploi sortent à 8 h 30 à New York (14 h 30 à Paris), la décision de la Fed à 14 h (20 h à Paris).
+
+### Suivre la première réaction
+
+La bougie de 30 minutes de l'annonce donne le sens ; la position est prise à sa clôture et gardée jusqu'à 16 h à New York. Sur les indices, fermés à 8 h 30 dans nos données, la réaction se lit sur la première bougie de la séance depuis la clôture de la veille. Cinq marchés fixés d'avance, spread payé. Gain net moyen par annonce :
+
+| Annonce | Marché | Annonces, 2024-2025 | Gain moyen | t | Annonces, 2026 | Gain moyen | t | Gagnants, tout |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| inflation | US500 | 23 | -0,066 % | -0,5 | 11 | +0,058 % | +0,4 | 41 % |
+| inflation | US100 | 23 | +0,117 % | +0,7 | 11 | +0,043 % | +0,2 | 41 % |
+| inflation | GOLD | 23 | +0,102 % | +0,8 | 11 | -0,288 % | -1,4 | 56 % |
+| inflation | EURUSD | 23 | -0,140 % | -1,8 | 11 | -0,022 % | -0,4 | 35 % |
+| inflation | USDJPY | 23 | -0,100 % | -1,5 | 11 | -0,056 % | -0,9 | 50 % |
+| inflation | les cinq ensemble | 23 | -0,017 % | -0,2 | 11 | -0,053 % | -1,0 | 47 % |
+| emploi | US500 | 23 | +0,038 % | +0,2 | 11 | +0,079 % | +0,4 | 53 % |
+| emploi | US100 | 23 | +0,003 % | +0,0 | 11 | +0,097 % | +0,3 | 53 % |
+| emploi | GOLD | 23 | +0,016 % | +0,1 | 11 | +0,185 % | +0,5 | 50 % |
+| emploi | EURUSD | 23 | -0,035 % | -0,6 | 12 | -0,014 % | -0,2 | 37 % |
+| emploi | USDJPY | 23 | +0,021 % | +0,3 | 12 | -0,155 % | -3,2 | 31 % |
+| emploi | les cinq ensemble | 23 | +0,009 % | +0,1 | 12 | +0,036 % | +0,2 | 54 % |
+| Fed | US500 | 16 | +0,087 % | +0,5 | 7 | +0,041 % | +0,2 | 43 % |
+| Fed | US100 | 16 | +0,068 % | +0,3 | 7 | -0,040 % | -0,1 | 48 % |
+| Fed | GOLD | 16 | +0,043 % | +0,2 | 8 | +0,007 % | +0,0 | 54 % |
+| Fed | EURUSD | 16 | -0,059 % | -0,7 | 8 | +0,007 % | +0,1 | 46 % |
+| Fed | USDJPY | 16 | -0,082 % | -0,7 | 8 | -0,063 % | -0,7 | 46 % |
+| Fed | les cinq ensemble | 16 | +0,011 % | +0,1 | 8 | -0,077 % | -0,3 | 46 % |
+
+Aucune ligne n'est positive sur les deux périodes avec un t d'au moins 2 sur la première : suivre la première réaction ne rapporte rien de mesurable. Avec une trentaine d'annonces par ligne, seul un effet très fort se verrait.
+
+### Éviter ces jours-là
+
+Les quatre règles du compte Règles, les jours d'annonce (les trois types réunis) et les autres jours. « Écart » est le t de la différence entre les deux moyennes.
+
+| Marché | Règle | Jours d'annonce | Gain moyen ces jours-là | t | Gain moyen les autres jours | Écart (t) | Par an, tous les jours, 2024-2025 | 2026 | Par an sans les jours d'annonce, 2024-2025 | 2026 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| US100 | zone de bruit | 90 | +0,167 % | +2,7 | +0,017 % | +2,3 | +9,8 % | +7,5 % | +4,0 % | +3,7 % |
+| DE40 | zone de bruit | 91 | +0,061 % | +1,2 | +0,022 % | +0,7 | +7,8 % | +4,7 % | +4,0 % | +7,1 % |
+| GOLD | sens de l'ouverture | 91 | -0,039 % | -0,4 | +0,060 % | -1,1 | +14,4 % | +8,6 % | +13,2 % | +14,9 % |
+| USDJPY | cassure de la première demi-heure | 93 | +0,054 % | +1,1 | +0,017 % | +0,7 | +6,4 % | +3,9 % | +4,2 % | +3,3 % |
+
+Règles nettement meilleures les jours d'annonce (écart d'au moins 2) : US100. Les en priver leur retirerait une grande part de leur gain. Aucune règle n'est nettement moins bonne ces jours-là : rien ne justifie de les éviter.
+
+Sources : https://www.bls.gov/bls/news-release/cpi.htm, https://www.bls.gov/bls/news-release/empsit.htm, https://www.bls.gov/bls/2025-lapse-revised-release-dates.htm, https://www.bls.gov/schedule/news_release/cpi.htm, https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm.
+
+## 5 et 6. Limite par groupe de marchés, sorties comparées
+
+Ces deux comparaisons demandent les cours à la minute : elles sont faites par le rejeu de l'explorateur, dans fast/RESULTATS-sorties.md.
