@@ -2049,7 +2049,8 @@ def test_engine_exit_setting_keeps_the_rule_in_place_by_default_and_refuses_an_u
     assert (engine.RULES["noise_area"](bars, {**market, "exit": "zone"}) == in_place).all()
     held = engine.RULES["noise_area"](bars, {**market, "exit": "fin_de_seance"})
     assert (held != 0).sum() > (in_place != 0).sum()
-    assert all(m.get("exit", "zone") == "zone" for m in engine.load_markets(today=date.max) if m["rule"] == "noise_area")   # rien n'est activé
+    chosen = {m["epic"]: m.get("exit") for m in engine.load_markets(today=date.max) if m["rule"] == "noise_area"}
+    assert chosen == {"DE40": "fin_de_seance"}   # choix de Ben du 11 décembre 2026 pour l'Allemagne 40, rien d'autre
     path = tmp_path / "markets.yaml"
     path.write_text("defaults: {rule: noise_area}\nmarkets:\n  - {epic: DE40, exit: nimporte}\n", encoding="utf-8")
     with pytest.raises(engine.CapitalError):

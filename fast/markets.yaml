@@ -28,6 +28,10 @@ markets:
     open: "09:00"            # première bougie de la séance
     last_bar: "17:00"        # dernière bougie : plus de nouvelle position après elle
     close: "17:30"           # tout est fermé à cette heure
+    # Choix de Ben du 11 décembre 2026, après le test de fast/RESULTATS-idees.md (section 7) : la position est gardée
+    # jusqu'à la fin de la séance au lieu d'être coupée dès que le cours rentre dans la zone. Sur trois ans : +10,8 % par an
+    # en 2024-2025 puis +8,6 % en 2026, contre +7,8 % et +4,7 % ; pire jour -3,2 % contre -1,6 %. Effet au relais de 13 h du 11.
+    exit: fin_de_seance
 
   # Cassure de la première demi-heure de Londres : +6,4 % par an sur 2024-2025 (t = 1,6), +3,7 % en 2026.
   - epic: USDJPY
