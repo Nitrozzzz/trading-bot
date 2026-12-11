@@ -1811,7 +1811,7 @@ def test_ideas_keep_the_busy_days_only_and_size_on_past_volatility():
     assert ideas.volatility_weights(shaken).iloc[-1] == weights.iloc[-1]
     text = ideas.to_markdown({"momentum": [{"epic": "US500", "variante": "jours agités", "trades": 254, "win_rate": 0.46, "sel_year": -0.03,
                                             "sel_t": -1.7, "ctl_year": -0.031, "ctl_t": -1.6, "fall": -0.092}], "sizing": []})
-    assert "| US500 | jours agités | 254 | 46 % | -3,0 % | -1,7 | -3,1 % | -1,6 | -9,2 % |" in text and "Restent à tester" in text
+    assert "| US500 | jours agités | 254 | 46 % | -3,0 % | -1,7 | -3,1 % | -1,6 | -9,2 % |" in text and "fast/RESULTATS-sorties.md" in text
 
 
 # --- Audit d'un compte : seuls les marchés nommés sont montrés ---
