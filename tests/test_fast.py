@@ -2202,10 +2202,12 @@ def order(epic="DE40", way=1, eur=2000.0, **more):
 def test_protections_are_off_in_demo_and_read_nothing(tmp_path):
     from fast import guard
 
-    assert guard.load_config()["mode"] == "off"                       # le fichier du dépôt : coupées tant que Ben n'a pas dit oui
-    assert guard.start(None, tmp_path) is None and not list(tmp_path.iterdir())
-    off = guard.Guard({**PROTECTIONS, "mode": "off"}, None, tmp_path)   # aucun compte : rien ne doit être lu
-    assert off.entry(order()) == "" and off.filled("DE40", 1, 100.0, 101.0) is None and not list(tmp_path.iterdir())
+    assert guard.load_config()["mode"] in ("off", "observe")          # le fichier du dépôt : jamais « on » sans l'accord de Ben
+    quiet = tmp_path / "coupe.yaml"
+    quiet.write_text('mode: "off"', encoding="utf-8")
+    assert guard.start(None, tmp_path / "etat", path=quiet) is None and not (tmp_path / "etat").exists()
+    off = guard.Guard({**PROTECTIONS, "mode": "off"}, None, tmp_path / "etat")   # aucun compte : rien ne doit être lu
+    assert off.entry(order()) == "" and off.filled("DE40", 1, 100.0, 101.0) is None and not (tmp_path / "etat").exists()
     path = tmp_path / "protections.yaml"
     for text, mode in (("mode: on", "on"), ("mode: off", "off"), ('mode: "observe"', "observe"), ("max_leverage: 2", "off")):
         path.write_text(text, encoding="utf-8")
@@ -2296,8 +2298,18 @@ def test_protections_cap_leverage_one_market_and_a_group_of_related_markets(tmp_
     strange = [("VOLVO", "BUY", 10.0, 300.0, "SEK")]
     _, blind, _ = protections(tmp_path, GuardBroker(held=strange))
     assert blind.entry(order()) == "protection illisible (RuntimeError)"
-    _, seen, said = protections(tmp_path, GuardBroker(held=strange), mode="observe")
+    guard, seen, said = protections(tmp_path / "observation", GuardBroker(held=strange), mode="observe")
     assert seen.entry(order()) == "" and "observation, ordre non bloqué" in said[0] and "protection illisible" in said[0]
+    assert seen.entry(order()) == "" and seen.entry(order("GOLD")) == "" and len(said) == 1   # le même motif n'est annoncé qu'une fois
+    day = guard.load_ledger(tmp_path / "observation")["jours"]["2026-12-08"]
+    assert (day["demandes"], day["refus"]) == (3, 3) and day["par_protection"]["levier"] == 3 and "annonces macro" not in day["par_protection"]
+    (tmp_path / "observation" / guard.LEDGER).write_text("{illisible", encoding="utf-8")
+    config = tmp_path / "observation.yaml"
+    config.write_text("mode: observe", encoding="utf-8")
+    assert guard.start(GuardBroker(), tmp_path / "observation", say=said.append, path=config) is None and "mémoire illisible" in said[-1]
+    config.write_text("mode: on", encoding="utf-8")
+    with pytest.raises(ValueError):   # en mode « on », une mémoire illisible arrête le bot : le coupe-circuit y est peut-être déclenché
+        guard.start(GuardBroker(), tmp_path / "observation", say=said.append, path=config)
 
 
 def test_protections_avoid_macro_announcements_wide_spreads_and_frozen_quotes(tmp_path):
@@ -2337,7 +2349,8 @@ def test_protections_count_orders_and_orders_served_far_from_the_decided_price(t
     assert watch.entry(order()) == "5 ordres aujourd'hui, plafond de 5"
     _, loose, _ = protections(tmp_path, max_orders_per_day=None)
     assert loose.entry(order()) == "3 ordres servis aujourd'hui à plus de 0.1 % du prix décidé"
-    assert guard.load_ledger(tmp_path)["jours"]["2026-12-08"] == {"resultat_pct": 0.0, "ordres": 5, "ecarts_hors_norme": 3, "refus": 2}
+    assert guard.load_ledger(tmp_path)["jours"]["2026-12-08"] == {
+        "resultat_pct": 0.0, "ordres": 5, "ecarts_hors_norme": 3, "demandes": 3, "refus": 2, "par_protection": {"ordres du jour": 1, "écart d'exécution": 2}}
     _, next_day, _ = protections(tmp_path, now=QUIET + timedelta(days=1, hours=3), max_orders_per_day=5)
     assert next_day.entry(order()) == ""                               # les compteurs repartent chaque jour
 
@@ -2447,3 +2460,26 @@ def test_capital_client_reads_the_account_value_of_its_own_session():
     assert client.account_value() == {"valeur": 92.89, "latent": 2.51} and client.funds() == 64.66
     answers["/api/v1/accounts"] = {"accounts": [{"accountId": "222", "balance": {}}]}
     assert client.account_value() is None
+
+
+def test_observation_lets_every_order_through_even_when_the_account_cannot_be_read(tmp_path):
+    from fast import guard
+
+    ideas = [{"name": "elan-5", "kind": "move", "window": 5, "z": 4.0, "side": "follow", "hold": 30}]
+    now = EXPLORE_START + timedelta(minutes=45)
+    sent = {}
+    for name in ("sans", "observe"):
+        explore, cfg, broker, desk = explore_desk(tmp_path / name, ideas=ideas)
+        said = []
+        if name == "observe":   # ce faux compte ne sait pas donner sa valeur : toutes les protections du compte sont illisibles
+            desk["guard"] = guard.Guard({**PROTECTIONS, "mode": "observe"}, broker, tmp_path / name, say=said.append)
+        broker.price["US100"] = 100.5
+        tape, book = quiet_tape(explore), {}
+        explore.cycle(cfg, tape, book, [market_row("US100", 100.5, 0.02)], now, tmp_path / name, desk=desk)
+        broker.price["US100"] = 101.0
+        explore.cycle(cfg, tape, book, [market_row("US100", 101.0, 0.02)], now + timedelta(minutes=31), tmp_path / name, desk=desk)
+        sent[name] = (broker.orders, explore.load_trades(tmp_path / name).fillna("").to_dict("records"))
+    assert sent["observe"] == sent["sans"] and len(sent["sans"][0]) == 1 and len(sent["sans"][1]) == 1
+    day = guard.load_ledger(tmp_path / "observe")["jours"]["2026-12-10"]
+    assert day["ordres"] == 1 and day["demandes"] == 1 and day["refus"] == 1 and day["par_protection"]["perte du jour"] == 1
+    assert len(said) == 1 and "ordre non bloqué" in said[0] and "protection illisible (AttributeError)" in said[0]

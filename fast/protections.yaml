@@ -2,13 +2,15 @@
 #
 # Ben, le 10 décembre 2026 : « Prépare les limites et protection mais ne les active pas pour l'instant,
 # on ne les activera que quand on passera à de l'argent réel, à part si un moment tu trouves utile de
-# les ajouter pour l'apprentissage des bots. » En démo le mode reste donc « off » : rien n'est lu, rien
-# n'est refusé, les bots se comportent exactement comme sans ce fichier.
+# les ajouter pour l'apprentissage des bots. » Aucune protection n'est donc active en démo.
 #
-#   "off"      protections coupées
+#   "off"      protections coupées : rien n'est lu, rien n'est refusé
 #   "observe"  chaque protection est évaluée et ce qu'elle aurait refusé est noté ; aucun ordre n'est bloqué
-#   "on"       un ordre refusé par une protection ne part pas
-mode: "off"
+#   "on"       un ordre refusé par une protection ne part pas. Jamais sans l'accord de Ben.
+#
+# Depuis le 11 décembre 2026 (relais de 13 h) : observation. Les bots passent exactement les mêmes ordres
+# qu'avant ; le compte de ce que chaque protection aurait refusé sert à régler les seuils avant l'argent réel.
+mode: "observe"
 
 # Les seuils sont des valeurs de départ, à fixer avec Ben au passage en argent réel.
 # Un seuil vide coupe sa protection. Une protection empêche d'ouvrir une position, elle n'en ferme jamais une.

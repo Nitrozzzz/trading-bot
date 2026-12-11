@@ -116,13 +116,16 @@ class Guard:
         self.rates: dict[str, float] = {"EUR": 1.0}
         self.streamed = False                 # vrai quand le bot donne toutes les cotations à chaque lecture (explorateur)
         self._account: tuple | None = None    # (heure de la lecture, compte ou erreur de lecture)
+        self._said: tuple = ()                # dernières protections annoncées en observation, pour ne pas répéter la même ligne
         self._macro: list[datetime] | None = None
 
     # --- mémoire -------------------------------------------------------------
 
     def day(self, now: datetime) -> dict:
-        return self.ledger["jours"].setdefault(f"{now.astimezone(PARIS):%Y-%m-%d}",
-                                               {"resultat_pct": 0.0, "ordres": 0, "ecarts_hors_norme": 0, "refus": 0})
+        day = self.ledger["jours"].setdefault(f"{now.astimezone(PARIS):%Y-%m-%d}", {})
+        for key, empty in (("resultat_pct", 0.0), ("ordres", 0), ("ecarts_hors_norme", 0), ("demandes", 0), ("refus", 0), ("par_protection", {})):
+            day.setdefault(key, empty)
+        return day
 
     def save(self) -> None:
         if not self.streamed:   # un bot qui lit tout chaque minute refait sa mémoire des écarts en cinq minutes : inutile de la garder
@@ -322,13 +325,20 @@ class Guard:
     def _entry(self, order: dict, now: datetime) -> str:
         refused = [(name, reason) for name, reason in self.verdicts(order, now) if reason]
         self.reading(order["epic"], order.get("spread_pct"), order.get("mid"), now)
+        day = self.day(now)
+        day["demandes"] += 1
         if not refused:
             self.save()
             return ""
-        self.day(now)["refus"] += 1
+        day["refus"] += 1
+        for name, _ in refused:   # le compte de chaque protection : c'est lui que lit le bilan du soir
+            day["par_protection"][name] = day["par_protection"].get(name, 0) + 1
         text = " ; ".join(reason for _, reason in refused)
         if self.cfg["mode"] == "observe":
-            self.say(f"{now:%H:%M} protections (observation, ordre non bloqué) {order['epic']} : {text}")
+            names = tuple(name for name, _ in refused)
+            if names != self._said:   # la même ligne à chaque ordre noierait le journal : les comptes sont dans protections.json
+                self.say(f"{now:%H:%M} protections (observation, ordre non bloqué) {order['epic']} : {text}")
+                self._said = names
             self.save()
             return ""
         tripped = dict(refused).get("baisse cumulée", "")
@@ -363,7 +373,13 @@ def start(client, state_dir: Path, clock=None, say=print, path: Path = CONFIG) -
     if cfg["mode"] == "off":
         return None
     say(f"Protections : mode {cfg['mode']}" + (" (rien n'est bloqué)" if cfg["mode"] == "observe" else ""))
-    return Guard(cfg, client, state_dir, **({"clock": clock} if clock else {}), say=say)
+    try:
+        return Guard(cfg, client, state_dir, **({"clock": clock} if clock else {}), say=say)
+    except Exception as exc:
+        if cfg["mode"] == "on":   # mémoire illisible : le coupe-circuit y est peut-être déclenché, le bot ne démarre pas
+            raise
+        say(f"Protections : mémoire illisible ({type(exc).__name__}), observation coupée pour ce passage")
+        return None
 
 
 def report(guard: Guard, now: datetime, say=print) -> list[tuple[str, str]]:

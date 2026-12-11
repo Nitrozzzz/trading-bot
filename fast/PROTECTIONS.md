@@ -1,6 +1,6 @@
 # Protections pour l'argent réel
 
-État au 11 décembre 2026 : codées, testées, coupées. En démo le mode est « off » (`fast/protections.yaml`), comme Ben l'a demandé le 10 décembre : « Prépare les limites et protection mais ne les active pas pour l'instant, on ne les activera que quand on passera à de l'argent réel. » Tant que le mode reste « off », rien n'est lu chez le courtier, rien n'est écrit et les bots se comportent exactement comme avant.
+État au 11 décembre 2026 : codées, testées, aucune n'est active. Ben l'a demandé le 10 décembre : « Prépare les limites et protection mais ne les active pas pour l'instant, on ne les activera que quand on passera à de l'argent réel. » Depuis le relais de 13 h du 11 décembre elles tournent en observation (`fast/protections.yaml`, mode « observe ») : les bots passent exactement les mêmes ordres qu'avant, et chaque protection note ce qu'elle aurait refusé. Revenir à « off » coupe tout : rien n'est lu chez le courtier, rien n'est écrit.
 
 Le code est dans `fast/guard.py`. Le bot complet (`fast/engine.py`) et l'explorateur (`fast/explore.py`) lui demandent son avis avant chaque nouvelle position.
 
@@ -28,8 +28,8 @@ Avec ces seuils, le bot complet tel qu'il tourne en démo serait bloqué : il pr
 
 ## Les trois modes
 
-- `off` : protections coupées. C'est le mode de la démo.
-- `observe` : chaque protection est évaluée et ce qu'elle aurait refusé est écrit dans le journal du passage. Aucun ordre n'est bloqué. Sert à vérifier les protections et à régler les seuils sur des séances réelles avant de s'en servir.
+- `off` : protections coupées.
+- `observe` : chaque protection est évaluée, aucun ordre n'est bloqué. Ce qu'elle aurait refusé est compté par jour dans `protections.json` (demandes, refus, détail par protection) et annoncé dans le journal du passage quand le motif change. Sert à vérifier les protections et à régler les seuils sur de vraies séances. C'est le mode de la démo depuis le 11 décembre.
 - `on` : un ordre refusé ne part pas, et le journal du bot dit quelle protection l'a refusé.
 
 Dans le doute, le mode « on » refuse : compte illisible, devise sans taux de change, calendrier des annonces périmé. Le mode « observe » ne bloque jamais rien, même en cas d'erreur.
@@ -49,7 +49,7 @@ Le workflow « Audit du compte démo », case « protections » cochée, montre 
 
 ## Ce qui reste à faire avant l'argent réel
 
-1. Passer en « observe » quelques séances sur la démo, lire ce que chaque protection aurait refusé, puis fixer les seuils avec Ben.
+1. Lire ce que chaque protection aurait refusé pendant les séances en observation, puis fixer les seuils avec Ben.
 2. Le dépôt est public. Avec les pourcentages de `protections.json` et les résultats en euros des journaux, la valeur du compte se déduit. Avant l'argent réel : dépôt privé, ou journaux gardés ailleurs. À décider avec Ben.
 3. Le suivi des posts (`fast/news.py`) et le test de base (`fast/demo.py`, gelé jusqu'au 14 décembre) ne passent pas encore par les protections. À brancher avant.
 4. Compléter le calendrier des annonces pour 2027. Sinon la protection refuse tout à partir de 45 jours après la dernière date connue.
@@ -60,4 +60,4 @@ Le workflow « Audit du compte démo », case « protections » cochée, montre 
 - La perte du jour compte en entier le résultat latent des positions ouvertes. Une position gardée plusieurs jours pèserait donc chaque jour de tout son résultat depuis l'ouverture. Les bots ferment tout chaque soir : le cas ne se présente pas aujourd'hui.
 - Le cours figé se juge sur les lectures du bot : chaque minute pour l'explorateur, à chaque décision (30 minutes) pour le bot complet.
 - La règle de zone de bruit de l'US Tech 100 gagne surtout les jours d'annonce (`fast/RESULTATS-idees.md`, section 4). La protection ne coupe que la fenêtre autour de l'annonce, pas la journée : inflation et emploi tombent à 14 h 30, avant l'ouverture de New York.
-- Aucune protection n'a encore tourné sur une vraie séance. Les tests couvrent chaque règle avec un faux compte.
+- Les tests couvrent chaque règle avec un faux compte. La lecture du vrai compte démo a été vérifiée le 11 décembre à 10 h sur les deux comptes (31 positions et 17 résultats lus sur celui de l'explorateur). Le mode « on » n'a jamais tourné.
