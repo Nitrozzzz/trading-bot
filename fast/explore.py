@@ -71,7 +71,11 @@ JUMP_READINGS = 3      # lectures de suite au même cours hors norme avant de l'
 CLOSE_RETRY_MINUTES = 5   # délai avant de redemander une fermeture refusée
 TRADE_FIELDS = ["ouverture_utc", "fermeture_utc", "marche", "classe", "idee", "sens", "force", "mouvement_pct",
                 "ecart_pct", "entree", "sortie", "brut_pct", "resultat_pct", "reel", "note",
-                "taille", "prix_reel_entree", "prix_reel_sortie", "resultat_reel_pct", "resultat_eur"]
+                "taille", "prix_reel_entree", "prix_reel_sortie", "resultat_reel_pct", "resultat_eur",
+                "explorateur", "habituel_pct", "jour_pct"]   # contexte du trade, noté depuis le 13 décembre 2026
+KINDS = ("move", "breakout", "gap", "rank", "lead", "clock")
+# Un explorateur regarde le marché sous un angle : chaque idée appartient à l'un d'eux, et la revue les classe.
+ANGLES = {"reaction": "Réaction", "patience": "Patience", "horloge": "Horloge", "liens": "Liens", "tri": "Tri"}
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 CLASS_NAMES = {"INDICES": "Indices", "CURRENCIES": "Devises", "COMMODITIES": "Matières premières",
                "CRYPTOCURRENCIES": "Crypto", "SHARES": "Actions"}
@@ -83,8 +87,15 @@ def load_config(path: Path = CONFIG) -> dict:
     if len(set(names)) != len(names):
         raise ValueError("Deux idées portent le même nom")
     for idea in cfg["ideas"]:
-        if idea["kind"] not in ("move", "breakout", "gap", "rank") or idea["side"] not in ("follow", "fade"):
+        idea.setdefault("angle", "reaction")
+        if idea["kind"] not in KINDS or idea["side"] not in ("follow", "fade") or idea["angle"] not in ANGLES:
             raise ValueError(f"Idée mal décrite : {idea['name']}")
+        if idea["kind"] == "lead" and not (idea.get("leader") and idea.get("followers")):
+            raise ValueError(f"Idée de meneur sans meneur ou sans suiveurs : {idea['name']}")
+        if idea["kind"] == "clock":
+            clock_time.fromisoformat(idea["at"])
+        if idea.get("when") is not None and not (len(idea["when"]) == 2 and all(0 <= hour <= 24 for hour in idea["when"])):
+            raise ValueError(f"Heures mal décrites : {idea['name']}")
     for key in ("max_spread_pct", "orders_max_spread_pct"):   # vide : pas de plafond, quel que soit l'écart du marché
         if cfg.get(key) is None:
             cfg[key] = float("inf")
@@ -158,13 +169,15 @@ class Tape:
 
     @staticmethod
     def _past(series, now: datetime, minutes: int) -> float | None:
+        """Le cours d'il y a `minutes` minutes : la mesure la plus proche de cet instant, à 45 secondes près.
+        La mémoire est lue de la plus récente à la plus ancienne : une fenêtre courte ne relit pas tout."""
         target = now - timedelta(minutes=minutes)
         best = None
-        for stamp, mid in series:
+        for stamp, mid in reversed(series):
             gap = (stamp - target).total_seconds()
-            if gap > NEAR_SECONDS:
+            if gap < -NEAR_SECONDS:
                 break
-            if gap >= -NEAR_SECONDS and (best is None or abs(gap) < best[0]):
+            if gap <= NEAR_SECONDS and (best is None or abs(gap) < best[0]):
                 best = (abs(gap), mid)
         return best[1] if best else None
 

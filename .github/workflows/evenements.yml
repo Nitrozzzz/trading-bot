@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "probe = ce qui est accessible, study = mesure complète (environ une heure), latency = retard des sources de posts"
+        description: "probe = ce qui est accessible, study = mesure complète (environ une heure), latency = retard des sources de posts, actus = ce que donnent les clés Alpaca (fast/actus.py)"
         type: choice
-        options: [probe, study, latency]
+        options: [probe, study, latency, actus]
         default: probe
       hours:
         description: "Mode latency : durée de l'écoute en heures (5.5 au plus)"
@@ -33,7 +33,18 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      # Actus par action (fil Benzinga servi par Alpaca) : lecture seule, ni clé ni texte de dépêche dans le journal.
+      - name: Actus par action
+        if: ${{ inputs.mode == 'actus' }}
+        env:
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+        shell: bash
+        run: |
+          pip install -q websocket-client
+          python -u -m fast.actus --mode check | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Étude
+        if: ${{ inputs.mode != 'actus' }}
         env:
           CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
@@ -51,7 +62,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - name: Enregistrer
-        if: ${{ always() && inputs.mode != 'probe' }}
+        if: ${{ always() && inputs.mode != 'probe' && inputs.mode != 'actus' }}
         run: |
           git config user.name "trading-bot"
           git config user.email "trading-bot@users.noreply.github.com"
