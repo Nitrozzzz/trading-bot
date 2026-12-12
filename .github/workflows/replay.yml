@@ -32,8 +32,10 @@ on:
 permissions:
   contents: write
 
+# L'étude killzone a sa propre file : elle n'écrit que ses fichiers et ne télécharge que ce qu'on lui demande
+# (l'or suffit), elle n'attend donc pas derrière un long téléchargement.
 concurrency:
-  group: explorateur-historique
+  group: explorateur-historique${{ inputs.killzone && '-killzone' || '' }}
   cancel-in-progress: false
 
 jobs:

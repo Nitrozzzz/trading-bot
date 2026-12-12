@@ -299,8 +299,8 @@ def to_markdown(half: pd.DataFrame, minute: pd.DataFrame, check: list[dict], che
         first, last = minute["ouverture_utc"].min(), minute["ouverture_utc"].max()
         split = first + (last - first) / 2
         lines += ["## Bougies de 5, 10 et 15 minutes, cours à la minute du rejeu", "",
-                  f"{counts.get('minute', 0)} marchés, du {first:%d/%m/%Y} au {last:%d/%m/%Y}, jour, nuit et week-end : {len(minute)} trades. "
-                  "Périodes : première et deuxième moitié.", ""]
+                  f"Marchés : {', '.join(sorted(minute['marche'].unique()))}. Du {first:%d/%m/%Y} au {last:%d/%m/%Y}, jour et nuit : "
+                  f"{len(minute)} trades. Périodes : première et deuxième moitié.", ""]
         lines += _section(minute, review, split, ("1re moitié", "2e moitié"), True)
     if not len(half) and not len(minute):
         lines += ["Aucun trade.", ""]
