@@ -27,11 +27,13 @@ Vidéo : achat vers 3781,6, stop 3774,45, objectif 3795,50, tracé à 5 h 11 heu
 | 05 h 04 | 3779,50 | 3774,33 | 3787,48 | oui | pas servi | n. d. |
 | 05 h 06 | 3783,09 | 3774,58 | 3818,57 | oui | pas servi | n. d. |
 
+L'ordre de la vidéo sur nos cours de Capital.com : après le tracé, le prix vendeur le plus bas a été 3784,12 à 05 h 33, avant que l'objectif soit touché à 05 h 47. Le cours n'est donc pas revenu à 3781,6 : l'ordre d'achat n'aurait pas été servi, la hausse s'est faite sans lui.
+
 ## Bougies de 30 minutes, depuis 2024
 
 25 marchés du dépôt (jour et nuit pour l'or, l'argent, le pétrole, le gaz, trois devises, bitcoin et ether ; séance du marché pour les indices et les actions), du 02/01/2024 au 10/12/2026 : 40329 trades. Périodes : 2024-2025 puis 2026.
 
-| Idee | Trades | Essais | Net moyen | Avant frais | Écart payé | Gagnants | Gain en risques | t | 2024-2025 | 2026 | Verdict |
+| Version | Trades | Essais | Net moyen | Avant frais | Écart payé | Gagnants | Gain en risques | t | 2024-2025 | 2026 | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | trou seul, objectif 2 fois le risque | 17117 | 11230 | +0,015 % | +0,078 % | 0,062 % | 45 % | -0,01 | +0,9 | +0,020 % | +0,005 % | rien de net |
 | balayage, trou, objectif 2 fois le risque | 12583 | 9246 | -0,002 % | +0,058 % | 0,060 % | 43 % | -0,01 | +0,2 | +0,007 % | -0,022 % | rien de net |
@@ -39,7 +41,7 @@ Vidéo : achat vers 3781,6, stop 3774,45, objectif 3795,50, tracé à 5 h 11 heu
 
 Par classe d'actifs :
 
-| Idee | Classe | Trades | Essais | Net moyen | Avant frais | Écart payé | Gagnants | Gain en risques | t | 2024-2025 | 2026 | Verdict |
+| Version | Classe | Trades | Essais | Net moyen | Avant frais | Écart payé | Gagnants | Gain en risques | t | 2024-2025 | 2026 | Verdict |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | balayage, trou, objectif 2 fois le risque | Indices | 3124 | 2379 | +0,033 % | +0,046 % | 0,013 % | 50 % | +0,02 | +3,3 | +0,031 % | +0,037 % | tient sur les deux périodes |
 | trou seul, objectif 2 fois le risque | Indices | 5040 | 3476 | +0,032 % | +0,046 % | 0,013 % | 51 % | +0,02 | +3,0 | +0,030 % | +0,038 % | tient sur les deux périodes |
@@ -61,7 +63,7 @@ Par classe d'actifs :
 
 43 marchés, du 12/09/2026 au 12/12/2026, jour, nuit et week-end : 132891 trades. Périodes : première et deuxième moitié.
 
-| Idee | Bougie | Trades | Essais | Net moyen | Avant frais | Écart payé | Gagnants | Gain en risques | t | 1re moitié | 2e moitié | Verdict |
+| Version | Bougie | Trades | Essais | Net moyen | Avant frais | Écart payé | Gagnants | Gain en risques | t | 1re moitié | 2e moitié | Verdict |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | balayage, trou, objectif au sommet | 15 min | 3690 | 2309 | -0,033 % | +0,023 % | 0,056 % | 35 % | -0,07 | -0,8 | -0,040 % | -0,027 % | rien de net |
 | trou seul, objectif 2 fois le risque | 15 min | 5204 | 2927 | -0,022 % | +0,053 % | 0,075 % | 40 % | -0,05 | -1,2 | -0,052 % | +0,007 % | rien de net |
@@ -75,7 +77,7 @@ Par classe d'actifs :
 
 Par classe d'actifs :
 
-| Idee | Bougie | Classe | Trades | Essais | Net moyen | Avant frais | Écart payé | Gagnants | Gain en risques | t | 1re moitié | 2e moitié | Verdict |
+| Version | Bougie | Classe | Trades | Essais | Net moyen | Avant frais | Écart payé | Gagnants | Gain en risques | t | 1re moitié | 2e moitié | Verdict |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | balayage, trou, objectif 2 fois le risque | 5 min | Indices | 3514 | 2178 | +0,010 % | +0,024 % | 0,014 % | 38 % | -0,02 | +1,5 | +0,009 % | +0,011 % | rien de net |
 | trou seul, objectif 2 fois le risque | 5 min | Indices | 3814 | 2369 | +0,014 % | +0,028 % | 0,014 % | 41 % | +0,00 | +1,5 | -0,001 % | +0,028 % | rien de net |
@@ -123,9 +125,23 @@ Par classe d'actifs :
 | trou seul, objectif 2 fois le risque | 1 min | Actions | 3148 | 1681 | -0,140 % | +0,014 % | 0,154 % | 36 % | -0,19 | -8,5 | -0,115 % | -0,159 % | à couper |
 | trou seul, objectif 2 fois le risque | 1 min | Devises | 8285 | 4006 | -0,010 % | -0,000 % | 0,010 % | 36 % | -0,19 | -10,0 | -0,008 % | -0,012 % | à couper |
 
+Comment les trades se terminent :
+
+| Version | Bougie | Trades | Au stop | À l'objectif | À la durée |
+|---|---|---:|---:|---:|---:|
+| balayage, trou, objectif au sommet | 1 min | 23212 | 60 % | 18 % | 22 % |
+| balayage, trou, objectif 2 fois le risque | 1 min | 29741 | 53 % | 16 % | 32 % |
+| trou seul, objectif 2 fois le risque | 1 min | 36694 | 45 % | 12 % | 43 % |
+| balayage, trou, objectif au sommet | 5 min | 8262 | 60 % | 19 % | 21 % |
+| balayage, trou, objectif 2 fois le risque | 5 min | 9938 | 51 % | 17 % | 31 % |
+| trou seul, objectif 2 fois le risque | 5 min | 11762 | 46 % | 14 % | 40 % |
+| balayage, trou, objectif au sommet | 15 min | 3690 | 58 % | 19 % | 24 % |
+| balayage, trou, objectif 2 fois le risque | 15 min | 4388 | 50 % | 18 % | 33 % |
+| trou seul, objectif 2 fois le risque | 15 min | 5204 | 44 % | 15 % | 41 % |
+
 L'or seul (le marché de la vidéo) :
 
-| Idee | Bougie | Trades | Essais | Net moyen | Avant frais | Écart payé | Gagnants | Gain en risques | t | 1re moitié | 2e moitié | Verdict |
+| Version | Bougie | Trades | Essais | Net moyen | Avant frais | Écart payé | Gagnants | Gain en risques | t | 1re moitié | 2e moitié | Verdict |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | trou seul, objectif 2 fois le risque | 1 min | 1834 | 1761 | +0,003 % | +0,016 % | 0,014 % | 41 % | -0,03 | +1,0 | -0,002 % | +0,007 % | rien de net |
 | balayage, trou, objectif au sommet | 15 min | 120 | 120 | +0,037 % | +0,051 % | 0,014 % | 38 % | +0,23 | +0,5 | +0,051 % | +0,024 % | rien de net |
