@@ -1,4 +1,24 @@
 cours,idee,sens,classe,trades,groupes,net_pct,brut_pct,ecart_pct,gagnants,r,t,verdict,net_debut_pct,net_fin_pct,tient
+minute,objectif à une fois le risque,achat,SHARES,382,62,-0.2349,-0.078,0.1569,0.4267,-0.2117,-2.9712,à couper,-0.1575,-0.3182,False
+minute,gardé jusqu'à la fin de séance,achat,SHARES,382,62,-0.2509,-0.094,0.1569,0.356,-0.2501,-2.4423,à couper,-0.0917,-0.4222,False
+minute,objectif à une fois le risque,vente,SHARES,410,64,-0.0557,0.1047,0.1604,0.4707,-0.0574,-0.514,rien de net,-0.1587,0.0368,False
+minute,gardé jusqu'à la fin de séance,vente,SHARES,410,64,0.0845,0.2448,0.1604,0.4146,0.0608,0.4804,rien de net,-0.0419,0.1979,False
+minute,objectif à une fois le risque,achat,CURRENCIES,956,65,-0.0095,0.0013,0.0109,0.4582,-0.1656,-3.3854,à couper,-0.0066,-0.0123,False
+minute,gardé jusqu'à la fin de séance,achat,CURRENCIES,956,65,-0.0132,-0.0024,0.0109,0.2667,-0.2373,-3.0,à couper,-0.0083,-0.0179,False
+minute,objectif à une fois le risque,vente,CURRENCIES,930,65,-0.0048,0.0062,0.011,0.4914,-0.1022,-1.5244,rien de net,-0.0059,-0.0039,False
+minute,gardé jusqu'à la fin de séance,vente,CURRENCIES,930,65,-0.0056,0.0054,0.011,0.2591,-0.1066,-0.8597,rien de net,-0.0124,0.0004,False
+minute,objectif à une fois le risque,achat,CRYPTOCURRENCIES,231,75,-0.0767,0.0144,0.0912,0.4502,-0.178,-1.3292,rien de net,-0.0143,-0.1297,False
+minute,gardé jusqu'à la fin de séance,achat,CRYPTOCURRENCIES,231,75,-0.1657,-0.0745,0.0912,0.2294,-0.2677,-1.8666,rien de net,0.0595,-0.3567,False
+minute,objectif à une fois le risque,vente,CRYPTOCURRENCIES,241,76,-0.0798,0.0147,0.0945,0.4606,-0.1685,-1.5397,rien de net,-0.0429,-0.1059,False
+minute,gardé jusqu'à la fin de séance,vente,CRYPTOCURRENCIES,241,76,-0.1096,-0.0151,0.0945,0.2448,-0.1569,-1.117,rien de net,-0.0717,-0.1364,False
+minute,objectif à une fois le risque,vente,COMMODITIES,708,65,-0.0217,0.0249,0.0465,0.5056,-0.0564,-1.2578,rien de net,-0.0448,0.0009,False
+minute,gardé jusqu'à la fin de séance,vente,COMMODITIES,708,65,-0.0271,0.0194,0.0465,0.2458,-0.0791,-0.7638,rien de net,-0.0673,0.0121,False
+minute,objectif à une fois le risque,achat,COMMODITIES,668,65,-0.0503,-0.0031,0.0472,0.4656,-0.1385,-3.006,à couper,-0.022,-0.0813,False
+minute,gardé jusqu'à la fin de séance,achat,COMMODITIES,668,65,-0.0764,-0.0292,0.0472,0.2096,-0.2895,-2.4781,à couper,-0.0611,-0.0931,False
+minute,objectif à une fois le risque,vente,INDICES,440,65,0.0037,0.0158,0.0121,0.4932,-0.0291,0.1643,rien de net,-0.019,0.0264,False
+minute,gardé jusqu'à la fin de séance,vente,INDICES,440,65,0.0746,0.0867,0.0121,0.3182,0.1073,1.229,rien de net,-0.0504,0.1996,False
+minute,objectif à une fois le risque,achat,INDICES,440,65,-0.0081,0.0038,0.0119,0.5068,-0.0071,-0.3922,rien de net,0.0069,-0.0226,False
+minute,gardé jusqu'à la fin de séance,achat,INDICES,440,65,-0.0126,-0.0007,0.0119,0.3205,-0.0302,-0.3596,rien de net,-0.0114,-0.0139,False
 30 min,objectif à une fois le risque,vente,INDICES,3340,720,-0.0103,0.0031,0.0134,0.4749,-0.0542,-1.0405,rien de net,-0.0102,-0.0104,False
 30 min,gardé jusqu'à la fin de séance,vente,INDICES,3340,720,-0.0002,0.0132,0.0134,0.3557,-0.0311,-0.0126,rien de net,0.0021,-0.0051,False
 30 min,objectif à une fois le risque,achat,INDICES,3645,728,-0.001,0.0124,0.0135,0.5001,-0.0266,-0.1086,rien de net,0.0104,-0.0261,False
