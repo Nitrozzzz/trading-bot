@@ -1,15 +1,19 @@
-"""Actus par action : le fil Benzinga servi par Alpaca, pour savoir pourquoi une action bouge.
+"""Actus par action : les dépêches servies par Alpaca, pour savoir pourquoi une action bouge.
 
-Usage : python -m fast.actus --mode check
+Usage : python -m fast.actus --mode check|finnhub
 
-  check  lecture seule : ce que donnent les clés (retard, profondeur de l'historique, volume
-         de dépêches, flux en direct), sans afficher ni les clés ni le texte des dépêches
+  check    lecture seule : ce que donnent les clés Alpaca (retard, profondeur de l'historique,
+           volume de dépêches, flux en direct), sans afficher ni les clés ni le texte des dépêches
+  finnhub  lecture seule : ce que donne la clé Finnhub gratuite, action par action, et jusqu'où
+           remonte son historique
 
-Capital.com ne donne aucune actu dans son API. Alpaca sert celles de Benzinga, chaque
-dépêche rattachée à ses actions, avec un historique : de quoi rejouer sur le passé un tri
-des actions par leurs actus avant de le brancher en direct. Les clés sont lues dans
-ALPACA_API_KEY_ID et ALPACA_API_SECRET_KEY (secrets du dépôt). Documentation :
-https://docs.alpaca.markets/us/reference/news-3
+Capital.com ne donne aucune actu dans son API. Alpaca en sert, chaque dépêche rattachée à une
+action. Mesuré le 13 décembre 2026 sur l'offre gratuite : 1 450 à 2 000 dépêches par jour de
+bourse, source « fiscal.ai » (et non Benzinga comme l'annonçait la documentation de 2022),
+flux en direct accepté, historique servi depuis le 29 avril 2026 seulement. Les clés sont lues
+dans ALPACA_API_KEY_ID et ALPACA_API_SECRET_KEY, celle de Finnhub dans FINNHUB_API_KEY (secrets
+du dépôt). Documentation : https://docs.alpaca.markets/us/reference/news-3 et
+https://finnhub.io/docs/api/company-news
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ import requests
 
 REST = "https://data.alpaca.markets/v1beta1/news"
 STREAM = "wss://stream.data.alpaca.markets/v1beta1/news"
+FINNHUB = "https://finnhub.io/api/v1/company-news"
 PAGE = 50   # dépêches par page, le maximum admis
 
 
@@ -157,15 +162,53 @@ def check(client: AlpacaNews, now: pd.Timestamp, key: str = "", secret: str = ""
     return 0
 
 
+def finnhub_check(key: str, now: pd.Timestamp, session=None, say=print) -> int:
+    """Ce que donne la clé Finnhub gratuite : actus par action, et jusqu'où remonte l'historique.
+    La clé part dans un en-tête, jamais dans l'adresse. Ni clé ni texte de dépêche dans le journal."""
+    http = session or requests.Session()
+    day = lambda moment: f"{moment:%Y-%m-%d}"
+    spans = [("7 derniers jours", now - pd.Timedelta(days=7), now)]
+    spans += [(f"il y a {months} mois", now - pd.DateOffset(months=months), now - pd.DateOffset(months=months) + pd.Timedelta(days=7))
+              for months in (3, 6, 11, 13, 18, 24, 48)]
+    refused = 0
+    for symbol in ("AAPL", "TSLA", "SMCI"):
+        for label, start, end in spans:
+            response = http.get(FINNHUB, headers={"X-Finnhub-Token": key}, timeout=30,
+                                params={"symbol": symbol, "from": day(start), "to": day(end)})
+            if response.status_code != 200:
+                refused += 1
+                say(f"Finnhub {symbol}, {label} : refusé (HTTP {response.status_code})")
+                time.sleep(1.1)
+                continue
+            items = response.json() or []
+            stamps = pd.to_datetime([item.get("datetime") for item in items], unit="s", utc=True) if items else []
+            sources = pd.Series([item.get("source") or "?" for item in items]).value_counts().head(4)
+            text = f"Finnhub {symbol}, {label} ({day(start)} au {day(end)}) : {len(items)} dépêches"
+            if len(items):
+                text += (f", de {min(stamps):%Y-%m-%d %H:%M} à {max(stamps):%Y-%m-%d %H:%M} UTC, résumé dans "
+                         f"{int(sum(bool(item.get('summary')) for item in items) / len(items) * 100)} %, sources : "
+                         + ", ".join(f"{name} {count}" for name, count in sources.items()))
+            say(text)
+            time.sleep(1.1)   # 60 lectures par minute au plus sur l'offre gratuite
+    return 1 if refused == 3 * len(spans) else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mode", choices=["check"], default="check")
-    parser.parse_args()
+    parser.add_argument("--mode", choices=["check", "finnhub"], default="check")
+    args = parser.parse_args()
     key, secret = os.environ.get("ALPACA_API_KEY_ID"), os.environ.get("ALPACA_API_SECRET_KEY")
-    if not key or not secret:
+    if args.mode == "check" and (not key or not secret):
         print("Clés Alpaca absentes des secrets (ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY)")
         return 1
-    return check(AlpacaNews(key.strip(), secret.strip()), pd.Timestamp.now(tz="UTC").floor("s"), key.strip(), secret.strip())
+    now = pd.Timestamp.now(tz="UTC").floor("s")
+    if args.mode == "finnhub":
+        token = (os.environ.get("FINNHUB_API_KEY") or "").strip()
+        if not token:
+            print("Clé Finnhub absente des secrets (FINNHUB_API_KEY)")
+            return 1
+        return finnhub_check(token, now)
+    return check(AlpacaNews(key.strip(), secret.strip()), now, key.strip(), secret.strip())
 
 
 if __name__ == "__main__":

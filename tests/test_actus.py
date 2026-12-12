@@ -62,3 +62,30 @@ def test_check_says_when_the_keys_are_refused():
     lines = []
     assert actus.check(actus.AlpacaNews("clé", "secret", session=Closed(), pause=0), pd.Timestamp("2026-12-13", tz="UTC"), say=lines.append) == 1
     assert lines == ["Lecture refusée : HTTP 401 unauthorized"]
+
+
+def test_finnhub_check_counts_per_stock_and_span_with_the_key_in_a_header(monkeypatch):
+    monkeypatch.setattr(actus.time, "sleep", lambda seconds: None)
+    calls = []
+
+    class Finnhub:
+        def get(self, url, headers=None, params=None, timeout=None):
+            calls.append((url, headers, params))
+            recent = params["from"] >= "2026-01-01"
+            items = [{"datetime": 1796000000, "headline": "TITRE SECRET", "summary": "texte", "source": "Yahoo"}] * 3 if recent else []
+            return Reply(200, items)
+
+    lines = []
+    assert actus.finnhub_check("clé-finnhub", pd.Timestamp("2026-12-13", tz="UTC"), session=Finnhub(), say=lines.append) == 0
+    assert len(calls) == 24 and all(url == actus.FINNHUB and headers == {"X-Finnhub-Token": "clé-finnhub"} for url, headers, _ in calls)
+    assert all("token" not in params for _, _, params in calls)
+    text = "\n".join(lines)
+    assert "clé-finnhub" not in text and "TITRE SECRET" not in text
+    assert "Finnhub AAPL, 7 derniers jours (2026-12-06 au 2026-12-13) : 3 dépêches" in text and "sources : Yahoo 3" in text
+    assert "Finnhub AAPL, il y a 24 mois (2024-12-13 au 2024-12-20) : 0 dépêches" in text
+
+    class Closed:
+        def get(self, *args, **kwargs):
+            return Reply(401, {"error": "Invalid API key"})
+
+    assert actus.finnhub_check("clé", pd.Timestamp("2026-12-13", tz="UTC"), session=Closed(), say=lines.append) == 1
