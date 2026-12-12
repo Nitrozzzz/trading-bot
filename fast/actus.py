@@ -200,7 +200,7 @@ def finnhub_check(key: str, now: pd.Timestamp, session=None, say=print) -> int:
 
 LATENCY_DIR = Path(__file__).resolve().parent / "data" / "actus"
 LATENCY_REPORT = Path(__file__).resolve().parent / "RESULTATS-actus-retard.md"
-LATENCY_FIELDS = ["flux", "recu_utc", "publie_utc", "actions", "source", "site", "cle", "deja_la"]
+LATENCY_FIELDS = ["flux", "recu_utc", "publie_utc", "actions", "source", "site", "cle"]
 # Actions suivies chez Finnhub (une lecture par action et par minute, 60 lectures par minute au plus) : les plus traitées.
 WATCH = ["NVDA", "TSLA", "AAPL", "MSFT", "AMZN", "META", "GOOGL", "AMD", "PLTR", "COIN", "MSTR", "NFLX", "SMCI", "AVGO", "INTC",
          "MU", "ORCL", "BA", "JPM", "DIS"]
@@ -215,21 +215,23 @@ def alpaca_rows(items: list[dict], received: pd.Timestamp) -> list[dict]:
     """Les dépêches d'un message du flux Alpaca, sans leur texte : heure de réception, heure de publication, actions."""
     return [{"flux": "alpaca", "recu_utc": received.isoformat(), "publie_utc": item.get("created_at") or "",
              "actions": " ".join(item.get("symbols") or []), "source": item.get("source") or "", "site": _host(item.get("url")),
-             "cle": f"a{item.get('id')}", "deja_la": 0} for item in items if item.get("T") == "n"]
+             "cle": f"a{item.get('id')}"} for item in items if item.get("T") == "n"]
 
 
 def finnhub_rows(items: list[dict], symbol: str, received: pd.Timestamp, known: set, first_read: bool) -> list[dict]:
     """Les dépêches Finnhub d'une action que l'on n'avait pas encore vues. À la première lecture d'une action elles
-    étaient déjà là : notées, mais sans retard mesurable."""
+    étaient déjà là, sans heure d'arrivée mesurable : retenues pour ne pas les recompter, pas notées."""
     rows = []
     for item in items:
         key = f"f{item.get('id')}"
         if key in known:
             continue
         known.add(key)
+        if first_read:
+            continue
         published = pd.Timestamp(item["datetime"], unit="s", tz="UTC").isoformat() if item.get("datetime") else ""
         rows.append({"flux": "finnhub", "recu_utc": received.isoformat(), "publie_utc": published, "actions": symbol,
-                     "source": item.get("source") or "", "site": "", "cle": key, "deja_la": int(first_read)})
+                     "source": item.get("source") or "", "site": "", "cle": key})
     return rows
 
 
@@ -237,7 +239,7 @@ def latency_summary(table: pd.DataFrame) -> dict:
     """Ce que dit l'écoute : le retard de chaque flux et de chaque source (réception moins publication), puis, action
     par action, quel flux a annoncé chaque événement le premier. Un événement s'ouvre à la première dépêche d'une
     action restée sans dépêche pendant une demi-heure, tous flux confondus."""
-    table = table[table["deja_la"].astype(int) == 0].copy()
+    table = table.copy()
     table["recu"] = pd.to_datetime(table["recu_utc"], utc=True)
     table["publie"] = pd.to_datetime(table["publie_utc"], utc=True, errors="coerce")
     table["retard"] = (table["recu"] - table["publie"]).dt.total_seconds()
@@ -353,7 +355,7 @@ def listen(key: str, secret: str, token: str, hours: float, out: Path = LATENCY_
                     say(f"{now:%H:%M:%S} Finnhub {symbol} : {type(exc).__name__}")
             for row in rows:
                 writer.writerow(row)
-                counts[row["flux"]] += 1 - row["deja_la"]
+                counts[row["flux"]] += 1
             if rows:
                 handle.flush()
     if link is not None:

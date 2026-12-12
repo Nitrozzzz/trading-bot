@@ -97,11 +97,10 @@ def test_latency_summary_gives_the_delay_of_each_source_and_who_announced_first(
     at = lambda minute, second=0: (pd.Timestamp("2026-12-14 15:00", tz="UTC") + pd.Timedelta(minutes=minute, seconds=second)).isoformat()
     rows = []
     for k in range(6):   # six dépêches Alpaca reçues 20 secondes après leur publication, six de Finnhub 90 secondes après
-        rows.append({"flux": "alpaca", "recu_utc": at(40 * k, 20), "publie_utc": at(40 * k), "actions": "NVDA XYZ", "source": "fiscal.ai", "site": "x", "cle": f"a{k}", "deja_la": 0})
-        rows.append({"flux": "finnhub", "recu_utc": at(40 * k + 5, 30), "publie_utc": at(40 * k + 4), "actions": "NVDA", "source": "Benzinga", "site": "", "cle": f"f{k}", "deja_la": 0})
-    rows.append({"flux": "finnhub", "recu_utc": at(3), "publie_utc": at(-600), "actions": "TSLA", "source": "Yahoo", "site": "", "cle": "f99", "deja_la": 1})   # déjà là au départ
-    rows.append({"flux": "finnhub", "recu_utc": at(100), "publie_utc": at(99), "actions": "TSLA", "source": "Yahoo", "site": "", "cle": "f98", "deja_la": 0})
-    rows.append({"flux": "alpaca", "recu_utc": at(7), "publie_utc": "", "actions": "ZZZ", "source": "fiscal.ai", "site": "x", "cle": "a77", "deja_la": 0})   # sans heure de publication
+        rows.append({"flux": "alpaca", "recu_utc": at(40 * k, 20), "publie_utc": at(40 * k), "actions": "NVDA XYZ", "source": "fiscal.ai", "site": "x", "cle": f"a{k}"})
+        rows.append({"flux": "finnhub", "recu_utc": at(40 * k + 5, 30), "publie_utc": at(40 * k + 4), "actions": "NVDA", "source": "Benzinga", "site": "", "cle": f"f{k}"})
+    rows.append({"flux": "finnhub", "recu_utc": at(100), "publie_utc": at(99), "actions": "TSLA", "source": "Yahoo", "site": "", "cle": "f98"})
+    rows.append({"flux": "alpaca", "recu_utc": at(7), "publie_utc": "", "actions": "ZZZ", "source": "fiscal.ai", "site": "x", "cle": "a77"})   # sans heure de publication
     summary = actus.latency_summary(pd.DataFrame(rows))
     feeds = {r["flux"]: r for r in summary["flux"]}
     assert feeds["alpaca"]["depeches"] == 6 and feeds["alpaca"]["median_s"] == 20 and feeds["alpaca"]["sous_une_minute"] == 1.0
@@ -168,5 +167,6 @@ def test_listen_notes_arrival_times_without_texts_and_resumes_a_dropped_stream(t
     alpaca = table[table["flux"] == "alpaca"]
     assert list(alpaca["cle"]) == ["a1", "a2"] and set(alpaca["site"]) == {"www.prnewswire.com"} and set(alpaca["actions"]) == {"NVDA"}
     finnhub = table[table["flux"] == "finnhub"]
-    assert finnhub["deja_la"].sum() >= 1 and (finnhub["deja_la"] == 0).sum() >= 1     # déjà là au premier tour, nouvelles ensuite
+    # Ce qui était déjà là au premier tour n'est pas noté ; les dépêches nouvelles du deuxième tour le sont.
+    assert len(finnhub) >= 1 and set(finnhub["source"]) == {"Benzinga"} and not finnhub["cle"].eq("f1").any()
     assert any("flux Alpaca coupé" in line for line in lines) and "Retard par flux" in report.read_text()
