@@ -162,7 +162,7 @@ def test_report_tells_the_rule_and_reads_trades_by_day():
     parts = [run(session(day(after if i % 2 else [101.5] * 4 + [102.0, 99.0]), start=f"{d:%Y-%m-%d} 13:30"))[0] for i, d in enumerate(days)]
     trades = pd.concat(parts, ignore_index=True)
     review = {"bucket_minutes": 15, "min_groups": 30, "cut_t": -2.0, "keep_t": 2.0}
-    text = orb.to_markdown(pd.DataFrame(), trades, None, review, {"minute": 1, "ecartes": 0})
+    text = orb.to_markdown(pd.DataFrame(), trades, None, review, {"minute": 1, "ecartes_minute": 0})
     assert "plage d'ouverture" in text and "Action par action" in text and "| TEST | 40 | 40 |" in text
     table = orb.summary(pd.DataFrame(), trades, review)
     row = table[(table["idee"] == orb.VIDEO_RULE) & (table["sens"] == "achat")].iloc[0]

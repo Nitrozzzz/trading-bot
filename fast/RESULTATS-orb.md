@@ -13,7 +13,7 @@ Le pack n'achète que la hausse. La vente (première clôture sous la plage) est
 
 Séances : New York de 9 h 30 à 16 h pour les actions et les indices américains ; 9 h à 17 h 30 pour l'Allemagne 40, la France 40 et l'Europe 50 ; 8 h à 16 h 30 pour le UK 100 ; Tokyo et Hong Kong pour leurs indices. Les marchés cotés jour et nuit (devises, matières premières, crypto) sont joués sur trois séances, comme dans le tour des marchés : Asie, Londres, New York.
 
-Réglages, fixés avant tout résultat d'après la vidéo et jamais retouchés. Un seul ajout, repris de l'explorateur : un signal est écarté si le stop est à moins de 3 fois l'écart achat-vente (8517 signaux écartés en tout).
+Réglages, fixés avant tout résultat d'après la vidéo et jamais retouchés. Un seul ajout, repris de l'explorateur : un signal est écarté si le stop est à moins de 3 fois l'écart achat-vente (3038 signaux écartés sur les cours à la minute, 5479 sur les bougies de 30 minutes).
 
 Prix : achat au prix vendeur, vente au prix acheteur, donc l'écart est payé. Stop et objectif dans la même bougie : le stop passe d'abord. Le stop est supposé servi à son prix, sauf si la bougie ouvre au-delà. La prime du stop garanti de Capital.com n'est pas comptée.
 

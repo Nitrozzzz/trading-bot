@@ -305,7 +305,8 @@ def to_markdown(half: pd.DataFrame, minute: pd.DataFrame, check: dict | None, re
         "Londres, New York.",
         "",
         f"Réglages, fixés avant tout résultat d'après la vidéo et jamais retouchés. Un seul ajout, repris de l'explorateur : un signal "
-        f"est écarté si le stop est à moins de {fr(MIN_RISK, 0, False)} fois l'écart achat-vente ({counts.get('ecartes', 0)} signaux écartés en tout).",
+        f"est écarté si le stop est à moins de {fr(MIN_RISK, 0, False)} fois l'écart achat-vente ({counts.get('ecartes_minute', 0)} signaux écartés sur les "
+        f"cours à la minute, {counts.get('ecartes_half', 0)} sur les bougies de 30 minutes).",
         "",
         "Prix : achat au prix vendeur, vente au prix acheteur, donc l'écart est payé. Stop et objectif dans la même bougie : le stop "
         "passe d'abord. Le stop est supposé servi à son prix, sauf si la bougie ouvre au-delà. La prime du stop garanti de "
@@ -377,7 +378,7 @@ def main() -> int:
     review = explore.load_config()["review"]
     half_markets = fvg.half_hour_markets()
     half, skipped = study(half_markets, minute=False)
-    minute, check, counts = pd.DataFrame(), None, {"half": len(half_markets)}
+    minute, check, counts = pd.DataFrame(), None, {"half": len(half_markets), "ecartes_half": skipped}
     if args.minute:
         minute_data = fvg.minute_markets(Path(args.data))
         if not minute_data:
@@ -385,9 +386,7 @@ def main() -> int:
             return 1
         counts["minute"] = len(minute_data)
         check = video_check(minute_data)
-        minute, short = study(minute_data, minute=True)
-        skipped += short
-    counts["ecartes"] = skipped
+        minute, counts["ecartes_minute"] = study(minute_data, minute=True)
     text = to_markdown(half, minute, check, review, counts)
     OUT.write_text(text, encoding="utf-8")
     table = summary(half, minute, review)
