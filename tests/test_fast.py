@@ -1302,7 +1302,7 @@ def test_explore_config_describes_each_idea_in_both_directions():
     cfg = explore.load_config()
     sides = {}
     for idea in cfg["ideas"]:
-        key = tuple(sorted((k, v) for k, v in idea.items() if k not in ("name", "side")))
+        key = tuple(sorted((k, str(v)) for k, v in idea.items() if k not in ("name", "side")))   # str : une idée peut porter une liste de marchés
         sides.setdefault(key, set()).add(idea["side"])
     assert all(found == {"follow", "fade"} for found in sides.values())
     from fast.capital import chosen_account
@@ -1809,6 +1809,42 @@ def test_replay_fetch_keeps_minute_closes_and_asset_classes(tmp_path, capsys):
     # Un deuxième passage le même jour ne retélécharge pas ce qui est déjà là.
     replay.fetch(None, tmp_path, pd.Timestamp("2026-12-10 13:00", tz="UTC"), 2, ["US100"])
     assert "US100 : déjà là" in capsys.readouterr().out
+
+
+def test_replay_fetch_tops_up_a_file_shares_the_work_and_stops_on_budget(tmp_path, capsys):
+    from fast import replay
+
+    class History:
+        def __init__(self):
+            self.asked = []
+
+        def market(self, epic):
+            return {"instrument": {"type": "SHARES"}}
+
+        def candles(self, epic, resolution, start, end):
+            self.asked.append((epic, start))
+            index = pd.date_range(end - pd.Timedelta(minutes=3), periods=3, freq="min")
+            return pd.DataFrame({"open": 1.0, "high": 2.0, "low": 0.5, "close": [10.0, 10.1, 10.2], "volume": 7.0, "spread": 0.02}, index=index)
+
+    first, second = History(), History()
+    day = pd.Timestamp("2026-12-10 12:00", tz="UTC")
+    replay.fetch([first, second], tmp_path, day, 2, ["AAA", "BBB", "CCC", "DDD"], stagger=0)
+    assert sorted(epic for epic, _ in first.asked + second.asked) == ["AAA", "BBB", "CCC", "DDD"]   # chaque marché une seule fois
+    kept = pd.read_csv(tmp_path / "AAA.csv.gz", index_col=0, parse_dates=True)
+    assert list(kept.columns) == replay.KEPT and kept["volume"].iloc[0] == 7.0 and len(kept) == 3
+    # Trois jours plus tard : seule la fin manquante est demandée, et elle s'ajoute à ce qui était là.
+    later, third = day + pd.Timedelta(days=3), History()
+    replay.fetch(third, tmp_path, later, 2, ["AAA"])
+    assert third.asked == [("AAA", kept.index[-1])]
+    assert len(pd.read_csv(tmp_path / "AAA.csv.gz", index_col=0)) == 6 and len(replay.load(tmp_path)["AAA"]["mid"]) == 6
+    # Un fichier d'avant (clôture et écart seulement) est repris en entier.
+    kept[["close", "spread"]].to_csv(tmp_path / "BBB.csv.gz", compression="gzip")
+    replay.fetch(third, tmp_path, later, 2, ["BBB"])
+    assert third.asked[-1] == ("BBB", (later - pd.DateOffset(months=2)).floor("D"))
+    # Temps imparti écoulé : rien n'est commencé, et le journal dit ce qui reste.
+    capsys.readouterr()
+    replay.fetch(third, tmp_path, later + pd.Timedelta(days=9), 2, ["AAA", "EEE"], budget_minutes=-1)
+    assert len(third.asked) == 2 and "2 marchés restent à télécharger (AAA, EEE)" in capsys.readouterr().out
 
 
 def test_explore_ranks_the_day_leaders_of_each_class_once_per_hour(tmp_path):

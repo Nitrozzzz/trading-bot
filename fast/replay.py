@@ -22,6 +22,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import threading
+import time
 from datetime import datetime, time as clock_time, timedelta
 from pathlib import Path
 
@@ -46,34 +48,85 @@ MARKETS = [
 ]
 
 
-def fetch(client, out: Path, now: pd.Timestamp, months: int, only: list[str] | None = None) -> int:
-    """Cours à la minute de chaque marché : un fichier par marché, plus la classe d'actifs de chacun."""
+KEPT = ["open", "high", "low", "close", "volume", "spread"]   # ce qui est gardé de chaque minute
+
+
+def fetch(client, out: Path, now: pd.Timestamp, months: int, only: list[str] | None = None, budget_minutes: float | None = None,
+          stagger: float = 2.0, retry_wait: float = 10.0) -> int:
+    """Cours à la minute de chaque marché : un fichier par marché, plus la classe d'actifs de chacun.
+    `client` peut être une liste de clients : chacun télécharge alors sa part des marchés en même temps que les
+    autres (le courtier admet dix lectures par seconde). Un fichier déjà là est complété jusqu'à maintenant au lieu
+    d'être repris en entier. Passé `budget_minutes`, plus aucun marché n'est commencé : le passage suivant continue."""
     out.mkdir(parents=True, exist_ok=True)
     kinds_path = out / "classes.json"
     kinds = json.loads(kinds_path.read_text(encoding="utf-8")) if kinds_path.exists() else {}
     start = (now - pd.DateOffset(months=months)).floor("D")
-    for epic in only or MARKETS:
-        path = out / f"{epic}.csv.gz"
-        if path.exists() and epic in kinds:   # déjà téléchargé depuis moins d'un jour : gardé tel quel
+    todo, lock, began = list(only or MARKETS), threading.Lock(), time.monotonic()
+    left: list[str] = []
+
+    def one(worker, epic: str) -> None:
+        path, kept, since = out / f"{epic}.csv.gz", None, start
+        if path.exists() and epic in kinds:
             kept = pd.read_csv(path, index_col=0, parse_dates=True)
-            last = kept.index[-1]
-            # Un fichier d'avant le 12 décembre 2026 n'a que la clôture de chaque minute : il est repris en entier.
-            if "high" in kept.columns and now - (last.tz_convert("UTC") if last.tzinfo else last.tz_localize("UTC")) < pd.Timedelta(days=1):
-                print(f"{epic} : déjà là, jusqu'au {last:%Y-%m-%d %H:%M}")
-                continue
+            # Un fichier d'avant le 13 décembre 2026 n'a pas toutes les colonnes : il est repris en entier.
+            if set(KEPT) <= set(kept.columns) and len(kept):
+                last = kept.index[-1]
+                last = last.tz_convert("UTC") if last.tzinfo else last.tz_localize("UTC")
+                if now - last < pd.Timedelta(days=1):   # déjà téléchargé depuis moins d'un jour : gardé tel quel
+                    print(f"{epic} : déjà là, jusqu'au {last:%Y-%m-%d %H:%M}")
+                    return
+                since = last
+            else:
+                kept = None
         try:
-            kinds[epic] = (client.market(epic).get("instrument") or {}).get("type") or ""
-            bars = client.candles(epic, "MINUTE", start, now)
+            kind = (worker.market(epic).get("instrument") or {}).get("type") or ""
+            bars = worker.candles(epic, "MINUTE", since, now)
         except CapitalError as exc:
             print(f"{epic} : {exc}")
-            continue
+            return
+        if kept is not None:
+            if kept.index.tz is None:
+                kept.index = kept.index.tz_localize("UTC")
+            bars = pd.concat([kept[KEPT], bars[KEPT]]) if len(bars) else kept[KEPT]
+            bars = bars[~bars.index.duplicated(keep="last")].sort_index()
         if bars.empty:
             print(f"{epic} : aucun cours")
-            continue
-        # Plus haut et plus bas de chaque minute gardés aussi : fast/fvg.py en a besoin, le rejeu ne lit que la clôture.
-        bars[["open", "high", "low", "close", "spread"]].to_csv(path, compression="gzip", float_format="%.7g")
-        kinds_path.write_text(json.dumps(kinds, indent=1) + "\n", encoding="utf-8")
-        print(f"{epic} ({kinds[epic]}) : {len(bars)} minutes du {bars.index[0]:%Y-%m-%d} au {bars.index[-1]:%Y-%m-%d}")
+            return
+        bars[KEPT].to_csv(path, compression="gzip", float_format="%.7g")
+        with lock:
+            kinds[epic] = kind
+            kinds_path.write_text(json.dumps(kinds, indent=1) + "\n", encoding="utf-8")
+        print(f"{epic} ({kind}) : {len(bars)} minutes du {bars.index[0]:%Y-%m-%d} au {bars.index[-1]:%Y-%m-%d}")
+
+    def work(worker) -> None:
+        while True:
+            with lock:
+                if not todo:
+                    return
+                epic = todo.pop(0)
+                if budget_minutes is not None and time.monotonic() - began > budget_minutes * 60:
+                    left.append(epic)
+                    continue
+            for attempt in (1, 2, 3):   # une coupure réseau au milieu de plusieurs heures de lecture : le marché est repris
+                try:
+                    one(worker, epic)
+                    break
+                except Exception as exc:
+                    print(f"{epic} : {type(exc).__name__} {exc} (essai {attempt} sur 3)")
+                    time.sleep(retry_wait * attempt)
+
+    workers = list(client) if isinstance(client, (list, tuple)) else [client]
+    if len(workers) == 1:
+        work(workers[0])
+    else:
+        threads = [threading.Thread(target=work, args=(worker,)) for worker in workers]
+        for thread in threads:
+            thread.start()
+            time.sleep(stagger)   # une connexion par seconde et par clé au plus
+        for thread in threads:
+            thread.join()
+    if left:
+        print(f"Temps imparti écoulé : {len(left)} marchés restent à télécharger ({', '.join(left)}). Relancer le passage pour continuer.")
     return 0
 
 
@@ -111,7 +164,7 @@ def run(markets: dict[str, dict], cfg: dict, progress=print) -> pd.DataFrame:
     day = pd.Timestamp(first * 60, unit="s", tz="UTC").tz_convert(PARIS).normalize()
     end = pd.Timestamp(last * 60, unit="s", tz="UTC").tz_convert(PARIS)
     opens, closes = clock_time.fromisoformat(cfg["start"]), clock_time.fromisoformat(cfg["end"])
-    windows = [idea["window"] for idea in cfg["ideas"] if idea["kind"] == "move"]
+    windows = explore.windows(cfg)
     pointer = {epic: 0 for epic in markets}
     usual: dict = {}
     days = 0
@@ -220,6 +273,8 @@ def main() -> int:
     parser.add_argument("--months", type=int, default=3)
     parser.add_argument("--only", default="", help="marchés séparés par des virgules")
     parser.add_argument("--data", default=str(DATA_DIR))
+    parser.add_argument("--workers", type=int, default=1, help="téléchargements en même temps (mode fetch)")
+    parser.add_argument("--budget", type=float, default=None, help="minutes au bout desquelles aucun marché n'est plus commencé (mode fetch)")
     args = parser.parse_args()
     data = Path(args.data)
     if args.mode == "fetch":
@@ -228,7 +283,8 @@ def main() -> int:
             print("Clé démo Capital.com absente des secrets")
             return 1
         only = [e.strip() for e in args.only.split(",") if e.strip()]
-        return fetch(CapitalClient(*keys, account=None), data, pd.Timestamp.now(tz="UTC").floor("min"), args.months, only or None)
+        clients = [CapitalClient(*keys, account=None) for _ in range(max(1, args.workers))]
+        return fetch(clients, data, pd.Timestamp.now(tz="UTC").floor("min"), args.months, only or None, args.budget)
     cfg = config()
     markets = load(data)
     if not markets:     # ni téléchargement ni cache : ne pas écraser les bilans avec du vide

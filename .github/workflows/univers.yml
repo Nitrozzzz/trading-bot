@@ -7,10 +7,13 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "markets = règles des marchés, fetch = historique 30 minutes puis backtest, daily = historique journalier"
+        description: "markets = règles des marchés, fetch = historique 30 minutes puis backtest, daily = historique journalier, tri = actions en mouvement (fast/tri.py)"
         type: choice
-        options: [markets, fetch, daily]
+        options: [markets, fetch, daily, tri]
         default: markets
+      workers:
+        description: "Téléchargements en même temps (mode tri)"
+        default: "1"
       only:
         description: "Marchés à traiter, séparés par des virgules (vide = tous)"
         default: ""
@@ -26,7 +29,7 @@ concurrency:
 jobs:
   univers:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: ${{ inputs.mode == 'tri' && 300 || 45 }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -35,6 +38,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Marchés
+        if: ${{ inputs.mode != 'tri' }}
         env:
           CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
@@ -46,12 +50,39 @@ jobs:
         if: ${{ inputs.mode == 'fetch' }}
         shell: bash   # avec pipefail : un échec du programme n'est pas masqué par tee
         run: python -m fast.universe --mode backtest | tee -a "$GITHUB_STEP_SUMMARY"
+      # Mode tri : bougies journalières de toutes les actions, puis 30 minutes des plus liquides, puis le tri rejoué jour par jour.
+      # Les cours restent hors du dépôt, dans le cache, gardés même si le passage est coupé : un autre passage continue.
+      - uses: actions/cache/restore@v4
+        if: ${{ inputs.mode == 'tri' }}
+        with:
+          path: fast/data/tri
+          key: tri-${{ github.run_id }}
+          restore-keys: tri-
+      - name: Actions en mouvement, cours
+        if: ${{ inputs.mode == 'tri' }}
+        env:
+          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
+          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
+          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
+          WORKERS: ${{ inputs.workers }}
+        run: python -u -m fast.tri --mode fetch --workers "$WORKERS" --budget 240
+      - name: Garder les cours du tri
+        if: ${{ always() && inputs.mode == 'tri' }}
+        uses: actions/cache/save@v4
+        with:
+          path: fast/data/tri
+          key: tri-${{ github.run_id }}
+      - name: Actions en mouvement, étude
+        if: ${{ inputs.mode == 'tri' }}
+        shell: bash
+        run: python -u -m fast.tri --mode study | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Enregistrer
         if: always()
         run: |
           git config user.name "trading-bot"
           git config user.email "trading-bot@users.noreply.github.com"
           git add fast/data/univers fast/RESULTATS-univers.md || true
+          git add fast/RESULTATS-tri.md fast/data/labo/tri.csv || true
           git diff --cached --quiet || git commit -m "Univers : marchés et backtest du $(date -u +%F)"
           git pull --rebase
           git push

@@ -53,7 +53,16 @@ memory: 200                  # mesures qui comptent dans le mouvement habituel
 per_cycle: 5                 # par idée et par classe d'actifs : les 5 signaux les plus forts de la minute
 classes: [INDICES, CURRENCIES, COMMODITIES, CRYPTOCURRENCIES, SHARES]
 
+# Plusieurs explorateurs dans le même programme (demande de Ben du 12 décembre 2026) : chaque idée appartient à
+# un explorateur (angle), qui regarde le marché à sa façon, et la revue les classe à part. reaction (par défaut) :
+# mouvements brusques de quelques minutes. patience : mouvements plus rares, tenus plus longtemps. liens : un
+# marché qui en entraîne d'autres. horloge : l'heure de la journée.
+# Une idée peut aussi se limiter : classes (classes d'actifs), markets (liste de marchés), max_spread_pct (écart
+# achat-vente maximal, en %), when ([de, à], heures de Paris). per_cycle remplace pour elle la limite par minute.
+# orders: false la garde sur le papier : aucun ordre réel. C'est le cas des nouveaux explorateurs tant que la
+# revue n'a rien confirmé (sous 0,5 % d'écart un ordre réel est servi au prix noté : il n'apprend rien de plus).
 ideas:
+  # --- Explorateur Réaction : les douze idées en place depuis le 10 décembre 2026 ---
   # Un mouvement inhabituel sur la fenêtre (en minutes), suivi ou pris à contre-pied.
   - {name: elan-5,    kind: move, window: 5,  z: 4.0, side: follow, hold: 30}
   - {name: retour-5,  kind: move, window: 5,  z: 4.0, side: fade,   hold: 30}
@@ -71,6 +80,45 @@ ideas:
   # fortes baisses du jour (1 % au moins). On les suit, ou on parie sur leur retour.
   - {name: meneurs,    kind: rank, every: 60, top: 3, min_pct: 1.0, side: follow, hold: 60}
   - {name: rattrapage, kind: rank, every: 60, top: 3, min_pct: 1.0, side: fade,   hold: 60}
+
+  # --- Explorateur Patience (13 décembre 2026) : mouvements plus rares, tenus plus longtemps ---
+  # Le journal montre que l'écart mange le gain des tenues courtes : 0,25 % de mouvement moyen pour une demi-heure.
+  # Ici le seuil monte (6 ou 8 fois l'habituel au lieu de 4) ou la fenêtre s'allonge (4 heures), et la tenue aussi.
+  - {name: lent-elan-60,    kind: move, window: 60,  z: 6.0, side: follow, hold: 240, angle: patience, orders: false}
+  - {name: lent-retour-60,  kind: move, window: 60,  z: 6.0, side: fade,   hold: 240, angle: patience, orders: false}
+  - {name: lent-elan-240,   kind: move, window: 240, z: 4.0, side: follow, hold: 480, angle: patience, orders: false}
+  - {name: lent-retour-240, kind: move, window: 240, z: 4.0, side: fade,   hold: 480, angle: patience, orders: false}
+  - {name: rare-elan-15,    kind: move, window: 15,  z: 8.0, side: follow, hold: 120, angle: patience, orders: false}
+  - {name: rare-retour-15,  kind: move, window: 15,  z: 8.0, side: fade,   hold: 120, angle: patience, orders: false}
+
+  # --- Explorateur Liens (13 décembre 2026) : un marché qui en entraîne d'autres ---
+  # Le meneur fait un mouvement inhabituel sur un quart d'heure (3 fois l'habituel) et le suiveur n'a pas encore
+  # bougé (moins de 1,5 fois le sien) : on prend le suiveur dans le sens du meneur (sillage) ou à l'inverse (contre).
+  # Qui entraîne qui est fixé d'avance, comme dans le banc d'essai (fast/lab.py), pas d'après les cours.
+  - {name: sillage-us500, kind: lead, leader: US500, window: 15, z: 3.0, side: follow, hold: 60, angle: liens, orders: false, per_cycle: 20, max_spread_pct: 0.25,
+     followers: [US100, US30, RTY, DE40, FR40, UK100, EU50, NVDA, TSLA, AAPL, MSFT, AMZN, META, GOOGL, AMD, PLTR, NFLX]}
+  - {name: contre-us500,  kind: lead, leader: US500, window: 15, z: 3.0, side: fade,   hold: 60, angle: liens, orders: false, per_cycle: 20, max_spread_pct: 0.25,
+     followers: [US100, US30, RTY, DE40, FR40, UK100, EU50, NVDA, TSLA, AAPL, MSFT, AMZN, META, GOOGL, AMD, PLTR, NFLX]}
+  - {name: sillage-btc,   kind: lead, leader: BTCUSD, window: 15, z: 3.0, side: follow, hold: 60, angle: liens, orders: false, per_cycle: 20, max_spread_pct: 0.5,
+     follower_classes: [CRYPTOCURRENCIES]}
+  - {name: contre-btc,    kind: lead, leader: BTCUSD, window: 15, z: 3.0, side: fade,   hold: 60, angle: liens, orders: false, per_cycle: 20, max_spread_pct: 0.5,
+     follower_classes: [CRYPTOCURRENCIES]}
+  - {name: sillage-dax,   kind: lead, leader: DE40, window: 15, z: 3.0, side: follow, hold: 60, angle: liens, orders: false, followers: [FR40, EU50, UK100]}
+  - {name: contre-dax,    kind: lead, leader: DE40, window: 15, z: 3.0, side: fade,   hold: 60, angle: liens, orders: false, followers: [FR40, EU50, UK100]}
+  - {name: sillage-or,    kind: lead, leader: GOLD, window: 15, z: 3.0, side: follow, hold: 60, angle: liens, orders: false, followers: [SILVER, PLATINUM]}
+  - {name: contre-or,     kind: lead, leader: GOLD, window: 15, z: 3.0, side: fade,   hold: 60, angle: liens, orders: false, followers: [SILVER, PLATINUM]}
+  - {name: sillage-euro,  kind: lead, leader: EURUSD, window: 15, z: 3.0, side: follow, hold: 60, angle: liens, orders: false, followers: [GBPUSD, AUDUSD, NZDUSD]}
+  - {name: contre-euro,   kind: lead, leader: EURUSD, window: 15, z: 3.0, side: fade,   hold: 60, angle: liens, orders: false, followers: [GBPUSD, AUDUSD, NZDUSD]}
+
+  # --- Explorateur Horloge (13 décembre 2026) : l'heure de la journée ---
+  # À heure fixe (heure de Paris), acheter ou vendre et tenir une heure : cinq minutes après l'ouverture de l'Europe
+  # et de Wall Street. La revue découpe aussi toutes les autres idées par moment de la journée, sans trade de plus.
+  - {name: europe-9h05-achat, kind: clock, at: "09:05", side: follow, hold: 60, angle: horloge, orders: false, markets: [DE40, FR40, UK100, EU50]}
+  - {name: europe-9h05-vente, kind: clock, at: "09:05", side: fade,   hold: 60, angle: horloge, orders: false, markets: [DE40, FR40, UK100, EU50]}
+  - {name: us-15h35-achat, kind: clock, at: "15:35", side: follow, hold: 60, angle: horloge, orders: false, per_cycle: 20,
+     markets: [US500, US100, US30, RTY, NVDA, TSLA, AAPL, MSFT, AMZN, META, GOOGL, AMD]}
+  - {name: us-15h35-vente, kind: clock, at: "15:35", side: fade,   hold: 60, angle: horloge, orders: false, per_cycle: 20,
+     markets: [US500, US100, US30, RTY, NVDA, TSLA, AAPL, MSFT, AMZN, META, GOOGL, AMD]}
 
 review:
   cost_split_pct: 0.50       # écart achat-vente au-dessus duquel un marché est « cher » : bilan tenu à part

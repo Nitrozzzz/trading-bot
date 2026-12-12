@@ -161,5 +161,5 @@ def test_minute_files_need_highs_and_lows_and_resampling_keeps_the_extremes(tmp_
 
     # Un fichier récent mais sans plus haut ni plus bas est retéléchargé en entier.
     replay.fetch(History(), tmp_path, frame().index[-1] + pd.Timedelta(hours=1), 2, ["OLD"])
-    assert list(pd.read_csv(tmp_path / "OLD.csv.gz", index_col=0).columns) == ["open", "high", "low", "close", "spread"]
+    assert list(pd.read_csv(tmp_path / "OLD.csv.gz", index_col=0).columns) == ["open", "high", "low", "close", "volume", "spread"]
     assert set(fvg.minute_markets(tmp_path)) == {"GOLD", "OLD"}
