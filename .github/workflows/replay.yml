@@ -23,6 +23,14 @@ on:
       workers:
         description: "Téléchargements en même temps"
         default: "3"
+      fvg:
+        description: "Mesurer la façon d'acheter de la vidéo (fast/fvg.py) au lieu de rejouer les idées"
+        type: boolean
+        default: false
+      orb:
+        description: "Mesurer la cassure de la plage d'ouverture de la vidéo Day Trader Skill (fast/orb.py) au lieu de rejouer les idées"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -67,7 +75,7 @@ jobs:
           path: fast/data/replay
           key: rejeu-${{ inputs.months }}-${{ github.run_id }}
       - name: Rejeu
-        if: ${{ !inputs.lab }}
+        if: ${{ !inputs.lab && !inputs.fvg && !inputs.orb }}
         shell: bash   # avec pipefail : un échec du programme n'est pas masqué par tee
         run: python -u -m fast.replay --mode run | tee -a "$GITHUB_STEP_SUMMARY"
       # Mêmes cours, autre étude : des milliers de variantes, choisies sur le début de la période, vérifiées sur la fin.
@@ -78,6 +86,16 @@ jobs:
       - name: Tableau complet du banc d'essai
         if: ${{ inputs.lab }}
         run: cat fast/data/labo/minute.csv
+      # Même téléchargement, autre étude : balayage d'un creux, trou laissé par l'impulsion, achat du retour.
+      - name: Façon d'acheter de la vidéo
+        if: ${{ inputs.fvg }}
+        shell: bash
+        run: python -u -m fast.fvg --minute | tee -a "$GITHUB_STEP_SUMMARY"
+      # Même téléchargement, autre étude : plage des 15 premières minutes, achat à la clôture de 5 minutes au-dessus.
+      - name: Cassure de la plage d'ouverture
+        if: ${{ inputs.orb }}
+        shell: bash
+        run: python -u -m fast.orb --minute | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Trades du rejeu
         if: always()
         uses: actions/upload-artifact@v4
@@ -91,7 +109,8 @@ jobs:
           git config user.name "trading-bot"
           git config user.email "trading-bot@users.noreply.github.com"
           for file in fast/RESULTATS-exploration-historique.md fast/RESULTATS-sorties.md fast/data/exploration-historique.csv \
-            fast/RESULTATS-labo.md fast/data/labo/minute.md fast/data/labo/retenues-minute.csv; do
+            fast/RESULTATS-labo.md fast/data/labo/minute.md fast/data/labo/retenues-minute.csv \
+            fast/RESULTATS-fvg.md fast/data/fvg.csv fast/RESULTATS-orb.md fast/data/orb.csv; do
             git add "$file" || true   # un fichier absent ne doit pas empêcher d'enregistrer les autres
           done
           git diff --cached --quiet || git commit -m "Explorateur : rejeu sur l'historique du $(date -u +%F)"
