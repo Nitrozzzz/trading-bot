@@ -16,12 +16,12 @@
    "resultat_pct": -0.717
   },
   "2026-12-12": {
-   "demandes": 22,
+   "demandes": 38,
    "ecarts_hors_norme": 0,
-   "ordres": 20,
+   "ordres": 29,
    "par_protection": {},
    "refus": 0,
-   "resultat_pct": -0.129
+   "resultat_pct": -0.138
   }
  }
 }
