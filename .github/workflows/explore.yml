@@ -2,13 +2,19 @@ name: Explorateur (démo)
 
 # Lit tous les marchés chaque minute et note les trades de chaque idée (fast/explore.yaml).
 # Journal sous fast/state/explore/, classement des idées dans fast/RESULTATS-exploration.md.
+#
+# Depuis le 12 décembre 2026 (demande de Ben), le mode session tourne jour, nuit et week-end. Un job dure six heures
+# au plus : chaque job va jusqu'au prochain relais de fast/explore.yaml (3 h, 8 h, 13 h, 18 h, 22 h 10, heure de Paris),
+# enregistre le journal, et le suivant reprend. Cinq jobs font vingt-quatre heures ; le dernier relance le workflow.
+# Pour arrêter : annuler le passage en cours (et celui qui attend, s'il y en a un). Rien ne se relance alors.
 
 on:
-  # Pas de démarrage planifié par GitHub : dans ce dépôt il part avec des heures de retard. Le démarrage est lancé de l'extérieur.
+  # Pas de démarrage planifié par GitHub : dans ce dépôt il part avec des heures de retard. Le premier passage est
+  # lancé de l'extérieur, les suivants par le dernier job du passage précédent.
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = lecture seule, session = suivre la journée, review = classer les idées, selftest = essai d'ordres"
+        description: "check = lecture seule, session = tourner en continu, review = classer les idées, selftest = essai d'ordres"
         type: choice
         options: [check, session, review, selftest]
         default: check
@@ -18,37 +24,35 @@ on:
 
 permissions:
   contents: write
+  actions: write   # le dernier job relance le workflow
 
-# Une seule séance à la fois. Une lecture (check) ou une revue n'attend pas la fin de la séance en cours.
+# Un seul passage en continu à la fois. Une lecture (check) ou une revue n'attend pas la fin du passage en cours.
 concurrency:
   group: explorateur-demo-${{ inputs.mode == 'session' && 'session' || inputs.mode }}
   cancel-in-progress: false
 
-# Une journée va de 8 h à 22 h 10, heure de Paris : plus que la durée d'un job. Trois jobs se passent le relais.
 jobs:
-  matin:
+  relais-1:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
       - name: Explorateur
+        id: explorateur
         env:
           CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
           MODE: ${{ inputs.mode }}
           EPICS: ${{ inputs.epics }}
-        run: |
-          if [ "$MODE" = "session" ]; then
-            python -u -m fast.explore --mode session --until 13:00
-          else
-            python -u -m fast.explore --mode "$MODE" --epics "$EPICS"
-          fi
+        run: python -u -m fast.explore --mode "$MODE" --epics "$EPICS"
       - name: Enregistrer le journal
         if: always()
         run: |
@@ -62,8 +66,8 @@ jobs:
           done
           test -z "$(git log origin/main..HEAD --oneline)"
 
-  apres-midi:
-    needs: matin
+  relais-2:
+    needs: relais-1
     if: ${{ !cancelled() && inputs.mode == 'session' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -77,39 +81,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Explorateur
-        env:
-          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
-          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
-          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
-        run: python -u -m fast.explore --mode session --until 18:00
-      - name: Enregistrer le journal
-        if: always()
-        run: |
-          git config user.name "trading-bot"
-          git config user.email "trading-bot@users.noreply.github.com"
-          git add fast/state/explore fast/RESULTATS-exploration.md || true
-          git diff --cached --quiet || git commit -m "Explorateur : journal du $(date -u +%F)"
-          for attempt in 1 2 3 4 5; do
-            if git pull --rebase && git push; then break; fi
-            sleep $((attempt * 7))
-          done
-          test -z "$(git log origin/main..HEAD --oneline)"
-
-  soir:
-    needs: apres-midi
-    if: ${{ !cancelled() && inputs.mode == 'session' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 350
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: main
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt
-      - name: Explorateur
+        id: explorateur
         env:
           CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
@@ -127,3 +99,119 @@ jobs:
             sleep $((attempt * 7))
           done
           test -z "$(git log origin/main..HEAD --oneline)"
+
+  relais-3:
+    needs: relais-2
+    if: ${{ !cancelled() && inputs.mode == 'session' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Explorateur
+        id: explorateur
+        env:
+          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
+          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
+          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
+        run: python -u -m fast.explore --mode session
+      - name: Enregistrer le journal
+        if: always()
+        run: |
+          git config user.name "trading-bot"
+          git config user.email "trading-bot@users.noreply.github.com"
+          git add fast/state/explore fast/RESULTATS-exploration.md || true
+          git diff --cached --quiet || git commit -m "Explorateur : journal du $(date -u +%F)"
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase && git push; then break; fi
+            sleep $((attempt * 7))
+          done
+          test -z "$(git log origin/main..HEAD --oneline)"
+
+  relais-4:
+    needs: relais-3
+    if: ${{ !cancelled() && inputs.mode == 'session' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Explorateur
+        id: explorateur
+        env:
+          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
+          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
+          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
+        run: python -u -m fast.explore --mode session
+      - name: Enregistrer le journal
+        if: always()
+        run: |
+          git config user.name "trading-bot"
+          git config user.email "trading-bot@users.noreply.github.com"
+          git add fast/state/explore fast/RESULTATS-exploration.md || true
+          git diff --cached --quiet || git commit -m "Explorateur : journal du $(date -u +%F)"
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase && git push; then break; fi
+            sleep $((attempt * 7))
+          done
+          test -z "$(git log origin/main..HEAD --oneline)"
+
+  relais-5:
+    needs: relais-4
+    if: ${{ !cancelled() && inputs.mode == 'session' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Explorateur
+        id: explorateur
+        env:
+          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
+          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
+          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
+        run: python -u -m fast.explore --mode session
+      - name: Enregistrer le journal
+        if: always()
+        run: |
+          git config user.name "trading-bot"
+          git config user.email "trading-bot@users.noreply.github.com"
+          git add fast/state/explore fast/RESULTATS-exploration.md || true
+          git diff --cached --quiet || git commit -m "Explorateur : journal du $(date -u +%F)"
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase && git push; then break; fi
+            sleep $((attempt * 7))
+          done
+          test -z "$(git log origin/main..HEAD --oneline)"
+      # Le passage suivant attend dans le groupe de concurrence que celui-ci soit fini : quelques secondes.
+      # Un passage annulé ne relance rien : c'est la façon d'arrêter l'explorateur. Un dernier relais qui a planté non plus,
+      # pour qu'une panne du programme ne tourne pas en boucle.
+      - name: Relancer pour les vingt-quatre heures suivantes
+        if: ${{ !cancelled() && steps.explorateur.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if gh workflow run explore.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=session; then exit 0; fi
+            sleep $((attempt * 15))
+          done
+          echo "Relance impossible : l'explorateur s'arrête ici, à relancer à la main"
+          exit 1

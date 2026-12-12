@@ -1457,40 +1457,73 @@ def explore_run(tmp_path, broker, start, until=None, **changes):
     return current[0]
 
 
-def test_explore_session_hands_open_trades_to_the_next_run_and_ends_the_day_flat(tmp_path, capsys):
+def test_explore_session_hands_open_trades_to_the_next_run_and_never_closes_for_the_night(tmp_path, capsys):
     from fast import explore
 
     broker = ExploreBroker()
-    explore_run(tmp_path, broker, EXPLORE_START, until=clock_time(10, 50))
+    explore_run(tmp_path, broker, EXPLORE_START, until=EXPLORE_START.replace(hour=10, minute=50))
     assert broker.reads == 50 and "panne passagère" in capsys.readouterr().out   # une lecture ratée n'arrête rien
     assert list(explore.load_book(tmp_path)) == [("elan-5", "US100")] and not list(tmp_path.glob("trades-*.csv"))
     assert (tmp_path / "usuel.csv").exists()
 
     # Le passage suivant reprend le trade, connaît déjà le mouvement habituel, et sort à l'heure prévue.
-    explore_run(tmp_path, broker, EXPLORE_START.replace(hour=10, minute=52), until=clock_time(11, 30))
+    explore_run(tmp_path, broker, EXPLORE_START.replace(hour=10, minute=52), until=EXPLORE_START.replace(hour=11, minute=30))
     out = capsys.readouterr().out
     assert "1 trades ouverts repris, mouvement habituel connu pour 1 marchés" in out
     trades = explore.load_trades(tmp_path)
     assert len(trades) == 1 and not explore.load_book(tmp_path)
     assert trades["fermeture_utc"].iloc[0] == "2026-12-10 10:15:00" and trades["note"].isna().all()
 
-    # En fin de journée, un trade encore ouvert sort au cours du moment.
+    # Depuis le 12 décembre 2026 il n'y a plus de fermeture du soir : un trade ouvert à 22 h sort à son heure, 22 h 30,
+    # dans le passage de nuit, et un trade ouvert juste avant le relais passe au passage suivant sans être touché.
     late = tmp_path / "soir"
-    explore.save_book(late, {("elan-5", "US100"): explore.open_trade(
-        {"idea": "elan-5", "direction": 1, "strength": 5.0, "move": 0.004, "hold": 30},
-        explore.quote(market_row("US100", 100.0, 0.02)), EXPLORE_START.replace(hour=22, minute=0))})
-    explore_run(late, ExploreBroker(), EXPLORE_START.replace(hour=22, minute=5))
+    trade = lambda minute: explore.open_trade({"idea": "elan-5", "direction": 1, "strength": 5.0, "move": 0.004, "hold": 30},
+                                              explore.quote(market_row("US100", 100.0, 0.02)), EXPLORE_START.replace(hour=22, minute=minute))
+    explore.save_book(late, {("elan-5", "US100"): trade(0)})
+    ended = explore_run(late, ExploreBroker(), EXPLORE_START.replace(hour=22, minute=5))
+    assert ended.strftime("%d %H:%M") == "11 03:00" and "relais à 03:00" in capsys.readouterr().out
     closed = explore.load_trades(late)
-    assert len(closed) == 1 and closed["note"].iloc[0] == "fin de séance" and not explore.load_book(late)
+    assert list(closed["fermeture_utc"]) == ["2026-12-10 21:30:00", "2026-12-10 22:20:00"] and closed["note"].isna().all()   # le second : le saut de la 46e lecture
+    assert not explore.load_book(late)
+    kept = tmp_path / "relais"
+    explore.save_book(kept, {("elan-5", "US100"): trade(0)})
+    explore_run(kept, ExploreBroker(), EXPLORE_START.replace(hour=22, minute=1), until=EXPLORE_START.replace(hour=22, minute=10))
+    assert list(explore.load_book(kept)) == [("elan-5", "US100")] and not list(kept.glob("trades-*.csv"))
 
 
-def test_explore_session_started_at_the_wrong_time_does_nothing(tmp_path, capsys):
+def test_explore_runs_day_night_and_weekend_from_relay_to_relay(tmp_path, capsys):
+    from fast import explore
+
+    paris = ZoneInfo("Europe/Paris")
+    cfg = explore.load_config()
+    at = lambda day, hour, minute: datetime(2026, 12, day, hour, minute, tzinfo=paris)
+    relay = lambda now: explore.next_relay(now, cfg).strftime("%d %H:%M")
+    assert cfg["relays"] == ["03:00", "08:00", "13:00", "18:00", "22:10"]
+    assert [relay(at(12, h, m)) for h, m in ((9, 30), (12, 49), (12, 55), (13, 0), (22, 5), (23, 59))] == \
+        ["12 13:00", "12 13:00", "12 18:00", "12 18:00", "13 03:00", "13 03:00"]   # lancé juste avant un relais : jusqu'au suivant
+    moment, longest = at(12, 0, 0), timedelta(0)
+    for _ in range(24 * 60):                                                        # aucun passage ne dépasse la durée d'un job
+        longest = max(longest, explore.next_relay(moment, cfg) - moment)
+        moment += timedelta(minutes=1)
+    assert longest <= timedelta(minutes=310) < timedelta(minutes=explore.MAX_RUN_MINUTES)
+    for bad in (["08:00", "20:00"], [], ["08:00"]):
+        broken = tmp_path / "explore.yaml"
+        broken.write_text(explore.CONFIG.read_text(encoding="utf-8").replace('relays: ["03:00", "08:00", "13:00", "18:00", "22:10"]', f"relays: {bad}"), encoding="utf-8")
+        with pytest.raises(ValueError):
+            explore.load_config(broken)
+
+    # Un samedi matin, puis en pleine nuit : le passage lit les marchés et s'arrête au relais.
     broker = ExploreBroker()
-    explore_run(tmp_path, broker, EXPLORE_START.replace(hour=3))
-    explore_run(tmp_path, broker, EXPLORE_START.replace(hour=14), until=clock_time(13, 0))
-    explore_run(tmp_path, broker, datetime(2026, 12, 12, 10, 0, tzinfo=ZoneInfo("Europe/Paris")))
+    assert explore_run(tmp_path / "samedi", broker, at(12, 10, 0)).strftime("%a %H:%M") == "Sat 13:00" and broker.reads == 180
+    night = ExploreBroker()
+    assert explore_run(tmp_path / "nuit", night, at(14, 3, 1)).strftime("%H:%M") == "08:00" and night.reads == 299
     out = capsys.readouterr().out
-    assert broker.reads == 0 and "trop tôt" in out and "Lancé après 13:00" in out and "Week-end" in out
+    assert "Départ à 10:00, relais à 13:00" in out and "Week-end" not in out and "trop tôt" not in out
+
+    # Un relais mal réglé ne fait jamais dépasser la durée d'un job.
+    long = ExploreBroker()
+    stuck = explore_run(tmp_path / "long", long, at(14, 8, 0), relays=["08:00"])
+    assert stuck - at(14, 8, 0) == timedelta(minutes=explore.MAX_RUN_MINUTES)
 
 
 def test_explore_review_counts_a_quarter_hour_as_one_try(tmp_path):

@@ -1,9 +1,10 @@
 """Bot explorateur : plusieurs idées à la fois, sur tous les marchés, en démo.
 
-Usage : python -m fast.explore --mode check|session|review [--until HH:MM]
+Usage : python -m fast.explore --mode check|session|review
 
   check     lecture seule : combien de marchés, par classe d'actifs, à quel écart
-  session   lit tous les marchés chaque minute et note les trades de chaque idée
+  session   lit tous les marchés chaque minute et note les trades de chaque idée,
+            jusqu'au prochain relais (fast/explore.yaml) : jour, nuit et week-end
   review    classe les idées d'après les trades notés
   selftest  ouvre puis referme une petite position par marché demandé (--epics)
 
@@ -42,7 +43,7 @@ import os
 import random
 import time
 from collections import deque
-from datetime import datetime, time as clock_time, timedelta
+from datetime import date, datetime, time as clock_time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -61,7 +62,8 @@ REPORT = ROOT / "RESULTATS-exploration.md"
 PROMOTION = ROOT / "promotion.yaml"                           # critères de promotion vers le compte Règles
 REPLAY_SUMMARY = ROOT / "data" / "exploration-historique.csv"   # bilan par case du rejeu sur l'historique
 PROMOTION_SHOWN = 5    # cases les plus proches de la promotion montrées dans le bilan
-EARLY_MINUTES = 90     # un passage lancé plus tôt que cela avant l'heure de début s'arrête
+RELAY_MARGIN_MINUTES = 10   # un passage lancé à moins de cela d'un relais va jusqu'au relais suivant
+MAX_RUN_MINUTES = 335       # un passage ne dure jamais plus : un job GitHub est coupé à 350 minutes
 GRACE_MINUTES = 15     # marché fermé à l'heure de sortie : on attend ce délai, puis on sort au dernier cours vu
 NEAR_SECONDS = 45      # une mesure passée sert si elle est à moins de 45 secondes de l'heure voulue
 JUMP = 1.5             # un cours à plus de moitié du précédent est tenu pour faux, tant qu'il n'est pas confirmé
@@ -86,7 +88,24 @@ def load_config(path: Path = CONFIG) -> dict:
     for key in ("max_spread_pct", "orders_max_spread_pct"):   # vide : pas de plafond, quel que soit l'écart du marché
         if cfg.get(key) is None:
             cfg[key] = float("inf")
+    relays = sorted(clock_time.fromisoformat(text) for text in cfg.get("relays") or [])
+    gaps = [((datetime.combine(date.min, b) - datetime.combine(date.min, a)).total_seconds() / 60) % 1440 or 1440
+            for a, b in zip(relays, relays[1:] + relays[:1])]
+    if not relays or max(gaps) + RELAY_MARGIN_MINUTES > MAX_RUN_MINUTES:
+        raise ValueError(f"Relais mal réglés : deux relais de suite doivent être à moins de {MAX_RUN_MINUTES - RELAY_MARGIN_MINUTES} minutes")
     return cfg
+
+
+def next_relay(now: datetime, cfg: dict) -> datetime:
+    """Le prochain relais, heure de Paris. L'explorateur tourne sans arrêt, mais un job dure six heures au plus :
+    chaque passage s'arrête à un relais et le suivant reprend. Lancé juste avant un relais, il va jusqu'au suivant."""
+    local = now.astimezone(PARIS)
+    for ahead in (0, 1, 2):
+        for text in sorted(cfg["relays"]):
+            moment = datetime.combine(local.date() + timedelta(days=ahead), clock_time.fromisoformat(text), PARIS)
+            if moment - local > timedelta(minutes=RELAY_MARGIN_MINUTES):
+                return moment
+    raise ValueError("aucun relais")
 
 
 def tier(spread_pct: float, cfg: dict) -> str:
@@ -643,28 +662,17 @@ def open_desk(client, cfg: dict, state_dir: Path, book: dict | None = None, rng=
     return desk
 
 
-def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: clock_time | None = None,
+def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: datetime | None = None,
                 clock=lambda: datetime.now(PARIS), sleep=time.sleep, rng=None) -> None:
+    """Un passage : lit tous les marchés chaque minute jusqu'au prochain relais (ou jusqu'à `until`), jour, nuit et
+    week-end. Rien n'est fermé à la fin : les trades ouverts passent au passage suivant, qui les sort à leur heure."""
     now = clock()
-    if now.weekday() >= 5:
-        print("Week-end : pas de séance")
-        return
-    starts = datetime.combine(now.date(), clock_time.fromisoformat(cfg["start"]), PARIS)
-    ends = datetime.combine(now.date(), clock_time.fromisoformat(cfg["end"]), PARIS)
-    stop = ends if until is None else min(ends, datetime.combine(now.date(), until, PARIS))
-    if now < starts - timedelta(minutes=EARLY_MINUTES):
-        print(f"Lancé trop tôt ({now:%H:%M}, début à {starts:%H:%M}) : rien à faire")
-        return
-    if now >= stop:
-        print(f"Lancé après {stop:%H:%M} : rien à faire")
-        return
-    if now < starts:
-        sleep((starts - now).total_seconds())
+    stop = min(until or next_relay(now, cfg), now + timedelta(minutes=MAX_RUN_MINUTES))
     tape = Tape([idea["window"] for idea in cfg["ideas"] if idea["kind"] == "move"], cfg["warmup"], cfg["memory"])
     tape.load(state_dir)
     book = load_book(state_dir)
     desk = open_desk(client, cfg, state_dir, book, rng)
-    print(f"Départ : {len(book)} trades ouverts repris, mouvement habituel connu pour {len(tape.usual)} marchés,"
+    print(f"Départ à {now:%H:%M}, relais à {stop:%H:%M} : {len(book)} trades ouverts repris, mouvement habituel connu pour {len(tape.usual)} marchés,"
           f" ordres réels {'actifs' if desk and not desk['closing_only'] else 'coupés'}")
     beat, totals = clock(), {"sorties": 0, "entrees": 0, "ordres": 0}
     while (now := clock()) < stop:
@@ -676,17 +684,10 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: clock_tim
                       f" dont {sum(bool(t.get('reel')) for t in book.values())} en ordres réels"
                       f" | depuis le départ : {totals['entrees']} entrées, {totals['sorties']} sorties, {totals['ordres']} ordres")
                 beat = now + timedelta(minutes=15)
-        except Exception as exc:   # une lecture ratée ne doit pas arrêter la séance
+        except Exception as exc:   # une lecture ratée ne doit pas arrêter le passage
             print(f"{clock():%H:%M:%S} erreur : {type(exc).__name__} {exc}")
         save_book(state_dir, book)
         sleep(max(1.0, cfg["cycle_seconds"] - (clock() - now).total_seconds()))
-    if stop >= ends:   # fin de journée : tout sort, au cours du moment ou au dernier cours vu
-        try:
-            rows = client.all_markets()
-        except Exception as exc:
-            print(f"dernière lecture ratée : {type(exc).__name__} {exc}")
-            rows = []
-        cycle(cfg, tape, book, rows, clock(), state_dir, final=True, desk=desk)
     save_book(state_dir, book)
     tape.save(state_dir)
     print(f"Arrêt à {clock():%H:%M} : {totals['entrees']} entrées, {totals['sorties']} sorties, {totals['ordres']} ordres réels,"
@@ -977,7 +978,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--mode", choices=["check", "session", "review", "selftest"], default="check")
     parser.add_argument("--epics", default="EURUSD,GOLD,US100,BTCUSD", help="marchés de l'essai d'ordres, séparés par des virgules")
-    parser.add_argument("--until", help="heure de fin de ce passage, à Paris (HH:MM)")
     parser.add_argument("--state-dir", default=str(STATE_DIR))
     args = parser.parse_args()
     cfg = load_config()
@@ -996,7 +996,7 @@ def main() -> int:
     elif args.mode == "selftest":
         return selftest(client, cfg, [e.strip() for e in args.epics.split(",") if e.strip()])
     else:
-        run_session(client, cfg, state_dir, clock_time.fromisoformat(args.until) if args.until else None)
+        run_session(client, cfg, state_dir)
         write_review(cfg, state_dir)
     return 0
 

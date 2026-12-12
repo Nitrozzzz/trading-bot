@@ -33,8 +33,15 @@ max_orders_per_day: 800      # garde-fou contre un emballement
 max_daily_loss_eur: 300      # plus d'ordre ce jour-là après cette perte réelle : le compte tient au moins 36 séances
 
 cycle_seconds: 60            # une lecture de tous les marchés par minute
-start: "08:00"               # heure de Paris : pas de lecture avant
-end: "22:10"                 # heure de Paris : tout est fermé à cette heure
+# Ben, le 12 décembre 2026 : « tout, tout le temps ». L'explorateur tourne jour, nuit et week-end, sur tous les marchés
+# ouverts à ce moment-là. Plus de fermeture du soir : un trade sort à son heure, quel que soit le passage qui la voit.
+# Un job GitHub dure six heures au plus : chaque passage s'arrête à un relais (heure de Paris) et le suivant reprend.
+# Les relais sont placés hors des ouvertures de marchés (9 h, 15 h 30, Tokyo 1 h, Hong Kong 2 h 30), parce qu'une
+# réouverture ne se voit que si le même passage a vu le marché fermé. Le relais de 22 h 10 sert au bilan du soir.
+relays: ["03:00", "08:00", "13:00", "18:00", "22:10"]
+# Heures de Paris du rejeu sur l'historique (fast/replay.py), qui ne rejoue encore que les journées de semaine.
+start: "08:00"
+end: "22:10"
 # Ben, le 10 décembre 2026 : « on reste sur du trade sans limite pour les perfs, on verra ensuite une fois
 # qu'on passe sur du vrai argent ». Plus de plafond d'écart achat-vente : tous les marchés ouverts sont tradés
 # (0,50 % jusqu'au relais de 18 h). Les marchés chers ont leur sélection et leur bilan à part (review.cost_split_pct).
