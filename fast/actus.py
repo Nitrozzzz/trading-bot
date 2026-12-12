@@ -1,11 +1,13 @@
 """Actus par action : les dépêches servies par Alpaca, pour savoir pourquoi une action bouge.
 
-Usage : python -m fast.actus --mode check|finnhub
+Usage : python -m fast.actus --mode check|finnhub|retard [--hours 5.5]
 
   check    lecture seule : ce que donnent les clés Alpaca (retard, profondeur de l'historique,
            volume de dépêches, flux en direct), sans afficher ni les clés ni le texte des dépêches
   finnhub  lecture seule : ce que donne la clé Finnhub gratuite, action par action, et jusqu'où
            remonte son historique
+  retard   écoute les deux flux en séance et note l'heure d'arrivée de chaque dépêche : le retard
+           de chaque source, et quel flux annonce un événement le premier
 
 Capital.com ne donne aucune actu dans son API. Alpaca en sert, chaque dépêche rattachée à une
 action. Mesuré le 13 décembre 2026 sur l'offre gratuite : 1 450 à 2 000 dépêches par jour de
@@ -22,6 +24,7 @@ import argparse
 import json
 import os
 import time
+from pathlib import Path
 
 import pandas as pd
 import requests
@@ -193,15 +196,193 @@ def finnhub_check(key: str, now: pd.Timestamp, session=None, say=print) -> int:
     return 1 if refused == 3 * len(spans) else 0
 
 
+# --- Retard des deux flux, mesuré en séance -----------------------------------------------
+
+LATENCY_DIR = Path(__file__).resolve().parent / "data" / "actus"
+LATENCY_REPORT = Path(__file__).resolve().parent / "RESULTATS-actus-retard.md"
+LATENCY_FIELDS = ["flux", "recu_utc", "publie_utc", "actions", "source", "site", "cle", "deja_la"]
+# Actions suivies chez Finnhub (une lecture par action et par minute, 60 lectures par minute au plus) : les plus traitées.
+WATCH = ["NVDA", "TSLA", "AAPL", "MSFT", "AMZN", "META", "GOOGL", "AMD", "PLTR", "COIN", "MSTR", "NFLX", "SMCI", "AVGO", "INTC",
+         "MU", "ORCL", "BA", "JPM", "DIS"]
+QUIET_MINUTES = 30   # une action sans dépêche depuis ce temps : la suivante ouvre un nouvel événement
+
+
+def _host(url: str | None) -> str:
+    return url.split("/")[2] if url and "//" in url else ""
+
+
+def alpaca_rows(items: list[dict], received: pd.Timestamp) -> list[dict]:
+    """Les dépêches d'un message du flux Alpaca, sans leur texte : heure de réception, heure de publication, actions."""
+    return [{"flux": "alpaca", "recu_utc": received.isoformat(), "publie_utc": item.get("created_at") or "",
+             "actions": " ".join(item.get("symbols") or []), "source": item.get("source") or "", "site": _host(item.get("url")),
+             "cle": f"a{item.get('id')}", "deja_la": 0} for item in items if item.get("T") == "n"]
+
+
+def finnhub_rows(items: list[dict], symbol: str, received: pd.Timestamp, known: set, first_read: bool) -> list[dict]:
+    """Les dépêches Finnhub d'une action que l'on n'avait pas encore vues. À la première lecture d'une action elles
+    étaient déjà là : notées, mais sans retard mesurable."""
+    rows = []
+    for item in items:
+        key = f"f{item.get('id')}"
+        if key in known:
+            continue
+        known.add(key)
+        published = pd.Timestamp(item["datetime"], unit="s", tz="UTC").isoformat() if item.get("datetime") else ""
+        rows.append({"flux": "finnhub", "recu_utc": received.isoformat(), "publie_utc": published, "actions": symbol,
+                     "source": item.get("source") or "", "site": "", "cle": key, "deja_la": int(first_read)})
+    return rows
+
+
+def latency_summary(table: pd.DataFrame) -> dict:
+    """Ce que dit l'écoute : le retard de chaque flux et de chaque source (réception moins publication), puis, action
+    par action, quel flux a annoncé chaque événement le premier. Un événement s'ouvre à la première dépêche d'une
+    action restée sans dépêche pendant une demi-heure, tous flux confondus."""
+    table = table[table["deja_la"].astype(int) == 0].copy()
+    table["recu"] = pd.to_datetime(table["recu_utc"], utc=True)
+    table["publie"] = pd.to_datetime(table["publie_utc"], utc=True, errors="coerce")
+    table["retard"] = (table["recu"] - table["publie"]).dt.total_seconds()
+    timed = table[table["retard"].notna() & (table["retard"] > -120) & (table["retard"] < 6 * 3600)]   # une dépêche republiée des heures après ne dit rien
+    delays = [{"flux": feed, "source": source, "depeches": int(len(group)), "median_s": float(group["retard"].median()),
+               "p90_s": float(group["retard"].quantile(0.9)), "sous_une_minute": float((group["retard"] < 60).mean())}
+              for (feed, source), group in timed.groupby(["flux", "source"]) if len(group) >= 5]
+    by_feed = [{"flux": feed, "depeches": int(len(group)), "median_s": float(group["retard"].median()), "p90_s": float(group["retard"].quantile(0.9)),
+                "sous_une_minute": float((group["retard"] < 60).mean())} for feed, group in timed.groupby("flux")]
+    events = []
+    rows = [(row.recu, symbol, row.flux) for row in table.itertuples() for symbol in str(row.actions).split() if symbol in WATCH]
+    last: dict[str, pd.Timestamp] = {}
+    for received, symbol, feed in sorted(rows):
+        quiet = symbol not in last or (received - last[symbol]).total_seconds() > QUIET_MINUTES * 60
+        last[symbol] = received
+        if quiet:
+            events.append({"action": symbol, "debut": received, "premier": feed, "autre_s": None})
+        elif events:
+            event = next(e for e in reversed(events) if e["action"] == symbol)
+            if feed != event["premier"] and event["autre_s"] is None:
+                event["autre_s"] = (received - event["debut"]).total_seconds()
+    return {"flux": by_feed, "sources": sorted(delays, key=lambda r: (r["flux"], r["median_s"])), "evenements": events}
+
+
+def latency_markdown(summary: dict, started: pd.Timestamp, ended: pd.Timestamp, counts: dict) -> str:
+    fr = lambda value, digits=0: f"{value:.{digits}f}".replace(".", ",")
+    lines = ["# Actus par action : quel flux sort l'info en premier", "",
+             f"Écoute du {started:%d/%m/%Y %H:%M} au {ended:%H:%M} UTC. Deux flux gratuits : Alpaca (flux en direct, toutes les actions) et "
+             f"Finnhub (une lecture par minute de {len(WATCH)} actions très traitées). Reçues : {counts.get('alpaca', 0)} dépêches d'Alpaca, "
+             f"{counts.get('finnhub', 0)} de Finnhub. Le texte des dépêches n'est pas gardé.", "",
+             "Le retard est l'heure de réception moins l'heure de publication donnée par le flux. Pour Finnhub il contient jusqu'à "
+             "une minute d'attente entre deux lectures.", "",
+             "## Retard par flux", "", "| Flux | Dépêches | Retard au milieu | 9 sur 10 sous | Sous une minute |", "|---|---:|---:|---:|---:|"]
+    lines += [f"| {r['flux']} | {r['depeches']} | {fr(r['median_s'])} s | {fr(r['p90_s'])} s | {fr(r['sous_une_minute'] * 100)} % |" for r in summary["flux"]]
+    lines += ["", "## Retard par source", "", "| Flux | Source | Dépêches | Retard au milieu | 9 sur 10 sous | Sous une minute |", "|---|---|---:|---:|---:|---:|"]
+    lines += [f"| {r['flux']} | {r['source']} | {r['depeches']} | {fr(r['median_s'])} s | {fr(r['p90_s'])} s | {fr(r['sous_une_minute'] * 100)} % |"
+              for r in summary["sources"]]
+    events = summary["evenements"]
+    lines += ["", "## Qui annonce un événement le premier", "",
+              f"Sur les {len(WATCH)} actions suivies par les deux flux. Un événement s'ouvre à la première dépêche d'une action restée "
+              f"{QUIET_MINUTES} minutes sans dépêche.", ""]
+    if not events:
+        return "\n".join(lines + ["Aucun événement pendant l'écoute.", ""])
+    lines += ["| Premier flux | Événements | L'autre flux a suivi | Avance au milieu |", "|---|---:|---:|---:|"]
+    for feed in ("alpaca", "finnhub"):
+        mine = [e for e in events if e["premier"] == feed]
+        leads = sorted(e["autre_s"] for e in mine if e["autre_s"] is not None)
+        middle = f"{fr(leads[len(leads) // 2] / 60, 1)} min" if leads else "n. d."
+        lines.append(f"| {feed} | {len(mine)} | {len(leads)} | {middle} |")
+    return "\n".join(lines) + "\n"
+
+
+def listen(key: str, secret: str, token: str, hours: float, out: Path = LATENCY_DIR, report: Path = LATENCY_REPORT, say=print,
+           connect=None, http=None, clock=lambda: pd.Timestamp.now(tz="UTC"), sleep=time.sleep) -> int:
+    """Écoute les deux flux pendant `hours` heures et note l'heure d'arrivée de chaque dépêche (jamais son texte).
+    Le fichier est écrit au fil de l'eau : une coupure ne perd rien. Le flux Alpaca est repris s'il tombe."""
+    import csv
+
+    if connect is None:
+        import websocket   # paquet websocket-client
+
+        def connect():
+            link = websocket.create_connection(STREAM, timeout=20)
+            link.recv()
+            link.send(json.dumps({"action": "auth", "key": key, "secret": secret}))
+            if not any(item.get("msg") == "authenticated" for item in json.loads(link.recv())):
+                raise NewsError("flux en direct refusé")
+            link.send(json.dumps({"action": "subscribe", "news": ["*"]}))
+            link.recv()
+            link.settimeout(2)
+            return link
+
+    http = http or requests.Session()
+    started = clock()
+    until = started + pd.Timedelta(hours=hours)
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"retard-{started:%Y-%m-%d}.csv"
+    fresh = not path.exists()
+    counts, known, read_once, link, turn, next_poll, drops = {"alpaca": 0, "finnhub": 0}, set(), set(), None, 0, started, 0
+    with path.open("a", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=LATENCY_FIELDS)
+        if fresh:
+            writer.writeheader()
+        while (now := clock()) < until:
+            rows = []
+            try:
+                if link is None:
+                    link = connect()
+                raw = link.recv()
+                if raw:
+                    rows += alpaca_rows(json.loads(raw), clock())
+            except Exception as exc:
+                if "timed out" not in str(exc).lower() and "timeout" not in type(exc).__name__.lower():
+                    drops += 1
+                    say(f"{now:%H:%M:%S} flux Alpaca coupé ({type(exc).__name__}), repris")
+                    try:
+                        link.close()
+                    except Exception:
+                        pass
+                    link = None
+                    sleep(min(60, 2 * drops))
+            if token and now >= next_poll:   # une action à la fois, chacune une fois par minute
+                symbol = WATCH[turn % len(WATCH)]
+                turn += 1
+                next_poll = now + pd.Timedelta(seconds=60 / len(WATCH))
+                try:
+                    response = http.get(FINNHUB, headers={"X-Finnhub-Token": token}, timeout=20,
+                                        params={"symbol": symbol, "from": f"{now - pd.Timedelta(days=1):%Y-%m-%d}", "to": f"{now:%Y-%m-%d}"})
+                    if response.status_code == 200:
+                        rows += finnhub_rows(response.json() or [], symbol, clock(), known, symbol not in read_once)
+                        read_once.add(symbol)
+                except Exception as exc:
+                    say(f"{now:%H:%M:%S} Finnhub {symbol} : {type(exc).__name__}")
+            for row in rows:
+                writer.writerow(row)
+                counts[row["flux"]] += 1 - row["deja_la"]
+            if rows:
+                handle.flush()
+    if link is not None:
+        try:
+            link.close()
+        except Exception:
+            pass
+    table = pd.read_csv(path)
+    text = latency_markdown(latency_summary(table), started, clock(), counts)
+    report.write_text(text, encoding="utf-8")
+    say(text)
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mode", choices=["check", "finnhub"], default="check")
+    parser.add_argument("--mode", choices=["check", "finnhub", "retard"], default="check")
+    parser.add_argument("--hours", type=float, default=5.5, help="mode retard : durée de l'écoute en heures")
     args = parser.parse_args()
     key, secret = os.environ.get("ALPACA_API_KEY_ID"), os.environ.get("ALPACA_API_SECRET_KEY")
     if args.mode == "check" and (not key or not secret):
         print("Clés Alpaca absentes des secrets (ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY)")
         return 1
     now = pd.Timestamp.now(tz="UTC").floor("s")
+    if args.mode == "retard":
+        if not key or not secret:
+            print("Clés Alpaca absentes des secrets (ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY)")
+            return 1
+        return listen(key.strip(), secret.strip(), (os.environ.get("FINNHUB_API_KEY") or "").strip(), args.hours)
     if args.mode == "finnhub":
         token = (os.environ.get("FINNHUB_API_KEY") or "").strip()
         if not token:

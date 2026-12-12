@@ -6,20 +6,21 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "probe = ce qui est accessible, study = mesure complète (environ une heure), latency = retard des sources de posts, actus = ce que donnent les clés Alpaca et Finnhub (fast/actus.py)"
+        description: "probe = ce qui est accessible, study = mesure complète (environ une heure), latency = retard des sources de posts, actus = ce que donnent les clés Alpaca et Finnhub (fast/actus.py), actus-retard = écoute des deux flux d'actus en séance"
         type: choice
-        options: [probe, study, latency, actus]
+        options: [probe, study, latency, actus, actus-retard]
         default: probe
       hours:
-        description: "Mode latency : durée de l'écoute en heures (5.5 au plus)"
+        description: "Modes latency et actus-retard : durée de l'écoute en heures (5.5 au plus)"
         type: string
         default: "5.5"
 
 permissions:
   contents: write
 
+# Les modes actus ont leur propre file : une écoute de cinq heures ne bloque pas une étude.
 concurrency:
-  group: etude-evenements
+  group: etude-evenements${{ startsWith(inputs.mode, 'actus') && '-actus' || '' }}
   cancel-in-progress: false
 
 jobs:
@@ -45,8 +46,20 @@ jobs:
           pip install -q websocket-client
           python -u -m fast.actus --mode check | tee -a "$GITHUB_STEP_SUMMARY"
           python -u -m fast.actus --mode finnhub | tee -a "$GITHUB_STEP_SUMMARY"
+      # Les deux flux écoutés en séance : heure d'arrivée de chaque dépêche, jamais son texte.
+      - name: Retard des flux d'actus
+        if: ${{ inputs.mode == 'actus-retard' }}
+        env:
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          HOURS: ${{ inputs.hours }}
+        shell: bash
+        run: |
+          pip install -q websocket-client
+          python -u -m fast.actus --mode retard --hours "$HOURS" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Étude
-        if: ${{ inputs.mode != 'actus' }}
+        if: ${{ !startsWith(inputs.mode, 'actus') }}
         env:
           CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
@@ -68,7 +81,8 @@ jobs:
         run: |
           git config user.name "trading-bot"
           git config user.email "trading-bot@users.noreply.github.com"
-          for f in fast/RESULTATS-evenements.md fast/RESULTATS-retard-sources.md fast/data/evenements/posts_trump.csv fast/data/evenements/repere.csv fast/data/evenements/retard.csv; do
+          for f in fast/RESULTATS-evenements.md fast/RESULTATS-retard-sources.md fast/data/evenements/posts_trump.csv fast/data/evenements/repere.csv fast/data/evenements/retard.csv \
+            fast/RESULTATS-actus-retard.md fast/data/actus/retard-*.csv; do
             if [ -f "$f" ]; then git add "$f"; fi
           done
           git diff --cached --quiet || git commit -m "Étude d'événements : mesures du $(date -u +%F)"
