@@ -164,7 +164,7 @@ def run(markets: dict[str, dict], cfg: dict, progress=print) -> pd.DataFrame:
     day = pd.Timestamp(first * 60, unit="s", tz="UTC").tz_convert(PARIS).normalize()
     end = pd.Timestamp(last * 60, unit="s", tz="UTC").tz_convert(PARIS)
     opens, closes = clock_time.fromisoformat(cfg["start"]), clock_time.fromisoformat(cfg["end"])
-    windows = [idea["window"] for idea in cfg["ideas"] if idea["kind"] == "move"]
+    windows = explore.windows(cfg)
     pointer = {epic: 0 for epic in markets}
     usual: dict = {}
     days = 0

@@ -1302,7 +1302,7 @@ def test_explore_config_describes_each_idea_in_both_directions():
     cfg = explore.load_config()
     sides = {}
     for idea in cfg["ideas"]:
-        key = tuple(sorted((k, v) for k, v in idea.items() if k not in ("name", "side")))
+        key = tuple(sorted((k, str(v)) for k, v in idea.items() if k not in ("name", "side")))   # str : une idée peut porter une liste de marchés
         sides.setdefault(key, set()).add(idea["side"])
     assert all(found == {"follow", "fade"} for found in sides.values())
     from fast.capital import chosen_account
