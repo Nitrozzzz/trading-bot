@@ -24,6 +24,10 @@ on:
         description: "Mesurer la cassure de la plage d'ouverture de la vidéo Day Trader Skill (fast/orb.py) au lieu de rejouer les idées"
         type: boolean
         default: false
+      killzone:
+        description: "Mesurer la méthode de la vidéo Kasper Trading (fast/killzone.py) au lieu de rejouer les idées"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -59,7 +63,7 @@ jobs:
           ONLY: ${{ inputs.only }}
         run: python -u -m fast.replay --mode fetch --months "$MONTHS" --only "$ONLY"
       - name: Rejeu
-        if: ${{ !inputs.fvg && !inputs.orb }}
+        if: ${{ !inputs.fvg && !inputs.orb && !inputs.killzone }}
         shell: bash   # avec pipefail : un échec du programme n'est pas masqué par tee
         run: python -u -m fast.replay --mode run | tee -a "$GITHUB_STEP_SUMMARY"
       # Même téléchargement, autre étude : balayage d'un creux, trou laissé par l'impulsion, achat du retour.
@@ -72,6 +76,11 @@ jobs:
         if: ${{ inputs.orb }}
         shell: bash
         run: python -u -m fast.orb --minute | tee -a "$GITHUB_STEP_SUMMARY"
+      # Même téléchargement, autre étude : creux percé dans une fenêtre horaire, achat dessous, sortie par paliers.
+      - name: Creux percé et sortie par paliers
+        if: ${{ inputs.killzone }}
+        shell: bash
+        run: python -u -m fast.killzone --minute | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Trades du rejeu
         if: always()
         uses: actions/upload-artifact@v4
@@ -85,7 +94,8 @@ jobs:
           git config user.name "trading-bot"
           git config user.email "trading-bot@users.noreply.github.com"
           for file in fast/RESULTATS-exploration-historique.md fast/RESULTATS-sorties.md fast/data/exploration-historique.csv \
-            fast/RESULTATS-fvg.md fast/data/fvg.csv fast/RESULTATS-orb.md fast/data/orb.csv; do
+            fast/RESULTATS-fvg.md fast/data/fvg.csv fast/RESULTATS-orb.md fast/data/orb.csv \
+            fast/RESULTATS-killzone.md fast/data/killzone.csv; do
             git add "$file" || true   # un fichier absent ne doit pas empêcher d'enregistrer les autres
           done
           git diff --cached --quiet || git commit -m "Explorateur : rejeu sur l'historique du $(date -u +%F)"
