@@ -55,8 +55,10 @@ def fetch(client, out: Path, now: pd.Timestamp, months: int, only: list[str] | N
     for epic in only or MARKETS:
         path = out / f"{epic}.csv.gz"
         if path.exists() and epic in kinds:   # déjà téléchargé depuis moins d'un jour : gardé tel quel
-            last = pd.read_csv(path, index_col=0, parse_dates=True).index[-1]
-            if now - (last.tz_convert("UTC") if last.tzinfo else last.tz_localize("UTC")) < pd.Timedelta(days=1):
+            kept = pd.read_csv(path, index_col=0, parse_dates=True)
+            last = kept.index[-1]
+            # Un fichier d'avant le 12 décembre 2026 n'a que la clôture de chaque minute : il est repris en entier.
+            if "high" in kept.columns and now - (last.tz_convert("UTC") if last.tzinfo else last.tz_localize("UTC")) < pd.Timedelta(days=1):
                 print(f"{epic} : déjà là, jusqu'au {last:%Y-%m-%d %H:%M}")
                 continue
         try:
@@ -68,7 +70,8 @@ def fetch(client, out: Path, now: pd.Timestamp, months: int, only: list[str] | N
         if bars.empty:
             print(f"{epic} : aucun cours")
             continue
-        bars[["close", "spread"]].to_csv(path, compression="gzip")
+        # Plus haut et plus bas de chaque minute gardés aussi : fast/fvg.py en a besoin, le rejeu ne lit que la clôture.
+        bars[["open", "high", "low", "close", "spread"]].to_csv(path, compression="gzip", float_format="%.7g")
         kinds_path.write_text(json.dumps(kinds, indent=1) + "\n", encoding="utf-8")
         print(f"{epic} ({kinds[epic]}) : {len(bars)} minutes du {bars.index[0]:%Y-%m-%d} au {bars.index[-1]:%Y-%m-%d}")
     return 0
