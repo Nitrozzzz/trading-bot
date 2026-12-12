@@ -134,10 +134,22 @@ def check(client: AlpacaNews, now: pd.Timestamp, key: str = "", secret: str = ""
             say(f"Lecture {label} : acceptée" + (f", dernière dépêche à {latest[0]['created_at']}" if latest else ", aucune dépêche"))
         except NewsError as exc:
             say(f"Lecture {label} : refusée ({exc})")
-    for year in (2015, 2018, 2021, 2024):
+    if len(week):
+        hosts = pd.Series([(item.get("url") or "").split("/")[2] if "//" in (item.get("url") or "") else "sans lien" for item in week])
+        say("Sites des liens : " + ", ".join(f"{host} {count}" for host, count in hosts.value_counts().head(6).items()))
+        per_stock = pd.Series([len(item.get("symbols") or []) for item in week])
+        say(f"Actions par dépêche : {per_stock.median():.0f} au milieu, {int((per_stock == 1).mean() * 100)} % n'en citent qu'une")
+    # Jusqu'où remonte l'historique : la plus ancienne dépêche servie, tous titres puis par action.
+    for label, symbols in (("tous titres", ""), ("AAPL", "AAPL"), ("TSLA", "TSLA"), ("NVDA", "NVDA")):
         try:
-            old = client.page(start=f"{year}-01-01", end=f"{year}-01-31", sort="asc", limit=PAGE, symbols="AAPL").get("news") or []
-            say(f"Janvier {year}, AAPL : {len(old)} dépêches sur la première page" + (f", la première à {old[0]['created_at']}" if old else ""))
+            first = client.page(start="2015-01-01", sort="asc", limit=1, symbols=symbols).get("news") or []
+            say(f"Plus ancienne dépêche, {label} : " + (first[0]["created_at"] if first else "aucune"))
+        except NewsError as exc:
+            say(f"Plus ancienne dépêche, {label} : refusé ({exc})")
+    for year in (2015, 2018, 2021, 2024, 2025, 2026):
+        try:
+            old = client.page(start=f"{year}-01-01", end=f"{year}-01-31", sort="asc", limit=PAGE).get("news") or []
+            say(f"Janvier {year}, tous titres : {len(old)} dépêches sur la première page" + (f", la première à {old[0]['created_at']}" if old else ""))
         except NewsError as exc:
             say(f"Janvier {year} : refusé ({exc})")
     if key and secret:
