@@ -16,6 +16,13 @@ on:
         description: "Télécharger les cours (non = rejouer sur les cours déjà en cache)"
         type: boolean
         default: true
+      lab:
+        description: "Banc d'essai (fast/lab.py) : toutes les variantes de chaque explorateur, au lieu du rejeu des idées en place"
+        type: boolean
+        default: false
+      workers:
+        description: "Téléchargements en même temps"
+        default: "3"
 
 permissions:
   contents: write
@@ -36,7 +43,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       # Les cours déjà téléchargés par un passage récent sont repris : seul le rejeu est refait.
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: fast/data/replay
           key: rejeu-${{ inputs.months }}-${{ github.run_id }}
@@ -49,10 +56,28 @@ jobs:
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
           MONTHS: ${{ inputs.months }}
           ONLY: ${{ inputs.only }}
-        run: python -u -m fast.replay --mode fetch --months "$MONTHS" --only "$ONLY"
+          WORKERS: ${{ inputs.workers }}
+        # Passé 240 minutes, plus aucun marché n'est commencé : ce qui est téléchargé est gardé, un autre passage continue.
+        run: python -u -m fast.replay --mode fetch --months "$MONTHS" --only "$ONLY" --workers "$WORKERS" --budget 240
+      # Gardés même si la suite échoue ou si le passage est coupé : des heures de téléchargement ne se refont pas.
+      - name: Garder les cours
+        if: ${{ always() && inputs.fetch }}
+        uses: actions/cache/save@v4
+        with:
+          path: fast/data/replay
+          key: rejeu-${{ inputs.months }}-${{ github.run_id }}
       - name: Rejeu
+        if: ${{ !inputs.lab }}
         shell: bash   # avec pipefail : un échec du programme n'est pas masqué par tee
         run: python -u -m fast.replay --mode run | tee -a "$GITHUB_STEP_SUMMARY"
+      # Mêmes cours, autre étude : des milliers de variantes, choisies sur le début de la période, vérifiées sur la fin.
+      - name: Banc d'essai
+        if: ${{ inputs.lab }}
+        shell: bash
+        run: python -u -m fast.lab --source minute | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Tableau complet du banc d'essai
+        if: ${{ inputs.lab }}
+        run: cat fast/data/labo/minute.csv
       - name: Trades du rejeu
         if: always()
         uses: actions/upload-artifact@v4
@@ -65,10 +90,13 @@ jobs:
         run: |
           git config user.name "trading-bot"
           git config user.email "trading-bot@users.noreply.github.com"
-          git add fast/RESULTATS-exploration-historique.md fast/RESULTATS-sorties.md fast/data/exploration-historique.csv || true
+          for file in fast/RESULTATS-exploration-historique.md fast/RESULTATS-sorties.md fast/data/exploration-historique.csv \
+            fast/RESULTATS-labo.md fast/data/labo/minute.md fast/data/labo/retenues-minute.csv; do
+            git add "$file" || true   # un fichier absent ne doit pas empêcher d'enregistrer les autres
+          done
           git diff --cached --quiet || git commit -m "Explorateur : rejeu sur l'historique du $(date -u +%F)"
           for attempt in 1 2 3 4 5; do
             if git pull --rebase && git push; then break; fi
             sleep $((attempt * 7))
           done
-          test -z "$(git log origin/main..HEAD --oneline)"
+          test -z "$(git log @{u}..HEAD --oneline)"   # tout est poussé, sur la branche du passage
