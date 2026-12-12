@@ -1312,6 +1312,8 @@ def test_explore_config_describes_each_idea_in_both_directions():
     assert cfg["max_per_class"] * 5 >= cfg["max_positions"] and cfg["max_daily_loss_eur"] * 30 <= 11000   # le compte tient plus de 30 séances
     # Depuis le 10 décembre 2026 (demande de Ben) : plus de plafond d'écart, les marchés chers sont tradés et jugés à part.
     assert cfg["max_spread_pct"] == float("inf") and cfg["review"]["cost_split_pct"] == 0.5
+    # Depuis le 12 décembre 2026 (choix de Ben) : les marchés chers restent notés, les ordres réels s'arrêtent à 0,5 % d'écart.
+    assert cfg["orders_max_spread_pct"] == cfg["review"]["cost_split_pct"]
     assert cfg["max_daily_loss_eur"] > 0 and cfg["max_orders_per_day"] <= 1000 and cfg["stop_pct"] > 0
 
 
@@ -1852,12 +1854,24 @@ def test_explore_without_a_spread_cap_trades_dear_markets_and_judges_them_apart(
     assert scores["elan-5|SHARES"]["verdict"] == "rien de net" and scores["elan-5|SHARES|cher"]["verdict"] == "à couper"
 
     # Ordres réels : la case coupée est celle des marchés chers, pas celle des marchés courants.
-    explore, cfg, broker, desk = explore_desk(tmp_path / "ordres", scores, ideas=[move], per_cycle=1)
+    explore, cfg, broker, desk = explore_desk(tmp_path / "ordres", scores, ideas=[move], per_cycle=1, orders_max_spread_pct=float("inf"))
     broker.price = {"CHEAP2": 100.6, "DEAR2": 109.0}
     quotes = {name: explore.quote(market_row(name, broker.price[name], spreads[name], kind="SHARES")) for name in broker.price}
     signal = lambda name: {"idea": "elan-5", "direction": 1, "strength": 5, "move": 0.05, "hold": 30}
     fresh = [explore.open_trade(signal(name), quotes[name], now) for name in ("DEAR2", "CHEAP2")]
     assert explore.send_orders(cfg, desk, {}, fresh, quotes, now) == 1 and [o["epic"] for o in broker.orders] == ["CHEAP2"]
+
+    # Plafond d'écart des ordres réels (choix de Ben du 12 décembre 2026) : sans verdict sur sa case, un marché cher partait
+    # en ordre réel ; avec le plafond de 0,5 %, il reste noté sur le papier et le marché courant part seul.
+    for cap, expected in ((float("inf"), ["DEAR2", "CHEAP2"]), (0.5, ["CHEAP2"])):
+        explore, cfg, broker, desk = explore_desk(tmp_path / f"plafond-{cap}", {}, ideas=[move], per_cycle=1, orders_max_spread_pct=cap)
+        broker.price = {"CHEAP2": 100.6, "DEAR2": 109.0}
+        fresh = [explore.open_trade(signal(name), quotes[name], now) for name in ("DEAR2", "CHEAP2")]
+        assert fresh[0]["ecart_pct"] > 0.5 >= fresh[1]["ecart_pct"]
+        explore.send_orders(cfg, desk, {}, fresh, quotes, now)
+        assert sorted(o["epic"] for o in broker.orders) == sorted(expected), cap
+        assert [t["marche"] for t in fresh if t.get("reel")] == [name for name in ("DEAR2", "CHEAP2") if name in expected]
+    assert explore.load_config()["orders_max_spread_pct"] == 0.5
 
     # Le rejeu sur l'historique reste sur les marchés courants.
     assert replay.config()["max_spread_pct"] == 0.5 and "dépasse 0,5 %" in replay.to_markdown(

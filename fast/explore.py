@@ -83,8 +83,9 @@ def load_config(path: Path = CONFIG) -> dict:
     for idea in cfg["ideas"]:
         if idea["kind"] not in ("move", "breakout", "gap", "rank") or idea["side"] not in ("follow", "fade"):
             raise ValueError(f"Idée mal décrite : {idea['name']}")
-    if cfg.get("max_spread_pct") is None:   # pas de plafond : tous les marchés ouverts, quel que soit leur écart
-        cfg["max_spread_pct"] = float("inf")
+    for key in ("max_spread_pct", "orders_max_spread_pct"):   # vide : pas de plafond, quel que soit l'écart du marché
+        if cfg.get(key) is None:
+            cfg[key] = float("inf")
     return cfg
 
 
@@ -483,7 +484,8 @@ def load_scores(state_dir: Path) -> dict:
 
 def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: dict, now: datetime) -> int:
     """Choisit, parmi les trades notés à cette lecture, ceux qui partent aussi en ordres réels.
-    Une position par marché, les idées au meilleur bilan d'abord, jamais une idée « à couper »."""
+    Une position par marché, les idées au meilleur bilan d'abord, jamais une idée « à couper », jamais un marché
+    dont l'écart achat-vente dépasse orders_max_spread_pct : celui-là reste noté sur le papier."""
     tally, scores = desk["tally"], desk["scores"]
     today = f"{now.astimezone(PARIS):%Y-%m-%d}"
     if tally.get("jour") != today:
@@ -503,7 +505,7 @@ def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: di
         live = [t for t in book.values() if t.get("reel")]
         if sent >= cfg["orders_per_cycle"] or len(live) >= cfg["max_positions"] or tally["ordres"] >= cfg["max_orders_per_day"]:
             break
-        if cell(trade).get("verdict") == "à couper":
+        if cell(trade).get("verdict") == "à couper" or trade["ecart_pct"] > cfg["orders_max_spread_pct"]:
             continue
         if any(t["marche"] == trade["marche"] for t in live) or sum(t["classe"] == trade["classe"] for t in live) >= cfg["max_per_class"]:
             continue

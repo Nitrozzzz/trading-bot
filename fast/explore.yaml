@@ -25,6 +25,10 @@ max_per_class: 12            # dont douze au plus par classe d'actifs
 orders_per_cycle: 3          # ordres ouverts par minute au plus
 stop_pct: 3.0                # stop garanti à 3 % du cours, ou au minimum exigé par le marché
 max_stop_pct: 90.0           # marché qui exige un stop garanti plus loin : pas d'ordre (10 % jusqu'au 10 décembre)
+# Choix de Ben du 12 décembre 2026, sur les chiffres des 10 et 11 : 82 ordres réels sur des marchés à plus de 0,5 % d'écart
+# ont coûté 243 € des 273 € perdus, alors qu'ils sont servis au prix noté (ils n'apprennent rien de plus que le papier).
+# Les ordres réels ne partent donc plus que sous 0,5 % d'écart. Les marchés plus chers restent notés et jugés à part.
+orders_max_spread_pct: 0.50  # écart achat-vente au-dessus duquel un trade reste sur le papier ; vide : pas de plafond
 max_orders_per_day: 800      # garde-fou contre un emballement
 max_daily_loss_eur: 300      # plus d'ordre ce jour-là après cette perte réelle : le compte tient au moins 36 séances
 
@@ -34,6 +38,7 @@ end: "22:10"                 # heure de Paris : tout est fermé à cette heure
 # Ben, le 10 décembre 2026 : « on reste sur du trade sans limite pour les perfs, on verra ensuite une fois
 # qu'on passe sur du vrai argent ». Plus de plafond d'écart achat-vente : tous les marchés ouverts sont tradés
 # (0,50 % jusqu'au relais de 18 h). Les marchés chers ont leur sélection et leur bilan à part (review.cost_split_pct).
+# Depuis le 12 décembre ils sont notés sans ordre réel (orders_max_spread_pct, plus haut).
 max_spread_pct:              # vide : pas de plafond
 min_move_spreads: 3          # un mouvement doit valoir au moins 3 fois l'écart achat-vente
 warmup: 30                   # mesures d'un marché avant de juger ses mouvements
