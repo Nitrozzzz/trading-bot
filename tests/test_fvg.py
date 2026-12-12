@@ -117,7 +117,26 @@ def test_report_measures_each_variant_on_both_periods(tmp_path):
     text = fvg.to_markdown(pd.DataFrame(), trades, fvg.video_check({"GOLD": ("COMMODITIES", frame())}), review, {"minute": 1})
     assert "Contrôle" in text and "| 04 h 59 | 99,80 | 98,48 | 102,98 | oui | objectif | 102,98 |" in text
     assert "balayage, trou, objectif au sommet | 1 min | 2 |" in text and "L'or seul" in text
+    assert "| Version | Bougie | Trades | Au stop | À l'objectif | À la durée |" in text and "objectif au sommet | 1 min | 2 | 0 % | 100 % | 0 % |" in text
     assert "Aucun trade" in fvg.to_markdown(pd.DataFrame(), pd.DataFrame(), [], review, {})
+
+
+def test_video_order_is_served_only_if_the_ask_comes_back_to_the_entry_before_the_target(monkeypatch):
+    markets = {"GOLD": ("COMMODITIES", frame())}
+    review = {"bucket_minutes": 15, "min_groups": 30, "cut_t": -2.0, "keep_t": 2.0}
+    trades = fvg.trades_of(frame(), 1, "GOLD", "COMMODITIES", "1 min")
+    # Tracé à 3 h 59 (bougie 19) : le prix vendeur revient à 99,71 à 4 h 00, l'objectif est touché à 4 h 03.
+    monkeypatch.setattr(fvg, "VIDEO", {**fvg.VIDEO, "trace": "2026-12-10 03:59", "entree": 99.8, "objectif": 102.98})
+    order = fvg.video_order(markets)
+    assert order["servi"] and order["plus_bas_vendeur"] == pytest.approx(99.71)
+    assert order["heure_plus_bas"] == pd.Timestamp("2026-12-10 04:00", tz="UTC") and order["objectif_touche"] == pd.Timestamp("2026-12-10 04:03", tz="UTC")
+    assert "le prix vendeur le plus bas a été 99,71 à 05 h 00, avant que l'objectif soit touché à 05 h 03. L'achat à 99,8 aurait été servi." in fvg.to_markdown(
+        pd.DataFrame(), trades, [], review, {"minute": 1}, order)
+    # Une entrée plus basse que le retour du cours : pas servi, la hausse se fait sans l'ordre.
+    monkeypatch.setattr(fvg, "VIDEO", {**fvg.VIDEO, "entree": 99.5})
+    missed = fvg.video_order(markets)
+    assert not missed["servi"] and "l'ordre d'achat n'aurait pas été servi" in fvg.to_markdown(pd.DataFrame(), trades, [], review, {"minute": 1}, missed)
+    assert fvg.video_order({}) is None
 
 
 def test_minute_files_need_highs_and_lows_and_resampling_keeps_the_extremes(tmp_path):

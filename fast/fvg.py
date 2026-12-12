@@ -51,7 +51,7 @@ VARIANTS = [      # nom, balayage exigé, objectif
     ("trou seul, objectif 2 fois le risque", False, "fixe"),          # sans le balayage : ce qu'il apporte
 ]
 VIDEO = {"marche": "GOLD", "debut": "2026-12-10 03:50", "fin": "2026-12-10 04:20",   # heure UTC
-         "entree": 3781.6, "stop": 3774.45, "objectif": 3795.50}
+         "trace": "2026-12-10 04:11", "entree": 3781.6, "stop": 3774.45, "objectif": 3795.50}
 
 
 def _pivots(low: np.ndarray) -> np.ndarray:
@@ -273,14 +273,44 @@ def video_check(markets: dict[str, tuple[str, pd.DataFrame]]) -> list[dict]:
     return rows
 
 
+def video_order(markets: dict[str, tuple[str, pd.DataFrame]], minutes: int = 60) -> dict | None:
+    """L'ordre d'achat tracé dans la vidéo, sur nos cours à la minute : le prix vendeur est-il revenu à l'entrée
+    avant que le prix acheteur touche l'objectif ?"""
+    if VIDEO["marche"] not in markets:
+        return None
+    bars = markets[VIDEO["marche"]][1]
+    start = pd.Timestamp(VIDEO["trace"], tz="UTC")
+    after = bars[(bars.index > start) & (bars.index <= start + pd.Timedelta(minutes=minutes))]
+    if after.empty:
+        return None
+    ask, bid = after["low"] + after["spread"] / 2, after["high"] - after["spread"] / 2
+    reached = bid[bid >= VIDEO["objectif"]]
+    until = reached.index[0] if len(reached) else after.index[-1]
+    before = ask[ask.index <= until]
+    return {"plus_bas_vendeur": float(before.min()), "heure_plus_bas": before.idxmin(), "servi": bool(before.min() <= VIDEO["entree"]),
+            "objectif_touche": reached.index[0] if len(reached) else None}
+
+
+def outcomes(trades: pd.DataFrame, by: list[str]) -> list[dict]:
+    """Part des trades sortis au stop, à l'objectif ou à la durée, par groupe."""
+    if trades.empty:
+        return []
+    return [{**dict(zip(by, key if isinstance(key, tuple) else (key,))), "trades": int(len(group)),
+             **{name: float((group["issue"] == name).mean()) for name in ("stop", "objectif", "durée")}}
+            for key, group in trades.groupby(by, sort=False)]
+
+
 # --- Rapport ---
+
+TITLES = {"idee": "Version", "bougie": "Bougie", "classe": "Classe"}
+
 
 def fr(value: float, digits: int = 3, sign: bool = True) -> str:
     return explore._fr(value, digits, sign)
 
 
 def _rows(rows: list[dict], first: list[str], split_names: tuple[str, str]) -> list[str]:
-    head = " | ".join(n.capitalize() for n in first)
+    head = " | ".join(TITLES[n] for n in first)
     lines = [f"| {head} | Trades | Essais | Net moyen | Avant frais | Écart payé | Gagnants | Gain en risques | t | {split_names[0]} | {split_names[1]} | Verdict |",
              "|" + "---|" * len(first) + "---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|"]
     for r in sorted(rows, key=lambda r: -(r["t"] if r["t"] == r["t"] else -99)):
@@ -291,7 +321,7 @@ def _rows(rows: list[dict], first: list[str], split_names: tuple[str, str]) -> l
     return lines
 
 
-def to_markdown(half: pd.DataFrame, minute: pd.DataFrame, check: list[dict], review: dict, counts: dict) -> str:
+def to_markdown(half: pd.DataFrame, minute: pd.DataFrame, check: list[dict], review: dict, counts: dict, order: dict | None = None) -> str:
     lines = [
         "# La façon d'acheter de la vidéo @luxalgo, mise en règle et mesurée",
         "",
@@ -332,6 +362,15 @@ def to_markdown(half: pd.DataFrame, minute: pd.DataFrame, check: list[dict], rev
             lines.append(f"| {r['heure_utc'].tz_convert(explore.PARIS):%H h %M} | {fr(r['entree'], 2, False)} | {fr(r['stop'], 2, False)} | "
                          f"{fr(r['sommet'], 2, False)} | {'oui' if r['balayage'] else 'non'} | {r['issue']} | {fr(r['sortie'], 2, False)} |")
         lines.append("")
+    if order:
+        paris = lambda stamp: f"{stamp.tz_convert(explore.PARIS):%H h %M}"
+        end = (f"avant que l'objectif soit touché à {paris(order['objectif_touche'])}" if order["objectif_touche"] is not None
+               else "dans l'heure qui suit, et l'objectif n'a pas été touché non plus")
+        lines += [f"L'ordre de la vidéo sur nos cours de Capital.com : après le tracé, le prix vendeur le plus bas a été "
+                  f"{fr(order['plus_bas_vendeur'], 2, False)} à {paris(order['heure_plus_bas'])}, {end}. "
+                  + (f"L'achat à {fr(VIDEO['entree'], 1, False)} aurait été servi." if order["servi"] else
+                     f"Le cours n'est donc pas revenu à {fr(VIDEO['entree'], 1, False)} : l'ordre d'achat n'aurait pas été servi, la hausse s'est faite sans lui."),
+                  ""]
     if len(half):
         split = pd.Timestamp(scan.CONTROL_FROM, tz="UTC")
         first, last = half["ouverture_utc"].min(), half["ouverture_utc"].max()
@@ -350,6 +389,9 @@ def to_markdown(half: pd.DataFrame, minute: pd.DataFrame, check: list[dict], rev
         lines += _rows(table(minute, ["idee", "bougie"], review, split), ["idee", "bougie"], ("1re moitié", "2e moitié")) + [""]
         lines += ["Par classe d'actifs :", ""]
         lines += _rows(table(minute, ["idee", "bougie", "classe"], review, split), ["idee", "bougie", "classe"], ("1re moitié", "2e moitié")) + [""]
+        lines += ["Comment les trades se terminent :", "", "| Version | Bougie | Trades | Au stop | À l'objectif | À la durée |", "|---|---|---:|---:|---:|---:|"]
+        lines += [f"| {r['idee']} | {r['bougie']} | {r['trades']} | {r['stop'] * 100:.0f} % | {r['objectif'] * 100:.0f} % | {r['durée'] * 100:.0f} % |"
+                  for r in outcomes(minute, ["idee", "bougie"])] + [""]
         gold = minute[minute["marche"] == "GOLD"]
         if len(gold):
             lines += ["L'or seul (le marché de la vidéo) :", ""]
@@ -377,16 +419,16 @@ def main() -> int:
     review = explore.load_config()["review"]
     half_markets = half_hour_markets()
     half = study(half_markets, [30])
-    minute, check, counts = pd.DataFrame(), [], {"half": len(half_markets)}
+    minute, check, order, counts = pd.DataFrame(), [], None, {"half": len(half_markets)}
     if args.minute:
         minute_data = minute_markets(Path(args.data))
         if not minute_data:
             print("Aucun cours à la minute avec plus haut et plus bas dans", args.data)
             return 1
         counts["minute"] = len(minute_data)
-        check = video_check(minute_data)
+        check, order = video_check(minute_data), video_order(minute_data)
         minute = study(minute_data, [1, 5, 15])
-    text = to_markdown(half, minute, check, review, counts)
+    text = to_markdown(half, minute, check, review, counts, order)
     OUT.write_text(text, encoding="utf-8")
     table_ = summary(half, minute, review)
     if len(table_):
