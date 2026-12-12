@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import json
 import math
 import os
@@ -66,6 +67,8 @@ UTC = ZoneInfo("UTC")
 ROOT = Path(__file__).resolve().parent
 CONFIG = ROOT / "explore.yaml"
 STATE_DIR = ROOT / "state" / "explore"
+TAPE_DIR = ROOT / "data" / "explore-tape"   # cours récents, hors du dépôt : le cache du workflow les passe d'un relais au suivant
+TAPE_MAX_AGE_MINUTES = 20                   # des cours gardés depuis plus longtemps ne sont pas repris
 REPORT = ROOT / "RESULTATS-exploration.md"
 PROMOTION = ROOT / "promotion.yaml"                           # critères de promotion vers le compte Règles
 REPLAY_SUMMARY = ROOT / "data" / "exploration-historique.csv"   # bilan par case du rejeu sur l'historique
@@ -195,9 +198,9 @@ class Tape:
 
     def _extreme(self, q: dict, now: datetime):
         """Record du jour franchi : (sens, âge du record en minutes, dépassement). Sinon None."""
-        mid, ext = q["mid"], self.extremes.get(q["epic"])
-        if ext is None:
-            self.extremes[q["epic"]] = {"hi": max(mid, q["high"] or mid), "lo": min(mid, q["low"] or mid), "hi_at": now, "lo_at": now}
+        mid, ext, day = q["mid"], self.extremes.get(q["epic"]), now.astimezone(PARIS).toordinal()
+        if ext is None or ext.get("day", day) != day:   # premier cours du marché, ou nouveau jour : les records repartent
+            self.extremes[q["epic"]] = {"hi": max(mid, q["high"] or mid), "lo": min(mid, q["low"] or mid), "hi_at": now, "lo_at": now, "day": day}
             return None
         if mid > ext["hi"]:
             broke = (1, (now - ext["hi_at"]).total_seconds() / 60, mid / ext["hi"] - 1)
@@ -264,6 +267,43 @@ class Tape:
             series.popleft()
         seen["broke"] = self._extreme(q, now)
         return seen
+
+    def keep_recent(self, folder: Path, now: datetime) -> None:
+        """Garde dans un fichier ce que le passage suivant ne peut pas deviner : les cours des dernières heures, les
+        records du jour, quels marchés étaient ouverts, le dernier cours vu, les relevés déjà faits. Sans cela, chaque
+        relais repart à l'aveugle : pas de mouvement sur une heure avant une heure, pas de record franchi avant deux
+        heures, pas de réouverture vue si le marché était fermé au relais."""
+        folder.mkdir(parents=True, exist_ok=True)
+        data = {"at": now.timestamp(),
+                "series": {epic: [[stamp.timestamp() for stamp, _ in series], [mid for _, mid in series]] for epic, series in self.series.items() if series},
+                "extremes": {epic: [ext["hi"], ext["lo"], ext["hi_at"].timestamp(), ext["lo_at"].timestamp(), ext.get("day")]
+                             for epic, ext in self.extremes.items()},
+                "open": [epic for epic, is_open in self.was_open.items() if is_open],
+                "closed": [epic for epic, is_open in self.was_open.items() if not is_open],
+                "last": {epic: [q["bid"], q["offer"]] for epic, q in self.last.items()}, "ref": self.ref, "ranked": self.ranked}
+        with gzip.open(folder / "recent.json.gz", "wt", encoding="utf-8") as handle:
+            json.dump(data, handle)
+
+    def resume_recent(self, folder: Path, now: datetime) -> int:
+        """Reprend les cours gardés par le passage précédent. Rend le nombre de marchés repris. Un fichier absent,
+        illisible ou gardé depuis plus de vingt minutes est ignoré : le passage repart alors de zéro, comme avant."""
+        try:
+            with gzip.open(folder / "recent.json.gz", "rt", encoding="utf-8") as handle:
+                data = json.load(handle)
+            if not 0 <= now.timestamp() - float(data["at"]) <= TAPE_MAX_AGE_MINUTES * 60:
+                return 0
+            moment = lambda stamp: datetime.fromtimestamp(stamp, PARIS)
+            series = {epic: deque(zip([moment(stamp) for stamp in stamps], [float(mid) for mid in mids]))
+                      for epic, (stamps, mids) in data["series"].items()}
+            extremes = {epic: {"hi": hi, "lo": lo, "hi_at": moment(hi_at), "lo_at": moment(lo_at), "day": day}
+                        for epic, (hi, lo, hi_at, lo_at, day) in data["extremes"].items()}
+            was_open = {**{epic: True for epic in data["open"]}, **{epic: False for epic in data["closed"]}}
+            last = {epic: {"epic": epic, "bid": bid, "offer": offer, "mid": (bid + offer) / 2} for epic, (bid, offer) in data["last"].items()}
+            ref, ranked = {epic: float(mid) for epic, mid in data["ref"].items()}, {name: int(mark) for name, mark in data["ranked"].items()}
+        except Exception:
+            return 0
+        self.series, self.extremes, self.was_open, self.last, self.ref, self.ranked = series, extremes, was_open, last, ref, ranked
+        return len(series)
 
     def save(self, state_dir: Path) -> None:
         """Garde le mouvement habituel de chaque marché, pour que le passage suivant ne reparte pas de zéro."""
@@ -767,17 +807,19 @@ def open_desk(client, cfg: dict, state_dir: Path, book: dict | None = None, rng=
 
 
 def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: datetime | None = None,
-                clock=lambda: datetime.now(PARIS), sleep=time.sleep, rng=None) -> None:
+                clock=lambda: datetime.now(PARIS), sleep=time.sleep, rng=None, tape_dir: Path | None = None) -> None:
     """Un passage : lit tous les marchés chaque minute jusqu'au prochain relais (ou jusqu'à `until`), jour, nuit et
-    week-end. Rien n'est fermé à la fin : les trades ouverts passent au passage suivant, qui les sort à leur heure."""
+    week-end. Rien n'est fermé à la fin : les trades ouverts passent au passage suivant, qui les sort à leur heure.
+    tape_dir : dossier où les cours récents sont repris au départ et gardés à l'arrêt (aucun si None)."""
     now = clock()
     stop = min(until or next_relay(now, cfg), now + timedelta(minutes=MAX_RUN_MINUTES))
     tape = Tape(windows(cfg), cfg["warmup"], cfg["memory"])
     tape.load(state_dir)
+    resumed = tape.resume_recent(tape_dir, now) if tape_dir is not None else 0
     book = load_book(state_dir)
     desk = open_desk(client, cfg, state_dir, book, rng)
     print(f"Départ à {now:%H:%M}, relais à {stop:%H:%M} : {len(book)} trades ouverts repris, mouvement habituel connu pour {len(tape.usual)} marchés,"
-          f" ordres réels {'actifs' if desk and not desk['closing_only'] else 'coupés'}")
+          f" cours récents repris pour {resumed} marchés, ordres réels {'actifs' if desk and not desk['closing_only'] else 'coupés'}")
     beat, totals = clock(), {"sorties": 0, "entrees": 0, "ordres": 0}
     while (now := clock()) < stop:
         try:
@@ -794,6 +836,11 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: datetime 
         sleep(max(1.0, cfg["cycle_seconds"] - (clock() - now).total_seconds()))
     save_book(state_dir, book)
     tape.save(state_dir)
+    if tape_dir is not None:
+        try:
+            tape.keep_recent(tape_dir, clock())
+        except Exception as exc:   # ne doit jamais empêcher d'enregistrer le journal
+            print(f"cours récents non gardés : {type(exc).__name__} {exc}")
     print(f"Arrêt à {clock():%H:%M} : {totals['entrees']} entrées, {totals['sorties']} sorties, {totals['ordres']} ordres réels,"
           f" {len(book)} trades laissés au passage suivant dont {sum(bool(t.get('reel')) for t in book.values())} en ordres réels")
 
@@ -1185,7 +1232,7 @@ def main() -> int:
     elif args.mode == "selftest":
         return selftest(client, cfg, [e.strip() for e in args.epics.split(",") if e.strip()])
     else:
-        run_session(client, cfg, state_dir)
+        run_session(client, cfg, state_dir, tape_dir=TAPE_DIR)
         write_review(cfg, state_dir)
     return 0
 

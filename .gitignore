@@ -13,3 +13,5 @@ fast/data/labo/demi-heure.csv
 fast/data/labo/jour.csv
 # bougies de l'explorateur Tri : des milliers d'actions
 fast/data/tri/
+# Cours récents de l'explorateur, passés d'un relais au suivant par le cache du workflow
+fast/data/explore-tape/

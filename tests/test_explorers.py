@@ -193,3 +193,68 @@ def test_the_new_explorers_stay_on_paper_and_keep_their_mirror():
     assert all(idea.get("orders") is not False for idea in cfg["ideas"] if idea["angle"] == "reaction")
     assert cfg["orders_max_spread_pct"] == 0.5
     assert max(explore.windows(cfg)) <= 240          # mémoire des cours : quatre heures par marché au plus
+
+
+def test_recent_prices_pass_from_one_relay_to_the_next(tmp_path):
+    cfg = explore_config(ideas=[MOVE | {"name": "elan-60", "window": 60, "hold": 120},
+                                {"name": "cassure", "kind": "breakout", "quiet": 120, "side": "follow", "hold": 60},
+                                {"name": "ecart-suivi", "kind": "gap", "min_pct": 3.0, "side": "follow", "hold": 60}], warmup=5)
+    first = explore.Tape(explore.windows(cfg), cfg["warmup"], cfg["memory"])
+    rows = lambda mid, shut="CLOSED", change=0.0: [market_row("US100", mid, high=100.02, low=99.9),
+                                                    market_row("NVDA", 50.0, kind="SHARES", status=shut, change=change)]
+    for i in range(130):   # plus de deux heures de calme avant le relais : un record du jour vieux de plus de deux heures
+        explore.cycle(cfg, first, {}, rows(100.0 * (1 + 0.00002 * ((i * 7) % 11 - 5))), EXPLORE_START + timedelta(minutes=i), [])
+    relay = EXPLORE_START + timedelta(minutes=130)
+    first.keep_recent(tmp_path, relay)
+
+    # Le passage suivant part deux minutes après. Sans les cours gardés il ne voit rien : pas de mouvement sur une heure,
+    # pas de record ancien, pas de réouverture. Avec eux, les trois idées partent à la première lecture.
+    after = rows(100.6, shut="TRADEABLE", change=4.0)
+    blind, book = explore.Tape(explore.windows(cfg), cfg["warmup"], cfg["memory"]), {}
+    blind.usual = first.usual
+    assert explore.cycle(cfg, blind, book, after, relay + timedelta(minutes=2), [])["entrees"] == 0
+    resumed, book = explore.Tape(explore.windows(cfg), cfg["warmup"], cfg["memory"]), {}
+    resumed.usual = first.usual
+    assert resumed.resume_recent(tmp_path, relay + timedelta(minutes=2)) == 1       # un seul marché était ouvert
+    assert explore.cycle(cfg, resumed, book, after, relay + timedelta(minutes=2), [])["entrees"] == 3
+    assert set(book) == {("elan-60", "US100"), ("cassure", "US100"), ("ecart-suivi", "NVDA")}
+    assert resumed.last["US100"]["mid"] == pytest.approx(100.6)
+
+    # Trop vieux, absent ou illisible : rien n'est repris et le passage repart de zéro.
+    late = explore.Tape([60])
+    assert late.resume_recent(tmp_path, relay + timedelta(minutes=explore.TAPE_MAX_AGE_MINUTES + 1)) == 0 and not late.series
+    assert late.resume_recent(tmp_path / "absent", relay) == 0
+    (tmp_path / "recent.json.gz").write_bytes(b"pas un fichier")
+    assert late.resume_recent(tmp_path, relay) == 0 and not late.series and not late.was_open
+
+
+def test_day_records_start_again_when_the_day_changes():
+    tape = explore.Tape([5])
+    evening = EXPLORE_START.replace(hour=23, minute=0)
+    q = lambda mid, high, low: explore.quote(market_row("BTCUSD", mid, kind="CRYPTOCURRENCIES", high=high, low=low))
+    assert tape.add(q(100.0, 105.0, 95.0), evening)["broke"] is None
+    assert tape.add(q(104.0, 105.0, 95.0), evening + timedelta(minutes=30))["broke"] is None          # sous le record du jour
+    # Après minuit, le plus haut du jour repart de celui que donne le courtier : 101 n'est pas encore franchi, puis il l'est.
+    assert tape.add(q(100.5, 101.0, 100.0), evening + timedelta(minutes=70))["broke"] is None
+    assert tape.extremes["BTCUSD"]["hi"] == 101.0
+    broke = tape.add(q(101.5, 101.0, 100.0), evening + timedelta(minutes=200))["broke"]
+    assert broke[0] == 1 and broke[1] == pytest.approx(130)
+
+
+def test_session_keeps_and_resumes_recent_prices_only_when_given_a_folder(tmp_path, capsys):
+    from tests.test_fast import ExploreBroker
+
+    def run(start, minutes, tape_dir):
+        current = [start]
+
+        def sleep(seconds):
+            current[0] += timedelta(seconds=seconds)
+
+        explore.run_session(ExploreBroker(), explore_config(ideas=[MOVE]), tmp_path / "etat", start + timedelta(minutes=minutes),
+                            clock=lambda: current[0], sleep=sleep, tape_dir=tape_dir)
+        return capsys.readouterr().out
+
+    assert "cours récents repris pour 0 marchés" in run(EXPLORE_START, 10, None) and not (tmp_path / "cours").exists()
+    assert "cours récents repris pour 0 marchés" in run(EXPLORE_START + timedelta(minutes=12), 10, tmp_path / "cours")
+    assert (tmp_path / "cours" / "recent.json.gz").exists()
+    assert "cours récents repris pour 1 marchés" in run(EXPLORE_START + timedelta(minutes=24), 10, tmp_path / "cours")
