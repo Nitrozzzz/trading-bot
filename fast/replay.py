@@ -52,7 +52,7 @@ KEPT = ["open", "high", "low", "close", "volume", "spread"]   # ce qui est gard�
 
 
 def fetch(client, out: Path, now: pd.Timestamp, months: int, only: list[str] | None = None, budget_minutes: float | None = None,
-          stagger: float = 2.0) -> int:
+          stagger: float = 2.0, retry_wait: float = 10.0) -> int:
     """Cours à la minute de chaque marché : un fichier par marché, plus la classe d'actifs de chacun.
     `client` peut être une liste de clients : chacun télécharge alors sa part des marchés en même temps que les
     autres (le courtier admet dix lectures par seconde). Un fichier déjà là est complété jusqu'à maintenant au lieu
@@ -107,7 +107,13 @@ def fetch(client, out: Path, now: pd.Timestamp, months: int, only: list[str] | N
                 if budget_minutes is not None and time.monotonic() - began > budget_minutes * 60:
                     left.append(epic)
                     continue
-            one(worker, epic)
+            for attempt in (1, 2, 3):   # une coupure réseau au milieu de plusieurs heures de lecture : le marché est repris
+                try:
+                    one(worker, epic)
+                    break
+                except Exception as exc:
+                    print(f"{epic} : {type(exc).__name__} {exc} (essai {attempt} sur 3)")
+                    time.sleep(retry_wait * attempt)
 
     workers = list(client) if isinstance(client, (list, tuple)) else [client]
     if len(workers) == 1:

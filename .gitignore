@@ -11,3 +11,5 @@ fast/data/replay/
 fast/data/labo/minute.csv
 fast/data/labo/demi-heure.csv
 fast/data/labo/jour.csv
+# bougies de l'explorateur Tri : des milliers d'actions
+fast/data/tri/
