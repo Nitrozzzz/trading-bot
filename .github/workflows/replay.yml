@@ -16,6 +16,10 @@ on:
         description: "Télécharger les cours (non = rejouer sur les cours déjà en cache)"
         type: boolean
         default: true
+      fvg:
+        description: "Mesurer la façon d'acheter de la vidéo (fast/fvg.py) au lieu de rejouer les idées"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -51,8 +55,14 @@ jobs:
           ONLY: ${{ inputs.only }}
         run: python -u -m fast.replay --mode fetch --months "$MONTHS" --only "$ONLY"
       - name: Rejeu
+        if: ${{ !inputs.fvg }}
         shell: bash   # avec pipefail : un échec du programme n'est pas masqué par tee
         run: python -u -m fast.replay --mode run | tee -a "$GITHUB_STEP_SUMMARY"
+      # Même téléchargement, autre étude : balayage d'un creux, trou laissé par l'impulsion, achat du retour.
+      - name: Façon d'acheter de la vidéo
+        if: ${{ inputs.fvg }}
+        shell: bash
+        run: python -u -m fast.fvg --minute | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Trades du rejeu
         if: always()
         uses: actions/upload-artifact@v4
@@ -65,10 +75,13 @@ jobs:
         run: |
           git config user.name "trading-bot"
           git config user.email "trading-bot@users.noreply.github.com"
-          git add fast/RESULTATS-exploration-historique.md fast/RESULTATS-sorties.md fast/data/exploration-historique.csv || true
+          for file in fast/RESULTATS-exploration-historique.md fast/RESULTATS-sorties.md fast/data/exploration-historique.csv \
+            fast/RESULTATS-fvg.md fast/data/fvg.csv; do
+            git add "$file" || true   # un fichier absent ne doit pas empêcher d'enregistrer les autres
+          done
           git diff --cached --quiet || git commit -m "Explorateur : rejeu sur l'historique du $(date -u +%F)"
           for attempt in 1 2 3 4 5; do
             if git pull --rebase && git push; then break; fi
             sleep $((attempt * 7))
           done
-          test -z "$(git log origin/main..HEAD --oneline)"
+          test -z "$(git log @{u}..HEAD --oneline)"   # tout est poussé, sur la branche du passage
