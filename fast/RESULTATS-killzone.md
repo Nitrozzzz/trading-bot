@@ -18,15 +18,16 @@ Lecture : le t compte pour un seul essai les trades ouverts dans le même quart 
 
 ## Contrôle : la règle retrouve-t-elle les trades de la vidéo ?
 
-Vidéo, lundi 21 septembre 2026 vers 16 h 10 à Paris, achat rejoué après coup : entrée 4337,14, stop 4321,16, objectif 4399,37, deux tiers vendus puis sortie à l'entrée, soit +1,54 fois le risque. Son ordre réel du même jour : entrée 4326,07, stop 4317,80. Deuxième exemple, mardi 22 vers 10 h : achat vers 4 299, stop 4 285,60. Ce que la règle voit sur l'or en bougies de 30 minutes à ces deux moments, sans condition d'heure :
+Vidéo, lundi 21 septembre 2026 vers 16 h 10 à Paris, achat rejoué après coup : entrée 4337,14, stop 4321,16, objectif 4399,37, deux tiers vendus puis sortie à l'entrée, soit +1,54 fois le risque. Son ordre réel du même jour : entrée 4326,07, stop 4317,80. Deuxième exemple, mardi 22 vers 10 h : achat vers 4 299, stop 4 285,60. Ce que la règle voit sur l'or en bougies de 10 minutes à ces deux moments, sans condition d'heure :
 
 | Heure de Paris | Entrée | Prix | Stop | Sommet visé | Issue | Gain en risques |
 |---|---|---:|---:|---:|---|---:|
 | 21/09 16 h 00 | sous | 4327,85 | 4314,87 | 4398,94 | partiel puis entrée | +1,33 |
 | 21/09 16 h 00 | sous | 4333,64 | 4320,64 | 4398,94 | partiel puis entrée | +1,33 |
-| 21/09 16 h 30 | reprise | 4341,67 | 4322,20 | 4399,19 | entrée | +0,00 |
-| 22/09 10 h 00 | sous | 4298,65 | 4285,76 | 4399,19 | durée | +1,80 |
-| 22/09 11 h 00 | reprise | 4330,43 | 4291,06 | 4399,19 | entrée | +0,00 |
+| 21/09 16 h 10 | reprise | 4337,51 | 4322,23 | 4399,19 | entrée | +0,00 |
+| 21/09 16 h 30 | reprise | 4341,67 | 4322,23 | 4399,19 | entrée | +0,00 |
+| 22/09 10 h 10 | reprise | 4311,43 | 4298,76 | 4399,19 | stop | -1,00 |
+| 22/09 10 h 20 | sous | 4298,65 | 4285,76 | 4399,19 | durée | +1,80 |
 
 ## Version approchée en bougies de 30 minutes, depuis 2024
 
@@ -88,3 +89,108 @@ Tous les marchés :
 | sous le creux, fenêtres, 4 fois le risque, sans palier | 4234 | 4,0 | -0,09 | 67 % | 0 % | 0 % | 10 % | 23 % |
 | reprise, toute heure, sommet, paliers | 17867 | 11,5 | -0,12 | 52 % | 16 % | 8 % | 3 % | 21 % |
 | sous le creux, toute heure, sommet, paliers | 12832 | 15,8 | -0,12 | 60 % | 11 % | 9 % | 2 % | 18 % |
+
+## Bougies de 5, 10 et 15 minutes, cours à la minute du rejeu
+
+Marchés : GOLD. Du 13/12/2024 au 10/12/2026, jour et nuit : 9325 trades. Périodes : première et deuxième moitié.
+
+| Version | Bougie | Trades | Essais | Net moyen | Avant frais | Écart payé | Gagnants | Gain en risques | t | 1re moitié | 2e moitié | Verdict |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| sous le creux, fenêtres, sommet, paliers | 15 min | 247 | 247 | +0,018 % | +0,028 % | 0,010 % | 30 % | +0,06 | +0,7 | +0,029 % | +0,009 % | rien de net |
+| sous le creux, fenêtres, sommet, paliers | 10 min | 249 | 249 | +0,017 % | +0,028 % | 0,010 % | 30 % | +0,06 | +0,7 | +0,028 % | +0,008 % | rien de net |
+| sous le creux, fenêtres, sommet, paliers | 5 min | 251 | 250 | +0,012 % | +0,022 % | 0,010 % | 29 % | +0,04 | +0,5 | +0,026 % | -0,001 % | rien de net |
+| reprise, fenêtres, sommet, paliers | 5 min | 341 | 340 | +0,006 % | +0,016 % | 0,010 % | 26 % | +0,02 | +0,3 | +0,003 % | +0,008 % | rien de net |
+| sous le creux, fenêtres, 4 fois le risque, sans palier | 5 min | 255 | 254 | +0,002 % | +0,012 % | 0,010 % | 27 % | +0,01 | +0,1 | +0,040 % | -0,030 % | rien de net |
+| reprise, fenêtres, sommet, paliers | 10 min | 325 | 325 | +0,000 % | +0,010 % | 0,010 % | 24 % | -0,09 | +0,0 | +0,006 % | -0,005 % | rien de net |
+| sous le creux, fenêtres, 4 fois le risque, sans palier | 10 min | 254 | 254 | -0,001 % | +0,009 % | 0,010 % | 26 % | -0,00 | -0,0 | +0,044 % | -0,039 % | rien de net |
+| sous le creux, fenêtres, 4 fois le risque, sans palier | 15 min | 249 | 249 | -0,004 % | +0,006 % | 0,010 % | 26 % | -0,01 | -0,1 | +0,031 % | -0,034 % | rien de net |
+| reprise, toute heure, sommet, paliers | 10 min | 1086 | 1081 | -0,011 % | -0,001 % | 0,010 % | 24 % | -0,08 | -0,9 | -0,020 % | -0,003 % | rien de net |
+| sous le creux, toute heure, sommet, paliers | 15 min | 814 | 814 | -0,014 % | -0,003 % | 0,011 % | 26 % | -0,05 | -1,0 | -0,006 % | -0,020 % | rien de net |
+| reprise, fenêtres, sommet, paliers | 15 min | 311 | 311 | -0,023 % | -0,013 % | 0,010 % | 24 % | -0,10 | -1,1 | -0,011 % | -0,036 % | rien de net |
+| sous le creux, toute heure, sommet, paliers | 10 min | 838 | 836 | -0,021 % | -0,010 % | 0,011 % | 25 % | -0,07 | -1,5 | -0,027 % | -0,015 % | rien de net |
+| reprise, fenêtres, 4 fois le risque, sans palier | 10 min | 339 | 338 | -0,039 % | -0,029 % | 0,010 % | 22 % | -0,14 | -1,6 | +0,013 % | -0,093 % | rien de net |
+| reprise, fenêtres, 4 fois le risque, sans palier | 5 min | 358 | 356 | -0,038 % | -0,028 % | 0,010 % | 21 % | -0,09 | -1,7 | -0,009 % | -0,069 % | rien de net |
+| sous le creux, toute heure, sommet, paliers | 5 min | 865 | 860 | -0,026 % | -0,015 % | 0,011 % | 25 % | -0,09 | -2,0 | -0,030 % | -0,023 % | rien de net |
+| reprise, fenêtres, 4 fois le risque, sans palier | 15 min | 327 | 327 | -0,067 % | -0,057 % | 0,010 % | 22 % | -0,13 | -2,4 | +0,005 % | -0,148 % | à couper |
+| reprise, toute heure, sommet, paliers | 5 min | 1186 | 1176 | -0,023 % | -0,013 % | 0,010 % | 22 % | -0,11 | -2,6 | -0,028 % | -0,018 % | à couper |
+| reprise, toute heure, sommet, paliers | 15 min | 1030 | 1030 | -0,039 % | -0,029 % | 0,010 % | 22 % | -0,15 | -3,3 | -0,029 % | -0,049 % | à couper |
+
+Par classe d'actifs, les deux versions de la vidéo :
+
+| Version | Bougie | Classe | Trades | Essais | Net moyen | Avant frais | Écart payé | Gagnants | Gain en risques | t | 1re moitié | 2e moitié | Verdict |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| sous le creux, fenêtres, sommet, paliers | 15 min | Matières premières | 247 | 247 | +0,018 % | +0,028 % | 0,010 % | 30 % | +0,06 | +0,7 | +0,029 % | +0,009 % | rien de net |
+| sous le creux, fenêtres, sommet, paliers | 10 min | Matières premières | 249 | 249 | +0,017 % | +0,028 % | 0,010 % | 30 % | +0,06 | +0,7 | +0,028 % | +0,008 % | rien de net |
+| sous le creux, fenêtres, sommet, paliers | 5 min | Matières premières | 251 | 250 | +0,012 % | +0,022 % | 0,010 % | 29 % | +0,04 | +0,5 | +0,026 % | -0,001 % | rien de net |
+| reprise, fenêtres, sommet, paliers | 5 min | Matières premières | 341 | 340 | +0,006 % | +0,016 % | 0,010 % | 26 % | +0,02 | +0,3 | +0,003 % | +0,008 % | rien de net |
+| reprise, fenêtres, sommet, paliers | 10 min | Matières premières | 325 | 325 | +0,000 % | +0,010 % | 0,010 % | 24 % | -0,09 | +0,0 | +0,006 % | -0,005 % | rien de net |
+| reprise, fenêtres, sommet, paliers | 15 min | Matières premières | 311 | 311 | -0,023 % | -0,013 % | 0,010 % | 24 % | -0,10 | -1,1 | -0,011 % | -0,036 % | rien de net |
+
+L'or seul (le marché de la vidéo) :
+
+| Version | Bougie | Trades | Essais | Net moyen | Avant frais | Écart payé | Gagnants | Gain en risques | t | 1re moitié | 2e moitié | Verdict |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| sous le creux, fenêtres, sommet, paliers | 15 min | 247 | 247 | +0,018 % | +0,028 % | 0,010 % | 30 % | +0,06 | +0,7 | +0,029 % | +0,009 % | rien de net |
+| sous le creux, fenêtres, sommet, paliers | 10 min | 249 | 249 | +0,017 % | +0,028 % | 0,010 % | 30 % | +0,06 | +0,7 | +0,028 % | +0,008 % | rien de net |
+| sous le creux, fenêtres, sommet, paliers | 5 min | 251 | 250 | +0,012 % | +0,022 % | 0,010 % | 29 % | +0,04 | +0,5 | +0,026 % | -0,001 % | rien de net |
+| reprise, fenêtres, sommet, paliers | 5 min | 341 | 340 | +0,006 % | +0,016 % | 0,010 % | 26 % | +0,02 | +0,3 | +0,003 % | +0,008 % | rien de net |
+| sous le creux, fenêtres, 4 fois le risque, sans palier | 5 min | 255 | 254 | +0,002 % | +0,012 % | 0,010 % | 27 % | +0,01 | +0,1 | +0,040 % | -0,030 % | rien de net |
+| reprise, fenêtres, sommet, paliers | 10 min | 325 | 325 | +0,000 % | +0,010 % | 0,010 % | 24 % | -0,09 | +0,0 | +0,006 % | -0,005 % | rien de net |
+| sous le creux, fenêtres, 4 fois le risque, sans palier | 10 min | 254 | 254 | -0,001 % | +0,009 % | 0,010 % | 26 % | -0,00 | -0,0 | +0,044 % | -0,039 % | rien de net |
+| sous le creux, fenêtres, 4 fois le risque, sans palier | 15 min | 249 | 249 | -0,004 % | +0,006 % | 0,010 % | 26 % | -0,01 | -0,1 | +0,031 % | -0,034 % | rien de net |
+| reprise, toute heure, sommet, paliers | 10 min | 1086 | 1081 | -0,011 % | -0,001 % | 0,010 % | 24 % | -0,08 | -0,9 | -0,020 % | -0,003 % | rien de net |
+| sous le creux, toute heure, sommet, paliers | 15 min | 814 | 814 | -0,014 % | -0,003 % | 0,011 % | 26 % | -0,05 | -1,0 | -0,006 % | -0,020 % | rien de net |
+| reprise, fenêtres, sommet, paliers | 15 min | 311 | 311 | -0,023 % | -0,013 % | 0,010 % | 24 % | -0,10 | -1,1 | -0,011 % | -0,036 % | rien de net |
+| sous le creux, toute heure, sommet, paliers | 10 min | 838 | 836 | -0,021 % | -0,010 % | 0,011 % | 25 % | -0,07 | -1,5 | -0,027 % | -0,015 % | rien de net |
+| reprise, fenêtres, 4 fois le risque, sans palier | 10 min | 339 | 338 | -0,039 % | -0,029 % | 0,010 % | 22 % | -0,14 | -1,6 | +0,013 % | -0,093 % | rien de net |
+| reprise, fenêtres, 4 fois le risque, sans palier | 5 min | 358 | 356 | -0,038 % | -0,028 % | 0,010 % | 21 % | -0,09 | -1,7 | -0,009 % | -0,069 % | rien de net |
+| sous le creux, toute heure, sommet, paliers | 5 min | 865 | 860 | -0,026 % | -0,015 % | 0,011 % | 25 % | -0,09 | -2,0 | -0,030 % | -0,023 % | rien de net |
+| reprise, fenêtres, 4 fois le risque, sans palier | 15 min | 327 | 327 | -0,067 % | -0,057 % | 0,010 % | 22 % | -0,13 | -2,4 | +0,005 % | -0,148 % | à couper |
+| reprise, toute heure, sommet, paliers | 5 min | 1186 | 1176 | -0,023 % | -0,013 % | 0,010 % | 22 % | -0,11 | -2,6 | -0,028 % | -0,018 % | à couper |
+| reprise, toute heure, sommet, paliers | 15 min | 1030 | 1030 | -0,039 % | -0,029 % | 0,010 % | 22 % | -0,15 | -3,3 | -0,029 % | -0,049 % | à couper |
+
+Comment les trades sur l'or se terminent. Ratio visé : distance à l'objectif divisée par la distance au stop. Ratio encaissé : gain moyen par trade, écart payé, en nombre de risques :
+
+| Version | Bougie | Trades | Ratio visé | Ratio encaissé | Stop plein | Sorti à l'entrée | Deux tiers vendus puis entrée | Objectif | Durée |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| reprise, fenêtres, sommet, paliers | 5 min | 341 | 19,6 | +0,02 | 54 % | 20 % | 15 % | 4 % | 7 % |
+| sous le creux, fenêtres, sommet, paliers | 5 min | 251 | 9,6 | +0,04 | 47 % | 23 % | 12 % | 3 % | 15 % |
+| reprise, fenêtres, 4 fois le risque, sans palier | 5 min | 358 | 4,0 | -0,09 | 78 % | 0 % | 0 % | 15 % | 7 % |
+| sous le creux, fenêtres, 4 fois le risque, sans palier | 5 min | 255 | 4,0 | +0,01 | 71 % | 0 % | 0 % | 13 % | 16 % |
+| reprise, toute heure, sommet, paliers | 5 min | 1186 | 21,0 | -0,11 | 56 % | 22 % | 14 % | 3 % | 5 % |
+| sous le creux, toute heure, sommet, paliers | 5 min | 865 | 9,7 | -0,09 | 53 % | 22 % | 13 % | 4 % | 8 % |
+| reprise, fenêtres, sommet, paliers | 10 min | 325 | 16,7 | -0,09 | 55 % | 20 % | 13 % | 4 % | 8 % |
+| sous le creux, fenêtres, sommet, paliers | 10 min | 249 | 9,5 | +0,06 | 47 % | 22 % | 12 % | 3 % | 15 % |
+| reprise, fenêtres, 4 fois le risque, sans palier | 10 min | 339 | 4,0 | -0,14 | 77 % | 0 % | 0 % | 13 % | 10 % |
+| sous le creux, fenêtres, 4 fois le risque, sans palier | 10 min | 254 | 4,0 | -0,00 | 72 % | 0 % | 0 % | 13 % | 16 % |
+| reprise, toute heure, sommet, paliers | 10 min | 1086 | 18,5 | -0,08 | 57 % | 18 % | 15 % | 4 % | 6 % |
+| sous le creux, toute heure, sommet, paliers | 10 min | 838 | 9,7 | -0,07 | 53 % | 21 % | 14 % | 4 % | 8 % |
+| reprise, fenêtres, sommet, paliers | 15 min | 311 | 14,3 | -0,10 | 55 % | 19 % | 12 % | 5 % | 9 % |
+| sous le creux, fenêtres, sommet, paliers | 15 min | 247 | 9,4 | +0,06 | 47 % | 23 % | 12 % | 3 % | 15 % |
+| reprise, fenêtres, 4 fois le risque, sans palier | 15 min | 327 | 4,0 | -0,13 | 76 % | 0 % | 0 % | 13 % | 11 % |
+| sous le creux, fenêtres, 4 fois le risque, sans palier | 15 min | 249 | 4,0 | -0,01 | 72 % | 0 % | 0 % | 12 % | 16 % |
+| reprise, toute heure, sommet, paliers | 15 min | 1030 | 15,4 | -0,15 | 57 % | 20 % | 13 % | 4 % | 7 % |
+| sous le creux, toute heure, sommet, paliers | 15 min | 814 | 9,7 | -0,05 | 51 % | 22 % | 14 % | 4 % | 9 % |
+
+Tous les marchés :
+
+| Version | Bougie | Trades | Ratio visé | Ratio encaissé | Stop plein | Sorti à l'entrée | Deux tiers vendus puis entrée | Objectif | Durée |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| reprise, fenêtres, sommet, paliers | 5 min | 341 | 19,6 | +0,02 | 54 % | 20 % | 15 % | 4 % | 7 % |
+| sous le creux, fenêtres, sommet, paliers | 5 min | 251 | 9,6 | +0,04 | 47 % | 23 % | 12 % | 3 % | 15 % |
+| reprise, fenêtres, 4 fois le risque, sans palier | 5 min | 358 | 4,0 | -0,09 | 78 % | 0 % | 0 % | 15 % | 7 % |
+| sous le creux, fenêtres, 4 fois le risque, sans palier | 5 min | 255 | 4,0 | +0,01 | 71 % | 0 % | 0 % | 13 % | 16 % |
+| reprise, toute heure, sommet, paliers | 5 min | 1186 | 21,0 | -0,11 | 56 % | 22 % | 14 % | 3 % | 5 % |
+| sous le creux, toute heure, sommet, paliers | 5 min | 865 | 9,7 | -0,09 | 53 % | 22 % | 13 % | 4 % | 8 % |
+| reprise, fenêtres, sommet, paliers | 10 min | 325 | 16,7 | -0,09 | 55 % | 20 % | 13 % | 4 % | 8 % |
+| sous le creux, fenêtres, sommet, paliers | 10 min | 249 | 9,5 | +0,06 | 47 % | 22 % | 12 % | 3 % | 15 % |
+| reprise, fenêtres, 4 fois le risque, sans palier | 10 min | 339 | 4,0 | -0,14 | 77 % | 0 % | 0 % | 13 % | 10 % |
+| sous le creux, fenêtres, 4 fois le risque, sans palier | 10 min | 254 | 4,0 | -0,00 | 72 % | 0 % | 0 % | 13 % | 16 % |
+| reprise, toute heure, sommet, paliers | 10 min | 1086 | 18,5 | -0,08 | 57 % | 18 % | 15 % | 4 % | 6 % |
+| sous le creux, toute heure, sommet, paliers | 10 min | 838 | 9,7 | -0,07 | 53 % | 21 % | 14 % | 4 % | 8 % |
+| reprise, fenêtres, sommet, paliers | 15 min | 311 | 14,3 | -0,10 | 55 % | 19 % | 12 % | 5 % | 9 % |
+| sous le creux, fenêtres, sommet, paliers | 15 min | 247 | 9,4 | +0,06 | 47 % | 23 % | 12 % | 3 % | 15 % |
+| reprise, fenêtres, 4 fois le risque, sans palier | 15 min | 327 | 4,0 | -0,13 | 76 % | 0 % | 0 % | 13 % | 11 % |
+| sous le creux, fenêtres, 4 fois le risque, sans palier | 15 min | 249 | 4,0 | -0,01 | 72 % | 0 % | 0 % | 12 % | 16 % |
+| reprise, toute heure, sommet, paliers | 15 min | 1030 | 15,4 | -0,15 | 57 % | 20 % | 13 % | 4 % | 7 % |
+| sous le creux, toute heure, sommet, paliers | 15 min | 814 | 9,7 | -0,05 | 51 % | 22 % | 14 % | 4 % | 9 % |
