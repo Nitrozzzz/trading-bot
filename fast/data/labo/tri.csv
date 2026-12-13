@@ -1,0 +1,101 @@
+tri,gardees,facon,sens,brut_pct,cout_pct,sel_trades,sel_days,sel_net,sel_t,ctl_trades,ctl_days,ctl_net,ctl_t,jugee,retenue,confirmee,sel_gain_tri,ctl_gain_tri
+volume,5,"sens de la première demi-heure, jusqu'à la clôture",suivre,-0.0301,0.2757,1942,319,-0.3023,-5.9267,891,162,-0.3135,-4.627,True,False,False,-0.0889,-0.0966
+volume,5,"sens de la première demi-heure, jusqu'à la clôture",contre,0.0301,0.2757,1942,319,-0.2734,-5.307,891,162,-0.1848,-2.735,True,False,False,-0.0187,0.0424
+volume,10,"sens de la première demi-heure, jusqu'à la clôture",suivre,-0.0192,0.2638,2567,319,-0.2923,-6.8299,1188,162,-0.263,-4.1942,True,False,False,-0.0789,-0.0461
+volume,10,"sens de la première demi-heure, jusqu'à la clôture",contre,0.0192,0.2638,2567,319,-0.2609,-5.8352,1188,162,-0.2095,-3.3639,True,False,False,-0.0062,0.0177
+volume,20,"sens de la première demi-heure, jusqu'à la clôture",suivre,0.003,0.2592,2976,319,-0.2546,-5.3733,1403,162,-0.2597,-4.4741,True,False,False,-0.0412,-0.0428
+volume,20,"sens de la première demi-heure, jusqu'à la clôture",contre,-0.003,0.2592,2976,319,-0.2921,-5.6086,1403,162,-0.199,-3.4379,True,False,False,-0.0374,0.0282
+ecart,5,"sens de la première demi-heure, jusqu'à la clôture",suivre,0.0029,0.2688,2385,321,-0.2959,-4.7893,1449,168,-0.2164,-2.5706,True,False,False,-0.0825,0.0005
+ecart,5,"sens de la première demi-heure, jusqu'à la clôture",contre,-0.0029,0.2688,2385,321,-0.286,-4.4623,1449,168,-0.2481,-2.9593,True,False,False,-0.0313,-0.0209
+ecart,10,"sens de la première demi-heure, jusqu'à la clôture",suivre,0.0265,0.2554,3268,321,-0.2522,-4.393,2115,168,-0.1931,-2.5948,True,False,False,-0.0388,0.0238
+ecart,10,"sens de la première demi-heure, jusqu'à la clôture",contre,-0.0265,0.2554,3268,321,-0.3,-5.0079,2115,168,-0.254,-3.4407,True,False,False,-0.0453,-0.0268
+ecart,20,"sens de la première demi-heure, jusqu'à la clôture",suivre,0.039,0.2463,4093,321,-0.2271,-3.3133,2732,168,-0.1774,-2.701,True,False,False,-0.0137,0.0395
+ecart,20,"sens de la première demi-heure, jusqu'à la clôture",contre,-0.039,0.2463,4093,321,-0.3042,-4.1147,2732,168,-0.257,-3.9328,True,False,False,-0.0495,-0.0298
+les deux,5,"sens de la première demi-heure, jusqu'à la clôture",suivre,-0.031,0.2862,809,238,-0.3482,-3.5444,306,110,-0.2354,-1.3183,True,False,False,-0.1348,-0.0185
+les deux,5,"sens de la première demi-heure, jusqu'à la clôture",contre,0.031,0.2862,809,238,-0.2506,-2.4722,306,110,-0.2677,-1.5049,True,False,False,0.0041,-0.0405
+les deux,10,"sens de la première demi-heure, jusqu'à la clôture",suivre,-0.0053,0.2873,915,238,-0.3254,-3.4159,326,110,-0.2004,-1.1532,True,False,False,-0.112,0.0165
+les deux,10,"sens de la première demi-heure, jusqu'à la clôture",contre,0.0053,0.2873,915,238,-0.2757,-2.7359,326,110,-0.3,-1.736,True,False,False,-0.021,-0.0728
+les deux,20,"sens de la première demi-heure, jusqu'à la clôture",suivre,0.0366,0.2893,988,238,-0.2699,-2.8737,326,110,-0.2004,-1.1532,True,False,False,-0.0565,0.0165
+les deux,20,"sens de la première demi-heure, jusqu'à la clôture",contre,-0.0366,0.2893,988,238,-0.3344,-3.2122,326,110,-0.3,-1.736,True,False,False,-0.0797,-0.0728
+aucun,0,"sens de la première demi-heure, jusqu'à la clôture",suivre,0.0152,0.2298,77483,331,-0.2134,-13.2588,41861,169,-0.2169,-14.4435,True,False,False,0.0,0.0
+aucun,0,"sens de la première demi-heure, jusqu'à la clôture",contre,-0.0152,0.2298,77483,331,-0.2547,-15.2651,41861,169,-0.2272,-15.0802,True,False,False,0.0,0.0
+volume,5,"sens de la première demi-heure, deux heures",suivre,-0.0498,0.2531,1942,319,-0.3045,-9.4422,891,162,-0.2993,-6.9042,True,False,False,-0.09,-0.064
+volume,5,"sens de la première demi-heure, deux heures",contre,0.0498,0.2531,1942,319,-0.2041,-6.4272,891,162,-0.2014,-4.6151,True,False,False,0.0079,0.0091
+volume,10,"sens de la première demi-heure, deux heures",suivre,-0.0379,0.2431,2567,319,-0.2825,-10.2394,1188,162,-0.2777,-7.2128,True,False,False,-0.068,-0.0423
+volume,10,"sens de la première demi-heure, deux heures",contre,0.0379,0.2431,2567,319,-0.2089,-7.6332,1188,162,-0.1971,-5.1674,True,False,False,0.0031,0.0134
+volume,20,"sens de la première demi-heure, deux heures",suivre,-0.0375,0.2381,2976,319,-0.2744,-10.5616,1403,162,-0.2784,-7.9867,True,False,False,-0.0598,-0.0431
+volume,20,"sens de la première demi-heure, deux heures",contre,0.0375,0.2381,2976,319,-0.2104,-8.0766,1403,162,-0.1798,-5.1651,True,False,False,0.0016,0.0307
+ecart,5,"sens de la première demi-heure, deux heures",suivre,-0.0581,0.2439,2385,321,-0.2986,-7.1178,1449,168,-0.3076,-5.2758,True,False,False,-0.084,-0.0723
+ecart,5,"sens de la première demi-heure, deux heures",contre,0.0581,0.2439,2385,321,-0.1963,-4.6442,1449,168,-0.1687,-2.8796,True,False,False,0.0157,0.0418
+ecart,10,"sens de la première demi-heure, deux heures",suivre,-0.0623,0.2366,3268,321,-0.2863,-7.1389,2115,168,-0.3185,-6.337,True,False,False,-0.0718,-0.0832
+ecart,10,"sens de la première demi-heure, deux heures",contre,0.0623,0.2366,3268,321,-0.1949,-4.7777,2115,168,-0.1425,-2.8461,True,False,False,0.0171,0.068
+ecart,20,"sens de la première demi-heure, deux heures",suivre,-0.0553,0.2302,4093,321,-0.2779,-6.416,2732,168,-0.297,-6.3247,True,False,False,-0.0633,-0.0617
+ecart,20,"sens de la première demi-heure, deux heures",contre,0.0553,0.2302,4093,321,-0.1915,-4.2832,2732,168,-0.1501,-3.2019,True,False,False,0.0205,0.0604
+les deux,5,"sens de la première demi-heure, deux heures",suivre,-0.1063,0.2577,809,238,-0.3955,-5.9384,306,110,-0.2808,-2.7751,True,False,False,-0.1809,-0.0455
+les deux,5,"sens de la première demi-heure, deux heures",contre,0.1063,0.2577,809,238,-0.1244,-1.857,306,110,-0.2229,-2.2014,True,False,False,0.0876,-0.0124
+les deux,10,"sens de la première demi-heure, deux heures",suivre,-0.1041,0.2575,915,238,-0.3961,-6.1356,326,110,-0.2651,-2.6946,True,False,False,-0.1815,-0.0298
+les deux,10,"sens de la première demi-heure, deux heures",contre,0.1041,0.2575,915,238,-0.1248,-1.9164,326,110,-0.2338,-2.3831,True,False,False,0.0872,-0.0233
+les deux,20,"sens de la première demi-heure, deux heures",suivre,-0.0861,0.2581,988,238,-0.3702,-6.0321,326,110,-0.2651,-2.6946,True,False,False,-0.1557,-0.0298
+les deux,20,"sens de la première demi-heure, deux heures",contre,0.0861,0.2581,988,238,-0.1516,-2.4367,326,110,-0.2338,-2.3831,True,False,False,0.0604,-0.0233
+aucun,0,"sens de la première demi-heure, deux heures",suivre,-0.0052,0.2167,77483,331,-0.2146,-24.419,41861,169,-0.2353,-21.7085,True,False,False,0.0,0.0
+aucun,0,"sens de la première demi-heure, deux heures",contre,0.0052,0.2167,77483,331,-0.212,-24.061,41861,169,-0.2105,-19.4366,True,False,False,0.0,0.0
+volume,5,"sens de l'écart, jusqu'à la clôture",suivre,-0.04,0.2758,1938,319,-0.3253,-5.8896,893,162,-0.2951,-4.0966,True,False,False,-0.0423,-0.1091
+volume,5,"sens de l'écart, jusqu'à la clôture",contre,0.04,0.2758,1938,319,-0.2509,-4.4243,893,162,-0.203,-2.7734,True,False,False,-0.0659,0.0549
+volume,10,"sens de l'écart, jusqu'à la clôture",suivre,-0.0497,0.2638,2565,319,-0.3289,-5.7439,1190,162,-0.2801,-4.6263,True,False,False,-0.046,-0.0941
+volume,10,"sens de l'écart, jusqu'à la clôture",contre,0.0497,0.2638,2565,319,-0.2244,-3.8588,1190,162,-0.192,-3.1187,True,False,False,-0.0394,0.0659
+volume,20,"sens de l'écart, jusqu'à la clôture",suivre,-0.0688,0.2594,2977,319,-0.3601,-5.8719,1405,162,-0.2607,-4.8618,True,False,False,-0.0772,-0.0746
+volume,20,"sens de l'écart, jusqu'à la clôture",contre,0.0688,0.2594,2977,319,-0.1872,-3.0516,1405,162,-0.1977,-3.6258,True,False,False,-0.0022,0.0603
+ecart,5,"sens de l'écart, jusqu'à la clôture",suivre,-0.0607,0.2688,2387,321,-0.5013,-5.9786,1451,168,-0.0469,-0.405,True,False,False,-0.2183,0.1392
+ecart,5,"sens de l'écart, jusqu'à la clôture",contre,0.0607,0.2688,2387,321,-0.0806,-0.965,1451,168,-0.4178,-3.6093,True,False,False,0.1044,-0.1599
+ecart,10,"sens de l'écart, jusqu'à la clôture",suivre,-0.0654,0.2555,3272,321,-0.4833,-5.3989,2118,168,-0.0698,-0.6127,True,False,False,-0.2004,0.1162
+ecart,10,"sens de l'écart, jusqu'à la clôture",contre,0.0654,0.2555,3272,321,-0.0689,-0.7679,2118,168,-0.3774,-3.3222,True,False,False,0.1162,-0.1195
+ecart,20,"sens de l'écart, jusqu'à la clôture",suivre,-0.0921,0.2462,4100,321,-0.5156,-4.8654,2735,168,-0.0726,-0.6419,True,False,False,-0.2327,0.1135
+ecart,20,"sens de l'écart, jusqu'à la clôture",contre,0.0921,0.2462,4100,321,-0.0155,-0.1483,2735,168,-0.3619,-3.2088,True,False,False,0.1695,-0.104
+les deux,5,"sens de l'écart, jusqu'à la clôture",suivre,-0.1833,0.2863,809,238,-0.5314,-4.4188,307,111,-0.3066,-1.8481,True,False,False,-0.2485,-0.1206
+les deux,5,"sens de l'écart, jusqu'à la clôture",contre,0.1833,0.2863,809,238,-0.0674,-0.5532,307,111,-0.1969,-1.1865,True,False,False,0.1176,0.061
+les deux,10,"sens de l'écart, jusqu'à la clôture",suivre,-0.1702,0.2873,915,238,-0.5219,-4.2025,327,111,-0.2772,-1.6737,True,False,False,-0.239,-0.0912
+les deux,10,"sens de l'écart, jusqu'à la clôture",contre,0.1702,0.2873,915,238,-0.0791,-0.6266,327,111,-0.2237,-1.3509,True,False,False,0.1059,0.0343
+les deux,20,"sens de l'écart, jusqu'à la clôture",suivre,-0.1928,0.2893,988,238,-0.5499,-3.9643,327,111,-0.2772,-1.6737,True,False,False,-0.267,-0.0912
+les deux,20,"sens de l'écart, jusqu'à la clôture",contre,0.1928,0.2893,988,238,-0.0544,-0.4047,327,111,-0.2237,-1.3509,True,False,False,0.1306,0.0343
+aucun,0,"sens de l'écart, jusqu'à la clôture",suivre,-0.0192,0.2298,77522,331,-0.2829,-12.624,41921,169,-0.1861,-8.4607,True,False,False,0.0,0.0
+aucun,0,"sens de l'écart, jusqu'à la clôture",contre,0.0192,0.2298,77522,331,-0.185,-8.3694,41921,169,-0.2579,-11.7763,True,False,False,0.0,0.0
+volume,5,"sens de l'écart, deux heures",suivre,-0.0288,0.2532,1938,319,-0.2909,-8.0661,893,162,-0.2625,-5.9859,True,False,False,-0.0584,-0.0654
+volume,5,"sens de l'écart, deux heures",contre,0.0288,0.2532,1938,319,-0.2182,-6.0302,893,162,-0.2379,-5.3535,True,False,False,-0.0242,0.0106
+volume,10,"sens de l'écart, deux heures",suivre,-0.0314,0.243,2565,319,-0.2746,-8.0625,1190,162,-0.2741,-7.0808,True,False,False,-0.0422,-0.077
+volume,10,"sens de l'écart, deux heures",contre,0.0314,0.243,2565,319,-0.2169,-6.3976,1190,162,-0.2002,-4.9812,True,False,False,-0.0229,0.0484
+volume,20,"sens de l'écart, deux heures",suivre,-0.036,0.2382,2977,319,-0.272,-8.0186,1405,162,-0.2788,-7.6594,True,False,False,-0.0395,-0.0817
+volume,20,"sens de l'écart, deux heures",contre,0.036,0.2382,2977,319,-0.2131,-6.3226,1405,162,-0.179,-4.6543,True,False,False,-0.0191,0.0695
+ecart,5,"sens de l'écart, deux heures",suivre,0.0083,0.2439,2387,321,-0.3294,-6.9176,1451,168,-0.0813,-1.0133,True,False,False,-0.0969,0.1158
+ecart,5,"sens de l'écart, deux heures",contre,-0.0083,0.2439,2387,321,-0.1654,-3.5109,1451,168,-0.3951,-4.9253,True,False,False,0.0286,-0.1465
+ecart,10,"sens de l'écart, deux heures",suivre,-0.0135,0.2367,3272,321,-0.3498,-7.3258,2118,168,-0.0963,-1.2183,True,False,False,-0.1173,0.1008
+ecart,10,"sens de l'écart, deux heures",contre,0.0135,0.2367,3272,321,-0.1315,-2.7875,2118,168,-0.3648,-4.6247,True,False,False,0.0625,-0.1163
+ecart,20,"sens de l'écart, deux heures",suivre,-0.0196,0.2303,4100,321,-0.3593,-6.876,2735,168,-0.0859,-1.0626,True,False,False,-0.1268,0.1113
+ecart,20,"sens de l'écart, deux heures",contre,0.0196,0.2303,4100,321,-0.11,-2.1217,2735,168,-0.3614,-4.4789,True,False,False,0.084,-0.1128
+les deux,5,"sens de l'écart, deux heures",suivre,-0.1133,0.2578,809,238,-0.3753,-4.8013,307,111,-0.36,-3.4564,True,False,False,-0.1428,-0.1629
+les deux,5,"sens de l'écart, deux heures",contre,0.1133,0.2578,809,238,-0.1447,-1.8454,307,111,-0.144,-1.3525,True,False,False,0.0493,0.1045
+les deux,10,"sens de l'écart, deux heures",suivre,-0.1107,0.2576,915,238,-0.3732,-4.8589,327,111,-0.3545,-3.5124,True,False,False,-0.1407,-0.1574
+les deux,10,"sens de l'écart, deux heures",contre,0.1107,0.2576,915,238,-0.1477,-1.9191,327,111,-0.1446,-1.3835,True,False,False,0.0463,0.1039
+les deux,20,"sens de l'écart, deux heures",suivre,-0.114,0.2581,988,238,-0.3779,-4.9238,327,111,-0.3545,-3.5124,True,False,False,-0.1454,-0.1574
+les deux,20,"sens de l'écart, deux heures",contre,0.114,0.2581,988,238,-0.1439,-1.8819,327,111,-0.1446,-1.3835,True,False,False,0.0501,0.1039
+aucun,0,"sens de l'écart, deux heures",suivre,-0.0035,0.2166,77522,331,-0.2325,-18.304,41921,169,-0.1971,-12.427,True,False,False,0.0,0.0
+aucun,0,"sens de l'écart, deux heures",contre,0.0035,0.2166,77522,331,-0.194,-15.4038,41921,169,-0.2486,-15.4768,True,False,False,0.0,0.0
+volume,5,"cassure de la première demi-heure, objectif à une fois le risque",suivre,-0.0291,0.2702,1690,315,-0.322,-10.0165,786,160,-0.2507,-5.7509,True,False,False,-0.1107,-0.0486
+volume,10,"cassure de la première demi-heure, objectif à une fois le risque",suivre,-0.0328,0.2582,2254,315,-0.3186,-11.4618,1049,160,-0.2317,-6.067,True,False,False,-0.1072,-0.0296
+volume,20,"cassure de la première demi-heure, objectif à une fois le risque",suivre,-0.0256,0.2537,2644,315,-0.3025,-12.1186,1235,160,-0.2295,-6.291,True,False,False,-0.0912,-0.0274
+ecart,5,"cassure de la première demi-heure, objectif à une fois le risque",suivre,-0.0071,0.2648,2143,320,-0.2606,-6.9009,1325,166,-0.2901,-6.4215,True,False,False,-0.0493,-0.088
+ecart,10,"cassure de la première demi-heure, objectif à une fois le risque",suivre,0.0025,0.2512,2969,320,-0.2357,-6.8756,1928,166,-0.2688,-6.5198,True,False,False,-0.0244,-0.0666
+ecart,20,"cassure de la première demi-heure, objectif à une fois le risque",suivre,0.0052,0.241,3749,320,-0.2234,-6.4301,2476,166,-0.2547,-6.4413,True,False,False,-0.0121,-0.0526
+les deux,5,"cassure de la première demi-heure, objectif à une fois le risque",suivre,-0.0358,0.2828,706,223,-0.3472,-6.2288,268,103,-0.243,-2.2409,True,False,False,-0.1359,-0.0408
+les deux,10,"cassure de la première demi-heure, objectif à une fois le risque",suivre,-0.0594,0.2849,801,223,-0.3732,-7.1143,284,103,-0.2627,-2.3749,True,False,False,-0.1619,-0.0606
+les deux,20,"cassure de la première demi-heure, objectif à une fois le risque",suivre,-0.0271,0.2874,872,223,-0.3315,-6.9059,284,103,-0.2627,-2.3749,True,False,False,-0.1202,-0.0606
+aucun,0,"cassure de la première demi-heure, objectif à une fois le risque",suivre,0.0118,0.2199,72561,331,-0.2113,-32.3586,38891,169,-0.2021,-25.0901,True,False,False,0.0,0.0
+volume,5,"cassure de la première demi-heure, sans objectif",suivre,-0.0428,0.2702,1690,315,-0.3363,-8.0499,786,160,-0.2631,-4.7407,True,False,False,-0.148,-0.0751
+volume,10,"cassure de la première demi-heure, sans objectif",suivre,-0.0414,0.2582,2254,315,-0.3311,-8.5068,1049,160,-0.2317,-4.3495,True,False,False,-0.1428,-0.0437
+volume,20,"cassure de la première demi-heure, sans objectif",suivre,-0.0396,0.2537,2644,315,-0.3134,-8.4255,1235,160,-0.2503,-4.8416,True,False,False,-0.1251,-0.0623
+ecart,5,"cassure de la première demi-heure, sans objectif",suivre,0.011,0.2648,2143,320,-0.253,-4.6678,1325,166,-0.2552,-4.2579,True,False,False,-0.0646,-0.0672
+ecart,10,"cassure de la première demi-heure, sans objectif",suivre,0.0258,0.2512,2969,320,-0.2243,-4.4901,1928,166,-0.227,-3.9376,True,False,False,-0.0359,-0.0391
+ecart,20,"cassure de la première demi-heure, sans objectif",suivre,0.0156,0.241,3749,320,-0.2279,-4.5822,2476,166,-0.2218,-4.086,True,False,False,-0.0395,-0.0339
+les deux,5,"cassure de la première demi-heure, sans objectif",suivre,-0.0979,0.2828,706,223,-0.4425,-5.9035,268,103,-0.2176,-1.4495,True,False,False,-0.2542,-0.0296
+les deux,10,"cassure de la première demi-heure, sans objectif",suivre,-0.1135,0.2849,801,223,-0.4505,-6.5444,284,103,-0.2515,-1.6067,True,False,False,-0.2621,-0.0635
+les deux,20,"cassure de la première demi-heure, sans objectif",suivre,-0.082,0.2874,872,223,-0.4079,-6.441,284,103,-0.2515,-1.6067,True,False,False,-0.2195,-0.0635
+aucun,0,"cassure de la première demi-heure, sans objectif",suivre,0.0317,0.2199,72561,331,-0.1884,-15.8206,38891,169,-0.188,-12.9885,True,False,False,0.0,0.0
