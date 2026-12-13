@@ -98,3 +98,29 @@ def test_window_keeps_entries_inside_the_three_slots_and_selling_mirrors_buying(
     assert (buy["sens"], sell["sens"]) == ("achat", "vente")
     assert sell["r"] == pytest.approx(buy["r"]) and sell["stop"] == pytest.approx(200.0 - buy["stop"])
     assert buy["vise_r"] == pytest.approx((102.98 - 99.21) / RISK)
+
+
+def test_entry_candle_must_open_inside_the_slot():
+    edge = kz.trades_of(frame(start="2026-12-10 04:42"), 1)     # reprise décidée à 5 h 59, achat à 6 h 00 pile
+    assert ((edge["idee"] == kz.VIDEO_RULES[0]) & (edge["sens"] == "achat")).sum() == 0
+
+
+def test_two_orders_filled_in_one_candle_take_the_higher_one_which_is_touched_first():
+    two = [(101.0, 101.4, 100.9, 101.3), (101.3, 101.8, 101.2, 101.7), (101.7, 102.4, 101.6, 102.3), (102.3, 103.0, 102.2, 102.5),
+           (102.5, 102.6, 101.4, 101.5), (101.5, 101.6, 100.4, 100.5), (100.5, 100.6, 99.4, 99.5), (99.5, 99.7, 99.0, 99.6),
+           (99.6, 100.4, 99.5, 100.3), (100.3, 100.9, 100.2, 100.8), (100.8, 101.0, 100.3, 100.4), (100.4, 100.5, 99.9, 100.0),
+           (100.0, 100.2, 99.6, 100.1), (100.1, 100.6, 100.0, 100.5), (100.5, 100.8, 100.3, 100.6), (100.6, 100.7, 100.1, 100.2),
+           (100.2, 100.3, 98.8, 98.9)] + [(98.9, 99.0, 98.85, 98.9)] * 8     # creux de 99,0 puis de 99,6, percés ensemble à la bougie 16
+    trades = kz.trades_of(frame(two), 1)
+    first = trades[(trades["idee"] == "sous le creux, toute heure, sommet, paliers") & (trades["sens"] == "achat")].iloc[0]
+    assert first["entree"] == pytest.approx(99.6 * (1 - kz.UNDER))     # pas l'ordre du bas (98,85), servi après
+    assert first["issue"] == "stop" and first["r"] == pytest.approx(-1)
+
+
+def test_limit_order_candle_closing_above_the_steps_sells_at_the_steps_not_at_the_next_open():
+    bars = [(100.0, 100.1, 99.9, 100.0)] * 3 + [(100.0, 101.4, 99.4, 101.3), (101.5, 101.6, 101.4, 101.5)]
+    prices, _ = found(frame(bars), "sous")
+    order = {"fill": 3, "entree": 99.5, "stop": 99.2, "at_open": False}     # +2 risques à 100,1, objectif à 101,0
+    done = kz.play(*prices, order, 101.0, True, 60)
+    assert (done["fermeture"], done["issue"]) == (3, "objectif")
+    assert done["sortie"] == pytest.approx(2 / 3 * 100.1 + 1 / 3 * 101.0)
