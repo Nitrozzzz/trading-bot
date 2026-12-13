@@ -223,16 +223,20 @@ def _outcome_rows(rows: list[dict], first: list[str]) -> list[str]:
 def _section(trades: pd.DataFrame, review: dict, split: pd.Timestamp, names: tuple[str, str], by_step: bool) -> list[str]:
     first = ["idee", "bougie"] if by_step else ["idee"]
     lines = fvg._rows(fvg.table(trades, first, review, split), first, names) + [""]
-    lines += ["Par classe d'actifs, les deux versions de la vidéo :", ""]
-    video = trades[trades["idee"].isin(VIDEO_RULES)]
-    lines += fvg._rows(fvg.table(video, first + ["classe"], review, split), first + ["classe"], names) + [""]
+    several = trades["marche"].nunique() > 1  # un seul marché : les tableaux par classe et par marché répéteraient le premier
+    if several:
+        lines += ["Par classe d'actifs, les deux versions de la vidéo :", ""]
+        video = trades[trades["idee"].isin(VIDEO_RULES)]
+        lines += fvg._rows(fvg.table(video, first + ["classe"], review, split), first + ["classe"], names) + [""]
     gold = trades[trades["marche"] == VIDEO["marche"]]
     if len(gold):
-        lines += ["L'or seul (le marché de la vidéo) :", ""] + fvg._rows(fvg.table(gold, first, review, split), first, names) + [""]
+        if several:
+            lines += ["L'or seul (le marché de la vidéo) :", ""] + fvg._rows(fvg.table(gold, first, review, split), first, names) + [""]
         lines += ["Comment les trades sur l'or se terminent. Ratio visé : distance à l'objectif divisée par la distance au stop. "
                   "Ratio encaissé : gain moyen par trade, écart payé, en nombre de risques :", ""]
         lines += _outcome_rows(outcomes(gold, first), first) + [""]
-    lines += ["Tous les marchés :", ""] + _outcome_rows(outcomes(trades, first), first) + [""]
+    if several or not len(gold):
+        lines += ["Tous les marchés :", ""] + _outcome_rows(outcomes(trades, first), first) + [""]
     return lines
 
 
