@@ -29,3 +29,21 @@ cours,idee,bougie,classe,trades,groupes,net_pct,brut_pct,ecart_pct,gagnants,t,ve
 30 min,"sous le creux, fenêtres, 4 fois le risque, sans palier",30 min,SHARES,429,378,-0.1222,-0.0468,0.0754,0.1259,-4.679,à couper,-0.4073,-0.121,-0.1248,False
 30 min,"reprise, toute heure, sommet, paliers",30 min,SHARES,2688,1954,-0.164,-0.0158,0.1482,0.3426,-4.4937,à couper,-0.1207,-0.146,-0.2011,False
 30 min,"sous le creux, toute heure, sommet, paliers",30 min,SHARES,2149,1443,-0.1331,-0.0465,0.0866,0.1224,-15.3387,à couper,-0.4438,-0.1265,-0.1462,False
+minute,"reprise, fenêtres, sommet, paliers",5 min,COMMODITIES,349,346,0.0055,0.0157,0.0103,0.2464,0.3803,rien de net,0.0026,0.004,0.0071,False
+minute,"sous le creux, fenêtres, sommet, paliers",5 min,COMMODITIES,251,249,0.0047,0.0151,0.0104,0.2829,0.2745,rien de net,0.0157,0.0131,-0.0025,False
+minute,"reprise, fenêtres, 4 fois le risque, sans palier",5 min,COMMODITIES,369,365,-0.0359,-0.0255,0.0104,0.2114,-1.4912,rien de net,-0.087,-0.0068,-0.0674,False
+minute,"sous le creux, fenêtres, 4 fois le risque, sans palier",5 min,COMMODITIES,256,254,-0.0149,-0.0046,0.0103,0.25,-0.3779,rien de net,-0.0496,0.0206,-0.0452,False
+minute,"reprise, toute heure, sommet, paliers",5 min,COMMODITIES,1187,1177,-0.0232,-0.0128,0.0104,0.2199,-2.6269,à couper,-0.1098,-0.028,-0.0185,False
+minute,"sous le creux, toute heure, sommet, paliers",5 min,COMMODITIES,865,858,-0.0323,-0.0215,0.0109,0.2393,-2.4081,à couper,-0.1078,-0.035,-0.0302,False
+minute,"reprise, fenêtres, sommet, paliers",10 min,COMMODITIES,329,327,-0.0015,0.0084,0.01,0.2401,-0.0065,rien de net,-0.1002,-0.0039,0.001,False
+minute,"sous le creux, fenêtres, sommet, paliers",10 min,COMMODITIES,250,249,0.0018,0.0122,0.0104,0.28,0.1244,rien de net,0.0059,0.0126,-0.0076,False
+minute,"reprise, fenêtres, 4 fois le risque, sans palier",10 min,COMMODITIES,345,342,-0.0255,-0.0154,0.0101,0.2261,-0.9493,rien de net,-0.1206,0.0033,-0.0558,False
+minute,"sous le creux, fenêtres, 4 fois le risque, sans palier",10 min,COMMODITIES,255,254,-0.0197,-0.0093,0.0104,0.2471,-0.5613,rien de net,-0.0657,0.0205,-0.0543,False
+minute,"reprise, toute heure, sommet, paliers",10 min,COMMODITIES,1087,1082,-0.0115,-0.0012,0.0103,0.242,-0.9224,rien de net,-0.0841,-0.0203,-0.0027,False
+minute,"sous le creux, toute heure, sommet, paliers",10 min,COMMODITIES,839,836,-0.0282,-0.0175,0.0107,0.2455,-2.1044,à couper,-0.0939,-0.0288,-0.0276,False
+minute,"reprise, fenêtres, sommet, paliers",15 min,COMMODITIES,329,329,-0.0325,-0.0224,0.01,0.2401,-1.491,rien de net,-0.0987,-0.0133,-0.0525,False
+minute,"sous le creux, fenêtres, sommet, paliers",15 min,COMMODITIES,248,248,0.0002,0.0106,0.0104,0.2782,0.0103,rien de net,0.0008,0.0154,-0.0129,False
+minute,"reprise, fenêtres, 4 fois le risque, sans palier",15 min,COMMODITIES,343,343,-0.0629,-0.0526,0.0103,0.2187,-2.1029,à couper,-0.1357,0.0093,-0.1426,False
+minute,"sous le creux, fenêtres, 4 fois le risque, sans palier",15 min,COMMODITIES,250,250,-0.0237,-0.0133,0.0104,0.244,-0.7137,rien de net,-0.079,0.0102,-0.0521,False
+minute,"reprise, toute heure, sommet, paliers",15 min,COMMODITIES,1032,1032,-0.0393,-0.0289,0.0104,0.2229,-3.3159,à couper,-0.1482,-0.0289,-0.0489,False
+minute,"sous le creux, toute heure, sommet, paliers",15 min,COMMODITIES,817,817,-0.0268,-0.0161,0.0107,0.246,-2.0568,à couper,-0.0894,-0.0148,-0.0367,False
