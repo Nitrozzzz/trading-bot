@@ -15,12 +15,13 @@ ou fermé. Une idée (fast/explore.yaml) se déclenche quand ce qu'elle guette
 arrive : un mouvement inhabituel, un record du jour franchi, une réouverture
 loin de la clôture de la veille, toutes les heures les plus fortes hausses
 et baisses du jour, le mouvement inhabituel d'un marché meneur que ses
-suiveurs n'ont pas encore suivi, ou une heure fixe de la journée. Chaque idée
-existe dans les deux sens, suivre ou prendre à contre-pied, parce qu'on ne
-sait pas d'avance lequel gagne.
+suiveurs n'ont pas encore suivi, une heure fixe de la journée, ou le passage
+du cours sous un creux des trois derniers jours. Chaque idée existe dans les
+deux sens, suivre ou prendre à contre-pied, parce qu'on ne sait pas d'avance
+lequel gagne.
 
 Chaque idée appartient à un explorateur, qui regarde le marché sous un angle :
-Réaction, Patience, Liens, Horloge. La revue classe les explorateurs, montre
+Réaction, Patience, Liens, Horloge, Niveaux. La revue classe les explorateurs, montre
 où une idée voit juste avant frais, et découpe chaque idée par moment de la
 journée. Avec chaque trade sont notés l'explorateur, le mouvement habituel
 du marché et sa variation du jour.
@@ -28,6 +29,8 @@ du marché et sa variation du jour.
 Un trade est noté au prix coté à la minute où l'idée se déclenche : achat au
 prix vendeur, vente au prix acheteur. L'écart est donc payé, comme sur le
 compte. Il sort après la durée prévue par l'idée, au prix coté à ce moment.
+Les idées de l'explorateur Niveaux portent en plus un stop, un objectif et une
+sortie par paliers, suivis à chaque lecture.
 La revue compte ensuite, par idée et par classe d'actifs, ce que ces trades
 ont donné, et dit quelles idées couper et lesquelles méritent d'être confirmées.
 
@@ -84,11 +87,17 @@ TRADE_FIELDS = ["ouverture_utc", "fermeture_utc", "marche", "classe", "idee", "s
                 "ecart_pct", "entree", "sortie", "brut_pct", "resultat_pct", "reel", "note",
                 "taille", "prix_reel_entree", "prix_reel_sortie", "resultat_reel_pct", "resultat_eur",
                 "explorateur", "habituel_pct", "jour_pct"]   # contexte du trade, noté depuis le 13 décembre 2026
-KINDS = ("move", "breakout", "gap", "rank", "lead", "clock")
+KINDS = ("move", "breakout", "gap", "rank", "lead", "clock", "level")
 # Un explorateur regarde le marché sous un angle : chaque idée appartient à l'un d'eux, et la revue les classe.
-ANGLES = {"reaction": "Réaction", "patience": "Patience", "horloge": "Horloge", "liens": "Liens", "tri": "Tri"}
+ANGLES = {"reaction": "Réaction", "patience": "Patience", "horloge": "Horloge", "liens": "Liens", "tri": "Tri", "niveaux": "Niveaux"}
 SESSIONS = (("nuit", 22, 8), ("matin", 8, 14), ("après-midi", 14, 18), ("soir", 18, 22))   # heure de Paris, pour la revue
 CLOCK_GRACE_MINUTES = 5   # une idée d'horloge part dans les cinq minutes qui suivent son heure, une fois par jour
+# Idées à niveaux (kind: level) : la règle et ses réglages sont ceux de fast/killzone.py, lus sur des bougies de 10 minutes.
+LEVEL_STEP = 10           # minutes par bougie, comme le graphique de la vidéo
+LEVEL_BARS = 480          # bougies gardées par marché : trois jours de cotation, plus les trois heures de chaque côté d'un niveau
+LEVEL_DAYS = 6            # jours de bougies repris chez le courtier au départ : trois jours de cotation, week-end compris
+LEVEL_GAP_MINUTES = 120   # marché fermé depuis plus longtemps : le trade sort au dernier cours vu, comme dans le rejeu
+LEVEL_ISSUES = ["stop", "entrée", "partiel puis entrée", "objectif"]   # fins d'un trade à niveaux notées par step_out ; toute autre note : la durée
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 CLASS_NAMES = {"INDICES": "Indices", "CURRENCIES": "Devises", "COMMODITIES": "Matières premières",
                "CRYPTOCURRENCIES": "Crypto", "SHARES": "Actions"}
@@ -109,6 +118,8 @@ def load_config(path: Path = CONFIG) -> dict:
             clock_time.fromisoformat(idea["at"])
             if not idea.get("markets"):
                 raise ValueError(f"Idée d'horloge sans liste de marchés : {idea['name']}")
+        if idea["kind"] == "level" and not (idea.get("entry") in ("reprise", "sous") and idea.get("markets")):
+            raise ValueError(f"Idée à niveaux sans entrée (reprise ou sous) ou sans liste de marchés : {idea['name']}")
         if idea.get("when") is not None and not (len(idea["when"]) == 2 and all(0 <= hour <= 24 for hour in idea["when"])):
             raise ValueError(f"Heures mal décrites : {idea['name']}")
     for key in ("max_spread_pct", "orders_max_spread_pct"):   # vide : pas de plafond, quel que soit l'écart du marché
@@ -181,6 +192,7 @@ class Tape:
         self.ref: dict[str, float] = {}                      # dernier cours admis, marché ouvert ou non
         self.doubt: dict[str, tuple[float, int]] = {}        # cours hors norme en attente : (cours, lectures de suite)
         self.ranked: dict[str, int] = {}                     # idée de classement -> dernière période relevée
+        self.bars: dict[str, dict[int, list[float]]] = {}    # marché d'une idée à niveaux -> début de bougie (minutes) -> [ouverture, haut, bas, clôture, écart]
 
     @staticmethod
     def _past(series, now: datetime, minutes: int) -> float | None:
@@ -268,6 +280,14 @@ class Tape:
         seen["broke"] = self._extreme(q, now)
         return seen
 
+    def candle(self, q: dict, now: datetime) -> None:
+        """Range la cotation dans la bougie de 10 minutes en cours du marché (cours milieu, écart en prix)."""
+        bars, mid = self.bars.setdefault(q["epic"], {}), q["mid"]
+        bar = bars.setdefault(bar_start(now), [mid, mid, mid, mid, 0.0])
+        bar[1:] = [max(bar[1], mid), min(bar[2], mid), mid, q["offer"] - q["bid"]]
+        while len(bars) > LEVEL_BARS:
+            del bars[next(iter(bars))]
+
     def keep_recent(self, folder: Path, now: datetime) -> None:
         """Garde dans un fichier ce que le passage suivant ne peut pas deviner : les cours des dernières heures, les
         records du jour, quels marchés étaient ouverts, le dernier cours vu, les relevés déjà faits. Sans cela, chaque
@@ -334,6 +354,11 @@ class Tape:
 def windows(cfg: dict) -> list[int]:
     """Les fenêtres à suivre, en minutes : celles des idées de mouvement et des idées de meneur."""
     return sorted({idea["window"] for idea in cfg["ideas"] if idea["kind"] in ("move", "lead")})
+
+
+def bar_start(now: datetime) -> int:
+    """Le début de la bougie de 10 minutes en cours, en minutes depuis 1970."""
+    return int(now.timestamp() // 60) // LEVEL_STEP * LEVEL_STEP
 
 
 def paris_hour(now: datetime) -> float:
@@ -429,6 +454,78 @@ def clocks(ideas: list[dict], quotes: dict, tape: Tape, now: datetime) -> list[d
     return found
 
 
+def levels(ideas: list[dict], quotes: dict, tape: Tape) -> list[dict]:
+    """Idées à niveaux : la méthode de la vidéo Kasper Trading, avec la règle et les réglages de fast/killzone.py.
+    Sur les bougies de 10 minutes du marché, un creux est le plus bas des trois heures de chaque côté et compte trois
+    jours ; l'entrée suit de deux heures au plus le passage du cours sous un creux intact, entre 4 h et 6 h, 10 h et
+    12 h ou 16 h et 18 h (heure de Paris). entry: reprise achète quand une bougie a reclôturé au-dessus du creux,
+    stop un écart sous le plus bas ; entry: sous achète 0,15 % sous le creux, stop 0,30 % plus bas. L'objectif est le
+    plus haut sommet intact, à deux fois le risque au moins. La vente au-dessus d'un sommet est le miroir.
+    « fade » est la méthode. « follow » est son contraire : au même instant, le sens inverse, stop et objectif aux
+    mêmes distances. Le signal porte son prix d'entrée, son stop et son objectif ; la sortie est dans step_out."""
+    chosen = [idea for idea in ideas if idea["kind"] == "level"]
+    if not chosen:
+        return []
+    from . import fvg, killzone   # importés ici : ces deux modules importent celui-ci
+    found = []
+    for epic in sorted({epic for idea in chosen for epic in idea["markets"]}):
+        q, bars = quotes.get(epic), tape.bars.get(epic)
+        if q is None or not q["open"] or not bars:
+            continue
+        frame = pd.DataFrame.from_dict(bars, orient="index", columns=["open", "high", "low", "close", "spread"])
+        frame.index = pd.to_datetime(frame.index, unit="m", utc=True)
+        m = fvg.prepare(frame, LEVEL_STEP)
+        o, h, l, c, sp, last = (m[k] for k in ("open", "high", "low", "close", "spread", "last"))
+        newest, width = len(c) - 1, q["offer"] - q["bid"]
+        for way, prices in ((1, (o, h, l, c)), (-1, (-o, -l, -h, -c))):   # la vente : les mêmes cours, signe inversé
+            for s in killzone.setups(*prices, sp, last, LEVEL_STEP):
+                # Seule compte l'occasion dont l'entrée tombe dans la bougie en cours, signalée dans une fenêtre horaire.
+                if s["fill"] != newest or m["stamps"][s["signal"]].tz_convert(PARIS).hour not in killzone.HOURS:
+                    continue
+                paid = way * (q["offer"] if way > 0 else q["bid"])   # le prix payé maintenant, dans le repère de l'occasion
+                if s["at_open"]:
+                    if abs(paid - s["entree"]) > width:
+                        continue   # achat à l'ouverture de la bougie : plus tard dans la bougie, seulement si le cours n'a pas bougé
+                    entry = paid
+                elif paid <= s["entree"]:
+                    # shortcut: une lecture par minute, un ordre touché puis quitté entre deux lectures est manqué ; lire les bougies du courtier si ces entrées manquées pèsent.
+                    entry = s["entree"]   # ordre posé d'avance : servi à son prix dès que le cours y est
+                else:
+                    continue
+                risk, reach = entry - s["stop"], s["sommet"] - entry
+                if not (risk > 0 and risk >= killzone.MIN_RISK * width and reach >= killzone.MIN_REWARD * risk):   # aussi faux sans sommet
+                    continue
+                for idea in chosen:
+                    if idea["entry"] != s["mode"] or epic not in idea["markets"] or not fits(idea, q):
+                        continue
+                    sig = _signal(idea, q, -way, reach / risk, risk / abs(entry))
+                    price = way * entry - (way * width if idea["side"] == "follow" else 0.0)   # le contraire entre de l'autre côté de l'écart
+                    sig.update(price=price, stop=price - sig["direction"] * risk, target=price + sig["direction"] * reach, paper=True)
+                    found.append(sig)
+    return found
+
+
+def step_out(trade: dict, q: dict) -> tuple[dict, str] | None:
+    """La sortie d'un trade à niveaux, lue sur la cotation de la minute : le stop d'abord, puis les paliers (à +1 fois
+    le risque le stop passe au prix d'entrée, à +2 fois les deux tiers sont vendus), puis l'objectif. Rend le prix
+    de sortie, sous la forme d'une cotation, et l'issue ; None si le trade continue. Réglages de fast/killzone.py."""
+    from . import killzone
+    way, entry, risk = trade["direction"], trade["entree"], trade["risque"]
+    seen = q["bid"] if way > 0 else q["offer"]   # le prix auquel la position se solderait
+    at = lambda price: {"bid": price, "offer": price, "mid": price + q["mid"] - seen}
+    if way * (seen - trade["stop"]) <= 0:
+        # shortcut: sorti au niveau du stop même si le cours a sauté par-dessus, comme un stop garanti ; à revoir avec le prix servi si ces idées passent en ordres réels.
+        return at(trade["stop"]), "partiel puis entrée" if trade.get("vendu") else "entrée" if trade["stop"] == entry else "stop"
+    gain = way * (seen - entry) / risk
+    if gain >= killzone.PARTIAL_AT and not trade.get("vendu"):
+        trade["vendu"] = [killzone.PARTIAL, entry + way * killzone.PARTIAL_AT * risk]   # part vendue, à quel prix
+    if way * (seen - trade["objectif"]) >= 0:
+        return at(trade["objectif"]), "objectif"
+    if gain >= killzone.BREAKEVEN:
+        trade["stop"] = entry   # ne joue qu'à la lecture suivante
+    return None
+
+
 def rankings(ideas: list[dict], quotes: dict, tape: Tape, now: datetime, cfg: dict) -> list[dict]:
     """Idées de classement : à chaque période (toutes les heures par exemple), dans chaque classe
     d'actifs, les plus fortes hausses et les plus fortes baisses du jour. « follow » achète les
@@ -471,6 +568,9 @@ def open_trade(sig: dict, q: dict, now: datetime) -> dict:
              "jour_pct": round(sig["day"], 3) if sig.get("day") is not None else ""}
     if sig.get("paper"):
         trade["papier"] = True   # idée gardée sur le papier : jamais d'ordre réel
+    if sig.get("stop") is not None:   # idée à niveaux : entrée à son prix, stop et objectif suivis à chaque lecture (step_out)
+        trade.update(entree=sig["price"], milieu=sig["price"] - sig["direction"] * (q["offer"] - q["bid"]) / 2,
+                     stop=sig["stop"], objectif=sig["target"], risque=abs(sig["price"] - sig["stop"]))
     return trade
 
 
@@ -496,13 +596,16 @@ def close_trade(trade: dict, q: dict, now: datetime, state_dir: Path | list, not
     """Ferme un trade au prix coté et l'écrit dans le journal du jour de son ouverture.
     real : ce que l'ordre réel a donné, quand le trade en avait un."""
     way = trade["direction"]
-    leave = q["bid"] if way > 0 else q["offer"]
+    leave, mid = q["bid"] if way > 0 else q["offer"], q["mid"]
+    if trade.get("vendu"):   # sortie par paliers : la part déjà vendue compte à son prix de vente
+        part, price = trade["vendu"]
+        leave, mid = leave + part * (price - leave), mid + part * (price - leave)
     net = leave / trade["entree"] - 1 if way > 0 else 1 - leave / trade["entree"]
     opened = datetime.fromisoformat(trade["ouverture"])
     row = {"ouverture_utc": _utc(opened), "fermeture_utc": _utc(now), "marche": trade["marche"], "classe": trade["classe"],
            "idee": trade["idee"], "sens": "achat" if way > 0 else "vente", "force": trade["force"],
            "mouvement_pct": trade["mouvement_pct"], "ecart_pct": trade["ecart_pct"], "entree": trade["entree"], "sortie": leave,
-           "brut_pct": round(way * (q["mid"] / trade["milieu"] - 1) * 100, 4), "resultat_pct": round(net * 100, 4),
+           "brut_pct": round(way * (mid / trade["milieu"] - 1) * 100, 4), "resultat_pct": round(net * 100, 4),
            "reel": int(bool(trade.get("reel"))), "note": note, "explorateur": trade.get("explorateur", ""),
            "habituel_pct": trade.get("habituel_pct", ""), "jour_pct": trade.get("jour_pct", "")}
     if trade.get("reel"):
@@ -694,6 +797,7 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
     """Une lecture de tous les marchés : sorties dues, puis entrées des idées déclenchées.
     desk : de quoi passer des ordres réels (client, bilans, compteurs). Sans lui, tout reste noté."""
     classes = set(cfg["classes"])
+    followed = {epic for idea in cfg["ideas"] if idea["kind"] == "level" for epic in idea["markets"]}
     quotes, seens, candidates, hour = {}, {}, [], paris_hour(now)
     for row in rows:
         if row.get("instrumentType") not in classes:
@@ -703,22 +807,33 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
             continue
         quotes[q["epic"]] = q
         seen = seens[q["epic"]] = tape.add(q, now)
+        if q["open"] and q["epic"] in followed:
+            tape.candle(q, now)
         if q["open"] and q["spread"] * 100 <= cfg["max_spread_pct"]:
             candidates += triggers(cfg["ideas"], q, seen, cfg["min_move_spreads"], hour)
     candidates += rankings(cfg["ideas"], quotes, tape, now, cfg)
-    candidates += [sig for sig in leads(cfg["ideas"], quotes, seens, hour) + clocks(cfg["ideas"], quotes, tape, now)
+    candidates += [sig for sig in leads(cfg["ideas"], quotes, seens, hour) + clocks(cfg["ideas"], quotes, tape, now) + levels(cfg["ideas"], quotes, tape)
                    if quotes[sig["epic"]]["spread"] * 100 <= cfg["max_spread_pct"]]
     if desk is not None and desk.get("guard") is not None:
         desk["guard"].watch(quotes, now)   # écart habituel et cours figés, pour les protections
     counts = {"marches": len(quotes), "ouverts": sum(q["open"] for q in quotes.values()), "sorties": 0, "entrees": 0, "ordres": 0}
     for key, trade in list(book.items()):
         due = datetime.fromisoformat(trade["sortie_prevue"])
-        if now < due and not final:
+        q, out = quotes.get(trade["marche"]), None
+        live = q is not None and q["open"]
+        if "stop" in trade and not final:   # idée à niveaux : stop, paliers et objectif à chaque lecture
+            if live:
+                trade.pop("ferme_depuis", None)
+                out = step_out(trade, q)
+            elif now - datetime.fromisoformat(trade.setdefault("ferme_depuis", now.isoformat())) >= timedelta(minutes=LEVEL_GAP_MINUTES):
+                due = min(due, now - timedelta(minutes=GRACE_MINUTES))   # longue coupure (week-end) : sortie au dernier cours vu
+        if now < due and not final and out is None:
             continue
         late = "sortie en retard" if now > due + timedelta(minutes=2 * GRACE_MINUTES) else ""
-        q, note, real = quotes.get(trade["marche"]), "fin de séance" if now < due else late, None
-        live = q is not None and q["open"]
-        if trade.get("reel"):
+        note, real = "fin de séance" if now < due else late, None
+        if out is not None:
+            q, note = out
+        elif trade.get("reel"):
             if not live or desk is None:
                 continue   # une position réelle ne se ferme que marché ouvert : elle attend, et le trade avec elle
             retry = trade.get("fermeture_apres")
@@ -738,6 +853,8 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
                 q, note = {"bid": trade["milieu"] - half, "offer": trade["milieu"] + half, "mid": trade["milieu"]}, "marché fermé : sans cours"
         row = close_trade(trade, q, now, state_dir, note, real)
         del book[key]
+        if "stop" in trade:
+            tape.ranked[f"{trade['idee']} {trade['marche']}"] = bar_start(now)   # la bougie de la sortie, pour l'entrée suivante
         counts["sorties"] += 1
         if desk is not None and row.get("resultat_eur") not in (None, ""):
             desk["tally"]["resultat_eur"] = round(desk["tally"]["resultat_eur"] + row["resultat_eur"], 4)
@@ -745,11 +862,13 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
         say(f"{now:%H:%M} sortie {row['idee']} {row['marche']} {row['sens']} : {row['resultat_pct']:+.3f} %{served} {note}".rstrip())
     if not final:
         taken: dict[tuple, int] = {}
-        fresh = []
+        fresh, bar = [], bar_start(now)
         for sig in sorted(candidates, key=lambda s: -s["strength"]):
             group = (sig["idea"], sig["kind"], tier(quotes[sig["epic"]]["spread"] * 100, cfg))
             if (sig["idea"], sig["epic"]) in book or taken.get(group, 0) >= (sig.get("per_cycle") or cfg["per_cycle"]):
                 continue
+            if tape.ranked.get(f"{sig['idea']} {sig['epic']}") == bar:
+                continue   # idée à niveaux déjà sortie dans cette bougie : pas d'autre entrée avant la suivante, comme le rejeu
             taken[group] = taken.get(group, 0) + 1
             trade = open_trade(sig, quotes[sig["epic"]], now)
             book[(sig["idea"], sig["epic"])] = trade
@@ -806,6 +925,23 @@ def open_desk(client, cfg: dict, state_dir: Path, book: dict | None = None, rng=
     return desk
 
 
+def load_candles(client, cfg: dict, tape: Tape, now: datetime) -> None:
+    """Reprend chez le courtier les bougies des marchés des idées à niveaux : sans elles, un passage ne connaît aucun
+    creux ni sommet avant six heures. Des bougies de 5 minutes, regroupées par 10. Un marché illisible repart de zéro."""
+    from . import fvg
+    epics = sorted({epic for idea in cfg["ideas"] if idea["kind"] == "level" for epic in idea["markets"]})
+    end = pd.Timestamp(now).tz_convert("UTC")
+    for epic in epics:
+        try:
+            bars = fvg.resample(client.candles(epic, "MINUTE_5", end - pd.Timedelta(days=LEVEL_DAYS), end), LEVEL_STEP).tail(LEVEL_BARS)
+            tape.bars[epic] = {int(stamp.timestamp() // 60): row for stamp, row in
+                               zip(bars.index, bars[["open", "high", "low", "close", "spread"]].to_numpy().tolist())}
+        except Exception as exc:
+            print(f"Niveaux : bougies de {epic} illisibles ({type(exc).__name__})")
+    if epics:
+        print(f"Niveaux : {', '.join(f'{epic} {len(tape.bars.get(epic) or {})} bougies' for epic in epics)}")
+
+
 def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: datetime | None = None,
                 clock=lambda: datetime.now(PARIS), sleep=time.sleep, rng=None, tape_dir: Path | None = None) -> None:
     """Un passage : lit tous les marchés chaque minute jusqu'au prochain relais (ou jusqu'à `until`), jour, nuit et
@@ -816,6 +952,7 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: datetime 
     tape = Tape(windows(cfg), cfg["warmup"], cfg["memory"])
     tape.load(state_dir)
     resumed = tape.resume_recent(tape_dir, now) if tape_dir is not None else 0
+    load_candles(client, cfg, tape, now)
     book = load_book(state_dir)
     desk = open_desk(client, cfg, state_dir, book, rng)
     print(f"Départ à {now:%H:%M}, relais à {stop:%H:%M} : {len(book)} trades ouverts repris, mouvement habituel connu pour {len(tape.usual)} marchés,"
@@ -925,7 +1062,13 @@ def review(trades: pd.DataFrame, cfg: dict, promotion: dict | None = None, repla
     by_real = [{"cout": cost, "classe": kind, "ordres": int(len(group)), "note_pct": float(group["resultat_pct"].mean()),
                 "servi_pct": float(group["resultat_reel_pct"].mean()), "total_eur": float(group["resultat_eur"].sum())}
                for (cost, kind), group in served.groupby(["cout", "classe"])]
-    result = {"ideas": sorted(by_idea, key=order), "cells": sorted(by_cell, key=order), "days": by_day, "real": by_real,
+    # Idées à niveaux : comment leurs trades finissent, et ce qu'ils rendent en nombre de risques (mouvement_pct est la distance au stop).
+    stepped = trades[trades["explorateur"] == "niveaux"]
+    by_issue = [{"idee": idea, "trades": int(len(group)), "vise_r": float(group["force"].mean()),
+                 "r": float((group["resultat_pct"] / group["mouvement_pct"]).mean()),
+                 **{name: float((group["note"] == name).mean()) for name in LEVEL_ISSUES},
+                 "autre": float((~group["note"].isin(LEVEL_ISSUES)).mean())} for idea, group in stepped.groupby("idee")]
+    result = {"ideas": sorted(by_idea, key=order), "cells": sorted(by_cell, key=order), "days": by_day, "real": by_real, "levels": by_issue,
               "angles": sorted(by_angle, key=lambda r: (r["cout"] != "courant", -r["a_confirmer"],
                                                         -(r["meilleure"]["t"] if r["meilleure"] else -99), r["explorateur"])),
               "gross": sorted(gross, key=lambda r: -r["t_brut"]), "gross_judged": int(judged), "moments": by_moment}
@@ -1022,7 +1165,7 @@ def to_markdown(result: dict, trades: pd.DataFrame, cfg: dict) -> str:
         lines += ["## Par explorateur", "",
                   "Chaque idée appartient à un explorateur, qui regarde le marché sous un angle : Réaction (mouvements brusques de "
                   "quelques minutes), Patience (mouvements plus rares, tenus plus longtemps), Horloge (heure de la journée), Liens "
-                  "(un marché qui en entraîne d'autres). Chaque idée ayant son miroir, le résultat moyen d'un explorateur ne dit "
+                  "(un marché qui en entraîne d'autres), Niveaux (creux et sommets des jours passés). Chaque idée ayant son miroir, le résultat moyen d'un explorateur ne dit "
                   "rien : il vaut l'écart payé. Ce qui compte, c'est le mouvement que ses trades attrapent face à cet écart, et ce "
                   "que montrent ses cases (idée et classe d'actifs).", "",
                   "| Explorateur | Idées | Trades | Mouvement moyen | Écart moyen | Cases jugées | À confirmer | À couper | Meilleure case |",
@@ -1045,7 +1188,7 @@ def to_markdown(result: dict, trades: pd.DataFrame, cfg: dict) -> str:
                   "|---|---:|---:|---:|---:|---:|---:|---:|---|"]
         lines += [row(r, f"{r['idee']}, {CLASS_NAMES.get(r['classe'], r['classe']).lower()}") for r in cells] + [""]
     lines.pop()
-    lines += gross_lines(result, rules) + moment_lines(result, rules)
+    lines += gross_lines(result, rules) + moment_lines(result, rules) + level_lines(result)
     if result.get("real"):
         lines += ["", "## Ordres réels sur le compte démo", "",
                   "Le même trade, noté au prix coté puis servi sur le compte. L'écart d'exécution est la différence entre les deux.", "",
@@ -1075,6 +1218,21 @@ def gross_lines(result: dict, rules: dict) -> list[str]:
     return lines + [f"| {r['idee']}, {CLASS_NAMES.get(r['classe'], r['classe']).lower()}{', marchés chers' if r['cout'] == 'cher' else ''} | "
                     f"{r['trades']} | {r['groupes']} | {_fr(r['brut_pct'])} % | {_fr(r['t_brut'], 1)} | {_fr(r['ecart_pct'], 3, False)} % | "
                     f"{_fr(r['net_pct'])} % |" for r in result["gross"]]
+
+
+def level_lines(result: dict) -> list[str]:
+    """La section « Niveaux » du bilan : comment finissent les trades qui portent un stop, un objectif et des paliers."""
+    if not result.get("levels"):
+        return []
+    lines = ["", "## Niveaux : comment les trades finissent", "",
+             "La méthode de la vidéo Kasper Trading (fast/killzone.py) : achat sous un creux des trois derniers jours percé dans une "
+             "fenêtre horaire, objectif au dernier sommet, sortie par paliers (à +1 fois le risque le stop passe au prix d'entrée, à +2 fois "
+             "les deux tiers sont vendus). Les idées « suivi » font le contraire au même instant. Ratio visé : distance à l'objectif "
+             "divisée par la distance au stop. Ratio encaissé : gain moyen par trade, écart payé, en nombre de risques.", "",
+             "| Idée | Trades | Ratio visé | Ratio encaissé | Stop plein | Sorti à l'entrée | Deux tiers vendus puis entrée | Objectif | Durée ou fermeture |",
+             "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    return lines + [f"| {r['idee']} | {r['trades']} | {_fr(r['vise_r'], 1, False)} | {_fr(r['r'], 2)} | " +
+                    " | ".join(f"{r[name] * 100:.0f} %" for name in [*LEVEL_ISSUES, "autre"]) + " |" for r in result["levels"]]
 
 
 def moment_lines(result: dict, rules: dict) -> list[str]:
