@@ -122,7 +122,8 @@ def to_markdown(rows: list[dict]) -> str:
         "",
         f"Les paliers : à +{BREAKEVEN:.0f} fois le risque le stop passe au prix d'entrée, à +{PARTIAL_AT:.0f} fois les deux tiers sont vendus, "
         "le reste suit la règle jusqu'à sa sortie. L'entrée ne change pas. Cours à 30 minutes du dépôt, écart payé, périodes "
-        "2024-2025 puis 2026.",
+        "2024-2025 puis 2026. Dans une même bougie la sortie à l'entrée passe avant la vente partielle, et le stop remonté ne "
+        "joue qu'à la bougie suivante.",
         "",
         "Le risque de la vidéo est la distance au stop. Nos règles n'ont qu'un stop garanti à 2,5 %, hors de portée d'une séance : "
         "les paliers sont donc aussi mesurés avec un risque de 20 %, 33 % et 50 % de l'amplitude habituelle de la séance "
