@@ -23,8 +23,9 @@ La vente est le miroir exact. Les réglages ont été fixés avant de lire un r�
 été retouché ensuite.
 
 Prix : les bougies sont au cours milieu. On achète au prix vendeur et on vend au prix acheteur, l'écart est donc
-payé une fois par aller-retour. Dans une même bougie le stop passe avant tout le reste, et le stop remonté à l'entrée
-ne joue qu'à partir de la bougie suivante.
+payé une fois par aller-retour. Dans une même bougie le stop de départ passe avant tout le reste (choix prudent), et
+le stop remonté à l'entrée ne joue qu'à partir de la bougie suivante (choix qui ne l'est pas). Dans la bougie où un
+ordre à cours limité est servi, seule la clôture vient sûrement après l'achat : elle seule compte pour les paliers.
 """
 from __future__ import annotations
 
@@ -71,8 +72,8 @@ VIDEO = {"marche": "GOLD", "fenetres": [("2026-09-21 13:30", "2026-09-21 15:00")
 
 
 def setups(o, h, l, c, sp, last, step: int) -> list[dict]:
-    """Les occasions d'achat des deux entrées, triées par bougie d'entrée (`fill`). `signal` est la bougie dont
-    l'heure doit tomber dans une fenêtre. Rien ne lit une bougie postérieure à l'entrée."""
+    """Les occasions d'achat des deux entrées, triées par bougie d'entrée (`fill`, celle dont l'heure doit tomber
+    dans une fenêtre). `signal` est la bougie où l'achat se décide. Rien ne lit une bougie postérieure à l'entrée."""
     n = len(c)
     pivot, lookback, sweep = max(1, PIVOT_MIN // step), LOOKBACK_MIN // step, max(1, SWEEP_MIN // step)
     if n < 2 * pivot + 3:
@@ -94,7 +95,7 @@ def setups(o, h, l, c, sp, last, step: int) -> list[dict]:
         if len(back) and k + back[0] < n - 1 and not last[k:k + back[0] + 1].any():
             i = k + int(back[0])
             entry, stop = float(o[i + 1] + half[i + 1]), float(l[k:i + 1].min() - BUFFER * sp[i])
-            if entry - stop >= MIN_RISK * sp[i + 1]:
+            if entry - stop >= MIN_RISK * sp[i]:     # dernier écart connu avant l'achat
                 out["reprise", i + 1, stop] = {"mode": "reprise", "signal": i, "fill": i + 1, "entree": entry, "stop": stop,
                                                "sommet": top(i), "at_open": True}
         entry = float(level - abs(level) * UNDER)
@@ -102,7 +103,7 @@ def setups(o, h, l, c, sp, last, step: int) -> list[dict]:
         hit = np.flatnonzero(l[k:end + 1] + half[k:end + 1] <= entry)
         if len(hit) and not last[k:k + hit[0]].any():
             f = k + int(hit[0])
-            if entry - stop >= MIN_RISK * sp[f]:
+            if entry - stop >= MIN_RISK * sp[f - 1]:
                 out["sous", f, stop] = {"mode": "sous", "signal": f, "fill": f, "entree": entry, "stop": stop,
                                         "sommet": top(f - 1), "at_open": False}
     return sorted(out.values(), key=lambda s: s["fill"])
@@ -118,20 +119,21 @@ def play(o, h, l, c, sp, last, s: dict, target: float, manage: bool, hold: int) 
     risk = entry - stop
     left, banked, reached = 1.0, 0.0, False     # part encore en position, ventes déjà faites, +1 risque déjà atteint
     for j in range(fill, min(fill + hold, n - 1) + 1):
-        bid_open, bid_high = o[j] - half[j], h[j] - half[j]
+        # Ordre à cours limité servi en cours de bougie : de cette bougie, seule la clôture vient sûrement après l'achat.
+        after = j > fill or at_open
+        bid_open, bid_high = (o[j] if after else -np.inf) - half[j], (h[j] if after else c[j]) - half[j]
         price = issue = None
         if l[j] - half[j] <= stop:
-            price = min(stop, bid_open) if j > fill or at_open else stop     # bougie ouverte sous le stop : sorti à l'ouverture
+            price = min(stop, bid_open) if after else stop     # bougie ouverte sous le stop : sorti à l'ouverture
             issue = "stop" if not reached else "entrée" if left == 1.0 else "partiel puis entrée"
         else:
-            if j > fill or at_open:     # ordre à cours limité : dans sa bougie d'entrée, l'ordre des cours est inconnu
-                if manage and left == 1.0 and bid_high >= entry + PARTIAL_AT * risk:
-                    banked, left = PARTIAL * max(entry + PARTIAL_AT * risk, bid_open), 1.0 - PARTIAL
-                if bid_high >= target:
-                    price, issue = max(target, bid_open), "objectif"
-                elif manage and bid_high >= entry + BREAKEVEN * risk:
-                    # shortcut: le stop remonté ne joue qu'à la bougie suivante, lire les minutes si ce cas pèse.
-                    reached, stop = True, max(stop, entry)
+            if manage and left == 1.0 and bid_high >= entry + PARTIAL_AT * risk:
+                banked, left = PARTIAL * max(entry + PARTIAL_AT * risk, bid_open), 1.0 - PARTIAL
+            if bid_high >= target:
+                price, issue = max(target, bid_open), "objectif"
+            elif manage and bid_high >= entry + BREAKEVEN * risk:
+                # shortcut: le stop remonté ne joue qu'à la bougie suivante, lire les minutes si ce cas pèse.
+                reached, stop = True, max(stop, entry)
             if price is None and (last[j] or j == fill + hold or j == n - 1):
                 price, issue = c[j] - half[j], "durée"
         if price is not None:
@@ -145,12 +147,15 @@ def trades_of(bars: pd.DataFrame, step: int, epic: str = "", kind: str = "", lab
     o, h, l, c, sp, last, stamps = (m[k] for k in ("open", "high", "low", "close", "spread", "last", "stamps"))
     window = np.isin(stamps.tz_convert(explore.PARIS).hour, HOURS)
     sides = {"achat": (o, h, l, c), "vente": (-o, -l, -h, -c)}     # la vente : les mêmes cours, signe inversé
-    found = sorted(((side, s) for side, prices in sides.items() for s in setups(*prices, sp, last, step)), key=lambda x: x[1]["fill"])
+    # Plusieurs ordres servis dans la même bougie : le plus haut est touché le premier, c'est lui qui est pris.
+    # shortcut: l'ordre du dessous est ignoré même si le premier a déjà été stoppé au-dessus de lui dans la bougie, lire les minutes si ce cas pèse.
+    found = sorted(((side, s) for side, prices in sides.items() for s in setups(*prices, sp, last, step)),
+                   key=lambda x: (x[1]["fill"], -x[1]["entree"]))
     rows = []
     for name, mode, need_window, goal, manage in VARIANTS:
         busy = -1
         for side, s in found:
-            if s["fill"] <= busy or s["mode"] != mode or (need_window and not window[s["signal"]]):
+            if s["fill"] <= busy or s["mode"] != mode or (need_window and not window[s["fill"]]):
                 continue
             risk = s["entree"] - s["stop"]
             target = s["sommet"] if goal == "sommet" else s["entree"] + FIXED_REWARD * risk
@@ -223,16 +228,20 @@ def _outcome_rows(rows: list[dict], first: list[str]) -> list[str]:
 def _section(trades: pd.DataFrame, review: dict, split: pd.Timestamp, names: tuple[str, str], by_step: bool) -> list[str]:
     first = ["idee", "bougie"] if by_step else ["idee"]
     lines = fvg._rows(fvg.table(trades, first, review, split), first, names) + [""]
-    lines += ["Par classe d'actifs, les deux versions de la vidéo :", ""]
-    video = trades[trades["idee"].isin(VIDEO_RULES)]
-    lines += fvg._rows(fvg.table(video, first + ["classe"], review, split), first + ["classe"], names) + [""]
+    several = trades["marche"].nunique() > 1  # un seul marché : les tableaux par classe et par marché répéteraient le premier
+    if several:
+        lines += ["Par classe d'actifs, les deux versions de la vidéo :", ""]
+        video = trades[trades["idee"].isin(VIDEO_RULES)]
+        lines += fvg._rows(fvg.table(video, first + ["classe"], review, split), first + ["classe"], names) + [""]
     gold = trades[trades["marche"] == VIDEO["marche"]]
     if len(gold):
-        lines += ["L'or seul (le marché de la vidéo) :", ""] + fvg._rows(fvg.table(gold, first, review, split), first, names) + [""]
+        if several:
+            lines += ["L'or seul (le marché de la vidéo) :", ""] + fvg._rows(fvg.table(gold, first, review, split), first, names) + [""]
         lines += ["Comment les trades sur l'or se terminent. Ratio visé : distance à l'objectif divisée par la distance au stop. "
                   "Ratio encaissé : gain moyen par trade, écart payé, en nombre de risques :", ""]
         lines += _outcome_rows(outcomes(gold, first), first) + [""]
-    lines += ["Tous les marchés :", ""] + _outcome_rows(outcomes(trades, first), first) + [""]
+    if several or not len(gold):
+        lines += ["Tous les marchés :", ""] + _outcome_rows(outcomes(trades, first), first) + [""]
     return lines
 
 
@@ -243,32 +252,44 @@ def to_markdown(half: pd.DataFrame, minute: pd.DataFrame, check: list[dict], che
         "",
         "Vidéo TikTok du 19 octobre 2026 envoyée par Ben le 13 décembre 2026 : sur l'or en bougies de 10 minutes, l'auteur trace "
         "chaque matin les derniers creux et sommets, attend que le cours casse un creux pendant une de ses trois fenêtres horaires, "
-        "achète dans une zone juste dessous, vise le dernier sommet et sort par paliers. Ce fichier est écrit par "
+        "achète dans une zone juste dessous, vise le plus haut sommet encore intact et sort par paliers. Ce fichier est écrit par "
         "`python -m fast.killzone`. Aucun ordre n'est passé.",
         "",
         "## La règle",
         "",
         f"1. Les niveaux. Un creux est le plus bas des {PIVOT_MIN // 60} heures de chaque côté, un sommet le plus haut. Un niveau compte "
         f"{LOOKBACK_MIN // 1440} jours de cotation.",
-        "2. Les fenêtres : 4 h à 6 h, 10 h à 12 h, 16 h à 18 h, heure de Paris.",
+        "2. Les fenêtres : 4 h à 6 h, 10 h à 12 h, 16 h à 18 h, heure de Paris. C'est l'heure de l'achat qui compte.",
         "3. L'entrée, après le passage du cours sous un creux encore intact. La zone d'achat de la vidéo est tracée à l'œil : "
         "elle ne se code pas à l'identique. Deux entrées la remplacent. « Reprise » : achat à l'ouverture qui suit la première "
         "clôture repassée au-dessus du creux, stop un écart sous le plus bas du passage. « Sous le creux » : ordre d'achat posé "
-        f"d'avance {fr(UNDER * 100, 2, False)} % sous le creux, stop {fr(STOP_PCT * 100, 2, False)} % sous l'ordre. L'entrée suit le passage de "
-        f"{SWEEP_MIN // 60} heures au plus.",
+        f"d'avance {fr(UNDER * 100, 2, False)} % sous le creux, stop {fr(STOP_PCT * 100, 2, False)} % sous l'ordre. L'entrée suit de "
+        f"{SWEEP_MIN // 60} heures au plus la bougie du passage. Quand plusieurs ordres sont servis dans la même bougie, le plus haut, "
+        "touché le premier, est celui qui est pris.",
         f"4. L'objectif : un écart sous le plus haut sommet encore intact, à {fr(MIN_REWARD, 0, False)} fois le risque au moins.",
         f"5. Les paliers : à +{fr(BREAKEVEN, 0, False)} fois le risque le stop remonte au prix d'entrée, à +{fr(PARTIAL_AT, 0, False)} fois "
         "les deux tiers sont vendus, le dernier tiers court jusqu'à l'objectif.",
         "",
         "La vente est le miroir. Six versions : les deux entrées de la vidéo, les mêmes avec un objectif fixe à "
         f"{fr(FIXED_REWARD, 0, False)} fois le risque et sans palier (pour voir ce que les paliers apportent), et les mêmes à toute heure "
-        "(pour voir ce que les fenêtres apportent). Une position à la fois par marché et par version, fermée après "
-        f"{HOLD_MIN // 60} heures ou avant une coupure de plus de deux heures. Le risque vaut au moins {fr(MIN_RISK, 0, False)} fois "
-        "l'écart achat-vente. Réglages fixés avant tout résultat d'après la vidéo, jamais retouchés.",
+        "(pour voir ce que les fenêtres apportent). Une position à la fois par marché et par version, fermée à la clôture de "
+        f"la bougie ouverte {HOLD_MIN // 60} heures après l'entrée, ou avant une coupure de plus de deux heures (les ordres « sous le creux » "
+        f"restent posés pendant la coupure). Le risque vaut au moins {fr(MIN_RISK, 0, False)} fois l'écart achat-vente. Réglages fixés avant "
+        "tout résultat d'après la vidéo, jamais retouchés. Une relecture du 13 décembre 2026 a corrigé quatre points de calcul sans "
+        "toucher aux réglages : l'ordre des exécutions dans une bougie, l'heure testée sur l'achat, la clôture de la bougie d'entrée, "
+        "l'écart connu avant l'achat.",
         "",
-        "Prix : achat au prix vendeur, vente au prix acheteur, donc l'écart est payé. Dans une même bougie le stop passe avant "
-        "tout le reste, et le stop remonté à l'entrée ne joue qu'à la bougie suivante. Les frais de nuit et la prime du stop "
-        "garanti de Capital.com ne sont pas comptés.",
+        "Prix : achat au prix vendeur, vente au prix acheteur, donc l'écart est payé. Dans une même bougie le stop de départ passe "
+        "avant tout le reste (choix prudent), mais le stop remonté à l'entrée ne joue qu'à la bougie suivante (choix qui ne l'est pas). "
+        "Dans la bougie où un ordre « sous le creux » est servi, seule la clôture compte pour les paliers. Une bougie de 30 minutes de "
+        "l'or est du même ordre que le risque : l'ordre des cours à l'intérieur, que ces données ne donnent pas, y décide d'une bonne "
+        "part des trades. Pour l'or, les bougies de 5 minutes font foi. Les frais de nuit et la prime du stop garanti de Capital.com "
+        "ne sont pas comptés.",
+        "",
+        f"Limites. Les réglages de l'entrée « sous le creux » ({fr(UNDER * 100, 2, False)} % et {fr(STOP_PCT * 100, 2, False)} %) viennent des deux "
+        "ordres montrés dans la vidéo, qui sont dans la période mesurée : ces deux gains ne sont pas une preuve indépendante. L'entrée "
+        "« reprise » prend souvent un stop plus serré que ceux de la vidéo (10 à 16 $). La zone tracée à l'œil et la vente « quand le "
+        "gain me satisfait » ne se mesurent pas : le test juge la partie mécanique de la méthode.",
         "",
         f"Lecture : le t compte pour un seul essai les trades ouverts dans le même quart d'heure. À {fr(review['keep_t'], 0, False)} ou plus "
         "une ligne est « à confirmer », et elle ne « tient » que si ses deux périodes sont positives. Avec autant de lignes, "
