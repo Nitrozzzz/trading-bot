@@ -1,6 +1,6 @@
 # Exploration : ce que donnent les idées
 
-Du 10/12/2026 13:03 au 13/12/2026 12:29 (heure de Paris) : 5298 trades sur 1004 marchés, 410 passés en ordres réels sur le compte démo.
+Du 10/12/2026 13:03 au 13/12/2026 17:12 (heure de Paris) : 5392 trades sur 1005 marchés, 410 passés en ordres réels sur le compte démo.
 
 Chaque trade est noté au prix coté à la minute où l'idée se déclenche : achat au prix vendeur, vente au prix acheteur. L'écart est donc payé. Ce ne sont pas des ordres passés : un ordre réel peut être servi à un autre prix.
 
@@ -14,11 +14,11 @@ Chaque idée appartient à un explorateur, qui regarde le marché sous un angle 
 
 | Explorateur | Idées | Trades | Mouvement moyen | Écart moyen | Cases jugées | À confirmer | À couper | Meilleure case |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| Réaction | 12 | 3082 | 0,673 % | 0,245 % | 6 | 0 | 5 | elan-15, actions : -0,388 %, t +0,1 |
+| Réaction | 12 | 3104 | 0,670 % | 0,246 % | 6 | 0 | 5 | elan-15, actions : -0,388 %, t +0,1 |
 | Liens | 2 | 30 | 0,479 % | 0,394 % | 0 | 0 | 0 |  |
 | Patience | 2 | 4 | 0,703 % | 0,110 % | 0 | 0 | 0 |  |
-| Réaction, marchés chers | 12 | 2170 | 2,267 % | 1,599 % | 12 | 0 | 9 | retour-60, crypto : +1,023 %, t +0,8 |
-| Patience, marchés chers | 4 | 12 | 4,969 % | 1,703 % | 0 | 0 | 0 |  |
+| Réaction, marchés chers | 12 | 2240 | 2,254 % | 1,599 % | 12 | 0 | 9 | retour-60, crypto : +1,042 %, t +0,9 |
+| Patience, marchés chers | 4 | 14 | 4,863 % | 2,176 % | 0 | 0 | 0 |  |
 
 ## Par idée
 
@@ -34,9 +34,9 @@ Chaque idée appartient à un explorateur, qui regarde le marché sous un angle 
 | sillage-btc | 15 | 2 | -0,383 % | +0,156 % | 0,394 % | 13 % | -3,0 | trop tôt |
 | elan-5 | 515 | 63 | -0,264 % | -0,022 % | 0,221 % | 35 % | -3,1 | à couper |
 | retour-5 | 515 | 63 | -0,219 % | +0,022 % | 0,221 % | 41 % | -3,9 | à couper |
-| rattrapage | 424 | 39 | -0,233 % | +0,023 % | 0,229 % | 29 % | -3,9 | à couper |
+| rattrapage | 435 | 43 | -0,236 % | +0,022 % | 0,233 % | 29 % | -4,5 | à couper |
 | retour-15 | 391 | 42 | -0,219 % | +0,077 % | 0,286 % | 38 % | -5,4 | à couper |
-| meneurs | 424 | 39 | -0,278 % | -0,023 % | 0,229 % | 33 % | -5,4 | à couper |
+| meneurs | 435 | 43 | -0,280 % | -0,022 % | 0,233 % | 33 % | -5,9 | à couper |
 | contre-btc | 15 | 2 | -0,695 % | -0,156 % | 0,394 % | 0 % | -6,1 | trop tôt |
 | rare-elan-15 | 2 | 1 | -0,813 % | -0,703 % | 0,110 % | 0 % | n. d. | trop tôt |
 | rare-retour-15 | 2 | 1 | +0,593 % | +0,703 % | 0,110 % | 100 % | n. d. | trop tôt |
@@ -81,18 +81,18 @@ Chaque idée appartient à un explorateur, qui regarde le marché sous un angle 
 | fausse-cassure, indices | 18 | 13 | -0,188 % | -0,175 % | 0,012 % | 17 % | -2,7 | trop tôt |
 | rattrapage, matières premières | 92 | 20 | -0,266 % | -0,153 % | 0,114 % | 30 % | -3,0 | trop tôt |
 | elan-5, devises | 107 | 22 | -0,041 % | -0,020 % | 0,021 % | 40 % | -3,0 | trop tôt |
-| rattrapage, crypto | 131 | 39 | -0,205 % | +0,166 % | 0,305 % | 26 % | -3,0 | à couper |
 | sillage-btc, crypto | 15 | 2 | -0,383 % | +0,156 % | 0,394 % | 13 % | -3,0 | trop tôt |
 | rattrapage, devises | 46 | 12 | -0,122 % | +0,001 % | 0,123 % | 20 % | -3,1 | trop tôt |
 | retour-60, actions | 91 | 16 | -0,287 % | +0,090 % | 0,350 % | 33 % | -3,1 | trop tôt |
 | elan-5, actions | 336 | 47 | -0,381 % | -0,040 % | 0,311 % | 31 % | -3,2 | à couper |
 | meneurs, devises | 46 | 12 | -0,125 % | -0,001 % | 0,123 % | 26 % | -3,2 | trop tôt |
 | cassure, crypto | 8 | 4 | -1,140 % | -0,642 % | 0,228 % | 0 % | -3,4 | trop tôt |
+| rattrapage, crypto | 142 | 43 | -0,217 % | +0,153 % | 0,309 % | 25 % | -3,5 | à couper |
 | retour-5, actions | 336 | 47 | -0,301 % | +0,040 % | 0,311 % | 39 % | -4,2 | à couper |
 | elan-15, crypto | 16 | 9 | -0,669 % | -0,466 % | 0,203 % | 0 % | -4,4 | trop tôt |
 | retour-15, actions | 324 | 38 | -0,293 % | +0,047 % | 0,330 % | 34 % | -5,5 | à couper |
 | contre-btc, crypto | 15 | 2 | -0,695 % | -0,156 % | 0,394 % | 0 % | -6,1 | trop tôt |
-| meneurs, crypto | 131 | 39 | -0,536 % | -0,166 % | 0,305 % | 21 % | -6,8 | à couper |
+| meneurs, crypto | 142 | 43 | -0,523 % | -0,153 % | 0,309 % | 21 % | -7,1 | à couper |
 | elan-60, matières premières | 1 | 1 | +0,059 % | +0,300 % | 0,268 % | 100 % | n. d. | trop tôt |
 | elan-60, devises | 6 | 1 | -0,038 % | -0,021 % | 0,017 % | 33 % | n. d. | trop tôt |
 | elan-60, indices | 1 | 1 | +0,243 % | +0,265 % | 0,022 % | 100 % | n. d. | trop tôt |
@@ -107,37 +107,37 @@ Chaque idée appartient à un explorateur, qui regarde le marché sous un angle 
 | Idée | Trades | Essais | Net moyen | Brut moyen | Écart moyen | Gagnants | t | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
 | rare-retour-15 | 4 | 4 | +2,840 % | +4,922 % | 2,031 % | 100 % | +6,6 | trop tôt |
-| lent-retour-60 | 2 | 2 | +4,042 % | +5,062 % | 1,048 % | 100 % | +2,2 | trop tôt |
-| retour-60 | 161 | 53 | -0,596 % | +0,736 % | 1,339 % | 36 % | +0,8 | rien de net |
+| lent-retour-60 | 3 | 3 | +2,404 % | +4,783 % | 2,370 % | 67 % | +1,2 | trop tôt |
+| retour-60 | 164 | 56 | -0,561 % | +0,788 % | 1,357 % | 37 % | +0,9 | rien de net |
 | ecart-suivi | 17 | 5 | +1,456 % | +3,317 % | 2,339 % | 47 % | +0,0 | trop tôt |
 | ecart-retour | 17 | 5 | -5,152 % | -3,317 % | 2,339 % | 12 % | -0,9 | trop tôt |
-| retour-15 | 315 | 84 | -0,490 % | +0,577 % | 1,052 % | 37 % | -1,3 | rien de net |
-| fausse-cassure | 43 | 30 | -0,609 % | +0,914 % | 1,553 % | 26 % | -1,7 | rien de net |
-| retour-5 | 246 | 83 | -0,930 % | +0,136 % | 1,029 % | 36 % | -2,5 | à couper |
+| retour-15 | 319 | 88 | -0,460 % | +0,606 % | 1,052 % | 38 % | -1,1 | rien de net |
+| fausse-cassure | 45 | 32 | -0,456 % | +1,043 % | 1,530 % | 29 % | -1,3 | rien de net |
+| retour-5 | 250 | 87 | -0,902 % | +0,162 % | 1,028 % | 37 % | -2,4 | à couper |
 | rare-elan-15 | 4 | 4 | -7,066 % | -4,922 % | 2,031 % | 0 % | -2,8 | trop tôt |
-| cassure | 43 | 30 | -2,446 % | -0,914 % | 1,553 % | 12 % | -3,1 | à couper |
-| lent-elan-60 | 2 | 2 | -6,071 % | -5,062 % | 1,048 % | 0 % | -3,1 | trop tôt |
-| elan-60 | 161 | 53 | -2,052 % | -0,736 % | 1,339 % | 24 % | -4,8 | à couper |
-| elan-15 | 315 | 84 | -1,635 % | -0,572 % | 1,055 % | 23 % | -5,4 | à couper |
-| elan-5 | 246 | 83 | -1,196 % | -0,139 % | 1,029 % | 27 % | -5,5 | à couper |
-| rattrapage | 303 | 40 | -2,195 % | +0,553 % | 2,732 % | 23 % | -6,2 | à couper |
-| meneurs | 303 | 40 | -3,224 % | -0,553 % | 2,732 % | 19 % | -7,4 | à couper |
+| cassure | 45 | 32 | -2,549 % | -1,043 % | 1,530 % | 11 % | -3,5 | à couper |
+| lent-elan-60 | 3 | 3 | -7,242 % | -4,783 % | 2,370 % | 0 % | -4,5 | trop tôt |
+| elan-60 | 164 | 56 | -2,119 % | -0,788 % | 1,357 % | 23 % | -5,1 | à couper |
+| elan-15 | 319 | 88 | -1,664 % | -0,601 % | 1,055 % | 23 % | -5,7 | à couper |
+| elan-5 | 250 | 87 | -1,221 % | -0,166 % | 1,028 % | 27 % | -5,8 | à couper |
+| rattrapage | 325 | 45 | -2,143 % | +0,536 % | 2,666 % | 23 % | -6,7 | à couper |
+| meneurs | 325 | 45 | -3,146 % | -0,536 % | 2,666 % | 18 % | -7,8 | à couper |
 
 ## Marchés chers (écart de plus de 0,5 %) : par idée et classe d'actifs
 
 | Idée, classe | Trades | Essais | Net moyen | Brut moyen | Écart moyen | Gagnants | t | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
 | rare-retour-15, crypto | 4 | 4 | +2,840 % | +4,922 % | 2,031 % | 100 % | +6,6 | trop tôt |
-| lent-retour-60, crypto | 2 | 2 | +4,042 % | +5,062 % | 1,048 % | 100 % | +2,2 | trop tôt |
-| fausse-cassure, crypto | 14 | 13 | +0,767 % | +2,537 % | 1,750 % | 36 % | +1,2 | trop tôt |
-| retour-60, crypto | 47 | 40 | +1,023 % | +3,155 % | 2,161 % | 57 % | +0,8 | rien de net |
+| fausse-cassure, crypto | 16 | 15 | +1,025 % | +2,695 % | 1,659 % | 44 % | +1,7 | trop tôt |
+| lent-retour-60, crypto | 3 | 3 | +2,404 % | +4,783 % | 2,370 % | 67 % | +1,2 | trop tôt |
+| retour-60, crypto | 50 | 43 | +1,042 % | +3,179 % | 2,171 % | 58 % | +0,9 | rien de net |
 | ecart-suivi, actions | 17 | 5 | +1,456 % | +3,317 % | 2,339 % | 47 % | +0,0 | trop tôt |
-| retour-15, crypto | 67 | 55 | -0,205 % | +1,627 % | 1,801 % | 48 % | -0,5 | rien de net |
+| retour-15, crypto | 71 | 59 | -0,085 % | +1,698 % | 1,756 % | 49 % | -0,3 | rien de net |
 | retour-5, indices | 2 | 2 | -0,562 % | +0,076 % | 0,640 % | 50 % | -0,7 | trop tôt |
 | elan-5, indices | 2 | 2 | -0,718 % | -0,076 % | 0,640 % | 50 % | -0,9 | trop tôt |
 | ecart-retour, actions | 17 | 5 | -5,152 % | -3,317 % | 2,339 % | 12 % | -0,9 | trop tôt |
+| retour-5, crypto | 62 | 51 | -0,650 % | +0,916 % | 1,550 % | 47 % | -1,0 | rien de net |
 | rattrapage, indices | 13 | 13 | -0,488 % | +0,121 % | 0,609 % | 38 % | -1,0 | trop tôt |
-| retour-5, crypto | 58 | 47 | -0,752 % | +0,855 % | 1,589 % | 45 % | -1,1 | rien de net |
 | elan-60, actions | 114 | 23 | -0,740 % | +0,261 % | 0,999 % | 27 % | -1,4 | trop tôt |
 | cassure, actions | 29 | 17 | -1,558 % | -0,131 % | 1,458 % | 17 % | -1,4 | trop tôt |
 | meneurs, indices | 13 | 13 | -0,730 % | -0,121 % | 0,609 % | 38 % | -1,4 | trop tôt |
@@ -147,18 +147,18 @@ Chaque idée appartient à un explorateur, qui regarde le marché sous un angle 
 | elan-15, actions | 247 | 43 | -1,117 % | -0,253 % | 0,855 % | 26 % | -2,5 | à couper |
 | rare-elan-15, crypto | 4 | 4 | -7,066 % | -4,922 % | 2,031 % | 0 % | -2,8 | trop tôt |
 | meneurs, matières premières | 6 | 6 | -0,589 % | -0,005 % | 0,596 % | 0 % | -2,9 | trop tôt |
-| cassure, crypto | 14 | 13 | -4,287 % | -2,537 % | 1,750 % | 0 % | -3,0 | trop tôt |
-| lent-elan-60, crypto | 2 | 2 | -6,071 % | -5,062 % | 1,048 % | 0 % | -3,1 | trop tôt |
 | fausse-cassure, actions | 29 | 17 | -1,274 % | +0,131 % | 1,458 % | 21 % | -3,2 | trop tôt |
+| cassure, crypto | 16 | 15 | -4,347 % | -2,695 % | 1,659 % | 0 % | -3,5 | trop tôt |
 | retour-15, actions | 247 | 43 | -0,602 % | +0,259 % | 0,851 % | 34 % | -3,5 | à couper |
-| elan-5, crypto | 58 | 47 | -2,435 % | -0,855 % | 1,589 % | 21 % | -3,6 | à couper |
 | retour-5, actions | 186 | 45 | -0,990 % | -0,088 % | 0,858 % | 33 % | -3,8 | à couper |
-| elan-60, crypto | 47 | 40 | -5,235 % | -3,155 % | 2,161 % | 15 % | -4,6 | à couper |
-| elan-15, crypto | 67 | 55 | -3,430 % | -1,627 % | 1,801 % | 13 % | -5,2 | à couper |
+| elan-5, crypto | 62 | 51 | -2,456 % | -0,916 % | 1,550 % | 21 % | -3,9 | à couper |
+| lent-elan-60, crypto | 3 | 3 | -7,242 % | -4,783 % | 2,370 % | 0 % | -4,5 | trop tôt |
+| elan-60, crypto | 50 | 43 | -5,262 % | -3,179 % | 2,171 % | 14 % | -4,9 | à couper |
 | meneurs, actions | 95 | 19 | -1,756 % | +0,157 % | 1,882 % | 29 % | -5,6 | trop tôt |
-| rattrapage, crypto | 189 | 40 | -2,442 % | +0,957 % | 3,373 % | 25 % | -5,9 | à couper |
+| elan-15, crypto | 71 | 59 | -3,455 % | -1,698 % | 1,756 % | 13 % | -5,6 | à couper |
+| rattrapage, crypto | 211 | 45 | -2,336 % | +0,889 % | 3,205 % | 25 % | -6,3 | à couper |
 | rattrapage, actions | 95 | 19 | -2,039 % | -0,157 % | 1,882 % | 17 % | -7,5 | trop tôt |
-| meneurs, crypto | 189 | 40 | -4,217 % | -0,957 % | 3,373 % | 13 % | -8,1 | à couper |
+| meneurs, crypto | 211 | 45 | -3,993 % | -0,889 % | 3,205 % | 12 % | -8,4 | à couper |
 | elan-15, indices | 1 | 1 | -9,408 % | -8,700 % | 0,677 % | 0 % | n. d. | trop tôt |
 | retour-15, indices | 1 | 1 | +7,996 % | +8,700 % | 0,677 % | 100 % | n. d. | trop tôt |
 
@@ -168,10 +168,10 @@ Le brut est le résultat sans l'écart achat-vente. Une case au brut nettement p
 
 | Idée, classe | Trades | Essais | Brut moyen | t du brut | Écart moyen | Net moyen |
 |---|---:|---:|---:|---:|---:|---:|
-| retour-60, crypto, marchés chers | 47 | 40 | +3,155 % | +2,8 | 2,161 % | +1,023 % |
-| rattrapage, crypto, marchés chers | 189 | 40 | +0,957 % | +2,8 | 3,373 % | -2,442 % |
-| rattrapage, crypto | 131 | 39 | +0,166 % | +2,7 | 0,305 % | -0,205 % |
-| retour-15, crypto, marchés chers | 67 | 55 | +1,627 % | +2,5 | 1,801 % | -0,205 % |
+| retour-60, crypto, marchés chers | 50 | 43 | +3,179 % | +3,0 | 2,171 % | +1,042 % |
+| rattrapage, crypto, marchés chers | 211 | 45 | +0,889 % | +2,8 | 3,205 % | -2,336 % |
+| retour-15, crypto, marchés chers | 71 | 59 | +1,698 % | +2,8 | 1,756 % | -0,085 % |
+| rattrapage, crypto | 142 | 43 | +0,153 % | +2,6 | 0,309 % | -0,217 % |
 
 ## Ordres réels sur le compte démo
 
@@ -200,8 +200,8 @@ Aucune case ne les remplit. Les plus proches :
 | retour-15, crypto | +0,263 % | +2,5 | 4 sur 9 | 16 trades sur 300 ; 9 essais sur 100 ; 3 jours sur 15 ; t de +2,5 pour 3,0 demandé ; 8 ordres réels sur 30 |
 | cassure, indices | +0,163 % | +2,2 | 4 sur 9 | 18 trades sur 300 ; 13 essais sur 100 ; 2 jours sur 15 ; t de +2,2 pour 3,0 demandé ; 13 ordres réels sur 30 |
 | rare-retour-15, crypto, marchés chers | +2,840 % | +6,6 | 3 sur 9 | 4 trades sur 300 ; 4 essais sur 100 ; 1 jour sur 15 ; un seul jour de trades ; 0 ordre réel sur 30 |
+| fausse-cassure, crypto, marchés chers | +1,025 % | +1,7 | 3 sur 9 | 16 trades sur 300 ; 15 essais sur 100 ; 4 jours sur 15 ; t de +1,7 pour 3,0 demandé ; 0 ordre réel sur 30 |
 | fausse-cassure, crypto | +0,144 % | +1,3 | 3 sur 9 | 8 trades sur 300 ; 4 essais sur 100 ; 3 jours sur 15 ; t de +1,3 pour 3,0 demandé ; 0 ordre réel sur 30 |
-| fausse-cassure, crypto, marchés chers | +0,767 % | +1,2 | 3 sur 9 | 14 trades sur 300 ; 13 essais sur 100 ; 4 jours sur 15 ; t de +1,2 pour 3,0 demandé ; 0 ordre réel sur 30 |
 
 ## Par jour
 
@@ -210,4 +210,4 @@ Aucune case ne les remplit. Les plus proches :
 | 2026-12-10 | 1554 | -0,632 % | 35 % |
 | 2026-12-11 | 3136 | -0,716 % | 32 % |
 | 2026-12-12 | 336 | -2,387 % | 22 % |
-| 2026-12-13 | 272 | -1,051 % | 30 % |
+| 2026-12-13 | 366 | -1,130 % | 28 % |
