@@ -56,7 +56,7 @@ classes: [INDICES, CURRENCIES, COMMODITIES, CRYPTOCURRENCIES, SHARES]
 # Plusieurs explorateurs dans le même programme (demande de Ben du 12 décembre 2026) : chaque idée appartient à
 # un explorateur (angle), qui regarde le marché à sa façon, et la revue les classe à part. reaction (par défaut) :
 # mouvements brusques de quelques minutes. patience : mouvements plus rares, tenus plus longtemps. liens : un
-# marché qui en entraîne d'autres. horloge : l'heure de la journée.
+# marché qui en entraîne d'autres. horloge : l'heure de la journée. niveaux : les creux et sommets des jours passés.
 # Une idée peut aussi se limiter : classes (classes d'actifs), markets (liste de marchés), max_spread_pct (écart
 # achat-vente maximal, en %), when ([de, à], heures de Paris). per_cycle remplace pour elle la limite par minute.
 # orders: false la garde sur le papier : aucun ordre réel. C'est le cas des nouveaux explorateurs tant que la
@@ -119,6 +119,19 @@ ideas:
      markets: [US500, US100, US30, RTY, NVDA, TSLA, AAPL, MSFT, AMZN, META, GOOGL, AMD]}
   - {name: us-15h35-vente, kind: clock, at: "15:35", side: fade,   hold: 60, angle: horloge, orders: false, per_cycle: 20,
      markets: [US500, US100, US30, RTY, NVDA, TSLA, AAPL, MSFT, AMZN, META, GOOGL, AMD]}
+
+  # --- Explorateur Niveaux (13 décembre 2026) : la méthode de la vidéo Kasper Trading, demandée par Ben ---
+  # Sur l'or en bougies de 10 minutes : les creux et sommets des trois derniers jours, et quand le cours passe sous un
+  # creux, achat dessous entre 4 h et 6 h, 10 h et 12 h ou 16 h et 18 h, objectif au dernier sommet, sortie par paliers
+  # (à +1 fois le risque le stop passe au prix d'entrée, à +2 fois les deux tiers sont vendus). Vente en miroir au-dessus
+  # d'un sommet. La règle et ses réglages sont ceux de fast/killzone.py, qui la mesure sur l'historique : ne pas les
+  # régler ici. Deux entrées : reprise (une bougie a reclôturé au-dessus du creux) et sous (ordre 0,15 % sous le creux).
+  # « fade » est la méthode, « follow » son contraire au même instant (vendre la cassure, mêmes distances).
+  # L'or seul : c'est le marché de la vidéo, et les 25 marchés mesurés ensemble perdent (fast/RESULTATS-killzone.md).
+  - {name: creux-reprise,       kind: level, entry: reprise, side: fade,   hold: 1440, angle: niveaux, orders: false, markets: [GOLD]}
+  - {name: creux-reprise-suivi, kind: level, entry: reprise, side: follow, hold: 1440, angle: niveaux, orders: false, markets: [GOLD]}
+  - {name: creux-ordre,         kind: level, entry: sous,    side: fade,   hold: 1440, angle: niveaux, orders: false, markets: [GOLD]}
+  - {name: creux-ordre-suivi,   kind: level, entry: sous,    side: follow, hold: 1440, angle: niveaux, orders: false, markets: [GOLD]}
 
 review:
   cost_split_pct: 0.50       # écart achat-vente au-dessus duquel un marché est « cher » : bilan tenu à part

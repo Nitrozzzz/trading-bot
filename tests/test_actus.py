@@ -1,5 +1,7 @@
 """Actus par action (fast/actus.py) : faux serveur, aucune requête réelle."""
 
+import json
+
 import pandas as pd
 
 from fast import actus
@@ -89,3 +91,82 @@ def test_finnhub_check_counts_per_stock_and_span_with_the_key_in_a_header(monkey
             return Reply(401, {"error": "Invalid API key"})
 
     assert actus.finnhub_check("clé", pd.Timestamp("2026-12-13", tz="UTC"), session=Closed(), say=lines.append) == 1
+
+
+def test_latency_summary_gives_the_delay_of_each_source_and_who_announced_first():
+    at = lambda minute, second=0: (pd.Timestamp("2026-12-14 15:00", tz="UTC") + pd.Timedelta(minutes=minute, seconds=second)).isoformat()
+    rows = []
+    for k in range(6):   # six dépêches Alpaca reçues 20 secondes après leur publication, six de Finnhub 90 secondes après
+        rows.append({"flux": "alpaca", "recu_utc": at(40 * k, 20), "publie_utc": at(40 * k), "actions": "NVDA XYZ", "source": "fiscal.ai", "site": "x", "cle": f"a{k}"})
+        rows.append({"flux": "finnhub", "recu_utc": at(40 * k + 5, 30), "publie_utc": at(40 * k + 4), "actions": "NVDA", "source": "Benzinga", "site": "", "cle": f"f{k}"})
+    rows.append({"flux": "finnhub", "recu_utc": at(100), "publie_utc": at(99), "actions": "TSLA", "source": "Yahoo", "site": "", "cle": "f98"})
+    rows.append({"flux": "alpaca", "recu_utc": at(7), "publie_utc": "", "actions": "ZZZ", "source": "fiscal.ai", "site": "x", "cle": "a77"})   # sans heure de publication
+    summary = actus.latency_summary(pd.DataFrame(rows))
+    feeds = {r["flux"]: r for r in summary["flux"]}
+    assert feeds["alpaca"]["depeches"] == 6 and feeds["alpaca"]["median_s"] == 20 and feeds["alpaca"]["sous_une_minute"] == 1.0
+    assert feeds["finnhub"]["depeches"] == 7 and feeds["finnhub"]["median_s"] == 90
+    assert [(r["flux"], r["source"], r["depeches"]) for r in summary["sources"]] == [("alpaca", "fiscal.ai", 6), ("finnhub", "Benzinga", 6)]
+    events = summary["evenements"]
+    nvda = [e for e in events if e["action"] == "NVDA"]
+    # NVDA : six événements ouverts par Alpaca, Finnhub suit 5 min 10 s après. TSLA : un événement vu par Finnhub seul.
+    assert len(nvda) == 6 and all(e["premier"] == "alpaca" and e["autre_s"] == 310 for e in nvda)
+    assert [(e["action"], e["premier"], e["autre_s"]) for e in events if e["action"] != "NVDA"] == [("TSLA", "finnhub", None)]
+    text = actus.latency_markdown(summary, pd.Timestamp("2026-12-14 15:00", tz="UTC"), pd.Timestamp("2026-12-14 20:30", tz="UTC"), {"alpaca": 7, "finnhub": 7})
+    assert "| alpaca | 6 | 20 s | 20 s | 100 % |" in text and "| finnhub | Benzinga | 6 | 90 s |" in text
+    assert "| alpaca | 6 | 6 | 5,2 min |" in text and "| finnhub | 1 | 0 | n. d. |" in text
+
+
+def test_listen_notes_arrival_times_without_texts_and_resumes_a_dropped_stream(tmp_path):
+    now = [pd.Timestamp("2026-12-14 15:00", tz="UTC")]
+    clock = lambda: now[0]
+
+    class Link:
+        def __init__(self, messages):
+            self.messages = list(messages)
+
+        def recv(self):
+            now[0] += pd.Timedelta(seconds=2)
+            if not self.messages:
+                raise TimeoutError("timed out")
+            item = self.messages.pop(0)
+            if isinstance(item, Exception):
+                raise item
+            return item
+
+        def close(self):
+            pass
+
+    news = lambda key, symbol: json.dumps([{"T": "n", "id": key, "headline": "TITRE SECRET", "created_at": (now[0] - pd.Timedelta(seconds=10)).isoformat(),
+                                             "symbols": [symbol], "source": "fiscal.ai", "url": "https://www.prnewswire.com/x"}])
+    links = [Link(["__n1__", ConnectionError("coupé")]), Link(["__n2__"])]
+    opened = []
+
+    def connect():
+        link = links[len(opened)]
+        link.messages = [news(len(opened) + 1, "NVDA") if m == "__n1__" or m == "__n2__" else m for m in link.messages]
+        opened.append(link)
+        return link
+
+    class Finnhub:
+        calls = 0
+
+        def get(self, url, headers=None, params=None, timeout=None):
+            Finnhub.calls += 1
+            items = [{"id": 1, "datetime": int((now[0] - pd.Timedelta(hours=3)).timestamp()), "source": "Yahoo", "headline": "TITRE SECRET"}]
+            if Finnhub.calls > len(actus.WATCH):   # au deuxième tour, une dépêche nouvelle pour chaque action
+                items.append({"id": 1000 + Finnhub.calls, "datetime": int((now[0] - pd.Timedelta(seconds=45)).timestamp()), "source": "Benzinga", "headline": "TITRE SECRET"})
+            return Reply(200, items)
+
+    lines = []
+    report = tmp_path / "rapport.md"
+    assert actus.listen("clé", "secret", "jeton", 0.05, out=tmp_path, report=report, say=lines.append, connect=connect, http=Finnhub(),
+                        clock=clock, sleep=lambda seconds: None) == 0
+    table = pd.read_csv(tmp_path / "retard-2026-12-14.csv")
+    assert list(table.columns) == actus.LATENCY_FIELDS and len(opened) == 2          # le flux coupé a été repris
+    assert "TITRE SECRET" not in (tmp_path / "retard-2026-12-14.csv").read_text() and "TITRE SECRET" not in report.read_text()
+    alpaca = table[table["flux"] == "alpaca"]
+    assert list(alpaca["cle"]) == ["a1", "a2"] and set(alpaca["site"]) == {"www.prnewswire.com"} and set(alpaca["actions"]) == {"NVDA"}
+    finnhub = table[table["flux"] == "finnhub"]
+    # Ce qui était déjà là au premier tour n'est pas noté ; les dépêches nouvelles du deuxième tour le sont.
+    assert len(finnhub) >= 1 and set(finnhub["source"]) == {"Benzinga"} and not finnhub["cle"].eq("f1").any()
+    assert any("flux Alpaca coupé" in line for line in lines) and "Retard par flux" in report.read_text()

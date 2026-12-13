@@ -213,6 +213,7 @@ def config() -> dict:
     """Les réglages de l'explorateur, limités aux marchés courants : le rejeu porte sur des marchés
     liquides, et ses passages doivent rester comparables entre eux."""
     cfg = explore.load_config()
+    cfg["ideas"] = [idea for idea in cfg["ideas"] if idea["kind"] != "level"]   # les idées à niveaux ont leur propre rejeu, sur de vraies bougies : fast/killzone.py
     split = cfg["review"].get("cost_split_pct")
     if split is not None:
         cfg["max_spread_pct"] = min(cfg["max_spread_pct"], split)

@@ -1,4 +1,4 @@
-"""Explorateurs par angle (fast/explore.py) : filtres d'idée, meneur et suiveurs, horloge, idées sur le papier, revue."""
+"""Explorateurs par angle (fast/explore.py) : filtres d'idée, meneur et suiveurs, horloge, niveaux, idées sur le papier, revue."""
 
 from datetime import timedelta
 
@@ -6,8 +6,9 @@ import pandas as pd
 import pytest
 import yaml
 
-from fast import explore
+from fast import explore, killzone as kz, replay
 from tests.test_fast import EXPLORE_START, explore_config, explore_desk, market_row
+from tests.test_fvg import BARS, SPREAD, frame
 
 MOVE = {"name": "elan-5", "kind": "move", "window": 5, "z": 4.0, "side": "follow", "hold": 30}
 
@@ -178,7 +179,8 @@ def test_config_refuses_an_idea_it_cannot_run(tmp_path):
     assert [idea["angle"] for idea in cfg["ideas"]] == ["reaction"] * 3      # sans explorateur déclaré : Réaction
     assert load(lead | {"followers": None, "follower_classes": ["SHARES"]})
     for broken in (lead | {"leader": None}, lead | {"followers": []}, clock | {"markets": []}, clock | {"at": "25:00"},
-                   MOVE | {"angle": "inconnu"}, MOVE | {"when": [8]}, MOVE | {"when": [8, 30]}, MOVE | {"kind": "autre"}):
+                   MOVE | {"angle": "inconnu"}, MOVE | {"when": [8]}, MOVE | {"when": [8, 30]}, MOVE | {"kind": "autre"},
+                   LEVEL | {"entry": "autre"}, LEVEL | {"markets": []}):
         with pytest.raises(ValueError):
             load(broken)
 
@@ -258,3 +260,152 @@ def test_session_keeps_and_resumes_recent_prices_only_when_given_a_folder(tmp_pa
     assert "cours récents repris pour 0 marchés" in run(EXPLORE_START + timedelta(minutes=12), 10, tmp_path / "cours")
     assert (tmp_path / "cours" / "recent.json.gz").exists()
     assert "cours récents repris pour 1 marchés" in run(EXPLORE_START + timedelta(minutes=24), 10, tmp_path / "cours")
+
+
+# --- Explorateur Niveaux : la méthode de la vidéo Kasper Trading (règle de fast/killzone.py) en direct ---
+
+LEVEL = {"name": "creux-reprise", "kind": "level", "entry": "reprise", "side": "fade", "hold": 1440, "angle": "niveaux",
+         "orders": False, "markets": ["GOLD"]}
+REPRISE = [LEVEL, LEVEL | {"name": "creux-reprise-suivi", "side": "follow"}]
+ORDER = [LEVEL | {"name": "creux-ordre", "entry": "sous"}, LEVEL | {"name": "creux-ordre-suivi", "entry": "sous", "side": "follow"}]
+RISK = 99.21 - 98.48     # reprise : achat 99,21 (prix vendeur), stop un écart sous le plus bas du passage (98,5)
+
+
+@pytest.fixture
+def minute_levels(monkeypatch):
+    """Niveaux lus sur des bougies d'une minute, avec les réglages réduits des tests de fast/killzone.py."""
+    monkeypatch.setattr(explore, "LEVEL_STEP", 1)
+    for name, value in {"PIVOT_MIN": 3, "LOOKBACK_MIN": 240, "SWEEP_MIN": 5}.items():
+        monkeypatch.setattr(kz, name, value)
+
+
+def gold(mid, status="TRADEABLE"):
+    return [{"epic": "GOLD", "instrumentType": "COMMODITIES", "bid": mid - SPREAD / 2, "offer": mid + SPREAD / 2,
+             "marketStatus": status, "percentageChange": 0.0}]
+
+
+def known(bars, ideas=REPRISE, start="2026-12-10 03:40", flip=None):
+    """Une mémoire des cours qui connaît déjà ces bougies (4 h 40 à Paris), comme après leur reprise chez le courtier.
+    Rend aussi l'heure de la bougie suivante et de quoi jouer une lecture : play(cours milieu, minutes après)."""
+    tape, history, book, rows = explore.Tape([5]), frame(bars, start, flip), {}, []
+    tape.bars["GOLD"] = {int(stamp.timestamp() // 60): row for stamp, row in
+                         zip(history.index, history[["open", "high", "low", "close", "spread"]].to_numpy().tolist())}
+    now, cfg = history.index[-1].to_pydatetime() + timedelta(minutes=1), explore_config(ideas=ideas)
+    play = lambda mid, minutes=0.0, status="TRADEABLE": explore.cycle(cfg, tape, book, gold(mid, status), now + timedelta(minutes=minutes), rows)
+    return play, book, rows, cfg
+
+
+def test_a_level_idea_buys_the_swept_low_then_steps_out_and_its_mirror_sells_it(minute_levels):
+    # Creux de 99,0 percé à 98,5, première clôture repassée au-dessus à la bougie 17 : l'achat part à la lecture suivante.
+    play, book, rows, cfg = known(BARS[:18])
+    assert play(99.2)["entrees"] == 2 and play(99.2, 0.3)["entrees"] == 0
+    buy, sell = book[("creux-reprise", "GOLD")], book[("creux-reprise-suivi", "GOLD")]
+    assert (buy["direction"], buy["entree"], buy["stop"], buy["objectif"]) == (1, pytest.approx(99.21), pytest.approx(98.48), pytest.approx(102.98))
+    assert buy["papier"] and buy["explorateur"] == "niveaux" and buy["force"] == pytest.approx(3.77 / RISK, abs=0.01)
+    assert buy["mouvement_pct"] == pytest.approx(RISK / 99.21 * 100, abs=1e-4)     # la distance au stop, en %
+    # Le contraire vend au même instant, de l'autre côté de l'écart, stop et objectif aux mêmes distances.
+    assert (sell["direction"], sell["entree"], sell["stop"], sell["objectif"]) == (-1, pytest.approx(99.19), pytest.approx(99.19 + RISK), pytest.approx(99.19 - 3.77))
+
+    play(100.0, 1)     # +1 fois le risque : le stop de l'achat passe au prix d'entrée ; la vente touche son stop
+    assert buy["stop"] == buy["entree"] and "vendu" not in buy
+    assert (rows[-1]["idee"], rows[-1]["note"], rows[-1]["sortie"]) == ("creux-reprise-suivi", "stop", pytest.approx(99.19 + RISK))
+    assert rows[-1]["resultat_pct"] == pytest.approx(-RISK / 99.19 * 100, abs=1e-3)
+    play(100.8, 2)     # +2 fois le risque : les deux tiers sont vendus à 99,21 + 2 risques
+    assert buy["vendu"] == [kz.PARTIAL, pytest.approx(99.21 + 2 * RISK)] and len(rows) == 1
+    play(99.0, 3)      # retour sous l'entrée : le dernier tiers sort au prix d'entrée
+    done = rows[-1]
+    assert (done["idee"], done["note"], done["sens"]) == ("creux-reprise", "partiel puis entrée", "achat") and not book
+    assert done["sortie"] == pytest.approx(2 / 3 * (99.21 + 2 * RISK) + 1 / 3 * 99.21)
+    assert done["resultat_pct"] / done["mouvement_pct"] == pytest.approx(2 / 3 * 2, abs=1e-3)     # le gain en nombre de risques
+    assert done["brut_pct"] == pytest.approx(done["resultat_pct"] + SPREAD / 99.2 * 100, abs=1e-3) and done["reel"] == 0
+
+    # La revue dit comment ces trades finissent.
+    trades = pd.DataFrame(rows).reindex(columns=explore.TRADE_FIELDS)
+    trades["ouverture_utc"] = pd.to_datetime(trades["ouverture_utc"], utc=True)
+    result = explore.review(trades, cfg)
+    ends = {r["idee"]: r for r in result["levels"]}
+    assert ends["creux-reprise"]["partiel puis entrée"] == 1.0 and ends["creux-reprise"]["r"] == pytest.approx(4 / 3, abs=1e-3)
+    assert ends["creux-reprise-suivi"]["stop"] == 1.0 and ends["creux-reprise-suivi"]["r"] == pytest.approx(-1.0, abs=1e-3)
+    assert "## Niveaux : comment les trades finissent" in explore.to_markdown(result, trades, cfg)
+
+
+def test_a_level_trade_reaches_its_target_and_a_sale_above_a_high_is_the_mirror(minute_levels):
+    play, book, rows, _ = known(BARS[:18])
+    play(99.2), play(100.8, 1), play(103.1, 2)     # deux tiers vendus à +2 risques, le reste à l'objectif
+    done = next(r for r in rows if r["idee"] == "creux-reprise")
+    assert done["note"] == "objectif" and done["sortie"] == pytest.approx(2 / 3 * (99.21 + 2 * RISK) + 1 / 3 * 102.98)
+    # Les mêmes cours retournés : un sommet de 101,0 dépassé puis repris, la méthode vend.
+    play, book, rows, _ = known(BARS[:18], flip=200.0)
+    assert play(100.8)["entrees"] == 2
+    sell, buy = book[("creux-reprise", "GOLD")], book[("creux-reprise-suivi", "GOLD")]
+    assert (sell["direction"], sell["entree"], sell["stop"], sell["objectif"]) == (-1, pytest.approx(100.79), pytest.approx(101.52), pytest.approx(97.02))
+    assert (buy["direction"], buy["entree"], buy["stop"], buy["objectif"]) == (1, pytest.approx(100.81), pytest.approx(100.81 - RISK), pytest.approx(100.81 + 3.77))
+
+
+def test_an_order_under_the_low_is_filled_at_its_price_once_per_candle_and_only_inside_a_window(minute_levels):
+    limit = 99.0 * (1 - kz.UNDER)                  # ordre 0,15 % sous le creux de 99,0, stop 0,30 % plus bas
+    play, book, rows, _ = known(BARS[:16], ORDER)
+    assert play(98.86)["entrees"] == 0             # prix vendeur encore au-dessus de l'ordre
+    assert play(98.84, 0.2)["entrees"] == 2
+    buy = book[("creux-ordre", "GOLD")]
+    assert (buy["entree"], buy["stop"], buy["objectif"]) == (pytest.approx(limit), pytest.approx(limit * (1 - kz.STOP_PCT)), pytest.approx(102.98))
+    assert book[("creux-ordre-suivi", "GOLD")]["entree"] == pytest.approx(limit - SPREAD)
+    play(98.5, 0.4)                                # la chute continue : stop plein pour l'achat, +1 risque pour la vente
+    assert (rows[-1]["idee"], rows[-1]["note"], rows[-1]["sortie"]) == ("creux-ordre", "stop", pytest.approx(limit * (1 - kz.STOP_PCT)))
+    # Le cours revient sur l'ordre dans la même bougie : la vente sort à son prix d'entrée, et aucune des deux idées ne rentre.
+    assert play(98.84, 0.6)["entrees"] == 0 and not book
+    assert (rows[-1]["idee"], rows[-1]["note"], rows[-1]["resultat_pct"]) == ("creux-ordre-suivi", "entrée", 0.0)
+    # Hors des fenêtres de la vidéo (7 h 56 à Paris), rien ne part.
+    play, book, _, _ = known(BARS[:16], ORDER, start="2026-12-10 06:40")
+    assert play(98.84)["entrees"] == 0 and not book
+    # C'est l'heure de l'achat qui compte : décidé à 5 h 59, l'achat de 6 h 00 ne part pas ; décidé à 9 h 59, celui de 10 h 00 part.
+    assert known(BARS[:18], start="2026-12-10 04:42")[0](99.2)["entrees"] == 0
+    assert known(BARS[:18], start="2026-12-10 08:42")[0](99.2)["entrees"] == 2
+
+
+def test_of_two_orders_reached_in_the_same_candle_only_the_higher_one_touched_first_is_taken(minute_levels):
+    # Creux de 99,0 puis de 99,6 (les bougies de tests/test_killzone.py) : le cours tombe d'un coup sous les deux ordres.
+    two = [(101.0, 101.4, 100.9, 101.3), (101.3, 101.8, 101.2, 101.7), (101.7, 102.4, 101.6, 102.3), (102.3, 103.0, 102.2, 102.5),
+           (102.5, 102.6, 101.4, 101.5), (101.5, 101.6, 100.4, 100.5), (100.5, 100.6, 99.4, 99.5), (99.5, 99.7, 99.0, 99.6),
+           (99.6, 100.4, 99.5, 100.3), (100.3, 100.9, 100.2, 100.8), (100.8, 101.0, 100.3, 100.4), (100.4, 100.5, 99.9, 100.0),
+           (100.0, 100.2, 99.6, 100.1), (100.1, 100.6, 100.0, 100.5), (100.5, 100.8, 100.3, 100.6), (100.6, 100.7, 100.1, 100.2)]
+    play, book, rows, _ = known(two, ORDER)
+    assert play(98.84)["entrees"] == 2
+    assert book[("creux-ordre", "GOLD")]["entree"] == pytest.approx(99.6 * (1 - kz.UNDER))     # pas l'ordre du bas (98,85)
+    play(98.84, 0.3)                                                                            # déjà sous son stop : perte pleine
+    assert (rows[0]["idee"], rows[0]["note"]) == ("creux-ordre", "stop")
+    assert play(98.84, 0.6)["entrees"] == 0                                                     # l'ordre du bas n'est pas pris dans cette bougie
+
+
+def test_a_level_trade_leaves_at_the_last_price_seen_when_its_market_stays_closed(minute_levels):
+    play, book, rows, _ = known(BARS[:18])
+    play(99.2), play(99.6, 1)
+    play(99.6, 2, "CLOSED"), play(99.6, 121, "CLOSED")       # une heure de pause ne ferme rien
+    assert len(book) == 2 and not rows
+    play(99.6, 122, "CLOSED")                                 # deux heures : sortie au dernier cours vu, comme avant un week-end
+    assert not book and {r["note"] for r in rows} == {"marché fermé : dernier cours vu"}
+    assert next(r for r in rows if r["sens"] == "achat")["sortie"] == pytest.approx(99.59)
+
+
+def test_level_ideas_are_described_and_start_from_the_broker_candles():
+    cfg = explore.load_config()
+    chosen = [idea for idea in cfg["ideas"] if idea["kind"] == "level"]
+    assert {idea["name"] for idea in chosen} == {"creux-reprise", "creux-reprise-suivi", "creux-ordre", "creux-ordre-suivi"}
+    assert all(idea["markets"] == ["GOLD"] and idea["orders"] is False and idea["hold"] == kz.HOLD_MIN for idea in chosen)
+    assert not [idea for idea in replay.config()["ideas"] if idea["kind"] == "level"]     # leur rejeu : fast/killzone.py
+
+    class Broker:
+        def candles(self, epic, resolution, start, end):     # dix bougies de 5 minutes
+            index = pd.date_range(end.floor("10min") - pd.Timedelta(minutes=50), periods=10, freq="5min")
+            return pd.DataFrame({"open": 100.0, "high": [101.0, 102.0] * 5, "low": [99.0, 98.0] * 5, "close": 100.5, "volume": 0.0, "spread": 0.02}, index=index)
+
+    tape = explore.Tape([5])
+    explore.load_candles(Broker(), cfg, tape, EXPLORE_START)
+    bars = tape.bars["GOLD"]
+    assert len(bars) == 5 and all(bar == [100.0, 102.0, 98.0, 100.5, 0.02] for bar in bars.values())
+    assert [b - a for a, b in zip(list(bars), list(bars)[1:])] == [10] * 4
+    tape.candle(explore.quote(gold(103.0)[0]), EXPLORE_START)                    # la lecture suivante ouvre une nouvelle bougie
+    assert len(tape.bars["GOLD"]) == 6 and tape.bars["GOLD"][explore.bar_start(EXPLORE_START)] == pytest.approx([103.0, 103.0, 103.0, 103.0, SPREAD])
+    blind = explore.Tape([5])
+    explore.load_candles(object(), cfg, blind, EXPLORE_START)                    # courtier illisible : le passage repart sans bougies
+    assert not blind.bars
