@@ -54,18 +54,18 @@ VIDEO = {"marche": "GOLD", "debut": "2026-12-10 03:50", "fin": "2026-12-10 04:20
          "trace": "2026-12-10 04:11", "entree": 3781.6, "stop": 3774.45, "objectif": 3795.50}
 
 
-def _pivots(low: np.ndarray) -> np.ndarray:
-    """Indices des creux : la bougie dont le plus bas est le plus bas des PIVOT bougies de chaque côté."""
-    floor = pd.Series(low).rolling(2 * PIVOT + 1, center=True).min().to_numpy()
+def _pivots(low: np.ndarray, pivot: int = PIVOT) -> np.ndarray:
+    """Indices des creux : la bougie dont le plus bas est le plus bas des `pivot` bougies de chaque côté."""
+    floor = pd.Series(low).rolling(2 * pivot + 1, center=True).min().to_numpy()
     return np.flatnonzero(low == floor)
 
 
-def _pierced(low: np.ndarray, pivots: np.ndarray) -> np.ndarray:
-    """Pour chaque creux, la première bougie qui passe dessous parmi les LOOKBACK suivantes (len(low) si aucune)."""
+def _pierced(low: np.ndarray, pivots: np.ndarray, pivot: int = PIVOT, lookback: int = LOOKBACK) -> np.ndarray:
+    """Pour chaque creux, la première bougie qui passe dessous parmi les `lookback` suivantes (len(low) si aucune)."""
     out = np.full(len(pivots), len(low), dtype=np.int64)
     for rank, j in enumerate(pivots):
-        start = j + PIVOT + 1
-        below = low[start:start + LOOKBACK] < low[j]
+        start = j + pivot + 1
+        below = low[start:start + lookback] < low[j]
         first = int(below.argmax()) if len(below) else 0
         if len(below) and below[first]:
             out[rank] = start + first
