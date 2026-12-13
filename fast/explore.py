@@ -457,8 +457,8 @@ def clocks(ideas: list[dict], quotes: dict, tape: Tape, now: datetime) -> list[d
 def levels(ideas: list[dict], quotes: dict, tape: Tape) -> list[dict]:
     """Idées à niveaux : la méthode de la vidéo Kasper Trading, avec la règle et les réglages de fast/killzone.py.
     Sur les bougies de 10 minutes du marché, un creux est le plus bas des trois heures de chaque côté et compte trois
-    jours ; l'entrée suit de deux heures au plus le passage du cours sous un creux intact, entre 4 h et 6 h, 10 h et
-    12 h ou 16 h et 18 h (heure de Paris). entry: reprise achète quand une bougie a reclôturé au-dessus du creux,
+    jours ; l'entrée suit de deux heures au plus le passage du cours sous un creux intact, et l'achat se fait entre 4 h
+    et 6 h, 10 h et 12 h ou 16 h et 18 h (heure de Paris). entry: reprise achète quand une bougie a reclôturé au-dessus du creux,
     stop un écart sous le plus bas ; entry: sous achète 0,15 % sous le creux, stop 0,30 % plus bas. L'objectif est le
     plus haut sommet intact, à deux fois le risque au moins. La vente au-dessus d'un sommet est le miroir.
     « fade » est la méthode. « follow » est son contraire : au même instant, le sens inverse, stop et objectif aux
@@ -477,11 +477,14 @@ def levels(ideas: list[dict], quotes: dict, tape: Tape) -> list[dict]:
         m = fvg.prepare(frame, LEVEL_STEP)
         o, h, l, c, sp, last = (m[k] for k in ("open", "high", "low", "close", "spread", "last"))
         newest, width = len(c) - 1, q["offer"] - q["bid"]
+        if m["stamps"][newest].tz_convert(PARIS).hour not in killzone.HOURS:
+            continue   # hors des fenêtres horaires : c'est l'heure de l'achat qui compte
         for way, prices in ((1, (o, h, l, c)), (-1, (-o, -l, -h, -c))):   # la vente : les mêmes cours, signe inversé
-            for s in killzone.setups(*prices, sp, last, LEVEL_STEP):
-                # Seule compte l'occasion dont l'entrée tombe dans la bougie en cours, signalée dans une fenêtre horaire.
-                if s["fill"] != newest or m["stamps"][s["signal"]].tz_convert(PARIS).hour not in killzone.HOURS:
-                    continue
+            # Seules comptent les occasions dont l'entrée tombe dans la bougie en cours. De plusieurs ordres atteints
+            # dans cette bougie, le plus haut est touché le premier : lui seul est pris, comme dans le rejeu.
+            ready = sorted((s for s in killzone.setups(*prices, sp, last, LEVEL_STEP) if s["fill"] == newest), key=lambda s: -s["entree"])
+            served = set()
+            for s in ready:
                 paid = way * (q["offer"] if way > 0 else q["bid"])   # le prix payé maintenant, dans le repère de l'occasion
                 if s["at_open"]:
                     if abs(paid - s["entree"]) > width:
@@ -496,8 +499,9 @@ def levels(ideas: list[dict], quotes: dict, tape: Tape) -> list[dict]:
                 if not (risk > 0 and risk >= killzone.MIN_RISK * width and reach >= killzone.MIN_REWARD * risk):   # aussi faux sans sommet
                     continue
                 for idea in chosen:
-                    if idea["entry"] != s["mode"] or epic not in idea["markets"] or not fits(idea, q):
+                    if idea["entry"] != s["mode"] or idea["name"] in served or epic not in idea["markets"] or not fits(idea, q):
                         continue
+                    served.add(idea["name"])
                     sig = _signal(idea, q, -way, reach / risk, risk / abs(entry))
                     price = way * entry - (way * width if idea["side"] == "follow" else 0.0)   # le contraire entre de l'autre côté de l'écart
                     sig.update(price=price, stop=price - sig["direction"] * risk, target=price + sig["direction"] * reach, paper=True)

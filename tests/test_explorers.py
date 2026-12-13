@@ -358,6 +358,23 @@ def test_an_order_under_the_low_is_filled_at_its_price_once_per_candle_and_only_
     # Hors des fenêtres de la vidéo (7 h 56 à Paris), rien ne part.
     play, book, _, _ = known(BARS[:16], ORDER, start="2026-12-10 06:40")
     assert play(98.84)["entrees"] == 0 and not book
+    # C'est l'heure de l'achat qui compte : décidé à 5 h 59, l'achat de 6 h 00 ne part pas ; décidé à 9 h 59, celui de 10 h 00 part.
+    assert known(BARS[:18], start="2026-12-10 04:42")[0](99.2)["entrees"] == 0
+    assert known(BARS[:18], start="2026-12-10 08:42")[0](99.2)["entrees"] == 2
+
+
+def test_of_two_orders_reached_in_the_same_candle_only_the_higher_one_touched_first_is_taken(minute_levels):
+    # Creux de 99,0 puis de 99,6 (les bougies de tests/test_killzone.py) : le cours tombe d'un coup sous les deux ordres.
+    two = [(101.0, 101.4, 100.9, 101.3), (101.3, 101.8, 101.2, 101.7), (101.7, 102.4, 101.6, 102.3), (102.3, 103.0, 102.2, 102.5),
+           (102.5, 102.6, 101.4, 101.5), (101.5, 101.6, 100.4, 100.5), (100.5, 100.6, 99.4, 99.5), (99.5, 99.7, 99.0, 99.6),
+           (99.6, 100.4, 99.5, 100.3), (100.3, 100.9, 100.2, 100.8), (100.8, 101.0, 100.3, 100.4), (100.4, 100.5, 99.9, 100.0),
+           (100.0, 100.2, 99.6, 100.1), (100.1, 100.6, 100.0, 100.5), (100.5, 100.8, 100.3, 100.6), (100.6, 100.7, 100.1, 100.2)]
+    play, book, rows, _ = known(two, ORDER)
+    assert play(98.84)["entrees"] == 2
+    assert book[("creux-ordre", "GOLD")]["entree"] == pytest.approx(99.6 * (1 - kz.UNDER))     # pas l'ordre du bas (98,85)
+    play(98.84, 0.3)                                                                            # déjà sous son stop : perte pleine
+    assert (rows[0]["idee"], rows[0]["note"]) == ("creux-ordre", "stop")
+    assert play(98.84, 0.6)["entrees"] == 0                                                     # l'ordre du bas n'est pas pris dans cette bougie
 
 
 def test_a_level_trade_leaves_at_the_last_price_seen_when_its_market_stays_closed(minute_levels):

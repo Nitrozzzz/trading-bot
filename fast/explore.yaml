@@ -122,12 +122,12 @@ ideas:
 
   # --- Explorateur Niveaux (13 décembre 2026) : la méthode de la vidéo Kasper Trading, demandée par Ben ---
   # Sur l'or en bougies de 10 minutes : les creux et sommets des trois derniers jours, et quand le cours passe sous un
-  # creux entre 4 h et 6 h, 10 h et 12 h ou 16 h et 18 h, achat dessous, objectif au dernier sommet, sortie par paliers
+  # creux, achat dessous entre 4 h et 6 h, 10 h et 12 h ou 16 h et 18 h, objectif au dernier sommet, sortie par paliers
   # (à +1 fois le risque le stop passe au prix d'entrée, à +2 fois les deux tiers sont vendus). Vente en miroir au-dessus
   # d'un sommet. La règle et ses réglages sont ceux de fast/killzone.py, qui la mesure sur l'historique : ne pas les
   # régler ici. Deux entrées : reprise (une bougie a reclôturé au-dessus du creux) et sous (ordre 0,15 % sous le creux).
   # « fade » est la méthode, « follow » son contraire au même instant (vendre la cassure, mêmes distances).
-  # L'or seul : sur 24 mois il finit à zéro, les 25 autres marchés mesurés perdent (fast/RESULTATS-killzone.md).
+  # L'or seul : c'est le marché de la vidéo, et les 25 marchés mesurés ensemble perdent (fast/RESULTATS-killzone.md).
   - {name: creux-reprise,       kind: level, entry: reprise, side: fade,   hold: 1440, angle: niveaux, orders: false, markets: [GOLD]}
   - {name: creux-reprise-suivi, kind: level, entry: reprise, side: follow, hold: 1440, angle: niveaux, orders: false, markets: [GOLD]}
   - {name: creux-ordre,         kind: level, entry: sous,    side: fade,   hold: 1440, angle: niveaux, orders: false, markets: [GOLD]}
