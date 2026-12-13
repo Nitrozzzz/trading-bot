@@ -13,9 +13,17 @@ une seule requête. Pour chaque marché il tient à jour le mouvement habituel
 sur 5, 15 et 60 minutes, le plus haut et le plus bas du jour, et l'état ouvert
 ou fermé. Une idée (fast/explore.yaml) se déclenche quand ce qu'elle guette
 arrive : un mouvement inhabituel, un record du jour franchi, une réouverture
-loin de la clôture de la veille, ou toutes les heures les plus fortes hausses
-et baisses du jour. Chaque idée existe dans les deux sens, suivre
-ou prendre à contre-pied, parce qu'on ne sait pas d'avance lequel gagne.
+loin de la clôture de la veille, toutes les heures les plus fortes hausses
+et baisses du jour, le mouvement inhabituel d'un marché meneur que ses
+suiveurs n'ont pas encore suivi, ou une heure fixe de la journée. Chaque idée
+existe dans les deux sens, suivre ou prendre à contre-pied, parce qu'on ne
+sait pas d'avance lequel gagne.
+
+Chaque idée appartient à un explorateur, qui regarde le marché sous un angle :
+Réaction, Patience, Liens, Horloge. La revue classe les explorateurs, montre
+où une idée voit juste avant frais, et découpe chaque idée par moment de la
+journée. Avec chaque trade sont notés l'explorateur, le mouvement habituel
+du marché et sa variation du jour.
 
 Un trade est noté au prix coté à la minute où l'idée se déclenche : achat au
 prix vendeur, vente au prix acheteur. L'écart est donc payé, comme sur le
@@ -37,6 +45,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import json
 import math
 import os
@@ -58,6 +67,8 @@ UTC = ZoneInfo("UTC")
 ROOT = Path(__file__).resolve().parent
 CONFIG = ROOT / "explore.yaml"
 STATE_DIR = ROOT / "state" / "explore"
+TAPE_DIR = ROOT / "data" / "explore-tape"   # cours récents, hors du dépôt : le cache du workflow les passe d'un relais au suivant
+TAPE_MAX_AGE_MINUTES = 20                   # des cours gardés depuis plus longtemps ne sont pas repris
 REPORT = ROOT / "RESULTATS-exploration.md"
 PROMOTION = ROOT / "promotion.yaml"                           # critères de promotion vers le compte Règles
 REPLAY_SUMMARY = ROOT / "data" / "exploration-historique.csv"   # bilan par case du rejeu sur l'historique
@@ -71,7 +82,13 @@ JUMP_READINGS = 3      # lectures de suite au même cours hors norme avant de l'
 CLOSE_RETRY_MINUTES = 5   # délai avant de redemander une fermeture refusée
 TRADE_FIELDS = ["ouverture_utc", "fermeture_utc", "marche", "classe", "idee", "sens", "force", "mouvement_pct",
                 "ecart_pct", "entree", "sortie", "brut_pct", "resultat_pct", "reel", "note",
-                "taille", "prix_reel_entree", "prix_reel_sortie", "resultat_reel_pct", "resultat_eur"]
+                "taille", "prix_reel_entree", "prix_reel_sortie", "resultat_reel_pct", "resultat_eur",
+                "explorateur", "habituel_pct", "jour_pct"]   # contexte du trade, noté depuis le 13 décembre 2026
+KINDS = ("move", "breakout", "gap", "rank", "lead", "clock")
+# Un explorateur regarde le marché sous un angle : chaque idée appartient à l'un d'eux, et la revue les classe.
+ANGLES = {"reaction": "Réaction", "patience": "Patience", "horloge": "Horloge", "liens": "Liens", "tri": "Tri"}
+SESSIONS = (("nuit", 22, 8), ("matin", 8, 14), ("après-midi", 14, 18), ("soir", 18, 22))   # heure de Paris, pour la revue
+CLOCK_GRACE_MINUTES = 5   # une idée d'horloge part dans les cinq minutes qui suivent son heure, une fois par jour
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 CLASS_NAMES = {"INDICES": "Indices", "CURRENCIES": "Devises", "COMMODITIES": "Matières premières",
                "CRYPTOCURRENCIES": "Crypto", "SHARES": "Actions"}
@@ -83,8 +100,17 @@ def load_config(path: Path = CONFIG) -> dict:
     if len(set(names)) != len(names):
         raise ValueError("Deux idées portent le même nom")
     for idea in cfg["ideas"]:
-        if idea["kind"] not in ("move", "breakout", "gap", "rank") or idea["side"] not in ("follow", "fade"):
+        idea.setdefault("angle", "reaction")
+        if idea["kind"] not in KINDS or idea["side"] not in ("follow", "fade") or idea["angle"] not in ANGLES:
             raise ValueError(f"Idée mal décrite : {idea['name']}")
+        if idea["kind"] == "lead" and not (idea.get("leader") and (idea.get("followers") or idea.get("follower_classes"))):
+            raise ValueError(f"Idée de meneur sans meneur ou sans suiveurs : {idea['name']}")
+        if idea["kind"] == "clock":
+            clock_time.fromisoformat(idea["at"])
+            if not idea.get("markets"):
+                raise ValueError(f"Idée d'horloge sans liste de marchés : {idea['name']}")
+        if idea.get("when") is not None and not (len(idea["when"]) == 2 and all(0 <= hour <= 24 for hour in idea["when"])):
+            raise ValueError(f"Heures mal décrites : {idea['name']}")
     for key in ("max_spread_pct", "orders_max_spread_pct"):   # vide : pas de plafond, quel que soit l'écart du marché
         if cfg.get(key) is None:
             cfg[key] = float("inf")
@@ -158,21 +184,23 @@ class Tape:
 
     @staticmethod
     def _past(series, now: datetime, minutes: int) -> float | None:
+        """Le cours d'il y a `minutes` minutes : la mesure la plus proche de cet instant, à 45 secondes près.
+        La mémoire est lue de la plus récente à la plus ancienne : une fenêtre courte ne relit pas tout."""
         target = now - timedelta(minutes=minutes)
         best = None
-        for stamp, mid in series:
+        for stamp, mid in reversed(series):
             gap = (stamp - target).total_seconds()
-            if gap > NEAR_SECONDS:
+            if gap < -NEAR_SECONDS:
                 break
-            if gap >= -NEAR_SECONDS and (best is None or abs(gap) < best[0]):
+            if gap <= NEAR_SECONDS and (best is None or abs(gap) < best[0]):
                 best = (abs(gap), mid)
         return best[1] if best else None
 
     def _extreme(self, q: dict, now: datetime):
         """Record du jour franchi : (sens, âge du record en minutes, dépassement). Sinon None."""
-        mid, ext = q["mid"], self.extremes.get(q["epic"])
-        if ext is None:
-            self.extremes[q["epic"]] = {"hi": max(mid, q["high"] or mid), "lo": min(mid, q["low"] or mid), "hi_at": now, "lo_at": now}
+        mid, ext, day = q["mid"], self.extremes.get(q["epic"]), now.astimezone(PARIS).toordinal()
+        if ext is None or ext.get("day", day) != day:   # premier cours du marché, ou nouveau jour : les records repartent
+            self.extremes[q["epic"]] = {"hi": max(mid, q["high"] or mid), "lo": min(mid, q["low"] or mid), "hi_at": now, "lo_at": now, "day": day}
             return None
         if mid > ext["hi"]:
             broke = (1, (now - ext["hi_at"]).total_seconds() / 60, mid / ext["hi"] - 1)
@@ -240,6 +268,43 @@ class Tape:
         seen["broke"] = self._extreme(q, now)
         return seen
 
+    def keep_recent(self, folder: Path, now: datetime) -> None:
+        """Garde dans un fichier ce que le passage suivant ne peut pas deviner : les cours des dernières heures, les
+        records du jour, quels marchés étaient ouverts, le dernier cours vu, les relevés déjà faits. Sans cela, chaque
+        relais repart à l'aveugle : pas de mouvement sur une heure avant une heure, pas de record franchi avant deux
+        heures, pas de réouverture vue si le marché était fermé au relais."""
+        folder.mkdir(parents=True, exist_ok=True)
+        data = {"at": now.timestamp(),
+                "series": {epic: [[stamp.timestamp() for stamp, _ in series], [mid for _, mid in series]] for epic, series in self.series.items() if series},
+                "extremes": {epic: [ext["hi"], ext["lo"], ext["hi_at"].timestamp(), ext["lo_at"].timestamp(), ext.get("day")]
+                             for epic, ext in self.extremes.items()},
+                "open": [epic for epic, is_open in self.was_open.items() if is_open],
+                "closed": [epic for epic, is_open in self.was_open.items() if not is_open],
+                "last": {epic: [q["bid"], q["offer"]] for epic, q in self.last.items()}, "ref": self.ref, "ranked": self.ranked}
+        with gzip.open(folder / "recent.json.gz", "wt", encoding="utf-8") as handle:
+            json.dump(data, handle)
+
+    def resume_recent(self, folder: Path, now: datetime) -> int:
+        """Reprend les cours gardés par le passage précédent. Rend le nombre de marchés repris. Un fichier absent,
+        illisible ou gardé depuis plus de vingt minutes est ignoré : le passage repart alors de zéro, comme avant."""
+        try:
+            with gzip.open(folder / "recent.json.gz", "rt", encoding="utf-8") as handle:
+                data = json.load(handle)
+            if not 0 <= now.timestamp() - float(data["at"]) <= TAPE_MAX_AGE_MINUTES * 60:
+                return 0
+            moment = lambda stamp: datetime.fromtimestamp(stamp, PARIS)
+            series = {epic: deque(zip([moment(stamp) for stamp in stamps], [float(mid) for mid in mids]))
+                      for epic, (stamps, mids) in data["series"].items()}
+            extremes = {epic: {"hi": hi, "lo": lo, "hi_at": moment(hi_at), "lo_at": moment(lo_at), "day": day}
+                        for epic, (hi, lo, hi_at, lo_at, day) in data["extremes"].items()}
+            was_open = {**{epic: True for epic in data["open"]}, **{epic: False for epic in data["closed"]}}
+            last = {epic: {"epic": epic, "bid": bid, "offer": offer, "mid": (bid + offer) / 2} for epic, (bid, offer) in data["last"].items()}
+            ref, ranked = {epic: float(mid) for epic, mid in data["ref"].items()}, {name: int(mark) for name, mark in data["ranked"].items()}
+        except Exception:
+            return 0
+        self.series, self.extremes, self.was_open, self.last, self.ref, self.ranked = series, extremes, was_open, last, ref, ranked
+        return len(series)
+
     def save(self, state_dir: Path) -> None:
         """Garde le mouvement habituel de chaque marché, pour que le passage suivant ne reparte pas de zéro."""
         state_dir.mkdir(parents=True, exist_ok=True)
@@ -266,29 +331,101 @@ class Tape:
                     continue
 
 
-def triggers(ideas: list[dict], q: dict, seen: dict, min_move_spreads: float) -> list[dict]:
+def windows(cfg: dict) -> list[int]:
+    """Les fenêtres à suivre, en minutes : celles des idées de mouvement et des idées de meneur."""
+    return sorted({idea["window"] for idea in cfg["ideas"] if idea["kind"] in ("move", "lead")})
+
+
+def paris_hour(now: datetime) -> float:
+    local = now.astimezone(PARIS)
+    return local.hour + local.minute / 60
+
+
+def fits(idea: dict, q: dict, hour: float | None = None) -> bool:
+    """Vrai si l'idée s'applique à ce marché à cette heure. Une idée peut se limiter à des classes d'actifs
+    (classes), à une liste de marchés (markets), à un écart achat-vente maximal (max_spread_pct, en %) et à une
+    plage d'heures de Paris (when: [de, à], qui peut passer minuit)."""
+    if idea.get("classes") and q["kind"] not in idea["classes"]:
+        return False
+    if idea.get("markets") and q["epic"] not in idea["markets"]:
+        return False
+    if idea.get("max_spread_pct") is not None and q["spread"] * 100 > idea["max_spread_pct"]:
+        return False
+    when = idea.get("when")
+    if when and hour is not None:
+        first, last = when
+        return first <= hour < last if first < last else hour >= first or hour < last
+    return True
+
+
+def _signal(idea: dict, q: dict, direction: float, strength: float, move: float, usual: float | None = None) -> dict:
+    """Un signal d'entrée. Il porte aussi le contexte noté avec le trade : l'explorateur de l'idée, le mouvement
+    habituel du marché sur la fenêtre, la variation du jour. paper : l'idée reste sur le papier (orders: false)."""
+    way = 1 if idea["side"] == "follow" else -1
+    return {"idea": idea["name"], "epic": q["epic"], "kind": q["kind"], "direction": way * (1 if direction > 0 else -1),
+            "strength": float(strength), "move": float(move), "hold": idea["hold"], "angle": idea.get("angle", "reaction"),
+            "usual": usual, "day": q.get("change"), "paper": idea.get("orders") is False, "per_cycle": idea.get("per_cycle")}
+
+
+def triggers(ideas: list[dict], q: dict, seen: dict, min_move_spreads: float, hour: float | None = None) -> list[dict]:
     """Les idées que cette mesure déclenche sur ce marché."""
     found = []
     floor = min_move_spreads * q["spread"]   # un mouvement plus petit ne paie pas l'écart
-
-    def signal(idea, direction, strength, move):
-        way = 1 if idea["side"] == "follow" else -1
-        found.append({"idea": idea["name"], "epic": q["epic"], "kind": q["kind"], "direction": way * (1 if direction > 0 else -1),
-                      "strength": float(strength), "move": float(move), "hold": idea["hold"]})
-
     for idea in ideas:
         if idea["kind"] == "move":
             ret, times = seen["moves"].get(idea["window"], (0.0, None))
-            if times is not None and abs(times) >= idea["z"] and abs(ret) >= floor:
-                signal(idea, ret, abs(times), ret)
+            if times is not None and abs(times) >= idea["z"] and abs(ret) >= floor and fits(idea, q, hour):
+                found.append(_signal(idea, q, ret, abs(times), ret, abs(ret / times)))
         elif idea["kind"] == "breakout" and seen["broke"]:
             direction, age, size = seen["broke"]
-            if age >= idea["quiet"] and size >= q["spread"]:
-                signal(idea, direction, size / q["spread"] if q["spread"] else size, direction * size)
+            if age >= idea["quiet"] and size >= q["spread"] and fits(idea, q, hour):
+                found.append(_signal(idea, q, direction, size / q["spread"] if q["spread"] else size, direction * size))
         elif idea["kind"] == "gap" and seen["reopened"]:
             change = q["change"] / 100
-            if abs(q["change"]) >= idea["min_pct"] and abs(change) >= floor:
-                signal(idea, change, abs(q["change"]), change)
+            if abs(q["change"]) >= idea["min_pct"] and abs(change) >= floor and fits(idea, q, hour):
+                found.append(_signal(idea, q, change, abs(q["change"]), change))
+    return found
+
+
+def leads(ideas: list[dict], quotes: dict, seens: dict, hour: float | None = None) -> list[dict]:
+    """Idées de meneur : le meneur fait un mouvement inhabituel sur la fenêtre et le suiveur, lui, n'a pas encore
+    bougé (moins de la moitié du seuil, sur la même fenêtre). « follow » prend le suiveur dans le sens du meneur,
+    « fade » à l'inverse. Les suiveurs sont une liste de marchés (followers) ou des classes entières (follower_classes).
+    Même règle que l'angle « liens » du banc d'essai (fast/lab.py)."""
+    found = []
+    for idea in ideas:
+        if idea["kind"] != "lead":
+            continue
+        ret, times = (seens.get(idea["leader"]) or {"moves": {}})["moves"].get(idea["window"], (0.0, None))
+        if times is None or abs(times) < idea["z"]:
+            continue
+        names = idea.get("followers") or [epic for epic, q in quotes.items() if q["kind"] in idea["follower_classes"]]
+        for epic in names:
+            q, seen = quotes.get(epic), seens.get(epic)
+            if q is None or seen is None or not q["open"] or epic == idea["leader"]:
+                continue
+            own = seen["moves"].get(idea["window"], (0.0, None))[1]
+            if own is not None and abs(own) < idea["z"] / 2 and fits(idea, q, hour):
+                found.append(_signal(idea, q, ret, abs(times), ret, abs(ret / times)))
+    return found
+
+
+def clocks(ideas: list[dict], quotes: dict, tape: Tape, now: datetime) -> list[dict]:
+    """Idées d'horloge : à heure fixe (heure de Paris), « follow » achète et « fade » vend les marchés de la liste,
+    une fois par jour, dans les cinq minutes qui suivent l'heure. Un marché fermé à ce moment-là est sauté."""
+    found = []
+    local = now.astimezone(PARIS)
+    for idea in ideas:
+        if idea["kind"] != "clock":
+            continue
+        late = (local - datetime.combine(local.date(), clock_time.fromisoformat(idea["at"]), PARIS)).total_seconds() / 60
+        if not 0 <= late < CLOCK_GRACE_MINUTES or tape.ranked.get(idea["name"]) == local.toordinal():
+            continue
+        fired = [_signal(idea, quotes[epic], 1, 0.0, 0.0) for epic in idea["markets"]
+                 if epic in quotes and quotes[epic]["open"] and fits(idea, quotes[epic])]
+        if fired:
+            tape.ranked[idea["name"]] = local.toordinal()
+            found += fired
     return found
 
 
@@ -306,18 +443,16 @@ def rankings(ideas: list[dict], quotes: dict, tape: Tape, now: datetime, cfg: di
         tape.ranked[idea["name"]] = period
         if before is None or before == period:
             continue
-        way = 1 if idea["side"] == "follow" else -1
         by_class: dict[tuple, list] = {}
         for q in quotes.values():
             move = q["change"] / 100
             if q["open"] and q["spread"] * 100 <= cfg["max_spread_pct"] and abs(q["change"]) >= idea["min_pct"] \
-                    and abs(move) >= cfg["min_move_spreads"] * q["spread"]:
+                    and abs(move) >= cfg["min_move_spreads"] * q["spread"] and fits(idea, q, paris_hour(now) if idea.get("when") else None):
                 by_class.setdefault((q["kind"], tier(q["spread"] * 100, cfg)), []).append(q)
         for rows in by_class.values():
             rows.sort(key=lambda q: q["change"])
             for q in [r for r in rows[-idea["top"]:] if r["change"] > 0] + [r for r in rows[:idea["top"]] if r["change"] < 0]:
-                found.append({"idea": idea["name"], "epic": q["epic"], "kind": q["kind"], "direction": way * (1 if q["change"] > 0 else -1),
-                              "strength": abs(q["change"]), "move": q["change"] / 100, "hold": idea["hold"]})
+                found.append(_signal(idea, q, q["change"], abs(q["change"]), q["change"] / 100))
     return found
 
 
@@ -327,11 +462,16 @@ def _utc(moment: datetime) -> str:
 
 def open_trade(sig: dict, q: dict, now: datetime) -> dict:
     """Trade noté au prix coté : un achat paie le prix vendeur, une vente reçoit le prix acheteur."""
-    return {"idee": sig["idea"], "marche": q["epic"], "classe": q["kind"], "direction": sig["direction"],
-            "ouverture": now.isoformat(), "sortie_prevue": (now + timedelta(minutes=sig["hold"])).isoformat(),
-            "entree": q["offer"] if sig["direction"] > 0 else q["bid"], "milieu": q["mid"],
-            "force": round(sig["strength"], 2), "mouvement_pct": round(sig["move"] * 100, 4),
-            "ecart_pct": round(q["spread"] * 100, 4), "reel": False}
+    trade = {"idee": sig["idea"], "marche": q["epic"], "classe": q["kind"], "direction": sig["direction"],
+             "ouverture": now.isoformat(), "sortie_prevue": (now + timedelta(minutes=sig["hold"])).isoformat(),
+             "entree": q["offer"] if sig["direction"] > 0 else q["bid"], "milieu": q["mid"],
+             "force": round(sig["strength"], 2), "mouvement_pct": round(sig["move"] * 100, 4),
+             "ecart_pct": round(q["spread"] * 100, 4), "reel": False, "explorateur": sig.get("angle", "reaction"),
+             "habituel_pct": round(sig["usual"] * 100, 4) if sig.get("usual") else "",
+             "jour_pct": round(sig["day"], 3) if sig.get("day") is not None else ""}
+    if sig.get("paper"):
+        trade["papier"] = True   # idée gardée sur le papier : jamais d'ordre réel
+    return trade
 
 
 def _append(path: Path, row: dict) -> None:
@@ -363,7 +503,8 @@ def close_trade(trade: dict, q: dict, now: datetime, state_dir: Path | list, not
            "idee": trade["idee"], "sens": "achat" if way > 0 else "vente", "force": trade["force"],
            "mouvement_pct": trade["mouvement_pct"], "ecart_pct": trade["ecart_pct"], "entree": trade["entree"], "sortie": leave,
            "brut_pct": round(way * (q["mid"] / trade["milieu"] - 1) * 100, 4), "resultat_pct": round(net * 100, 4),
-           "reel": int(bool(trade.get("reel"))), "note": note}
+           "reel": int(bool(trade.get("reel"))), "note": note, "explorateur": trade.get("explorateur", ""),
+           "habituel_pct": trade.get("habituel_pct", ""), "jour_pct": trade.get("jour_pct", "")}
     if trade.get("reel"):
         row.update(taille=trade["taille"], prix_reel_entree=trade["prix_reel"])
         if real and real.get("level") is not None:
@@ -503,8 +644,9 @@ def load_scores(state_dir: Path) -> dict:
 
 def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: dict, now: datetime) -> int:
     """Choisit, parmi les trades notés à cette lecture, ceux qui partent aussi en ordres réels.
-    Une position par marché, les idées au meilleur bilan d'abord, jamais une idée « à couper », jamais un marché
-    dont l'écart achat-vente dépasse orders_max_spread_pct : celui-là reste noté sur le papier."""
+    Une position par marché, les idées au meilleur bilan d'abord, jamais une idée « à couper », jamais une idée
+    gardée sur le papier (orders: false dans sa description), jamais un marché dont l'écart achat-vente dépasse
+    orders_max_spread_pct : celui-là reste noté sur le papier."""
     tally, scores = desk["tally"], desk["scores"]
     today = f"{now.astimezone(PARIS):%Y-%m-%d}"
     if tally.get("jour") != today:
@@ -524,7 +666,7 @@ def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: di
         live = [t for t in book.values() if t.get("reel")]
         if sent >= cfg["orders_per_cycle"] or len(live) >= cfg["max_positions"] or tally["ordres"] >= cfg["max_orders_per_day"]:
             break
-        if cell(trade).get("verdict") == "à couper" or trade["ecart_pct"] > cfg["orders_max_spread_pct"]:
+        if cell(trade).get("verdict") == "à couper" or trade["ecart_pct"] > cfg["orders_max_spread_pct"] or trade.get("papier"):
             continue
         if any(t["marche"] == trade["marche"] for t in live) or sum(t["classe"] == trade["classe"] for t in live) >= cfg["max_per_class"]:
             continue
@@ -552,7 +694,7 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
     """Une lecture de tous les marchés : sorties dues, puis entrées des idées déclenchées.
     desk : de quoi passer des ordres réels (client, bilans, compteurs). Sans lui, tout reste noté."""
     classes = set(cfg["classes"])
-    quotes, candidates = {}, []
+    quotes, seens, candidates, hour = {}, {}, [], paris_hour(now)
     for row in rows:
         if row.get("instrumentType") not in classes:
             continue
@@ -560,10 +702,12 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
         if q is None or not tape.sane(q):
             continue
         quotes[q["epic"]] = q
-        seen = tape.add(q, now)
+        seen = seens[q["epic"]] = tape.add(q, now)
         if q["open"] and q["spread"] * 100 <= cfg["max_spread_pct"]:
-            candidates += triggers(cfg["ideas"], q, seen, cfg["min_move_spreads"])
+            candidates += triggers(cfg["ideas"], q, seen, cfg["min_move_spreads"], hour)
     candidates += rankings(cfg["ideas"], quotes, tape, now, cfg)
+    candidates += [sig for sig in leads(cfg["ideas"], quotes, seens, hour) + clocks(cfg["ideas"], quotes, tape, now)
+                   if quotes[sig["epic"]]["spread"] * 100 <= cfg["max_spread_pct"]]
     if desk is not None and desk.get("guard") is not None:
         desk["guard"].watch(quotes, now)   # écart habituel et cours figés, pour les protections
     counts = {"marches": len(quotes), "ouverts": sum(q["open"] for q in quotes.values()), "sorties": 0, "entrees": 0, "ordres": 0}
@@ -604,7 +748,7 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
         fresh = []
         for sig in sorted(candidates, key=lambda s: -s["strength"]):
             group = (sig["idea"], sig["kind"], tier(quotes[sig["epic"]]["spread"] * 100, cfg))
-            if (sig["idea"], sig["epic"]) in book or taken.get(group, 0) >= cfg["per_cycle"]:
+            if (sig["idea"], sig["epic"]) in book or taken.get(group, 0) >= (sig.get("per_cycle") or cfg["per_cycle"]):
                 continue
             taken[group] = taken.get(group, 0) + 1
             trade = open_trade(sig, quotes[sig["epic"]], now)
@@ -663,17 +807,19 @@ def open_desk(client, cfg: dict, state_dir: Path, book: dict | None = None, rng=
 
 
 def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: datetime | None = None,
-                clock=lambda: datetime.now(PARIS), sleep=time.sleep, rng=None) -> None:
+                clock=lambda: datetime.now(PARIS), sleep=time.sleep, rng=None, tape_dir: Path | None = None) -> None:
     """Un passage : lit tous les marchés chaque minute jusqu'au prochain relais (ou jusqu'à `until`), jour, nuit et
-    week-end. Rien n'est fermé à la fin : les trades ouverts passent au passage suivant, qui les sort à leur heure."""
+    week-end. Rien n'est fermé à la fin : les trades ouverts passent au passage suivant, qui les sort à leur heure.
+    tape_dir : dossier où les cours récents sont repris au départ et gardés à l'arrêt (aucun si None)."""
     now = clock()
     stop = min(until or next_relay(now, cfg), now + timedelta(minutes=MAX_RUN_MINUTES))
-    tape = Tape([idea["window"] for idea in cfg["ideas"] if idea["kind"] == "move"], cfg["warmup"], cfg["memory"])
+    tape = Tape(windows(cfg), cfg["warmup"], cfg["memory"])
     tape.load(state_dir)
+    resumed = tape.resume_recent(tape_dir, now) if tape_dir is not None else 0
     book = load_book(state_dir)
     desk = open_desk(client, cfg, state_dir, book, rng)
     print(f"Départ à {now:%H:%M}, relais à {stop:%H:%M} : {len(book)} trades ouverts repris, mouvement habituel connu pour {len(tape.usual)} marchés,"
-          f" ordres réels {'actifs' if desk and not desk['closing_only'] else 'coupés'}")
+          f" cours récents repris pour {resumed} marchés, ordres réels {'actifs' if desk and not desk['closing_only'] else 'coupés'}")
     beat, totals = clock(), {"sorties": 0, "entrees": 0, "ordres": 0}
     while (now := clock()) < stop:
         try:
@@ -690,6 +836,11 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: datetime 
         sleep(max(1.0, cfg["cycle_seconds"] - (clock() - now).total_seconds()))
     save_book(state_dir, book)
     tape.save(state_dir)
+    if tape_dir is not None:
+        try:
+            tape.keep_recent(tape_dir, clock())
+        except Exception as exc:   # ne doit jamais empêcher d'enregistrer le journal
+            print(f"cours récents non gardés : {type(exc).__name__} {exc}")
     print(f"Arrêt à {clock():%H:%M} : {totals['entrees']} entrées, {totals['sorties']} sorties, {totals['ordres']} ordres réels,"
           f" {len(book)} trades laissés au passage suivant dont {sum(bool(t.get('reel')) for t in book.values())} en ordres réels")
 
@@ -705,11 +856,12 @@ def load_trades(state_dir: Path = STATE_DIR) -> pd.DataFrame:
     return trades
 
 
-def measure(trades: pd.DataFrame, review: dict) -> dict:
+def measure(trades: pd.DataFrame, review: dict, column: str = "resultat_pct") -> dict:
     """Bilan d'un groupe de trades. Des trades ouverts dans le même quart d'heure
     se ressemblent (un même mouvement de marché en déclenche des dizaines) : ils
-    comptent pour un seul essai dans le t."""
-    buckets = trades.groupby(trades["ouverture_utc"].dt.floor(f"{review['bucket_minutes']}min"))["resultat_pct"].mean()
+    comptent pour un seul essai dans le t. column : ce que le t juge, le résultat
+    net (écart payé) ou le résultat brut (brut_pct, avant l'écart)."""
+    buckets = trades.groupby(trades["ouverture_utc"].dt.floor(f"{review['bucket_minutes']}min"))[column].mean()
     spread = buckets.std(ddof=1) if len(buckets) > 1 else float("nan")
     t = buckets.mean() / (spread / math.sqrt(len(buckets))) if spread and spread == spread and spread > 0 else float("nan")
     if len(buckets) < review["min_groups"] or t != t:
@@ -725,9 +877,42 @@ def measure(trades: pd.DataFrame, review: dict) -> dict:
             "gagnants": float((trades["resultat_pct"] > 0).mean()), "t": float(t), "verdict": verdict}
 
 
+def session_of(hour: int) -> str:
+    """Le moment de la journée d'une heure de Paris : nuit, matin, après-midi ou soir."""
+    for name, first, last in SESSIONS:
+        if first <= hour < last if first < last else hour >= first or hour < last:
+            return name
+    return SESSIONS[0][0]
+
+
 def review(trades: pd.DataFrame, cfg: dict, promotion: dict | None = None, replay: dict | None = None) -> dict:
     rules = cfg["review"]
-    trades = trades.assign(cout=[tier(spread, cfg) for spread in trades["ecart_pct"]])
+    angle = {idea["name"]: idea.get("angle", "reaction") for idea in cfg["ideas"]}   # l'explorateur d'une idée, d'après les réglages
+    trades = trades.assign(cout=[tier(spread, cfg) for spread in trades["ecart_pct"]],
+                           explorateur=[angle.get(name, "reaction") for name in trades["idee"]])
+    # Par explorateur. Chaque idée a son miroir : le brut d'un explorateur est nul et son net vaut l'écart payé, par
+    # construction. Ce qui le classe, c'est ce que ses cases montrent, et la taille du mouvement attrapé face à l'écart.
+    by_angle = []
+    for (cost, name), group in trades.groupby(["cout", "explorateur"]):
+        cells = [{"idee": idea, "classe": kind, **measure(part, rules)} for (idea, kind), part in group.groupby(["idee", "classe"])]
+        judged = [c for c in cells if c["verdict"] != "trop tôt"]
+        best = max(judged, key=lambda c: c["t"]) if judged else None
+        by_angle.append({"cout": cost, "explorateur": name, "idees": int(group["idee"].nunique()), "trades": int(len(group)),
+                         "ecart_pct": float(group["ecart_pct"].mean()), "mouvement_pct": float(group["brut_pct"].abs().mean()),
+                         "jugees": len(judged), "a_confirmer": sum(c["verdict"] == "à confirmer" for c in judged),
+                         "a_couper": sum(c["verdict"] == "à couper" for c in judged), "meilleure": best})
+    # Avant frais : une idée dont le brut est nettement positif voit juste, même si l'écart mange le gain.
+    gross, judged = [], 0
+    for (cost, idea, kind), group in trades.groupby(["cout", "idee", "classe"]):
+        m = measure(group, rules, "brut_pct")
+        judged += m["verdict"] != "trop tôt"
+        if m["verdict"] == "à confirmer" and m["brut_pct"] > 0:   # le t juge les quarts d'heure : la moyenne des trades doit dire pareil
+            gross.append({"cout": cost, "idee": idea, "classe": kind, "trades": m["trades"], "groupes": m["groupes"], "brut_pct": m["brut_pct"],
+                          "t_brut": m["t"], "ecart_pct": m["ecart_pct"], "net_pct": m["net_pct"]})
+    # Par moment de la journée (heure de Paris de l'entrée), sur les marchés courants.
+    common = trades[trades["cout"] == "courant"]
+    moments = common.assign(moment=[session_of(hour) for hour in common["ouverture_utc"].dt.tz_convert(PARIS).dt.hour]) if len(common) else common.assign(moment=[])
+    by_moment = [{"idee": idea, "moment": name, **measure(group, rules)} for (idea, name), group in moments.groupby(["idee", "moment"])]
     by_idea = [{"cout": cost, "idee": idea, **measure(group, rules)} for (cost, idea), group in trades.groupby(["cout", "idee"])]
     by_cell = [{"cout": cost, "idee": idea, "classe": kind, **measure(group, rules)}
                for (cost, idea, kind), group in trades.groupby(["cout", "idee", "classe"])]
@@ -740,7 +925,10 @@ def review(trades: pd.DataFrame, cfg: dict, promotion: dict | None = None, repla
     by_real = [{"cout": cost, "classe": kind, "ordres": int(len(group)), "note_pct": float(group["resultat_pct"].mean()),
                 "servi_pct": float(group["resultat_reel_pct"].mean()), "total_eur": float(group["resultat_eur"].sum())}
                for (cost, kind), group in served.groupby(["cout", "classe"])]
-    result = {"ideas": sorted(by_idea, key=order), "cells": sorted(by_cell, key=order), "days": by_day, "real": by_real}
+    result = {"ideas": sorted(by_idea, key=order), "cells": sorted(by_cell, key=order), "days": by_day, "real": by_real,
+              "angles": sorted(by_angle, key=lambda r: (r["cout"] != "courant", -r["a_confirmer"],
+                                                        -(r["meilleure"]["t"] if r["meilleure"] else -99), r["explorateur"])),
+              "gross": sorted(gross, key=lambda r: -r["t_brut"]), "gross_judged": int(judged), "moments": by_moment}
     if promotion and len(trades):
         result["promotion"] = {"rules": promotion, "cells": promotion_check(trades, cfg, promotion, replay)}
     return result
@@ -830,6 +1018,20 @@ def to_markdown(result: dict, trades: pd.DataFrame, cfg: dict) -> str:
         lines += [f"Deux bilans séparés : les marchés courants ({split} % d'écart achat-vente au plus au moment du trade) et les "
                   f"marchés chers (au-dessus). Sur un marché cher, l'écart payé à chaque aller-retour dépasse souvent le "
                   f"mouvement attendu : les mélanger ferait couper une idée pour le seul coût de ces marchés.", ""]
+    if len({r["explorateur"] for r in result.get("angles", [])}) > 1:
+        lines += ["## Par explorateur", "",
+                  "Chaque idée appartient à un explorateur, qui regarde le marché sous un angle : Réaction (mouvements brusques de "
+                  "quelques minutes), Patience (mouvements plus rares, tenus plus longtemps), Horloge (heure de la journée), Liens "
+                  "(un marché qui en entraîne d'autres). Chaque idée ayant son miroir, le résultat moyen d'un explorateur ne dit "
+                  "rien : il vaut l'écart payé. Ce qui compte, c'est le mouvement que ses trades attrapent face à cet écart, et ce "
+                  "que montrent ses cases (idée et classe d'actifs).", "",
+                  "| Explorateur | Idées | Trades | Mouvement moyen | Écart moyen | Cases jugées | À confirmer | À couper | Meilleure case |",
+                  "|---|---:|---:|---:|---:|---:|---:|---:|---|"]
+        best = lambda c: (f"{c['idee']}, {CLASS_NAMES.get(c['classe'], c['classe']).lower()} : {_fr(c['net_pct'])} %, t {_fr(c['t'], 1)}" if c else "")
+        lines += [f"| {ANGLES.get(r['explorateur'], r['explorateur'])}{', marchés chers' if r['cout'] == 'cher' else ''} | {r['idees']} | {r['trades']} | "
+                  f"{_fr(r['mouvement_pct'], 3, False)} % | {_fr(r['ecart_pct'], 3, False)} % | {r['jugees']} | {r['a_confirmer']} | {r['a_couper']} | "
+                  f"{best(r['meilleure'])} |" for r in result["angles"]]
+        lines += [""]
     for cost, title in (("courant", ""), ("cher", f"Marchés chers (écart de plus de {split} %) : ")):
         ideas, cells = [r for r in result["ideas"] if r["cout"] == cost], [r for r in result["cells"] if r["cout"] == cost]
         if not cells:
@@ -843,6 +1045,7 @@ def to_markdown(result: dict, trades: pd.DataFrame, cfg: dict) -> str:
                   "|---|---:|---:|---:|---:|---:|---:|---:|---|"]
         lines += [row(r, f"{r['idee']}, {CLASS_NAMES.get(r['classe'], r['classe']).lower()}") for r in cells] + [""]
     lines.pop()
+    lines += gross_lines(result, rules) + moment_lines(result, rules)
     if result.get("real"):
         lines += ["", "## Ordres réels sur le compte démo", "",
                   "Le même trade, noté au prix coté puis servi sur le compte. L'écart d'exécution est la différence entre les deux.", "",
@@ -855,6 +1058,39 @@ def to_markdown(result: dict, trades: pd.DataFrame, cfg: dict) -> str:
     lines += ["", "## Par jour", "", "| Jour | Trades | Net moyen | Gagnants |", "|---|---:|---:|---:|"]
     lines += [f"| {d['jour']} | {d['trades']} | {_fr(d['net_pct'])} % | {d['gagnants'] * 100:.0f} % |" for d in result["days"]]
     return "\n".join(lines) + "\n"
+
+
+def gross_lines(result: dict, rules: dict) -> list[str]:
+    """La section « Avant frais » du bilan : les cases dont le résultat brut est nettement positif."""
+    if not result.get("gross_judged"):
+        return []
+    lines = ["", "## Avant frais : où une idée voit juste", "",
+             f"Le brut est le résultat sans l'écart achat-vente. Une case au brut nettement positif (t de {_fr(rules['keep_t'], 1, False)} ou plus) "
+             f"voit juste : si son net est négatif, le mouvement qu'elle attrape est plus petit que l'écart payé, et la piste est un "
+             f"marché moins cher ou une tenue plus longue. Sur {result['gross_judged']} cases jugées, environ "
+             f"{_fr(result['gross_judged'] * 0.025, 1, False)} passent ce seuil par hasard.", ""]
+    if not result["gross"]:
+        return lines + ["Aucune case pour l'instant."]
+    lines += ["| Idée, classe | Trades | Essais | Brut moyen | t du brut | Écart moyen | Net moyen |", "|---|---:|---:|---:|---:|---:|---:|"]
+    return lines + [f"| {r['idee']}, {CLASS_NAMES.get(r['classe'], r['classe']).lower()}{', marchés chers' if r['cout'] == 'cher' else ''} | "
+                    f"{r['trades']} | {r['groupes']} | {_fr(r['brut_pct'])} % | {_fr(r['t_brut'], 1)} | {_fr(r['ecart_pct'], 3, False)} % | "
+                    f"{_fr(r['net_pct'])} % |" for r in result["gross"]]
+
+
+def moment_lines(result: dict, rules: dict) -> list[str]:
+    """La section « Par moment de la journée » : net moyen et t de chaque idée selon l'heure d'entrée, marchés courants."""
+    cells = {(r["idee"], r["moment"]): r for r in result.get("moments", []) if r["verdict"] != "trop tôt"}
+    ideas = sorted({idea for idea, _ in cells})
+    if not ideas:
+        return []
+    names = [name for name, _, _ in SESSIONS]
+    spans = ", ".join(f"{name} de {first} h à {last} h" for name, first, last in SESSIONS)
+    lines = ["", "## Par moment de la journée", "",
+             f"Net moyen de chaque idée selon l'heure d'entrée, heure de Paris ({spans}), marchés courants, avec le t entre "
+             f"parenthèses. Une case vide n'a pas encore {rules['min_groups']} essais.", "",
+             "| Idée | " + " | ".join(name.capitalize() for name in names) + " |", "|---|" + "---:|" * len(names)]
+    cell = lambda r: f"{_fr(r['net_pct'])} % ({_fr(r['t'], 1)})" if r else ""
+    return lines + [f"| {idea} | " + " | ".join(cell(cells.get((idea, name))) for name in names) + " |" for idea in ideas]
 
 
 def promotion_lines(promotion: dict) -> list[str]:
@@ -996,7 +1232,7 @@ def main() -> int:
     elif args.mode == "selftest":
         return selftest(client, cfg, [e.strip() for e in args.epics.split(",") if e.strip()])
     else:
-        run_session(client, cfg, state_dir)
+        run_session(client, cfg, state_dir, tape_dir=TAPE_DIR)
         write_review(cfg, state_dir)
     return 0
 

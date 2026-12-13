@@ -1,0 +1,4 @@
+angle,idee,sens,classe,famille,fenetre,seuil,tenue,moment,brut_pct,cout_pct,sel_trades,sel_days,sel_net,sel_t,ctl_trades,ctl_days,ctl_net,ctl_t,jugee,retenue,confirmee
+jours,mouvement 5 j x2 tenu 10 j,suivre,CRYPTOCURRENCIES,mouvement,7200,2,14400,,7.0808,0.116,73,55,8.4832,3.3167,42,33,2.7756,1.687,True,True,False
+liens,paire DE40/EU50 5 j x2 tenu 5 j,contre,TOUTES,paire,7200,2,7200,DE40/EU50,0.2641,0.0156,63,63,0.2909,3.3446,25,25,0.1417,1.2295,True,True,False
+liens,paire DE40/EU50 20 j x2 tenu 5 j,contre,TOUTES,paire,28800,2,7200,DE40/EU50,0.2195,0.0156,52,52,0.2797,3.6786,26,26,0.0524,0.5914,True,True,False

@@ -44,6 +44,16 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      # Les cours des dernières heures passent d'un relais au suivant par le cache : sans eux chaque relais repart à
+      # l'aveugle (pas de mouvement sur une heure avant une heure, pas de record franchi avant deux heures).
+      - name: Reprendre les cours récents
+        if: ${{ inputs.mode == 'session' }}
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: fast/data/explore-tape
+          key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-depart   # jamais trouvée : le cache le plus récent est pris
+          restore-keys: explorateur-cours-
       - name: Explorateur
         id: explorateur
         env:
@@ -53,6 +63,13 @@ jobs:
           MODE: ${{ inputs.mode }}
           EPICS: ${{ inputs.epics }}
         run: python -u -m fast.explore --mode "$MODE" --epics "$EPICS"
+      - name: Garder les cours récents
+        if: ${{ always() && inputs.mode == 'session' }}
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: fast/data/explore-tape
+          key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
       - name: Enregistrer le journal
         if: always()
         run: |
@@ -80,6 +97,13 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      - name: Reprendre les cours récents
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: fast/data/explore-tape
+          key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-depart   # jamais trouvée : le cache le plus récent est pris
+          restore-keys: explorateur-cours-
       - name: Explorateur
         id: explorateur
         env:
@@ -87,6 +111,13 @@ jobs:
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
         run: python -u -m fast.explore --mode session
+      - name: Garder les cours récents
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: fast/data/explore-tape
+          key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
       - name: Enregistrer le journal
         if: always()
         run: |
@@ -114,6 +145,13 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      - name: Reprendre les cours récents
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: fast/data/explore-tape
+          key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-depart   # jamais trouvée : le cache le plus récent est pris
+          restore-keys: explorateur-cours-
       - name: Explorateur
         id: explorateur
         env:
@@ -121,6 +159,13 @@ jobs:
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
         run: python -u -m fast.explore --mode session
+      - name: Garder les cours récents
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: fast/data/explore-tape
+          key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
       - name: Enregistrer le journal
         if: always()
         run: |
@@ -148,6 +193,13 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      - name: Reprendre les cours récents
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: fast/data/explore-tape
+          key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-depart   # jamais trouvée : le cache le plus récent est pris
+          restore-keys: explorateur-cours-
       - name: Explorateur
         id: explorateur
         env:
@@ -155,6 +207,13 @@ jobs:
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
         run: python -u -m fast.explore --mode session
+      - name: Garder les cours récents
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: fast/data/explore-tape
+          key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
       - name: Enregistrer le journal
         if: always()
         run: |
@@ -182,6 +241,13 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      - name: Reprendre les cours récents
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: fast/data/explore-tape
+          key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-depart   # jamais trouvée : le cache le plus récent est pris
+          restore-keys: explorateur-cours-
       - name: Explorateur
         id: explorateur
         env:
@@ -189,6 +255,13 @@ jobs:
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
         run: python -u -m fast.explore --mode session
+      - name: Garder les cours récents
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: fast/data/explore-tape
+          key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
       - name: Enregistrer le journal
         if: always()
         run: |
