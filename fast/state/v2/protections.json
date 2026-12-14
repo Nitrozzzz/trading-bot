@@ -2,7 +2,8 @@
  "arret": "",
  "ecarts": {
   "DE40": [
-   0.00713
+   0.00713,
+   0.00709
   ],
   "GOLD": [
    0.01356,
@@ -13,7 +14,8 @@
   ],
   "USDJPY": [
    0.00744,
-   0.00744
+   0.00744,
+   0.00742
   ]
  },
  "jours": {
@@ -29,6 +31,18 @@
    },
    "refus": 8,
    "resultat_pct": -1.795
+  },
+  "2026-12-14": {
+   "demandes": 2,
+   "ecarts_hors_norme": 0,
+   "ordres": 2,
+   "par_protection": {
+    "groupe de marchés": 2,
+    "levier": 1,
+    "taille par marché": 2
+   },
+   "refus": 2,
+   "resultat_pct": 0.101
   }
  }
 }
