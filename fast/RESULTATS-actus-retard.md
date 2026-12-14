@@ -9,20 +9,20 @@ Le retard est l'heure de réception moins l'heure de publication donnée par le 
 | Flux | Dépêches | Retard au milieu | 9 sur 10 sous | Sous une minute |
 |---|---:|---:|---:|---:|
 | alpaca | 722 | 51 s | 75 s | 68 % |
-| finnhub | 262 | 5328 s | 17214 s | 0 % |
+| finnhub | 320 | 105 min | 9,9 h | 0 % |
 
 ## Retard par source
 
 | Flux | Source | Dépêches | Retard au milieu | 9 sur 10 sous | Sous une minute |
 |---|---|---:|---:|---:|---:|
 | alpaca | fiscal.ai | 722 | 51 s | 75 s | 68 % |
-| finnhub | Yahoo | 231 | 4888 s | 8033 s | 0 % |
-| finnhub | Benzinga | 15 | 18925 s | 21000 s | 0 % |
-| finnhub | SeekingAlpha | 13 | 19320 s | 19446 s | 0 % |
+| finnhub | Yahoo | 241 | 86 min | 2,4 h | 0 % |
+| finnhub | SeekingAlpha | 13 | 5,4 h | 5,4 h | 0 % |
+| finnhub | Benzinga | 61 | 9,1 h | 21,9 h | 0 % |
 
 ## Qui annonce un événement le premier
 
-Sur les 20 actions suivies par les deux flux. Un événement s'ouvre à la première dépêche d'une action restée 30 minutes sans dépêche.
+Sur les 20 actions suivies par les deux flux. Un événement s'ouvre à la première dépêche d'une action restée 30 minutes sans dépêche. Dépêches reçues sur ces actions : alpaca 11, finnhub 320. Un flux qui parle peu de ces actions ouvre peu d'événements : ce tableau dit qui en parle, le retard ci-dessus dit qui est rapide.
 
 | Premier flux | Événements | L'autre flux a suivi | Avance au milieu |
 |---|---:|---:|---:|

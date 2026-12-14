@@ -101,10 +101,12 @@ def test_latency_summary_gives_the_delay_of_each_source_and_who_announced_first(
         rows.append({"flux": "finnhub", "recu_utc": at(40 * k + 5, 30), "publie_utc": at(40 * k + 4), "actions": "NVDA", "source": "Benzinga", "site": "", "cle": f"f{k}"})
     rows.append({"flux": "finnhub", "recu_utc": at(100), "publie_utc": at(99), "actions": "TSLA", "source": "Yahoo", "site": "", "cle": "f98"})
     rows.append({"flux": "alpaca", "recu_utc": at(7), "publie_utc": "", "actions": "ZZZ", "source": "fiscal.ai", "site": "x", "cle": "a77"})   # sans heure de publication
+    rows.append({"flux": "finnhub", "recu_utc": at(101), "publie_utc": at(-420), "actions": "TSLA", "source": "Yahoo", "site": "", "cle": "f99"})   # servie 8 h après : comptée
     summary = actus.latency_summary(pd.DataFrame(rows))
     feeds = {r["flux"]: r for r in summary["flux"]}
     assert feeds["alpaca"]["depeches"] == 6 and feeds["alpaca"]["median_s"] == 20 and feeds["alpaca"]["sous_une_minute"] == 1.0
-    assert feeds["finnhub"]["depeches"] == 7 and feeds["finnhub"]["median_s"] == 90
+    assert feeds["finnhub"]["depeches"] == 8 and feeds["finnhub"]["median_s"] == 90 and feeds["finnhub"]["p90_s"] > 2 * 3600
+    assert summary["suivies"] == {"alpaca": 6, "finnhub": 8}
     assert [(r["flux"], r["source"], r["depeches"]) for r in summary["sources"]] == [("alpaca", "fiscal.ai", 6), ("finnhub", "Benzinga", 6)]
     events = summary["evenements"]
     nvda = [e for e in events if e["action"] == "NVDA"]
@@ -114,6 +116,7 @@ def test_latency_summary_gives_the_delay_of_each_source_and_who_announced_first(
     text = actus.latency_markdown(summary, pd.Timestamp("2026-12-14 15:00", tz="UTC"), pd.Timestamp("2026-12-14 20:30", tz="UTC"), {"alpaca": 7, "finnhub": 7})
     assert "| alpaca | 6 | 20 s | 20 s | 100 % |" in text and "| finnhub | Benzinga | 6 | 90 s |" in text
     assert "| alpaca | 6 | 6 | 5,2 min |" in text and "| finnhub | 1 | 0 | n. d. |" in text
+    assert "alpaca 6, finnhub 8" in text and "| finnhub | 8 | 90 s | 2,6 h |" in text
 
 
 def test_listen_notes_arrival_times_without_texts_and_resumes_a_dropped_stream(tmp_path):

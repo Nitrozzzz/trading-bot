@@ -243,7 +243,7 @@ def latency_summary(table: pd.DataFrame) -> dict:
     table["recu"] = pd.to_datetime(table["recu_utc"], utc=True)
     table["publie"] = pd.to_datetime(table["publie_utc"], utc=True, errors="coerce")
     table["retard"] = (table["recu"] - table["publie"]).dt.total_seconds()
-    timed = table[table["retard"].notna() & (table["retard"] > -120) & (table["retard"] < 6 * 3600)]   # une dépêche republiée des heures après ne dit rien
+    timed = table[table["retard"].notna() & (table["retard"] > -120)]   # sans plafond : le 14/12/2026 il cachait 46 des 61 dépêches Benzinga de Finnhub
     delays = [{"flux": feed, "source": source, "depeches": int(len(group)), "median_s": float(group["retard"].median()),
                "p90_s": float(group["retard"].quantile(0.9)), "sous_une_minute": float((group["retard"] < 60).mean())}
               for (feed, source), group in timed.groupby(["flux", "source"]) if len(group) >= 5]
@@ -261,7 +261,15 @@ def latency_summary(table: pd.DataFrame) -> dict:
             event = next(e for e in reversed(events) if e["action"] == symbol)
             if feed != event["premier"] and event["autre_s"] is None:
                 event["autre_s"] = (received - event["debut"]).total_seconds()
-    return {"flux": by_feed, "sources": sorted(delays, key=lambda r: (r["flux"], r["median_s"])), "evenements": events}
+    watched = {feed: sum(1 for _, _, f in rows if f == feed) for feed in ("alpaca", "finnhub")}
+    return {"flux": by_feed, "sources": sorted(delays, key=lambda r: (r["flux"], r["median_s"])), "evenements": events, "suivies": watched}
+
+
+def _span(seconds: float) -> str:
+    """Une durée lisible : en secondes sous deux minutes, en minutes sous deux heures, en heures au-delà."""
+    if seconds < 120:
+        return f"{seconds:.0f} s"
+    return f"{seconds / 60:.0f} min" if seconds < 7200 else f"{seconds / 3600:.1f} h".replace(".", ",")
 
 
 def latency_markdown(summary: dict, started: pd.Timestamp, ended: pd.Timestamp, counts: dict) -> str:
@@ -273,14 +281,16 @@ def latency_markdown(summary: dict, started: pd.Timestamp, ended: pd.Timestamp, 
              "Le retard est l'heure de réception moins l'heure de publication donnée par le flux. Pour Finnhub il contient jusqu'à "
              "une minute d'attente entre deux lectures.", "",
              "## Retard par flux", "", "| Flux | Dépêches | Retard au milieu | 9 sur 10 sous | Sous une minute |", "|---|---:|---:|---:|---:|"]
-    lines += [f"| {r['flux']} | {r['depeches']} | {fr(r['median_s'])} s | {fr(r['p90_s'])} s | {fr(r['sous_une_minute'] * 100)} % |" for r in summary["flux"]]
+    lines += [f"| {r['flux']} | {r['depeches']} | {_span(r['median_s'])} | {_span(r['p90_s'])} | {fr(r['sous_une_minute'] * 100)} % |" for r in summary["flux"]]
     lines += ["", "## Retard par source", "", "| Flux | Source | Dépêches | Retard au milieu | 9 sur 10 sous | Sous une minute |", "|---|---|---:|---:|---:|---:|"]
-    lines += [f"| {r['flux']} | {r['source']} | {r['depeches']} | {fr(r['median_s'])} s | {fr(r['p90_s'])} s | {fr(r['sous_une_minute'] * 100)} % |"
+    lines += [f"| {r['flux']} | {r['source']} | {r['depeches']} | {_span(r['median_s'])} | {_span(r['p90_s'])} | {fr(r['sous_une_minute'] * 100)} % |"
               for r in summary["sources"]]
     events = summary["evenements"]
     lines += ["", "## Qui annonce un événement le premier", "",
               f"Sur les {len(WATCH)} actions suivies par les deux flux. Un événement s'ouvre à la première dépêche d'une action restée "
-              f"{QUIET_MINUTES} minutes sans dépêche.", ""]
+              f"{QUIET_MINUTES} minutes sans dépêche. Dépêches reçues sur ces actions : alpaca {summary['suivies']['alpaca']}, "
+              f"finnhub {summary['suivies']['finnhub']}. Un flux qui parle peu de ces actions ouvre peu d'événements : ce tableau dit "
+              "qui en parle, le retard ci-dessus dit qui est rapide.", ""]
     if not events:
         return "\n".join(lines + ["Aucun événement pendant l'écoute.", ""])
     lines += ["| Premier flux | Événements | L'autre flux a suivi | Avance au milieu |", "|---|---:|---:|---:|"]
