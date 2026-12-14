@@ -29,7 +29,7 @@ on:
         type: boolean
         default: false
       probe:
-        description: "Sonde de l'historique : instants UTC à rejouer pour le premier marché nommé (ex. 2026-12-11T17:00:10)"
+        description: "Sonde de l'historique : instants UTC à rejouer pour le premier marché nommé (ex. 2026-12-11T17:00:10), ou live:20:MINUTE"
         default: ""
 
 permissions:
@@ -38,7 +38,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 40   # la sonde en direct lit une bougie par minute
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

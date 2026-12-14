@@ -2,6 +2,8 @@
 
 Usage : python -m fast.probe --epic GOLD --at 2026-12-11T17:00:10,2026-12-11T17:00:44 [--days 35]
 
+En direct : --at live:20:MINUTE (vingt lectures, une après chaque clôture de bougie d'une minute).
+
 Lecture seule, aucun ordre, aucun compte. Pour chaque instant (UTC), la même demande que le bot complet
 (35 jours de bougies de 30 minutes, fenêtre par fenêtre) : ce que le serveur rend pour chaque fenêtre et
 les bougies des douze dernières heures. Sert à comprendre une décision prise sur un historique incomplet.
@@ -11,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import time
 
 import pandas as pd
 
@@ -31,6 +34,24 @@ def windows(client, epic: str, resolution: str, end: pd.Timestamp, days: int, si
     return found
 
 
+def live(client, epic: str, resolution: str, reads: int, wait=time.sleep, say=print) -> list[int]:
+    """Lectures en direct, cinq secondes après chaque clôture de bougie, comme les bots : combien de bougies de la réponse
+    ont un cours acheteur au-dessus du vendeur. Le 14 décembre 2026, une lecture sur six rendait pour chaque bougie la
+    moyenne de sa clôture et de celle de sa voisine : les deux côtés du prix décalés d'une bougie l'un par rapport à l'autre."""
+    step, found = pd.Timedelta(minutes=RESOLUTION_MINUTES[resolution]), []
+    for _ in range(reads):
+        now = pd.Timestamp.now(tz="UTC")
+        wait((now.ceil(step) - now).total_seconds() + 5)
+        end = pd.Timestamp.now(tz="UTC").floor("s") - pd.Timedelta(seconds=5)
+        data = client._get(f"/api/v1/prices/{epic}", {"resolution": resolution, "max": MAX_BARS, "from": f"{end - step * 900:%Y-%m-%dT%H:%M:%S}",
+                                                      "to": f"{end:%Y-%m-%dT%H:%M:%S}"}, empty_statuses=(400, 404))
+        closes = [(item["snapshotTimeUTC"][11:16], (item.get("closePrice") or {}).get("bid"), (item.get("closePrice") or {}).get("ask"))
+                  for item in (data or {}).get("prices", [])]
+        found.append(sum(1 for _, bid, ask in closes if bid is not None and ask is not None and ask < bid))
+        say(f"{epic} {resolution} | lu à {pd.Timestamp.now(tz='UTC'):%H:%M:%S} | {len(closes)} bougies, {found[-1]} croisées | dernières (heure, acheteur, vendeur) : {closes[-3:]}")
+    return found
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--epic", required=True)
@@ -43,6 +64,10 @@ def main() -> int:
         print("Clé démo Capital.com absente des secrets")
         return 1
     client = CapitalClient(*keys)
+    if args.at.startswith("live"):   # live:20:MINUTE : vingt lectures en direct, une par clôture de bougie d'une minute
+        _, reads, *resolution = args.at.split(":")
+        live(client, args.epic, resolution[0] if resolution else args.resolution, int(reads))
+        return 0
     for text in args.at.split(","):
         end = pd.Timestamp(text.strip(), tz="UTC")
         found = windows(client, args.epic, args.resolution, end, args.days)
