@@ -165,9 +165,10 @@ def _number(row: dict, key: str) -> float | None:
 
 
 def quote(row: dict) -> dict | None:
-    """Cotation utilisable d'une ligne de marché, ou None si elle est incomplète."""
+    """Cotation utilisable d'une ligne de marché, ou None si elle est incomplète ou figée (achat = vente : rien ne se
+    traite à ce prix). Le 14 décembre 2026, 52 marchés cotés ainsi pendant quatre minutes ont déclenché 246 faux trades."""
     bid, offer = _number(row, "bid"), _number(row, "offer")
-    if not row.get("epic") or bid is None or offer is None or not 0 < bid <= offer:
+    if not row.get("epic") or bid is None or offer is None or not 0 < bid < offer:
         return None
     mid = (bid + offer) / 2
     return {"epic": row["epic"], "kind": row.get("instrumentType") or "", "bid": bid, "offer": offer, "mid": mid,
@@ -1032,6 +1033,9 @@ def review(trades: pd.DataFrame, cfg: dict, promotion: dict | None = None, repla
     angle = {idea["name"]: idea.get("angle", "reaction") for idea in cfg["ideas"]}   # l'explorateur d'une idée, d'après les réglages
     trades = trades.assign(cout=[tier(spread, cfg) for spread in trades["ecart_pct"]],
                            explorateur=[angle.get(name, "reaction") for name in trades["idee"]])
+    # Pris sur une cotation figée (écart nul) : ce prix ne se traitait pas, le trade ne dit rien de l'idée. Les ordres réels
+    # passés ainsi restent comptés avec les ordres réels : ils ont bien eu lieu sur le compte.
+    noted, trades = trades, trades[~(trades["ecart_pct"] <= 0)]
     # Par explorateur. Chaque idée a son miroir : le brut d'un explorateur est nul et son net vaut l'écart payé, par
     # construction. Ce qui le classe, c'est ce que ses cases montrent, et la taille du mouvement attrapé face à l'écart.
     by_angle = []
@@ -1063,7 +1067,7 @@ def review(trades: pd.DataFrame, cfg: dict, promotion: dict | None = None, repla
                "gagnants": float((group["resultat_pct"] > 0).mean())} for day, group in days.groupby("jour")]
     order = lambda r: (r["cout"] != "courant", -(r["t"] if r["t"] == r["t"] else -99), r["idee"])
     # Ordres réels : le même trade, noté au prix coté et servi sur le compte. La différence est l'écart d'exécution.
-    served = trades[(trades["reel"] == 1) & trades["resultat_reel_pct"].notna()] if "resultat_reel_pct" in trades else trades.iloc[0:0]
+    served = noted[(noted["reel"] == 1) & noted["resultat_reel_pct"].notna()] if "resultat_reel_pct" in noted else noted.iloc[0:0]
     by_real = [{"cout": cost, "classe": kind, "ordres": int(len(group)), "note_pct": float(group["resultat_pct"].mean()),
                 "servi_pct": float(group["resultat_reel_pct"].mean()), "total_eur": float(group["resultat_eur"].sum())}
                for (cost, kind), group in served.groupby(["cout", "classe"])]
@@ -1076,7 +1080,8 @@ def review(trades: pd.DataFrame, cfg: dict, promotion: dict | None = None, repla
     result = {"ideas": sorted(by_idea, key=order), "cells": sorted(by_cell, key=order), "days": by_day, "real": by_real, "levels": by_issue,
               "angles": sorted(by_angle, key=lambda r: (r["cout"] != "courant", -r["a_confirmer"],
                                                         -(r["meilleure"]["t"] if r["meilleure"] else -99), r["explorateur"])),
-              "gross": sorted(gross, key=lambda r: -r["t_brut"]), "gross_judged": int(judged), "moments": by_moment}
+              "gross": sorted(gross, key=lambda r: -r["t_brut"]), "gross_judged": int(judged), "moments": by_moment,
+              "figes": len(noted) - len(trades)}
     if promotion and len(trades):
         result["promotion"] = {"rules": promotion, "cells": promotion_check(trades, cfg, promotion, replay)}
     return result
@@ -1150,6 +1155,9 @@ def to_markdown(result: dict, trades: pd.DataFrame, cfg: dict) -> str:
         f"Du {first.tz_convert(PARIS):%d/%m/%Y %H:%M} au {last.tz_convert(PARIS):%d/%m/%Y %H:%M} (heure de Paris) : "
         f"{len(trades)} trades sur {trades['marche'].nunique()} marchés, {int(trades['reel'].sum())} passés en ordres réels sur le compte démo.",
         "",
+        *([f"{result['figes']} de ces trades ont été pris sur une cotation figée (achat = vente, écart nul) : ce prix ne se traitait "
+           "pas, ils sont écartés des tableaux. Les ordres réels passés ainsi restent dans le tableau des ordres réels.", ""]
+          if result.get("figes") else []),
         "Chaque trade est noté au prix coté à la minute où l'idée se déclenche : achat au prix vendeur, vente au prix "
         "acheteur. L'écart est donc payé. Ce ne sont pas des ordres passés : un ordre réel peut être servi à un autre prix.",
         "",
