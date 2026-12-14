@@ -266,6 +266,50 @@ def test_capital_client_shrinks_a_window_the_server_refuses():
     assert len(frame) == 3 and frame.index.is_monotonic_increasing
 
 
+def test_capital_client_rereads_candles_whose_two_price_sides_are_shifted():
+    from fast.capital import CapitalClient, CapitalError
+
+    start = pd.Timestamp("2026-02-01", tz="UTC")
+    closes = [100.0 + 3 * ((i * 7) % 5) for i in range(40)]   # des clôtures qui montent et qui descendent
+
+    def answer(shift):
+        # Vu le 14 décembre 2026 : l'acheteur de chaque bougie rendu avec le vendeur de sa voisine.
+        sides = lambda i: {"bid": closes[i] - 0.5, "ask": closes[min(i + shift, 39)] + 0.5}
+        return {"prices": [{"snapshotTimeUTC": f"{start + pd.Timedelta(minutes=30 * i):%Y-%m-%dT%H:%M:%S}", "lastTradedVolume": 1,
+                            **{f"{k}Price": sides(i) for k in ("open", "high", "low", "close")}} for i in range(40)]}
+
+    class Shifty(CapitalSession):
+        def __init__(self, bad):
+            super().__init__()
+            self.bad = bad
+
+        def get(self, url, headers, params, timeout):
+            self.gets.append((url, dict(params), dict(headers)))
+            self.bad -= 1
+            return CapitalResponse(200, answer(1 if self.bad >= 0 else 0))
+
+    client = CapitalClient("key", "me", "pw", session=Shifty(bad=2), pause=0)
+    client.shift_waits = (0, 0, 0)
+    frame = client.candles("DE40", "MINUTE_30", start, start + pd.Timedelta(minutes=30 * 40))
+    assert list(frame["close"]) == closes and client.shifted == 2 and (frame["spread"] == 1.0).all()
+    stuck = CapitalClient("key", "me", "pw", session=Shifty(bad=99), pause=0)
+    stuck.shift_waits = (0, 0, 0)
+    with pytest.raises(CapitalError, match="acheteur au-dessus du vendeur"):
+        stuck.candles("DE40", "MINUTE_30", start, start + pd.Timedelta(minutes=30 * 40))
+    assert stuck.shifted == 4   # la lecture et trois relectures
+
+    # Une bougie isolée à l'écart négatif existe dans l'historique (2 sur 10 000) : elle ne fait pas écarter la réponse.
+    one = answer(0)
+    one["prices"][7]["closePrice"] = {"bid": 101.0, "ask": 100.0}
+
+    class Glitch(CapitalSession):
+        def get(self, url, headers, params, timeout):
+            return CapitalResponse(200, one)
+
+    calm = CapitalClient("key", "me", "pw", session=Glitch(), pause=0)
+    assert len(calm.candles("DE40", "MINUTE_30", start, start + pd.Timedelta(minutes=30 * 40))) == 40 and calm.shifted == 0
+
+
 # --- Bot de démo -----------------------------------------------------------
 
 from datetime import datetime, timedelta

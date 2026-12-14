@@ -260,7 +260,8 @@ def step(client, market: dict, state_dir: Path, moment: datetime, clock, sleep, 
     if info.get("vu") or info["target"] is None:   # ce que la règle a reçu, pour pouvoir relire une décision après coup
         empty = getattr(client, "misses", None)
         print(f"{market['epic']} | bougies reçues : {info.get('vu') or 'aucune'} | fenêtre de {getattr(client, 'window_bars', '?')} bougies"
-              + (f" | réponses vides : {empty}" if empty else "") + (f" | {info['reason']}" if info["target"] is None else ""))
+              + (f" | réponses vides : {empty}" if empty else "") + (f" | réponses décalées relues : {client.shifted}" if getattr(client, "shifted", 0) else "")
+              + (f" | {info['reason']}" if info["target"] is None else ""))
     if info["target"] == 0.0 and info.get("bar") is None and state["deals"]:
         # Aucune bougie du jour alors que le bot tient une position : c'est l'historique qui manque, pas la séance.
         info = {**info, "target": None, "reason": "cours du jour illisibles, position gardée"}

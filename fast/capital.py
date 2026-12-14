@@ -64,6 +64,8 @@ class CapitalClient:
         self.misses: dict[str, int] = {}  # réponses vides, par code d'erreur du serveur
         self.last_miss = ""
         self.window_bars = 900  # taille de fenêtre d'historique acceptée par le serveur
+        self.shifted = 0        # réponses de bougies écartées : les deux côtés du prix décalés l'un par rapport à l'autre
+        self.shift_waits: tuple[float, ...] = (2, 3, 5)  # attentes avant de relire une telle réponse
         self.retry_waits: tuple[float, ...] = (2, 5, 10, 20)  # attentes avant de relire après un 429 ou un 5xx
         self.login_waits: tuple[float, ...] = (1.5, 3, 6)     # attentes avant de retenter une connexion refusée pour cadence
         self.settle_waits: tuple[float, ...] = (0.5, 1, 1.5, 2, 3)  # attentes avant de relire le compte après une fermeture
@@ -329,7 +331,7 @@ class CapitalClient:
         end = min(end, pd.Timestamp.now(tz="UTC").floor("s") - pd.Timedelta(seconds=5))
         bars = self.window_bars
         rows: list[tuple] = []
-        cursor = start
+        cursor, rereads = start, 0
         while cursor < end:
             stop = min(cursor + step * bars, end)
             self.last_miss = ""
@@ -342,6 +344,7 @@ class CapitalClient:
                 bars = self.window_bars = int(bars * 0.75)
                 time.sleep(self.pause)
                 continue
+            window: list[tuple] = []
             for item in (data or {}).get("prices", []):
                 # Les vieilles bougies n'ont parfois qu'un seul des deux côtés : il sert alors de prix milieu.
                 sides = {k: [v for v in ((item.get(f"{k}Price") or {}).get(side) for side in ("bid", "ask")) if v is not None]
@@ -350,9 +353,23 @@ class CapitalClient:
                     continue
                 mid = {k: sum(v) / len(v) for k, v in sides.items()}
                 spread = sides["close"][-1] - sides["close"][0]
-                rows.append(
+                window.append(
                     (item["snapshotTimeUTC"], mid["open"], mid["high"], mid["low"], mid["close"], item.get("lastTradedVolume", 0), spread)
                 )
+            # Le 14 décembre 2026, une lecture sur six faite juste après une clôture de bougie rendait d'autres prix pour les
+            # mêmes bougies : chaque clôture y valait la moyenne de la vraie et de celle de la bougie voisine, ce que donne
+            # un cours acheteur décalé d'une bougie par rapport au vendeur. L'acheteur y dépasse alors le vendeur une bougie
+            # sur deux ou trois, contre 2 sur 10 000 dans une lecture saine : une telle réponse est relue, jamais rendue.
+            crossed = sum(row[-1] < 0 for row in window)
+            if crossed > max(2, 0.05 * len(window)):
+                self.shifted += 1
+                if rereads >= len(self.shift_waits):
+                    raise CapitalError(f"{epic} : acheteur au-dessus du vendeur sur {crossed} bougies de {len(window)}, réponse du courtier écartée")
+                time.sleep(self.shift_waits[rereads])
+                rereads += 1
+                continue
+            rereads = 0
+            rows += window
             cursor = stop
             time.sleep(self.pause)
         if not rows:
