@@ -50,19 +50,16 @@ RULES = {
 }
 
 
-def load_markets(path: Path = MARKETS_FILE, base_epic: str | None = None, today: date | None = None) -> list[dict]:
-    """Marchés du bot complet, réglages par défaut fusionnés. Refuse le marché du
-    test de base. Un marché daté (`start`) n'est pas pris avant ce jour-là."""
+def load_markets(path: Path = MARKETS_FILE, today: date | None = None) -> list[dict]:
+    """Marchés du bot complet, réglages par défaut fusionnés. Un marché daté (`start`) n'est pas pris avant ce jour-là.
+    Le test de base (fast/demo.py) refuse de son côté tout marché listé ici : un seul bot par marché."""
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    reserved = base_epic if base_epic is not None else demo.load_config()["epic"]
     today = today or datetime.now(PARIS).date()
     markets = []
     for row in data.get("markets") or []:
         market = {**data.get("defaults", {}), **row}
         if market.get("start") and today < date.fromisoformat(str(market["start"])):
             continue
-        if market["epic"] == reserved:
-            raise CapitalError(f"{reserved} est réservé au test de base")
         if market.setdefault("rule", "noise_area") not in RULES:
             raise CapitalError(f"{market['epic']} : règle inconnue ({market['rule']})")
         if (market.get("exit") or "zone") not in EXITS:

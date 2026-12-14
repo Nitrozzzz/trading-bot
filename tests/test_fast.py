@@ -570,22 +570,23 @@ def paris_bars(days=25, seed=2):
     return pd.DataFrame(rows, index=pd.DatetimeIndex(index), columns=["open", "high", "low", "close", "volume", "spread"])
 
 
-def test_engine_markets_exclude_the_base_test_market(tmp_path):
+def test_engine_markets_took_over_the_base_test_market(tmp_path, monkeypatch, capsys):
     from fast import engine
 
     markets = engine.load_markets()
-    assert markets and all(m["epic"] != demo.load_config()["epic"] for m in markets)
+    # Choix de Ben du 14 décembre 2026 : l'US Tech 100 à la taille des autres, avec la règle du test de base.
+    us100 = next(m for m in markets if m["epic"] == demo.load_config()["epic"])
+    assert (us100["rule"], us100["exit"], us100["stake_eur"] * us100["leverage"]) == ("noise_area", "zone", 2000)
+    # Un seul bot par marché : lancé en séance, le test de base ne prend plus de position.
+    monkeypatch.setattr("sys.argv", ["demo", "--mode", "session"])
+    assert demo.main() == 0 and "passé dans le bot complet" in capsys.readouterr().out
     assert all({"zone", "open", "last_bar", "close", "stake_eur", "stop_distance_pct"} <= set(m) for m in markets)
     assert all(m["rule"] in engine.RULES for m in markets)
     dated = tmp_path / "dated.yaml"
     dated.write_text("defaults: {}\nmarkets:\n  - epic: GOLD\n    start: 2026-12-11\n  - epic: DE40\n", encoding="utf-8")
     from datetime import date
-    assert [m["epic"] for m in engine.load_markets(dated, base_epic="US100", today=date(2026, 12, 10))] == ["DE40"]
-    assert [m["epic"] for m in engine.load_markets(dated, base_epic="US100", today=date(2026, 12, 11))] == ["GOLD", "DE40"]
-    bad = tmp_path / "markets.yaml"
-    bad.write_text("defaults: {}\nmarkets:\n  - epic: US100\n", encoding="utf-8")
-    with pytest.raises(demo.CapitalError):
-        engine.load_markets(bad, base_epic="US100")
+    assert [m["epic"] for m in engine.load_markets(dated, today=date(2026, 12, 10))] == ["DE40"]
+    assert [m["epic"] for m in engine.load_markets(dated, today=date(2026, 12, 11))] == ["GOLD", "DE40"]
 
 
 def test_engine_decision_matches_the_backtest_rule_on_a_european_session():
@@ -624,7 +625,7 @@ def test_engine_other_rules_match_their_backtest_bar_by_bar(tmp_path):
     bad = tmp_path / "markets.yaml"
     bad.write_text("defaults: {}\nmarkets:\n  - epic: GOLD\n    rule: boule_de_cristal\n", encoding="utf-8")
     with pytest.raises(demo.CapitalError):
-        engine.load_markets(bad, base_epic="US100")
+        engine.load_markets(bad)
 
 
 def test_engine_refuses_to_decide_on_a_history_with_holes():
@@ -2306,11 +2307,11 @@ def test_engine_exit_setting_keeps_the_rule_in_place_by_default_and_refuses_an_u
     held = engine.RULES["noise_area"](bars, {**market, "exit": "fin_de_seance"})
     assert (held != 0).sum() > (in_place != 0).sum()
     chosen = {m["epic"]: m.get("exit") for m in engine.load_markets(today=date.max) if m["rule"] == "noise_area"}
-    assert chosen == {"DE40": "fin_de_seance"}   # choix de Ben du 11 décembre 2026 pour l'Allemagne 40, rien d'autre
+    assert chosen == {"DE40": "fin_de_seance", "US100": "zone"}   # choix de Ben : le 11 décembre 2026 pour l'Allemagne 40, le 14 pour l'US Tech 100
     path = tmp_path / "markets.yaml"
     path.write_text("defaults: {rule: noise_area}\nmarkets:\n  - {epic: DE40, exit: nimporte}\n", encoding="utf-8")
     with pytest.raises(engine.CapitalError):
-        engine.load_markets(path, base_epic="US100")
+        engine.load_markets(path)
 
 
 # --- Sorties comparées et limite par groupe, sur les trades du rejeu ---

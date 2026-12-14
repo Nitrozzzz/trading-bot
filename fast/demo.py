@@ -401,6 +401,12 @@ def main() -> int:
     parser.add_argument("--state-dir", default=str(STATE_DIR))
     args = parser.parse_args()
     cfg = load_config()
+    extra = ROOT / "markets.yaml"  # marchés du bot complet
+    listed = [m["epic"] for m in (yaml.safe_load(extra.read_text(encoding="utf-8")).get("markets") or [])] if extra.exists() else []
+    if args.mode in ("session", "once") and cfg["epic"] in listed:
+        # Le compte compense deux ordres opposés sur un même marché : un seul bot par marché.
+        print(f"{cfg['epic']} est passé dans le bot complet : le test de base ne prend plus de position")
+        return 0
     keys = [os.environ.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")]
     if not all(keys):
         print("Clé démo Capital.com absente des secrets")
@@ -415,9 +421,7 @@ def main() -> int:
     if args.mode == "selftest":
         return selftest(client, cfg, state_dir, now)
     if args.mode == "status":
-        extra = ROOT / "markets.yaml"  # marchés du bot complet, suivis par le même état
-        listed = (yaml.safe_load(extra.read_text(encoding="utf-8")).get("markets") or []) if extra.exists() else []
-        return status(client, {**cfg, "markets": [m["epic"] for m in listed]})
+        return status(client, {**cfg, "markets": listed})   # les marchés du bot complet sont suivis par le même état
     if args.mode == "demonstration":
         return demonstration(client, cfg, state_dir, clock_time.fromisoformat(args.until) if args.until else None)
     state = load_state(state_dir)
