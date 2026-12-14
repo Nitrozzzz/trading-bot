@@ -773,7 +773,8 @@ def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: di
         live = [t for t in book.values() if t.get("reel")]
         if sent >= cfg["orders_per_cycle"] or len(live) >= cfg["max_positions"] or tally["ordres"] >= cfg["max_orders_per_day"]:
             break
-        if cell(trade).get("verdict") == "à couper" or trade["ecart_pct"] > cfg["orders_max_spread_pct"] or trade.get("papier"):
+        # Écart nul : cotation figée (achat = vente). Le 14 déc. 2026, huit ordres pris ainsi ont été servis à 5 % du prix noté.
+        if cell(trade).get("verdict") == "à couper" or not 0 < trade["ecart_pct"] <= cfg["orders_max_spread_pct"] or trade.get("papier"):
             continue
         if any(t["marche"] == trade["marche"] for t in live) or sum(t["classe"] == trade["classe"] for t in live) >= cfg["max_per_class"]:
             continue
