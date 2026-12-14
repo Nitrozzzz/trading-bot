@@ -1942,6 +1942,12 @@ def test_explore_without_a_spread_cap_trades_dear_markets_and_judges_them_apart(
         assert [t["marche"] for t in fresh if t.get("reel")] == [name for name in ("DEAR2", "CHEAP2") if name in expected]
     assert explore.load_config()["orders_max_spread_pct"] == 0.5
 
+    # Cotation figée (achat = vente) : rien ne dit à quel prix l'ordre serait servi, le trade reste sur le papier.
+    explore, cfg, broker, desk = explore_desk(tmp_path / "fige", {}, ideas=[move], per_cycle=1)
+    frozen = explore.quote(market_row("CHEAP2", 100.6, 0.0, kind="SHARES"))
+    fresh = [explore.open_trade(signal("CHEAP2"), frozen, now)]
+    assert fresh[0]["ecart_pct"] == 0 and explore.send_orders(cfg, desk, {}, fresh, {"CHEAP2": frozen}, now) == 0 and not broker.orders
+
     # Le rejeu sur l'historique reste sur les marchés courants.
     assert replay.config()["max_spread_pct"] == 0.5 and "dépasse 0,5 %" in replay.to_markdown(
         journal.assign(fermeture_utc=journal["ouverture_utc"]), replay.halves(journal, replay.config()), {"CHEAP1": {}}, replay.config())
