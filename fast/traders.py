@@ -36,9 +36,16 @@ ROOT = explore.ROOT
 REPORT = ROOT / "RESULTATS-traders.md"
 TABLE_DIR = ROOT / "data" / "traders"
 MINUTE_DIR = ROOT / "data" / "replay"
+EXTRA_DIR = TABLE_DIR / "jour"   # bougies journalières de marchés hors de l'univers, jamais regardés pendant la mise au point
+EXTRA = ["SOLUSD", "XRPUSD", "LTCUSD", "ADAUSD", "DOGEUSD", "BNBUSD", "AVAXUSD", "LINKUSD", "DOTUSD", "BCHUSD",
+         "J225", "HK50", "AU200", "IT40", "SP35", "NL25", "SW20",
+         "AUDUSD", "USDCAD", "USDCHF", "EURGBP", "EURJPY", "GBPJPY", "NZDUSD",
+         "OIL_BRENT", "COPPER", "PLATINUM", "PALLADIUM",
+         "AAPL", "MSFT", "AMZN", "META", "GOOGL", "NFLX", "INTC", "AVGO", "MU", "UBER", "BABA", "RIOT", "MARA"]
 MIN_RISK = 3.0   # distance entre l'entrée et le stop d'au moins trois écarts achat-vente (comme l'explorateur)
 EDGE_T = 2.0     # « fait mieux que le marché » : t d'au moins 2 une fois retirée la pente du marché
-CUTS = {"jour": pd.Timestamp("2023-01-01", tz="UTC"), "seance": pd.Timestamp("2026-01-01", tz="UTC"),
+CUTS = {"jour": pd.Timestamp("2023-01-01", tz="UTC"), "ailleurs": pd.Timestamp("2023-01-01", tz="UTC"),
+        "seance": pd.Timestamp("2026-01-01", tz="UTC"),
         "demi-heure": pd.Timestamp("2026-01-01", tz="UTC")}   # comme lab.py ; à la minute : les deux premiers tiers
 KINDS = {"Indices": "INDICES", "Devises": "CURRENCIES", "Matières premières": "COMMODITIES", "Crypto": "CRYPTOCURRENCIES",
          "Actions": "SHARES"}
@@ -474,28 +481,60 @@ def verdicts(table: pd.DataFrame) -> pd.DataFrame:
 
 # --- Cours -------------------------------------------------------------------------
 
-def load_daily(root: Path = universe.DATA_DIR) -> dict[str, Bars]:
+def load_daily(root: Path = universe.DATA_DIR, extra: bool = False) -> dict[str, Bars]:
     """Bougies journalières du dépôt (minuit à minuit UTC, depuis décembre 2014). La courte bougie du dimanche soir
     est fondue dans celle du lundi et la dernière bougie (journée en cours au téléchargement) est écartée. L'écart
     achat-vente est celui d'aujourd'hui à la clôture de minuit (médiane des 250 dernières bougies), appliqué à toute
     la période comme dans lab.py : l'écart coté des vieilles bougies est absent ou aberrant (0,5 % sur l'EUR/USD en
-    2018 et 2019), et la question est ce que la règle coûterait maintenant."""
+    2018 et 2019), et la question est ce que la règle coûterait maintenant. `extra` : les marchés hors univers
+    (fetch_extra) au lieu des 25 de l'univers."""
+    if extra:
+        listed = EXTRA_DIR / "classes.json"
+        files = {e: (EXTRA_DIR / f"{e}.csv", k) for e, k in (json.loads(listed.read_text(encoding="utf-8")) if listed.exists() else {}).items()}
+    else:
+        files = {epic: (root / "jour" / f"{epic}.csv", KINDS[kind]) for epic, _, kind, *_ in universe.UNIVERSE}
     out = {}
-    for epic, _, kind, *_ in universe.UNIVERSE:
-        path = root / "jour" / f"{epic}.csv"
+    for epic, (path, kind) in files.items():
         if not path.exists():
             continue
         frame = pd.read_csv(path, index_col=0)
         frame.index = pd.to_datetime(frame.index, utc=True)
         frame = frame[~frame.index.duplicated()].sort_index().iloc[:-1]
         frame = frame[frame["close"] > 0]
-        if kind != "Crypto":   # la crypto cote sept jours sur sept : rien à fondre
+        if kind != "CRYPTOCURRENCIES":   # la crypto cote sept jours sur sept : rien à fondre
             frame = merge_weekend(frame)
         quoted = (frame["spread"] / frame["close"])[frame["spread"] > 0].tail(250).median()
         frame = frame.assign(spread=frame["close"] * (quoted if quoted == quoted else 0.0))
         if len(frame):
-            out[epic] = bars_of(frame, epic, KINDS[kind], 1440)
+            out[epic] = bars_of(frame, epic, kind, 1440)
     return out
+
+
+def fetch_extra(out: Path = EXTRA_DIR, years: int = 12) -> int:
+    """Télécharge les bougies journalières des marchés hors univers et note la classe de chacun (lecture seule)."""
+    import os
+
+    client = universe._client(dict(os.environ))
+    if client is None:
+        print("Clé démo Capital.com absente des secrets")
+        return 1
+    out.mkdir(parents=True, exist_ok=True)
+    now, kinds = pd.Timestamp.now(tz="UTC").floor("h"), {}
+    for epic in EXTRA:
+        try:
+            kind = (client.market(epic).get("instrument") or {}).get("type") or ""
+            frame = client.candles(epic, "DAY", now - pd.Timedelta(days=365 * years), now) if kind else pd.DataFrame()
+        except Exception as exc:
+            print(f"{epic} : {exc}")
+            continue
+        if frame.empty:
+            print(f"{epic} : pas de cours")
+            continue
+        frame.to_csv(out / f"{epic}.csv", float_format="%.7g")
+        kinds[epic] = kind
+        print(f"{epic} ({kind}) : {len(frame)} jours depuis le {frame.index[0]:%Y-%m-%d}")
+    (out / "classes.json").write_text(json.dumps(kinds, indent=1) + "\n", encoding="utf-8")
+    return 0
 
 
 def merge_weekend(frame: pd.DataFrame) -> pd.DataFrame:
@@ -742,7 +781,10 @@ def main() -> int:
     parser.add_argument("--source", default="jour,seance,demi-heure", help="jour, seance, demi-heure, minute : une ou plusieurs, séparées par des virgules")
     parser.add_argument("--minute", default=str(MINUTE_DIR), help="dossier des cours à la minute")
     parser.add_argument("--only", default="", help="clés de techniques, séparées par des virgules (vide : tout le catalogue)")
+    parser.add_argument("--extra", action="store_true", help="télécharger les bougies journalières des marchés hors univers, rien d'autre")
     args = parser.parse_args()
+    if args.extra:
+        return fetch_extra()
     only = {k.strip() for k in args.only.split(",") if k.strip()}
     catalogue = [t for t in CATALOGUE if not only or t.key in only]
     TABLE_DIR.mkdir(parents=True, exist_ok=True)
