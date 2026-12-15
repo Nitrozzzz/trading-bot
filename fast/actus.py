@@ -481,6 +481,7 @@ def study_summary(moves: pd.DataFrame) -> dict:
 
     def shape(part: pd.DataFrame) -> dict:
         return {"n": int(len(part)), "reagit": float((part["r1"].abs() > part["seuil"]).mean()), "ecart": float(part["spread"].median()),
+                "fort": float((part["r1"].abs() > part["spread"]).mean()),
                 **{k: float(part[k].abs().mean()) for k in ("pre5", "r1", *(f"c{h}" for h in HORIZONS))}}
 
     def rule(part: pd.DataFrame) -> dict:
@@ -495,9 +496,12 @@ def study_summary(moves: pd.DataFrame) -> dict:
     days = sorted(news["jour"].unique())
     half = days[len(days) // 2] if days else ""
     wire = news["site"].str.contains("|".join(WIRES))
+    # Une réaction plus petite que l'écart ne paie pas son aller-retour : la même règle, réservée aux réactions qui le dépassent.
+    strong = lambda part: part.assign(seuil=np.maximum(part["seuil"], part["spread"]))
     groups = {"Toutes les dépêches": news, "Communiqués d'origine": news[wire], "Reprises": news[~wire],
               "Écart de 0,5 % au plus": news[news["spread"] <= 0.005], "Première moitié des jours": news[news["jour"] < half],
-              "Seconde moitié des jours": news[news["jour"] >= half], "Repère, sans dépêche": base}
+              "Seconde moitié des jours": news[news["jour"] >= half], "Réaction au-dessus de l'écart": strong(news),
+              "Repère, sans dépêche": base, "Repère, réaction au-dessus de l'écart": strong(base)}
     return {"formes": {"Dépêches": shape(news), "Repère, sans dépêche": shape(base)}, "regles": {name: rule(part) for name, part in groups.items()},
             "jours": len(days), "actions": int(news["action"].nunique()), "du": days[0] if days else "", "au": days[-1] if days else ""}
 
@@ -542,11 +546,12 @@ def study_markdown(summary: dict, counts: dict, check: str = "") -> str:
     lines += ["## Le cours bouge-t-il", "",
               f"« Réagit » : première réaction de plus de {REACTION:g} fois le mouvement habituel de l'action sur deux minutes. Les mouvements "
               "sont des moyennes en valeur absolue, sans sens.", "",
-              "| | Cas | Réagit | 5 min avant l'arrivée | Première réaction | " + " | ".join(f"{k} min après" for k in HORIZONS) + " | Écart médian |",
-              "|---|---:|---:|---:|---:|" + "---:|" * len(HORIZONS) + "---:|"]
+              "| | Cas | Réagit | Réagit plus que l'écart | 5 min avant l'arrivée | Première réaction | "
+              + " | ".join(f"{k} min après" for k in HORIZONS) + " | Écart médian |",
+              "|---|---:|---:|---:|---:|---:|" + "---:|" * len(HORIZONS) + "---:|"]
     for name, r in summary["formes"].items():
         if r["n"]:
-            lines.append(f"| {name} | {r['n']} | {r['reagit'] * 100:.1f} % | ".replace(".", ",") + f"{size(r['pre5'])} | {size(r['r1'])} | "
+            lines.append(f"| {name} | {r['n']} | {r['reagit'] * 100:.1f} % | {r['fort'] * 100:.1f} % | ".replace(".", ",") + f"{size(r['pre5'])} | {size(r['r1'])} | "
                          + " | ".join(size(r[f"c{k}"]) for k in HORIZONS) + f" | {size(r['ecart'])} |")
     lines += ["", "## Suivre la première réaction", "",
               f"Entrée deux minutes après l'arrivée, dans le sens de la première réaction, seulement quand le cours a réagi. Sortie {last} minutes "

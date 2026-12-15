@@ -239,6 +239,7 @@ def test_study_measures_what_the_price_does_after_a_dispatch_arrives(tmp_path):
     wires = summary["regles"]["Communiqués d'origine"]
     assert wires["n"] == 6 and wires["net60"] == pytest.approx(0.005 - 0.0005, abs=1e-4) and wires["contre"] == pytest.approx(-0.005 - 0.0005, abs=1e-4)
     assert summary["regles"]["Reprises"]["n"] == 0 and summary["regles"]["Repère, sans dépêche"]["n"] == 0
+    assert summary["regles"]["Réaction au-dessus de l'écart"]["n"] == 6 and summary["formes"]["Dépêches"]["fort"] == 0.5   # 1 % de réaction, 0,05 % d'écart
     assert summary["formes"]["Dépêches"]["reagit"] == 0.5 and summary["formes"]["Repère, sans dépêche"]["reagit"] == 0 and summary["jours"] == 6
     text = report.read_text()
     assert "| Communiqués d'origine | 6 |" in text and "| Reprises | 0 | trop peu |" in text
