@@ -163,10 +163,34 @@ def test_report_is_written_for_an_empty_and_a_filled_table():
     rng = np.random.default_rng(1)
     close = 100 * np.exp(np.cumsum(rng.normal(0, 0.01, 1500)))
     rows = np.column_stack([close, close * 1.01, close * 0.99, close])
-    table, info = traders.run("jour", {"X": bars(rows, start="2018-01-01", spread=0.01)}, [technique], None, progress=lambda *_: None)
+    table, info = traders.run("jour", {"X": bars(rows, start="2018-01-01", spread=0.01)}, [technique], None, progress=lambda *_: None, contexts=True)
     text = traders.to_markdown(table, [technique], {"jour": info})
-    assert "### Technique" in text and "| Technique |" in text and "Bougies journalières" in text
+    assert "### Technique" in text and "| Technique |" in text and "Bougies journalières" in text and "### Adaptations" in text
     assert "Pas encore mesurée" in traders.to_markdown(pd.DataFrame(), [technique], {})
+
+
+def test_context_is_known_before_the_bar_and_splits_a_rule():
+    rng = np.random.default_rng(3)
+    close = 100 * np.exp(np.cumsum(rng.normal(0.0003, 0.01, 1200)))
+    rows = np.column_stack([close, close * 1.01, close * 0.99, close])
+    b = bars(rows, start="2018-01-01")
+    trend, busy = traders.context(b)
+    assert np.isnan(trend[:200]).all() and trend[700] == float(close[699] > close[500:700].mean())
+    later = rows.copy()
+    later[900:] *= 3                                            # d'autres cours à partir de la bougie 900
+    again = traders.context(bars(later, start="2018-01-01"))
+    assert np.array_equal(trend[:901], again[0][:901], equal_nan=True) and np.array_equal(busy[:901], again[1][:901], equal_nan=True)
+    technique = traders.Technique("t", "Technique", "", "", "", "", ("jour",), ("INDICES",),
+                                  lambda b_, **_: {"buy_close": np.arange(len(b_)) % 5 == 0, "max_bars": 2}, {"origine": {}})
+    table, _ = traders.run("jour", {"X": b}, [technique], None, progress=lambda *_: None, contexts=True)
+    whole = table[(table["portee"] == "tous") & (table["contexte"] == "tout")].iloc[0]
+    split = table[(table["portee"] == "tous") & table["contexte"].isin(["tendance haussière", "tendance baissière"])]
+    assert len(split) == 2 and 0 < split["trades"].sum() < whole["trades"]              # les 200 premiers jours n'ont pas de tendance
+    assert "achats seuls" not in set(table["contexte"])                                 # la règle n'achète que : rien à séparer
+    assert set(table[table["portee"] == "marche"]["contexte"]) == {"tout"}             # pas de contexte marché par marché
+    half = bars(np.repeat(rows[:300], 48, axis=0), step=30, start="2018-01-01")          # 48 bougies de 30 minutes par jour
+    inside = traders.context(half)[0].reshape(300, 48)
+    assert (np.isnan(inside) | (inside == inside[:, :1])).all() and np.nanmax(inside[250:]) in (0.0, 1.0)
 
 
 def test_bailout_leaves_at_the_first_winning_open():

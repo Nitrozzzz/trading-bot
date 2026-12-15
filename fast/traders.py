@@ -414,22 +414,56 @@ def books_of(technique: Technique, markets: dict[str, Bars], params: dict) -> di
     return books
 
 
-def study(technique: Technique, markets: dict[str, Bars], cut: int, source: str = "", progress=print) -> list[dict]:
+def study(technique: Technique, markets: dict[str, Bars], cut: int, source: str = "", progress=print,
+          contexts: dict[str, tuple] | None = None) -> list[dict]:
+    """Mesure chaque réglage d'une technique sur chaque lot de marchés. Avec `contexts` (le contexte de chaque marché,
+    voir context()), chaque lot réuni est aussi mesuré dans un seul contexte à la fois : c'est l'adaptation la plus
+    simple d'une règle, la garder seulement quand le marché monte, ou seulement à l'achat."""
     rows = []
     for position, (label, params) in enumerate(technique.variants.items()):
         books = books_of(technique, markets, params)
         for epic, book in books.items():
             early, late = drift(markets[epic], cut)
             book["bench"] = np.where(book["minute"] < cut, early, late) * book["steps"]
+            if contexts is not None:
+                book["trend"], book["busy"] = (x[book["entry"]] for x in contexts[epic])
         for scope, name, epics in scopes(books, technique.home):
             book = join([books[e] for e in epics])
             if book is None:
                 continue
-            rows.append({"technique": technique.key, "nom": technique.name, "variante": label, "origine": position == 0,
-                         "source": source, "portee": scope, "lot": name, "marches": len(epics),
-                         **measure(book, cut, len(epics))})
+            row = {"technique": technique.key, "nom": technique.name, "variante": label, "origine": position == 0,
+                   "source": source, "portee": scope, "lot": name, "marches": len(epics)}
+            rows.append({**row, "contexte": "tout", **measure(book, cut, len(epics))})
+            if contexts is None or scope == "marche":
+                continue
+            kept = {"tendance haussière": book["trend"] == 1, "tendance baissière": book["trend"] == 0,
+                    "marché calme": book["busy"] == 0, "marché agité": book["busy"] == 1,
+                    "achats seuls": book["way"] > 0, "ventes seules": book["way"] < 0}
+            for context_name, keep in kept.items():
+                if 5 <= keep.sum() < len(keep):   # un contexte qui garde tout n'est pas une adaptation
+                    rows.append({**row, "contexte": context_name, **measure({k: v[keep] for k, v in book.items()}, cut, len(epics))})
         progress(f"{technique.key} / {label} : {sum(len(v['minute']) for v in books.values())} trades sur {len(books)} marchés")
     return rows
+
+
+def context(b: Bars) -> tuple[np.ndarray, np.ndarray]:
+    """Le contexte connu avant l'ouverture de chaque bougie, lu sur les journées d'avant. Tendance : la clôture de la
+    veille est au-dessus (1) ou au-dessous (0) de sa moyenne 200 jours. Agitation : l'amplitude moyenne de 14 jours,
+    rapportée au prix, est au-dessus (1) ou au-dessous (0) de sa médiane des 250 derniers jours. NaN tant que
+    l'historique manque."""
+    d = b if b.step >= 1440 else day_bars(b)
+    close = pd.Series(d.c)
+    mean = close.rolling(200, min_periods=200).mean()
+    trend = (close > mean).astype(float).where(mean.notna())
+    before = close.shift().fillna(close)
+    swing = pd.Series((np.maximum(d.h, before) - np.minimum(d.l, before)) / d.c).ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
+    usual = swing.rolling(250, min_periods=100).median()
+    busy = (swing > usual).astype(float).where(usual.notna())
+    trend, busy = trend.shift().to_numpy(), busy.shift().to_numpy()
+    if d is b:
+        return trend, busy
+    spot = np.searchsorted(d.day, b.day)
+    return trend[spot], busy[spot]
 
 
 def verdicts(table: pd.DataFrame) -> pd.DataFrame:
@@ -567,10 +601,13 @@ def verdict(row: dict) -> str:
     if row["confirmee"]:
         return "confirmée" if row["mieux"] else "confirmée, portée par le marché"
     if row["retenue"]:
-        return "pas confirmée"
+        short = row["ctl_days"] < lab.MIN_DAYS[1] and row["ctl_net"] > 0 and row["ctl_t"] >= lab.CONTROL_T
+        return "gagne aussi au contrôle, trop court pour compter" if short else "pas confirmée"
     if row["sel_net"] > 0 and row["ctl_net"] > 0:
         return "positive, sous la barre"
-    return "perd" if row["sel_net"] <= 0 and row["ctl_net"] <= 0 else "ne tient pas"
+    if row["sel_net"] <= 0 and row["ctl_net"] <= 0:
+        return "perd, mangée par les frais" if row["brut_pct"] > 0 else "perd même sans frais"
+    return "ne tient pas"
 
 
 def line(row: dict, head: str) -> str:
@@ -586,8 +623,8 @@ SOURCE_NAMES = {"jour": "Bougies journalières du courtier (minuit à minuit UTC
 
 
 def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> str:
-    """Le rapport : la ligne principale de chaque technique, ce qui passe la barre, puis la fiche de chaque technique."""
-    by_key = {t.key: t for t in catalogue}
+    """Le rapport : la ligne principale de chaque technique, ce qui passe la barre, les adaptations par contexte,
+    puis la fiche de chaque technique."""
     day = lambda stamp: f"{stamp:%d/%m/%Y}"
     lines = ["# Techniques de traders trouvées en ligne, mises en règles et mesurées", "",
              "Des techniques décrites par des traders, des auteurs et des comptes suivis sur les réseaux, cherchées sur Internet "
@@ -596,22 +633,30 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
              "## Comment lire", "",
              "Tout est compté comme en direct : écart achat-vente payé à l'entrée et à la sortie, nuits financées, une position à "
              "la fois par marché. Quand une bougie touche à la fois le stop et l'objectif, le stop passe. « Brut » : résultat moyen "
-             "d'un trade avant ces coûts. « Net » : après. « Par an » : somme des nets sur un an, par marché, sans levier. Sur les "
-             "bougies journalières, l'écart compté est celui que le courtier cote aujourd'hui à minuit UTC, appliqué à toute la "
-             "période : les premières années en sont un peu flattées.", "",
+             "d'un trade sans aucuns frais. « Net » : après frais. « Par an » : somme des nets sur un an, par marché, sans levier. "
+             "Sur les bougies journalières, l'écart compté est celui que le courtier cote aujourd'hui à minuit UTC, appliqué à "
+             "toute la période : les premières années en sont un peu flattées.", "",
              f"Une ligne est retenue si elle gagne sur la période de sélection avec un t d'au moins {fr(lab.SELECT_T, 0, False)} "
              f"({lab.MIN_DAYS[0]} jours de trades au moins), puis confirmée si elle gagne encore sur la période de contrôle, que la "
              f"sélection n'a pas vue, avec un t d'au moins {fr(lab.CONTROL_T, 0, False)} ({lab.MIN_DAYS[1]} jours au moins). "
              "« t hors marché » : le même calcul une fois retiré ce qu'aurait rapporté le simple fait d'être dans le marché aussi "
              f"longtemps, dans le même sens. Sous {fr(EDGE_T, 0, False)}, une ligne qui gagne est « portée par le marché » : acheter un "
-             "indice qui monte gagne quelle que soit la règle.", "",
+             "indice qui monte gagne quelle que soit la règle. « Gagne aussi au contrôle, trop court pour compter » : le "
+             "contrôle va dans le même sens mais sur trop peu de semaines pour valoir confirmation.", "",
+             "Pourquoi une ligne perd : « perd même sans frais » (l'idée ne donne rien), « perd, mangée par les frais » (elle gagne "
+             "avant l'écart achat-vente et les nuits, plus après), « ne tient pas » (elle gagne sur une période et perd sur l'autre).", "",
              "La « ligne principale » d'une technique réunit les marchés pour lesquels sa source la donne, avec les réglages de la "
              "source. Les autres lignes (autres marchés, autres réglages cités par la source) sont des essais de plus : sur "
-             "plusieurs centaines de lignes, quelques-unes passent la barre par hasard, le rapport dit combien.", ""]
+             "plusieurs centaines de lignes, quelques-unes passent la barre par hasard, le rapport dit combien.", "",
+             "Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la fois, connu avant le trade (marché "
+             "au-dessus ou au-dessous de sa moyenne 200 jours la veille, marché calme ou agité par rapport à son habitude, achats "
+             "seuls, ventes seules). Le contexte est choisi sur la période de sélection et jugé sur le contrôle, comme le reste.", ""]
+    scope = lambda r: f"{r['nom']}, {r['variante']}, {kind_name(r['lot']).lower() if r['portee'] != 'marche' else r['lot']}"
     for source, title in SOURCE_NAMES.items():
-        part = table[table["source"] == source] if len(table) else table
-        if not len(part):
+        every = table[table["source"] == source] if len(table) else table
+        if not len(every):
             continue
+        part, adapted = every[every["contexte"] == "tout"], every[every["contexte"] != "tout"]
         span = info[source]
         odds = lab.chance(part)
         lines += [f"## {title}", "",
@@ -625,7 +670,6 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
         main = part[(part["portee"] == "principale") & part["origine"]]
         lines += [line(r, r["nom"]) for r in main.sort_values("sel_t", ascending=False).to_dict("records")]
         kept = part[part["retenue"]].sort_values(["confirmee", "sel_t"], ascending=False)
-        scope = lambda r: f"{r['nom']}, {r['variante']}, {kind_name(r['lot']).lower() if r['portee'] != 'marche' else r['lot']}"
         if len(kept):
             lines += ["", "### Toutes les lignes retenues sur la sélection, et ce qu'elles ont fait ensuite", "",
                       HEAD[0].format("Technique, réglage, lot"), HEAD[1], *[line(r, scope(r)) for r in kept.to_dict("records")]]
@@ -636,6 +680,18 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
         if len(near):
             lines += ["", "### Positives sur les deux périodes mais sous la barre (les douze premières)", "",
                       HEAD[0].format("Technique, réglage, lot"), HEAD[1], *[line(r, scope(r)) for r in near.to_dict("records")]]
+        if len(adapted):
+            odds = lab.chance(adapted)
+            kept = adapted[adapted["retenue"]].sort_values(["confirmee", "sel_t"], ascending=False)
+            lines += ["", "### Adaptations : la même règle gardée dans un seul contexte", "",
+                      f"{len(adapted)} lignes de plus (lots réunis seulement, pas marché par marché), {odds['jugees']} jugées. Retenues : "
+                      f"{odds['retenues']} (environ {fr(odds['hasard_retenues'], 1, False)} par hasard). Confirmées : {odds['confirmees']} "
+                      f"(pour {fr(odds['hasard_confirmees'], 1, False)} par hasard)."]
+            if len(kept):
+                lines += ["", HEAD[0].format("Technique, réglage, lot, contexte"), HEAD[1],
+                          *[line(r, f"{scope(r)}, {r['contexte']}") for r in kept.head(40).to_dict("records")]]
+                if len(kept) > 40:
+                    lines += ["", f"Les 40 premières sur {len(kept)} ; le tableau complet est dans fast/data/traders/{source}.csv.gz."]
         lines.append("")
     lines += ["## Les techniques, une par une", ""]
     for t in catalogue:
@@ -649,28 +705,31 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
             lines += ["Pas encore mesurée sur ces cours.", ""]
             continue
         for source in [k for k in SOURCE_NAMES if k in set(part["source"])]:
-            mine = part[part["source"] == source]
+            mine = part[(part["source"] == source) & (part["contexte"] == "tout")]
             lines += [f"{SOURCE_NAMES[source]} :", "", HEAD[0].format("Réglage, lot"), HEAD[1]]
             shown = mine[mine["portee"].isin(["principale", "tous", "classe"])]
             lines += [line(r, f"{r['variante']}, {kind_name(r['lot']).lower()}") for r in shown.to_dict("records")]
             best = mine[(mine["portee"] == "marche") & mine["jugee"]].sort_values("sel_t", ascending=False).head(3)
             lines += [line(r, f"{r['variante']}, {r['lot']} (un des trois meilleurs marchés à la sélection)") for r in best.to_dict("records")]
+            adapted = part[(part["source"] == source) & (part["contexte"] != "tout") & part["retenue"]]
+            lines += [line(r, f"{r['variante']}, {kind_name(r['lot']).lower()}, {r['contexte']} (adaptation retenue)") for r in adapted.to_dict("records")]
             lines.append("")
     return "\n".join(lines)
 
 
-def run(source: str, markets: dict[str, Bars], catalogue: list[Technique], cut: pd.Timestamp | None, progress=print) -> tuple[pd.DataFrame, dict]:
+def run(source: str, markets: dict[str, Bars], catalogue: list[Technique], cut: pd.Timestamp | None, progress=print,
+        contexts: bool = False) -> tuple[pd.DataFrame, dict]:
     first = min(int(b.tmin[0]) for b in markets.values())
     last = max(int(b.tmin[-1]) for b in markets.values())
     cut_minute = int(cut.timestamp()) // 60 if cut is not None else first + (last - first) * 2 // 3
-    rows, cache = [], {}
+    rows, cache, known = [], {0: markets}, {}
     for technique in [t for t in catalogue if source in t.sources]:
-        feed = markets
-        if technique.step and source == "minute":
-            if technique.step not in cache:
-                cache[technique.step] = {epic: resample(b, technique.step) for epic, b in markets.items()}
-            feed = cache[technique.step]
-        rows += study(technique, feed, cut_minute, source, progress)
+        step = technique.step if source == "minute" else 0
+        if step not in cache:
+            cache[step] = {epic: resample(b, step) for epic, b in markets.items()}
+        if contexts and step not in known:
+            known[step] = {epic: context(b) for epic, b in cache[step].items()}
+        rows += study(technique, cache[step], cut_minute, source, progress, known.get(step))
     stamp = lambda minute: pd.Timestamp(minute * 60, unit="s", tz="UTC")
     table = verdicts(pd.DataFrame(rows)) if rows else pd.DataFrame()
     return table, {"markets": sorted(markets), "first": stamp(first), "cut": stamp(cut_minute), "last": stamp(last)}
@@ -694,7 +753,7 @@ def main() -> int:
         if not markets:
             print(f"{SOURCE_NAMES[source]} : aucun cours")
             continue
-        table, info = run(source, markets, catalogue, CUTS.get(source))
+        table, info = run(source, markets, catalogue, CUTS.get(source), contexts=True)
         if not len(table):
             print(f"{SOURCE_NAMES[source]} : aucune technique du catalogue ne se joue sur ces cours")
             continue
