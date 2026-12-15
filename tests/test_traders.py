@@ -1,0 +1,169 @@
+"""Banc d'essai des techniques de traders (fast/traders.py) : bougies fabriquées, résultats connus d'avance."""
+
+import numpy as np
+import pandas as pd
+
+from fast import traders
+
+NAN = float("nan")
+
+
+def bars(rows, spread=0.0, step=1440, start="2025-03-03", kind="INDICES"):
+    """Des bougies à partir de lignes (ouverture, haut, bas, clôture)."""
+    index = pd.date_range(start, periods=len(rows), freq=f"{step}min", tz="UTC")
+    frame = pd.DataFrame(rows, columns=["open", "high", "low", "close"], index=index, dtype=float).assign(spread=spread)
+    return traders.bars_of(frame, "X", kind, step)
+
+
+def col(n, **at):
+    out = np.full(n, NAN)
+    for i, value in at.items():
+        out[int(i[1:])] = value
+    return out
+
+
+def flag(n, *spots):
+    out = np.zeros(n, dtype=bool)
+    out[list(spots)] = True
+    return out
+
+
+FLAT = [(100, 101, 99, 100)] * 6
+
+
+def test_close_entry_held_a_number_of_bars_pays_spread_and_nights():
+    b = bars([(100, 101, 99, 100), (100, 102, 100, 102), (102, 104, 101, 103), (103, 106, 103, 106)], spread=0.2)
+    book = traders.play(b, {"buy_close": flag(4, 0), "max_bars": 2})
+    assert list(book["entry"]) == [0] and list(book["exit"]) == [2]
+    assert np.allclose(book["gross"], [0.03]) and np.allclose(book["cost"], [0.002])      # 100 -> 103, un écart de 0,2 % en tout
+    assert list(book["nights"]) == [2] and list(book["steps"]) == [2]
+    assert np.allclose(traders.net(book), [0.03 - 0.002 - 2 * 0.00022])                   # deux nuits d'indice à 0,022 %
+
+
+def test_stop_order_fills_at_the_level_or_at_the_open_after_a_gap():
+    b = bars([(100, 101, 99, 100), (100, 103, 100, 102), (102, 102, 101, 101)])
+    book = traders.play(b, {"buy_stop": col(3, i1=101.0), "max_bars": 2})
+    assert list(book["price_in"]) == [101.0] and list(book["price_out"]) == [101.0]
+    gap = bars([(100, 101, 99, 100), (104, 105, 103, 104), (104, 106, 104, 106)])
+    book = traders.play(gap, {"buy_stop": col(3, i1=101.0), "max_bars": 2})
+    assert list(book["price_in"]) == [104.0]                                              # ouverture au-dessus du niveau : servi à l'ouverture
+
+
+def test_limit_order_buys_below_and_sells_above():
+    b = bars([(100, 101, 99, 100), (100, 100, 97, 98), (98, 99, 98, 99)])
+    assert list(traders.play(b, {"buy_limit": col(3, i1=98.0), "max_bars": 2})["price_in"]) == [98.0]
+    up = bars([(100, 101, 99, 100), (100, 103, 100, 102), (102, 102, 101, 101)])
+    book = traders.play(up, {"sell_limit": col(3, i1=102.5), "max_bars": 2})
+    assert list(book["way"]) == [-1.0] and np.allclose(book["gross"], [1 - 101 / 102.5])
+
+
+def test_the_nearest_of_two_orders_is_served():
+    b = bars([(100, 101, 99, 100), (100, 104, 96, 100), (100, 100, 100, 100)])
+    book = traders.play(b, {"buy_stop": col(3, i1=103.0), "sell_stop": col(3, i1=98.0), "max_bars": 2})
+    assert list(book["way"]) == [-1.0] and list(book["price_in"]) == [98.0]              # 98 est à 2 de l'ouverture, 103 à 3
+
+
+def test_stop_comes_before_target_in_the_same_bar():
+    b = bars([(100, 101, 99, 100), (100, 106, 94, 100), (100, 100, 100, 100)])
+    book = traders.play(b, {"buy_close": flag(3, 0), "stop_dist": np.full(3, 5.0), "target_r": 1.0})
+    assert list(book["why"]) == ["stop"] and list(book["price_out"]) == [95.0]
+    calm = bars([(100, 101, 99, 100), (100, 106, 99, 105), (105, 105, 105, 105)])
+    book = traders.play(calm, {"buy_close": flag(3, 0), "stop_dist": np.full(3, 5.0), "target_r": 1.0})
+    assert list(book["why"]) == ["objectif"] and list(book["price_out"]) == [105.0]
+
+
+def test_a_gap_through_the_stop_is_filled_at_the_open():
+    b = bars([(100, 101, 99, 100), (90, 91, 89, 90), (90, 90, 90, 90)])
+    book = traders.play(b, {"buy_close": flag(3, 0), "stop_dist": np.full(3, 5.0)})
+    assert list(book["price_out"]) == [90.0] and list(book["why"]) == ["stop"]
+
+
+def test_an_order_served_inside_a_bar_can_be_stopped_there_but_not_paid_there():
+    b = bars([(100, 101, 99, 100), (100, 110, 97, 100), (100, 100, 100, 100)])
+    plan = {"buy_stop": col(3, i1=101.0), "stop_long": col(3, i1=98.0), "target_long": col(3, i1=105.0)}
+    book = traders.play(b, plan)
+    assert list(book["why"]) == ["stop"] and list(book["price_out"]) == [98.0]           # le pire des deux ordres possibles
+    kind = bars([(100, 101, 99, 100), (100, 110, 99, 109), (109, 109, 100, 100)])
+    book = traders.play(kind, plan)
+    assert list(book["exit"]) == [2] and list(book["why"]) == ["objectif"]               # l'objectif attend la bougie suivante
+
+
+def test_trailing_distance_only_moves_in_favour():
+    b = bars([(100, 100, 100, 100), (100, 110, 100, 110), (110, 111, 107, 108), (108, 109, 104, 105), (105, 105, 105, 105)])
+    book = traders.play(b, {"buy_close": flag(5, 0), "trail_dist": np.full(5, 5.0)})
+    # après la bougie 1 le meilleur cours est 110 : stop à 105 ; la bougie 2 monte à 111 sans y toucher : stop à 106, touché en bougie 3
+    assert list(book["exit"]) == [3] and list(book["price_out"]) == [106.0]
+
+
+def test_signal_exit_then_reentry_on_the_same_close():
+    b = bars([(100, 100, 100, 100), (100, 102, 100, 102), (102, 103, 101, 101), (101, 101, 99, 99)])
+    plan = {"buy_close": flag(4, 0), "exit_long": flag(4, 1), "sell_close": flag(4, 1), "exit_short": flag(4, 3)}
+    book = traders.play(b, plan)
+    assert list(book["way"]) == [1.0, -1.0] and list(book["entry"]) == [0, 1]
+    assert np.allclose(book["gross"], [0.02, 1 - 99 / 102])
+
+
+def test_one_position_at_a_time_and_a_daily_limit():
+    rows = [(100, 101, 99, 100)] * 8
+    b = bars(rows, step=30)
+    book = traders.play(b, {"buy_close": flag(8, 0, 1, 2, 3, 4, 5), "max_bars": 2})
+    assert list(book["minute"] - b.tmin[0]) == [30, 90, 150]     # clôtures 0, 2 et 4 : une sortie à la clôture laisse rentrer à cette même clôture
+    book = traders.play(b, {"buy_close": flag(8, 0, 1, 2, 3, 4, 5), "max_bars": 2, "max_per_day": 1})
+    assert len(book["minute"]) == 1
+
+
+def test_last_bar_closes_everything_and_takes_no_entry():
+    rows = [(100, 101, 99, 100)] * 4
+    b = bars(rows, step=30)
+    book = traders.play(b, {"buy_close": flag(4, 0, 2), "last": flag(4, 2)})
+    assert len(book["minute"]) == 1 and list(book["why"]) == ["fin de séance"]
+
+
+def test_a_stop_closer_than_three_spreads_is_not_traded():
+    b = bars(FLAT, spread=1.0)
+    assert traders.play(b, {"buy_close": flag(6, 0), "stop_dist": np.full(6, 2.0), "max_bars": 2}) is None
+    assert traders.play(b, {"buy_close": flag(6, 0), "stop_dist": np.full(6, 4.0), "max_bars": 2}) is not None
+
+
+def test_open_position_at_the_end_of_data_is_not_counted():
+    assert traders.play(bars(FLAT), {"buy_close": flag(6, 4), "max_bars": 5}) is None
+
+
+def test_weekend_bar_is_merged_into_monday():
+    index = pd.to_datetime(["2025-03-07", "2025-03-09", "2025-03-10", "2025-03-11"], utc=True)   # vendredi, dimanche, lundi, mardi
+    frame = pd.DataFrame({"open": [10, 11, 12, 13], "high": [10.5, 11.5, 12.5, 13.5], "low": [9.5, 10.8, 11.9, 12.9],
+                          "close": [10.2, 11.2, 12.2, 13.2], "volume": [5, 1, 6, 7], "spread": [0.1, 0.3, 0.1, 0.1]}, index=index)
+    merged = traders.merge_weekend(frame)
+    assert list(merged.index.dayofweek) == [4, 0, 1]
+    monday = merged.iloc[1]
+    assert (monday["open"], monday["high"], monday["low"], monday["close"], monday["volume"]) == (11, 12.5, 10.8, 12.2, 7)
+
+
+def test_buying_a_rising_market_wins_but_does_not_beat_the_market():
+    """Une règle qui achète au hasard un marché qui monte gagne (t net élevé) sans avantage propre (t hors marché nul)."""
+    rng = np.random.default_rng(7)
+    n = 3000
+    close = 100 * np.exp(np.cumsum(rng.normal(0.0006, 0.01, n)))
+    open_ = np.r_[100.0, close[:-1]]
+    rows = np.column_stack([open_, np.maximum(open_, close) * 1.002, np.minimum(open_, close) * 0.998, close])
+    b = bars(rows, start="2015-01-01", kind="CURRENCIES")
+    plan = {"buy_close": rng.random(n) < 0.3, "max_bars": 3}
+    technique = traders.Technique("hasard", "Hasard", "", "", "", "", "jour", ("X",), lambda bars_, **_: plan, {"origine": {}})
+    cut = int(b.tmin[2000])
+    table = traders.verdicts(pd.DataFrame(traders.study(technique, {"X": b}, cut, progress=lambda *_: None)))
+    main = table[table["portee"] == "principale"].iloc[0]
+    assert main["sel_net"] > 0 and main["ctl_net"] > 0
+    assert abs(main["edge_t"]) < 2 and not main["mieux"]
+    assert set(table["portee"]) == {"principale", "tous", "classe", "marche"}
+
+
+def test_report_is_written_for_an_empty_and_a_filled_table():
+    technique = traders.Technique("t", "Technique", "Auteur", "https://exemple.test", "Annonce.", "Règle.", "jour", ("INDICES",),
+                                  lambda b, **_: {"buy_close": np.arange(len(b)) % 7 == 0, "max_bars": 2}, {"origine": {}})
+    rng = np.random.default_rng(1)
+    close = 100 * np.exp(np.cumsum(rng.normal(0, 0.01, 1500)))
+    rows = np.column_stack([close, close * 1.01, close * 0.99, close])
+    table, info = traders.run("jour", {"X": bars(rows, start="2018-01-01", spread=0.01)}, [technique], None, progress=lambda *_: None)
+    text = traders.to_markdown(table, [technique], {"jour": info})
+    assert "### Technique" in text and "| Technique |" in text and "Bougies journalières" in text
+    assert "Pas encore mesurée" in traders.to_markdown(pd.DataFrame(), [technique], {})

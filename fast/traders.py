@@ -1,0 +1,648 @@
+"""Techniques de traders trouvées en ligne, mises en règles et mesurées sur l'historique.
+
+Usage : python -m fast.traders [--source jour,demi-heure] [--minute DOSSIER] [--only cle1,cle2]
+
+Chaque technique du catalogue (fast/techniques.py) est codée telle que sa source
+la décrit, avec ses réglages d'origine, puis jouée bougie par bougie :
+
+  - entrée à l'ouverture, à la clôture, ou sur un ordre posé d'avance (stop ou limite) ;
+  - sortie sur stop, objectif, stop suiveur, signal, durée ou fin de séance ;
+  - quand une même bougie touche le stop et l'objectif, le stop passe (choix prudent) ;
+  - l'écart achat-vente coté est payé à l'entrée et à la sortie, les nuits sont financées.
+
+Même protocole que le banc d'essai (fast/lab.py) : une ligne est retenue sur la
+période de sélection (t d'au moins 3), puis doit gagner encore sur la période de
+contrôle, que la sélection n'a pas vue (t d'au moins 2). Une colonne dit en plus
+si la technique fait mieux que d'être simplement dans le marché aussi longtemps,
+dans le même sens : sur un indice qui monte, n'importe quel achat gagne.
+Lecture seule : aucun ordre.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable
+
+import numpy as np
+import pandas as pd
+
+from . import explore, lab, scan, universe
+
+ROOT = explore.ROOT
+REPORT = ROOT / "RESULTATS-traders.md"
+TABLE_DIR = ROOT / "data" / "traders"
+MINUTE_DIR = ROOT / "data" / "replay"
+MIN_RISK = 3.0   # distance entre l'entrée et le stop d'au moins trois écarts achat-vente (comme l'explorateur)
+EDGE_T = 2.0     # « fait mieux que le marché » : t d'au moins 2 une fois retirée la pente du marché
+CUTS = {"jour": pd.Timestamp("2023-01-01", tz="UTC"), "demi-heure": pd.Timestamp("2026-01-01", tz="UTC")}   # comme lab.py
+KINDS = {"Indices": "INDICES", "Devises": "CURRENCIES", "Matières premières": "COMMODITIES", "Crypto": "CRYPTOCURRENCIES",
+         "Actions": "SHARES"}
+LEVELS = ("buy_stop", "sell_stop", "buy_limit", "sell_limit")
+FLAGS = ("buy_open", "sell_open", "buy_close", "sell_close")
+
+
+@dataclass
+class Bars:
+    """Les bougies d'un marché. Prix milieu ; `sp` est l'écart achat-vente en unités de prix ; `index` l'heure
+    d'ouverture de chaque bougie (UTC) ; `day` le numéro de la journée (ou de la séance) de chaque bougie."""
+    epic: str
+    kind: str
+    step: int
+    index: pd.DatetimeIndex
+    o: np.ndarray
+    h: np.ndarray
+    l: np.ndarray
+    c: np.ndarray
+    sp: np.ndarray
+    v: np.ndarray
+    day: np.ndarray
+    tmin: np.ndarray = field(default=None)
+
+    def __post_init__(self):
+        if self.tmin is None:
+            self.tmin = self.index.tz_convert("UTC").tz_localize(None).to_numpy().astype("datetime64[m]").astype(np.int64)
+
+    def __len__(self) -> int:
+        return len(self.c)
+
+    @property
+    def first(self) -> np.ndarray:
+        """Vrai sur la première bougie de chaque journée."""
+        return np.r_[True, self.day[1:] != self.day[:-1]]
+
+    @property
+    def last(self) -> np.ndarray:
+        """Vrai sur la dernière bougie de chaque journée."""
+        return np.r_[self.day[1:] != self.day[:-1], True]
+
+    def local(self, zone: str) -> tuple[np.ndarray, np.ndarray]:
+        """Jour de la semaine (0 = lundi) et minute de la journée de l'ouverture de chaque bougie, à l'heure du fuseau."""
+        local = self.index.tz_convert(zone)
+        return local.dayofweek.to_numpy(), (local.hour * 60 + local.minute).to_numpy()
+
+    def frame(self) -> pd.DataFrame:
+        return pd.DataFrame({"open": self.o, "high": self.h, "low": self.l, "close": self.c, "spread": self.sp,
+                             "volume": self.v}, index=self.index)
+
+
+def bars_of(frame: pd.DataFrame, epic: str, kind: str, step: int, day: np.ndarray | None = None) -> Bars:
+    """Des bougies à partir d'un tableau open/high/low/close/spread (volume facultatif), index UTC."""
+    if day is not None:
+        frame = frame.assign(_day=np.asarray(day))
+    frame = frame[(frame["close"] > 0) & (frame["high"] >= frame["low"])]
+    frame = frame[~frame.index.duplicated()].sort_index()
+    day = frame["_day"].to_numpy() if day is not None else None
+    quoted = frame["spread"].where(frame["spread"] > 0)
+    usual = (quoted / frame["close"]).median()
+    spread = quoted.ffill().fillna(frame["close"] * (usual if usual == usual else 0.0))   # écart absent : l'habituel du marché
+    volume = frame["volume"].to_numpy(float) if "volume" in frame else np.full(len(frame), np.nan)
+    if day is None:
+        day = frame.index.tz_convert("UTC").tz_localize(None).normalize().to_numpy().astype("datetime64[D]").astype(np.int64)
+    return Bars(epic, kind, step, frame.index, *(frame[k].to_numpy(float) for k in ("open", "high", "low", "close")),
+                spread.to_numpy(float), volume, np.asarray(day, dtype=np.int64))
+
+
+# --- Le jeu d'une technique, bougie par bougie -------------------------------------
+
+def play(b: Bars, plan: dict) -> dict | None:
+    """Joue un plan sur des bougies, une position à la fois. Rend les trades, ou None s'il n'y en a pas.
+
+    Entrées, tableaux de la longueur des bougies, indexés par la bougie où l'ordre joue. Un niveau ne doit rien
+    lire au-delà de l'ouverture de sa bougie ; un signal « close » peut lire toute sa bougie :
+      buy_open / sell_open     vrai : entrée à l'ouverture de la bougie
+      buy_stop / sell_stop     niveau d'un ordre stop (achat au-dessus, vente au-dessous), NaN : pas d'ordre
+      buy_limit / sell_limit   niveau d'un ordre à cours limité (achat au-dessous, vente au-dessus)
+      buy_close / sell_close   vrai : entrée à la clôture de la bougie
+    Sorties (toutes facultatives) :
+      stop_long / stop_short   niveau du stop, lu sur la bougie d'entrée ; ou stop_dist, distance au prix d'entrée
+      target_long / target_short, target_dist, ou target_r (objectif en nombre de fois le risque)
+      trail_long / trail_short niveau d'un stop mobile, qui joue pendant la bougie (calculé sur les précédentes)
+      trail_dist               stop suiveur : distance au meilleur cours atteint depuis l'entrée, il ne recule jamais
+      exit_long / exit_short   vrai : sortie à la clôture de la bougie ; exit_long_open / exit_short_open : à l'ouverture
+      max_bars                 sortie à la clôture après ce nombre de bougies tenues
+      last                     vrai : tout est fermé à la clôture de cette bougie, et rien n'y est ouvert
+      max_per_day              nombre d'entrées permises par journée
+      min_risk                 le stop doit être à ce nombre d'écarts achat-vente au moins (défaut MIN_RISK)
+
+    Dans une bougie : sortie à l'ouverture, puis stop, puis objectif, puis sorties à la clôture. Le stop passe avant
+    l'objectif. Un ordre servi en cours de bougie peut être stoppé dans la même bougie (on ne sait pas dans quel
+    ordre les cours sont passés : le pire est retenu) mais n'y prend pas son objectif. Une ouverture au-delà d'un
+    niveau sert l'ordre au prix d'ouverture. Si deux ordres jouent dans la même bougie, le plus proche de
+    l'ouverture est servi."""
+    n = len(b)
+    if not n:
+        return None
+    o, h, l, c, sp, day = b.o.tolist(), b.h.tolist(), b.l.tolist(), b.c.tolist(), b.sp.tolist(), b.day.tolist()
+    nan = float("nan")
+
+    def flags(key):
+        value = plan.get(key)
+        return None if value is None else np.asarray(value, dtype=bool)
+
+    def levels(key):
+        value = plan.get(key)
+        return None if value is None else np.asarray(value, dtype=float)
+
+    flag = {k: flags(k) for k in FLAGS + ("exit_long", "exit_short", "exit_long_open", "exit_short_open", "last")}
+    level = {k: levels(k) for k in LEVELS + ("stop_long", "stop_short", "stop_dist", "target_long", "target_short",
+                                              "target_dist", "trail_long", "trail_short", "trail_dist")}
+    candidate = np.zeros(n, dtype=bool)
+    for k in FLAGS:
+        if flag[k] is not None:
+            candidate |= flag[k]
+    for k in LEVELS:
+        if level[k] is not None:
+            candidate |= ~np.isnan(level[k])
+    spots = np.flatnonzero(candidate)
+    F = {k: (v.tolist() if v is not None else None) for k, v in flag.items()}
+    L = {k: (v.tolist() if v is not None else None) for k, v in level.items()}
+    target_r, max_bars = plan.get("target_r"), plan.get("max_bars")
+    max_per_day, min_risk = plan.get("max_per_day"), plan.get("min_risk", MIN_RISK)
+    at = lambda table, i: table is not None and table[i]
+    val = lambda table, i: nan if table is None else table[i]
+
+    out = {k: [] for k in ("entry", "exit", "way", "price_in", "price_out", "t_in", "t_out", "steps", "why")}
+    half = b.step // 2
+    tmin = b.tmin.tolist()
+    j, close_only = 0, -1          # close_only : bougie où une sortie vient d'avoir lieu, seule une entrée à la clôture y est permise
+    today, taken = None, 0
+    while j < n:
+        # --- à plat : la prochaine bougie où une entrée est possible
+        if close_only != j:
+            k = int(np.searchsorted(spots, j))
+            if k >= len(spots):
+                break
+            j = int(spots[k])
+        if day[j] != today:
+            today, taken = day[j], 0
+        blocked = (max_per_day is not None and taken >= max_per_day) or at(F["last"], j)
+        way, price, mode = 0, nan, ""
+        if not blocked and close_only != j:
+            buy, sell = at(F["buy_open"], j), at(F["sell_open"], j)
+            if buy != sell:
+                way, price, mode = (1 if buy else -1), o[j], "open"
+            if not way:
+                best = None
+                for key, side, kind in (("buy_stop", 1, "stop"), ("sell_stop", -1, "stop"), ("buy_limit", 1, "limit"), ("sell_limit", -1, "limit")):
+                    lv = val(L[key], j)
+                    if lv != lv:
+                        continue
+                    above = (side > 0) == (kind == "stop")   # l'ordre joue quand le cours monte jusqu'au niveau
+                    if (h[j] >= lv) if above else (l[j] <= lv):
+                        gap = (o[j] >= lv) if above else (o[j] <= lv)
+                        fill = o[j] if gap else lv
+                        if best is None or abs(lv - o[j]) < best[0]:
+                            best = (abs(lv - o[j]), side, fill, "open" if gap else "intra")
+                if best:
+                    _, way, price, mode = best
+        if not way and not blocked:
+            buy, sell = at(F["buy_close"], j), at(F["sell_close"], j)
+            if buy != sell:
+                way, price, mode = (1 if buy else -1), c[j], "close"
+        if not way:
+            close_only = -1
+            j += 1
+            continue
+        # --- stop et objectif, fixés à l'entrée
+        stop = val(L["stop_long" if way > 0 else "stop_short"], j)
+        if stop != stop and L["stop_dist"] is not None and L["stop_dist"][j] == L["stop_dist"][j]:
+            stop = price - way * L["stop_dist"][j]
+        if stop == stop and way * (price - stop) < max(min_risk * sp[j], 1e-12):
+            close_only = -1   # stop trop près pour l'écart achat-vente, ou du mauvais côté : pas de trade
+            j += 1
+            continue
+        target = val(L["target_long" if way > 0 else "target_short"], j)
+        if target != target and L["target_dist"] is not None and L["target_dist"][j] == L["target_dist"][j]:
+            target = price + way * L["target_dist"][j]
+        if target != target and target_r is not None and stop == stop:
+            target = price + target_r * (price - stop)
+        entry, taken, close_only = j, taken + 1, -1
+        t_in = tmin[j] + (b.step if mode == "close" else half if mode == "intra" else 0)
+        best_price = price
+        held = 0 if mode == "close" else 1    # bougies tenues, celle de l'entrée comprise quand l'entrée précède sa clôture
+        fresh = mode
+        if mode == "close":
+            j += 1
+            fresh = ""
+        # --- en position : chaque bougie jusqu'à la sortie
+        done = None
+        while j < n:
+            if not fresh:
+                held += 1
+                if at(F["exit_long_open" if way > 0 else "exit_short_open"], j):
+                    done = (o[j], tmin[j], "ouverture")
+                    break
+            live = stop
+            trail = val(L["trail_long" if way > 0 else "trail_short"], j)
+            if trail == trail and (live != live or way * (trail - live) > 0):
+                live = trail
+            if L["trail_dist"] is not None and j > 0 and L["trail_dist"][j - 1] == L["trail_dist"][j - 1]:
+                follow = best_price - way * L["trail_dist"][j - 1]
+                if live != live or way * (follow - live) > 0:
+                    live = follow
+                    stop = follow   # il ne recule jamais
+            if live == live:
+                if fresh != "intra" and way * (o[j] - live) <= 0 and not (fresh == "open"):
+                    done = (o[j], tmin[j], "stop")
+                    break
+                if (l[j] <= live) if way > 0 else (h[j] >= live):
+                    done = (live, tmin[j] + half, "stop")
+                    break
+            if target == target and fresh != "intra":
+                if not fresh and way * (o[j] - target) >= 0:
+                    done = (o[j], tmin[j], "objectif")
+                    break
+                if (h[j] >= target) if way > 0 else (l[j] <= target):
+                    done = (target, tmin[j] + half, "objectif")
+                    break
+            if at(F["exit_long" if way > 0 else "exit_short"], j):
+                done = (c[j], tmin[j] + b.step, "signal")
+                break
+            if max_bars is not None and held >= max_bars:
+                done = (c[j], tmin[j] + b.step, "durée")
+                break
+            if at(F["last"], j):
+                done = (c[j], tmin[j] + b.step, "fin de séance")
+                break
+            best_price = max(best_price, h[j]) if way > 0 else min(best_price, l[j])
+            fresh = ""
+            j += 1
+        if done is None:      # fin des cours : la position ouverte n'est pas comptée
+            break
+        price_out, t_out, why = done
+        for key, value in (("entry", entry), ("exit", j), ("way", way), ("price_in", price), ("price_out", price_out),
+                           ("t_in", t_in), ("t_out", t_out), ("steps", j - entry + (0 if mode == "close" else 1)), ("why", why)):
+            out[key].append(value)
+        close_only = j        # une entrée à la clôture reste possible sur la bougie de la sortie
+        if why == "ouverture":
+            close_only = -1   # sortie à l'ouverture : la bougie entière reste jouable
+    if not out["entry"]:
+        return None
+    entry, exit_ = np.array(out["entry"]), np.array(out["exit"])
+    way, price_in, price_out = np.array(out["way"], dtype=float), np.array(out["price_in"]), np.array(out["price_out"])
+    t_in, t_out = np.array(out["t_in"], dtype=np.int64), np.array(out["t_out"], dtype=np.int64)
+    return {"minute": t_in, "out": t_out, "way": way, "entry": entry, "exit": exit_, "price_in": price_in, "price_out": price_out,
+            "gross": way * (price_out / price_in - 1),
+            "cost": (b.sp[entry] + b.sp[exit_]) / 2 / price_in, "nights": lab.nights(t_in, t_out),
+            "steps": np.array(out["steps"], dtype=float), "why": np.array(out["why"]),
+            "kind": np.full(len(entry), b.kind), "epic": np.full(len(entry), b.epic)}
+
+
+def net(book: dict) -> np.ndarray:
+    """Résultat net de chaque trade : brut, moins l'écart achat-vente, moins le financement des nuits."""
+    rate = np.zeros(len(book["way"]))
+    for kind, (long_rate, short_rate) in lab.NIGHT.items():
+        mine = book["kind"] == kind
+        rate[mine] = np.where(book["way"][mine] > 0, long_rate, short_rate) / 100
+    return book["gross"] - book["cost"] + rate * book["nights"]
+
+
+def drift(b: Bars, cut: int) -> tuple[float, float]:
+    """Pente du marché : rendement moyen d'une bougie à la suivante, sur la sélection puis sur le contrôle."""
+    step = b.c[1:] / b.c[:-1] - 1
+    early = (b.tmin[1:] + b.step) < cut
+    mean = lambda x: float(x.mean()) if len(x) else 0.0
+    return mean(step[early]), mean(step[~early])
+
+
+def join(parts: list[dict]) -> dict | None:
+    parts = [p for p in parts if p is not None and len(p["minute"])]
+    if not parts:
+        return None
+    return {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
+
+
+def measure(book: dict, cut: int, markets: int) -> dict:
+    """Bilan d'un lot de trades : la mesure de lab.py (net moyen et t par bloc de temps, sélection puis contrôle),
+    plus le résultat par an et par marché, et le t de ce qui reste une fois retirée la pente du marché."""
+    result = net(book)
+    hold = float(np.median(book["out"] - book["minute"]))
+    width = lab.block(int(max(hold, 1)))
+    out = lab.measure(book["minute"], result, cut, width)
+    edge = lab.measure(book["minute"], result - book["way"] * book["bench"], cut, width)
+    for label, keep in (("sel", book["minute"] < cut), ("ctl", book["minute"] >= cut)):
+        span = book["minute"][keep]
+        years = max((span.max() - span.min()) / 525_960, 0.25) if len(span) else 1.0
+        out[f"{label}_an"] = float(result[keep].sum() / years / markets * 100) if len(span) else float("nan")
+        out[f"{label}_edge_t"] = edge[f"{label}_t"]
+    whole = lab.measure(book["minute"], result - book["way"] * book["bench"], int(book["minute"].max()) + 1, width)
+    return {**out, "trades": int(len(result)), "brut_pct": float(book["gross"].mean() * 100), "cout_pct": float(book["cost"].mean() * 100),
+            "gagnants": float((result > 0).mean()), "tenue_h": hold / 60, "edge_t": whole["sel_t"],
+            "long_pct": float((book["way"] > 0).mean() * 100)}
+
+
+# --- Le catalogue et sa mesure -----------------------------------------------------
+
+@dataclass
+class Technique:
+    key: str
+    name: str                 # nom donné à Ben
+    who: str                  # qui la décrit ou la vend
+    url: str
+    claim: str                # ce que la source annonce
+    rule: str                 # la règle telle qu'elle est codée, et ce qui s'écarte de la source
+    source: str               # jour, demi-heure ou minute
+    home: tuple[str, ...]     # marchés (ou classes) pour lesquels la source la donne : la ligne principale
+    build: Callable           # (Bars, **réglages) -> plan pour play()
+    variants: dict            # nom -> réglages ; le premier est celui de la source
+    step: int = 0             # pour les cours à la minute : taille de bougie demandée
+    family: str = ""
+    checked: str = ""         # ce que la relecture des sources a confirmé
+
+
+def scopes(books: dict[str, dict], home: tuple[str, ...]) -> list[tuple[str, str, list[str]]]:
+    """Les lots mesurés pour une variante : la ligne principale (marchés de la source), chaque classe, chaque marché,
+    et tout réuni."""
+    kinds = {epic: str(book["kind"][0]) for epic, book in books.items()}
+    mine = [e for e in books if e in home or kinds[e] in home]
+    out = [("principale", "marchés de la source", mine)] if mine else []
+    out.append(("tous", "tous les marchés", list(books)))
+    for kind in sorted(set(kinds.values())):
+        out.append(("classe", kind, [e for e in books if kinds[e] == kind]))
+    out += [("marche", epic, [epic]) for epic in books]
+    return out
+
+
+def study(technique: Technique, markets: dict[str, Bars], cut: int, progress=print) -> list[dict]:
+    rows = []
+    for position, (label, params) in enumerate(technique.variants.items()):
+        books = {}
+        for epic, b in markets.items():
+            if len(b) < 50:
+                continue
+            book = play(b, technique.build(b, **params))
+            if book is None:
+                continue
+            early, late = drift(b, cut)
+            book["bench"] = np.where(book["minute"] < cut, early, late) * book["steps"]
+            books[epic] = book
+        for scope, name, epics in scopes(books, technique.home):
+            book = join([books[e] for e in epics])
+            if book is None:
+                continue
+            rows.append({"technique": technique.key, "nom": technique.name, "variante": label, "origine": position == 0,
+                         "source": technique.source, "portee": scope, "lot": name, "marches": len(epics),
+                         **measure(book, cut, len(epics))})
+        progress(f"{technique.key} / {label} : {sum(len(v['minute']) for v in books.values())} trades sur {len(books)} marchés")
+    return rows
+
+
+def verdicts(table: pd.DataFrame) -> pd.DataFrame:
+    """Même barre que lab.py, plus « mieux que le marché » : le t hors pente du marché, sur toute la période."""
+    table = lab.verdicts(table)
+    return table.assign(mieux=table["edge_t"] >= EDGE_T)
+
+
+# --- Cours -------------------------------------------------------------------------
+
+def load_daily(root: Path = universe.DATA_DIR) -> dict[str, Bars]:
+    """Bougies journalières du dépôt (minuit à minuit UTC, depuis décembre 2014). La courte bougie du dimanche soir
+    est fondue dans celle du lundi, la dernière bougie (journée en cours au téléchargement) est écartée, et les
+    années sans écart coté prennent l'écart habituel du marché à la clôture."""
+    out = {}
+    for epic, _, kind, *_ in universe.UNIVERSE:
+        path = root / "jour" / f"{epic}.csv"
+        if not path.exists():
+            continue
+        frame = pd.read_csv(path, index_col=0)
+        frame.index = pd.to_datetime(frame.index, utc=True)
+        frame = frame[~frame.index.duplicated()].sort_index().iloc[:-1]
+        frame = frame[frame["close"] > 0]
+        if kind != "Crypto":   # la crypto cote sept jours sur sept : rien à fondre
+            frame = merge_weekend(frame)
+        if len(frame):
+            out[epic] = bars_of(frame, epic, KINDS[kind], 1440)
+    return out
+
+
+def merge_weekend(frame: pd.DataFrame) -> pd.DataFrame:
+    """Fond une bougie de samedi ou de dimanche dans la bougie ouvrée qui suit : son ouverture devient celle du
+    lundi, ses extrêmes et son volume s'y ajoutent."""
+    weekend = frame.index.dayofweek >= 5
+    group = (~weekend)[::-1].cumsum()[::-1]   # chaque bougie de week-end rejoint la prochaine bougie ouvrée
+    merged = frame.groupby(group, sort=False).agg({"open": "first", "high": "max", "low": "min", "close": "last",
+                                                    **({"volume": "sum"} if "volume" in frame else {}), "spread": "last"})
+    merged.index = frame.index.to_series().groupby(group, sort=False).last().to_numpy()
+    merged.index = pd.DatetimeIndex(merged.index).tz_localize("UTC") if merged.index.tz is None else merged.index
+    return merged[merged.index.dayofweek < 5].sort_index()
+
+
+def roll(kind: str) -> pd.Timedelta:
+    """Décalage qui ramène à minuit le début de la journée d'un marché coté jour et nuit : 17 h à New York pour les
+    devises (leur reprise du dimanche), 18 h pour le reste."""
+    return pd.Timedelta(hours=7 if kind == "CURRENCIES" else 6)
+
+
+def load_half_hours(root: Path = ROOT / "data") -> dict[str, Bars]:
+    """Bougies de 30 minutes du dépôt : jour et nuit pour les marchés du tour, séance seule pour les autres. La
+    journée d'un marché coté jour et nuit va de 18 h à 18 h, heure de New York (17 h pour les devises) ; celle d'un
+    autre est sa séance."""
+    out = {}
+    for epic, _, kind, zone, *_ in universe.UNIVERSE:
+        frame = scan.load_all_hours(epic, root / "tour") if epic in scan.ALL_HOURS else None
+        if frame is None:
+            path = root / "univers" / f"{epic}.csv"
+            if not path.exists():
+                continue
+            frame = pd.read_csv(path, index_col=0)
+            frame.index = pd.to_datetime(frame.index, utc=True)
+            frame = scan._clean(frame)
+            local = frame.index.tz_convert(zone)
+        else:
+            local = frame.index.tz_convert(universe.NY) + roll(KINDS[kind])
+        day = local.tz_localize(None).normalize().to_numpy().astype("datetime64[D]").astype(np.int64)
+        out[epic] = bars_of(frame, epic, KINDS[kind], 30, day)
+    return out
+
+
+def resample(b: Bars, minutes: int) -> Bars:
+    """Des bougies plus larges à partir de bougies fines (cours à la minute vers 5 ou 15 minutes)."""
+    frame = b.frame()
+    frame["day"] = b.day
+    rule = f"{minutes}min"
+    wide = frame.resample(rule, label="left", closed="left").agg({"open": "first", "high": "max", "low": "min", "close": "last",
+                                                                  "spread": "last", "volume": "sum", "day": "last"}).dropna(subset=["close"])
+    return bars_of(wide.drop(columns="day"), b.epic, b.kind, minutes, wide["day"].to_numpy())
+
+
+def load_minutes(data_dir: Path = MINUTE_DIR) -> dict[str, Bars]:
+    """Cours à la minute du rejeu (téléchargés par fast/replay.py, absents du dépôt)."""
+    kinds_path = data_dir / "classes.json"
+    kinds = json.loads(kinds_path.read_text(encoding="utf-8")) if kinds_path.exists() else {}
+    zones = {row[0]: row[3] for row in universe.UNIVERSE}
+    out = {}
+    for path in sorted(data_dir.glob("*.csv.gz")):
+        epic = path.name[:-len(".csv.gz")]
+        if not kinds.get(epic):
+            continue
+        frame = pd.read_csv(path, index_col=0)
+        frame.index = pd.to_datetime(frame.index, utc=True)
+        if not {"open", "high", "low", "close"} <= set(frame.columns):
+            continue
+        around_the_clock = kinds[epic] in ("CURRENCIES", "COMMODITIES", "CRYPTOCURRENCIES")
+        local = frame.index.tz_convert(universe.NY) + roll(kinds[epic]) if around_the_clock else frame.index.tz_convert(zones.get(epic, universe.NY))
+        day = local.tz_localize(None).normalize().to_numpy().astype("datetime64[D]").astype(np.int64)
+        out[epic] = bars_of(frame, epic, kinds[epic], 1, day)
+    return out
+
+
+# --- Rapport -----------------------------------------------------------------------
+
+def fr(value: float, digits: int = 3, sign: bool = True) -> str:
+    return explore._fr(value, digits, sign)
+
+
+def kind_name(name: str) -> str:
+    return explore.CLASS_NAMES.get(name, name)
+
+
+def verdict(row: dict) -> str:
+    if not row["jugee"]:
+        return "trop peu de trades"
+    if row["confirmee"]:
+        return "confirmée" if row["mieux"] else "confirmée, portée par le marché"
+    if row["retenue"]:
+        return "pas confirmée"
+    if row["sel_net"] > 0 and row["ctl_net"] > 0:
+        return "positive, sous la barre"
+    return "perd" if row["sel_net"] <= 0 and row["ctl_net"] <= 0 else "ne tient pas"
+
+
+def line(row: dict, head: str) -> str:
+    return (f"| {head} | {row['trades']} | {fr(row['brut_pct'])} % | {fr(row['cout_pct'], 3, False)} % | {fr(row['sel_net'])} % | "
+            f"{fr(row['sel_t'], 1)} | {fr(row['ctl_net'])} % | {fr(row['ctl_t'], 1)} | {fr(row['sel_an'], 1)} % | {fr(row['ctl_an'], 1)} % | "
+            f"{fr(row['edge_t'], 1)} | {verdict(row)} |")
+
+
+HEAD = ["| {} | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|"]
+SOURCE_NAMES = {"jour": "Bougies journalières", "demi-heure": "Bougies de 30 minutes", "minute": "Cours à la minute"}
+
+
+def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> str:
+    """Le rapport : la ligne principale de chaque technique, ce qui passe la barre, puis la fiche de chaque technique."""
+    by_key = {t.key: t for t in catalogue}
+    day = lambda stamp: f"{stamp:%d/%m/%Y}"
+    lines = ["# Techniques de traders trouvées en ligne, mises en règles et mesurées", "",
+             "Des techniques décrites par des traders, des auteurs et des comptes suivis sur les réseaux, cherchées sur Internet "
+             "le 15 décembre 2026, chacune codée avec les réglages de sa source puis jouée sur nos cours Capital.com. Ce fichier "
+             "est écrit par `python -m fast.traders`. Aucun ordre n'est passé.", "",
+             "## Comment lire", "",
+             "Tout est compté comme en direct : écart achat-vente payé à l'entrée et à la sortie, nuits financées, une position à "
+             "la fois par marché. Quand une bougie touche à la fois le stop et l'objectif, le stop passe. « Brut » : résultat moyen "
+             "d'un trade avant ces coûts. « Net » : après. « Par an » : somme des nets sur un an, par marché, sans levier.", "",
+             f"Une ligne est retenue si elle gagne sur la période de sélection avec un t d'au moins {fr(lab.SELECT_T, 0, False)} "
+             f"({lab.MIN_DAYS[0]} jours de trades au moins), puis confirmée si elle gagne encore sur la période de contrôle, que la "
+             f"sélection n'a pas vue, avec un t d'au moins {fr(lab.CONTROL_T, 0, False)} ({lab.MIN_DAYS[1]} jours au moins). "
+             "« t hors marché » : le même calcul une fois retiré ce qu'aurait rapporté le simple fait d'être dans le marché aussi "
+             f"longtemps, dans le même sens. Sous {fr(EDGE_T, 0, False)}, une ligne qui gagne est « portée par le marché » : acheter un "
+             "indice qui monte gagne quelle que soit la règle.", "",
+             "La « ligne principale » d'une technique réunit les marchés pour lesquels sa source la donne, avec les réglages de la "
+             "source. Les autres lignes (autres marchés, autres réglages cités par la source) sont des essais de plus : sur "
+             "plusieurs centaines de lignes, quelques-unes passent la barre par hasard, le rapport dit combien.", ""]
+    for source, title in SOURCE_NAMES.items():
+        part = table[table["source"] == source] if len(table) else table
+        if not len(part):
+            continue
+        span = info[source]
+        odds = lab.chance(part)
+        lines += [f"## {title}", "",
+                  f"{len(span['markets'])} marchés. Sélection du {day(span['first'])} au {day(span['cut'])}, contrôle du {day(span['cut'])} "
+                  f"au {day(span['last'])}. {part['technique'].nunique()} techniques, {len(part)} lignes mesurées, {odds['jugees']} "
+                  f"avec assez de jours pour être jugées. Retenues : {odds['retenues']} (le hasard seul en donnerait environ "
+                  f"{fr(odds['hasard_retenues'], 1, False)}). Confirmées : {odds['confirmees']} (pour "
+                  f"{fr(odds['hasard_confirmees'], 1, False)} attendue par hasard).", "",
+                  "### La ligne principale de chaque technique (réglages et marchés de la source)", "",
+                  HEAD[0].format("Technique"), HEAD[1]]
+        main = part[(part["portee"] == "principale") & part["origine"]]
+        lines += [line(r, r["nom"]) for r in main.sort_values("sel_t", ascending=False).to_dict("records")]
+        kept = part[part["retenue"]].sort_values(["confirmee", "sel_t"], ascending=False)
+        scope = lambda r: f"{r['nom']}, {r['variante']}, {kind_name(r['lot']).lower() if r['portee'] != 'marche' else r['lot']}"
+        if len(kept):
+            lines += ["", "### Toutes les lignes retenues sur la sélection, et ce qu'elles ont fait ensuite", "",
+                      HEAD[0].format("Technique, réglage, lot"), HEAD[1], *[line(r, scope(r)) for r in kept.to_dict("records")]]
+        else:
+            lines += ["", "Aucune ligne ne passe la barre de sélection."]
+        near = part[part["jugee"] & ~part["retenue"] & (part["sel_net"] > 0) & (part["ctl_net"] > 0)]
+        near = near.sort_values("sel_t", ascending=False).head(12)
+        if len(near):
+            lines += ["", "### Positives sur les deux périodes mais sous la barre (les douze premières)", "",
+                      HEAD[0].format("Technique, réglage, lot"), HEAD[1], *[line(r, scope(r)) for r in near.to_dict("records")]]
+        lines.append("")
+    lines += ["## Les techniques, une par une", ""]
+    for t in catalogue:
+        part = table[table["technique"] == t.key] if len(table) else table
+        lines += [f"### {t.name}", "",
+                  f"Source : {t.who} ({t.url}). {t.claim}".rstrip(), "",
+                  f"Règle codée : {t.rule}", ""]
+        if t.checked:
+            lines += [f"Relecture de la source : {t.checked}", ""]
+        if not len(part):
+            lines += ["Pas encore mesurée sur ces cours.", ""]
+            continue
+        lines += [HEAD[0].format("Réglage, lot"), HEAD[1]]
+        shown = part[part["portee"].isin(["principale", "tous", "classe"])]
+        lines += [line(r, f"{r['variante']}, {kind_name(r['lot']).lower()}") for r in shown.to_dict("records")]
+        best = part[(part["portee"] == "marche") & part["jugee"]].sort_values("sel_t", ascending=False).head(3)
+        if len(best):
+            lines += [line(r, f"{r['variante']}, {r['lot']} (meilleur marché à la sélection)") for r in best.to_dict("records")]
+        lines.append("")
+    return "\n".join(lines)
+
+
+def run(source: str, markets: dict[str, Bars], catalogue: list[Technique], cut: pd.Timestamp | None, progress=print) -> tuple[pd.DataFrame, dict]:
+    first = min(int(b.tmin[0]) for b in markets.values())
+    last = max(int(b.tmin[-1]) for b in markets.values())
+    cut_minute = int(cut.timestamp()) // 60 if cut is not None else first + (last - first) * 2 // 3
+    rows, cache = [], {}
+    for technique in [t for t in catalogue if t.source == source]:
+        feed = markets
+        if technique.step and source == "minute":
+            if technique.step not in cache:
+                cache[technique.step] = {epic: resample(b, technique.step) for epic, b in markets.items()}
+            feed = cache[technique.step]
+        rows += study(technique, feed, cut_minute, progress)
+    stamp = lambda minute: pd.Timestamp(minute * 60, unit="s", tz="UTC")
+    table = verdicts(pd.DataFrame(rows)) if rows else pd.DataFrame()
+    return table, {"markets": sorted(markets), "first": stamp(first), "cut": stamp(cut_minute), "last": stamp(last)}
+
+
+def main() -> int:
+    from .techniques import CATALOGUE
+
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--source", default="jour,demi-heure", help="jour, demi-heure, minute : une ou plusieurs, séparées par des virgules")
+    parser.add_argument("--minute", default=str(MINUTE_DIR), help="dossier des cours à la minute")
+    parser.add_argument("--only", default="", help="clés de techniques, séparées par des virgules (vide : tout le catalogue)")
+    args = parser.parse_args()
+    only = {k.strip() for k in args.only.split(",") if k.strip()}
+    catalogue = [t for t in CATALOGUE if not only or t.key in only]
+    TABLE_DIR.mkdir(parents=True, exist_ok=True)
+    loaders = {"jour": load_daily, "demi-heure": load_half_hours, "minute": lambda: load_minutes(Path(args.minute))}
+    for source in [s.strip() for s in args.source.split(",") if s.strip()]:
+        markets = loaders[source]()
+        if not markets:
+            print(f"{SOURCE_NAMES[source]} : aucun cours")
+            continue
+        table, info = run(source, markets, catalogue, CUTS.get(source))
+        table.round(5).to_csv(TABLE_DIR / f"{source}.csv", index=False)
+        (TABLE_DIR / f"{source}.json").write_text(json.dumps({k: (v if isinstance(v, list) else v.isoformat()) for k, v in info.items()}), encoding="utf-8")
+    tables, info = [], {}
+    for source in SOURCE_NAMES:
+        path = TABLE_DIR / f"{source}.csv"
+        if path.exists() and path.stat().st_size > 2:
+            tables.append(pd.read_csv(path))
+            raw = json.loads((TABLE_DIR / f"{source}.json").read_text(encoding="utf-8"))
+            info[source] = {k: (v if isinstance(v, list) else pd.Timestamp(v)) for k, v in raw.items()}
+    table = pd.concat(tables, ignore_index=True) if tables else pd.DataFrame()
+    REPORT.write_text(to_markdown(table, CATALOGUE, info), encoding="utf-8")
+    print(REPORT.read_text(encoding="utf-8"))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
