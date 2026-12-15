@@ -523,7 +523,7 @@ def fetch_extra(out: Path = EXTRA_DIR, years: int = 12) -> int:
     for epic in EXTRA:
         try:
             kind = (client.market(epic).get("instrument") or {}).get("type") or ""
-            frame = client.candles(epic, "DAY", now - pd.Timedelta(days=365 * years), now) if kind else pd.DataFrame()
+            frame = client.candles(epic, "DAY", now - pd.Timedelta(days=365 * years), now, old=True) if kind else pd.DataFrame()
         except Exception as exc:
             print(f"{epic} : {exc}")
             continue

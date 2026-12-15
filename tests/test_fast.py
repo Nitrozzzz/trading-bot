@@ -297,6 +297,9 @@ def test_capital_client_rereads_candles_whose_two_price_sides_are_shifted():
     with pytest.raises(CapitalError, match="acheteur au-dessus du vendeur"):
         stuck.candles("DE40", "MINUTE_30", start, start + pd.Timedelta(minutes=30 * 40))
     assert stuck.shifted == 4   # la lecture et trois relectures
+    # Vieil historique journalier : l'acheteur y dépasse souvent le vendeur, la réponse est gardée sans relecture.
+    archive = CapitalClient("key", "me", "pw", session=Shifty(bad=99), pause=0)
+    assert len(archive.candles("DE40", "MINUTE_30", start, start + pd.Timedelta(minutes=30 * 40), old=True)) == 40 and archive.shifted == 0
 
     # Une bougie isolée à l'écart négatif existe dans l'historique (2 sur 10 000) : elle ne fait pas écarter la réponse.
     one = answer(0)
