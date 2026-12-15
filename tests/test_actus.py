@@ -2,7 +2,9 @@
 
 import json
 
+import numpy as np
 import pandas as pd
+import pytest
 
 from fast import actus
 
@@ -173,3 +175,71 @@ def test_listen_notes_arrival_times_without_texts_and_resumes_a_dropped_stream(t
     # Ce qui était déjà là au premier tour n'est pas noté ; les dépêches nouvelles du deuxième tour le sont.
     assert len(finnhub) >= 1 and set(finnhub["source"]) == {"Benzinga"} and not finnhub["cle"].eq("f1").any()
     assert any("flux Alpaca coupé" in line for line in lines) and "Retard par flux" in report.read_text()
+
+
+class StudyNews:
+    """Faux historique : des dépêches sur AAA et BBB, dont une hors séance, une sur une action inconnue du courtier et
+    une reprise trois minutes après la première."""
+
+    def __init__(self, days):
+        at = lambda day, clock: pd.Timestamp(f"{day} {clock}", tz="America/New_York").tz_convert("UTC").isoformat()
+        self.items, k = [], 0
+        for day in days:
+            for symbol, clock, url in (("AAA", "10:00:10", "https://www.globenewswire.com/x"), ("AAA", "10:03:00", "https://www.moomoo.com/x"),
+                                       ("BBB", "12:30:40", "https://www.marketscreener.com/x"), ("AAA", "08:00:00", "https://www.prnewswire.com/x"),
+                                       ("ZZZ", "11:00:00", "https://www.prnewswire.com/x"), ("BBB", "15:30:00", "https://www.prnewswire.com/x")):
+                k += 1
+                self.items.append({"id": k, "created_at": at(day, clock), "symbols": [symbol], "url": url, "headline": "TITRE SECRET"})
+
+    def articles(self, start, end=None, most=100_000, **_):
+        return [item for item in self.items if pd.Timestamp(start) <= pd.Timestamp(item["created_at"]) and (end is None or pd.Timestamp(item["created_at"]) <= pd.Timestamp(end))]
+
+
+class StudyBroker:
+    """Faux courtier : un cours plat qui frémit, et qui monte de 1 % dans les deux minutes après l'arrivée d'une dépêche
+    de AAA à 10 h (puis encore 0,5 % dans l'heure). BBB ne réagit pas à la sienne."""
+
+    def __init__(self):
+        self.reads = []
+
+    def all_markets(self):
+        return [{"epic": "AAA", "instrumentType": "SHARES"}, {"epic": "BBB", "instrumentType": "SHARES"}, {"epic": "US100", "instrumentType": "INDICES"}]
+
+    def candles(self, epic, resolution, start, end):
+        self.reads.append((epic, start))
+        index = pd.date_range(start + pd.Timedelta(minutes=30), end, freq="1min", inclusive="left")   # séance : 9 h 30 à 16 h 05
+        close = pd.Series(100.0 + 0.01 * (np.arange(len(index)) % 2), index=index)
+        if epic == "AAA":
+            news = start + pd.Timedelta(minutes=62)   # 10 h 02 : la minute après l'arrivée (10 h 00 min 10 s plus 90 s)
+            close[index >= news] += 1.0
+            close[index >= news + pd.Timedelta(minutes=30)] += 0.5
+        return pd.DataFrame({"close": close, "spread": 0.05})
+
+
+def test_study_measures_what_the_price_does_after_a_dispatch_arrives(tmp_path):
+    days = [f"2026-12-{day:02d}" for day in (7, 8, 9, 10, 11, 14)]
+    news, broker = StudyNews(days), StudyBroker()
+    table = actus.session_news(news.items, {"AAA", "BBB"})
+    # Par jour : AAA à 10 h (la reprise de 10 h 03 et la dépêche d'avant séance ne comptent pas), BBB à 12 h 30. ZZZ et 15 h 30 écartés.
+    assert list(table["action"]) == ["AAA", "BBB"] * 6 and set(table["site"]) == {"www.globenewswire.com", "www.marketscreener.com"}
+    assert (table["recu"] - table["publie"]).unique() == [actus.ARRIVAL] and list(table["jour"].unique()) == days
+    lines, report = [], tmp_path / "rapport.md"
+    (tmp_path / "retard-2026-12-14.csv").write_text("flux,recu_utc,publie_utc,actions,source,site,cle\n"
+                                                    f"alpaca,2026-12-14T15:01:00+00:00,{news.items[-6]['created_at']},AAA,x,y,a{news.items[-6]['id']}\n"
+                                                    "alpaca,2026-12-14T15:02:00+00:00,2026-12-14T15:01:30+00:00,AAA,x,y,a999\n")
+    now = pd.Timestamp("2026-12-15 12:00", tz="UTC")
+    assert actus.study(news, [broker], now, 30, 5, out=tmp_path, report=report, say=lines.append) == 0
+    assert len(broker.reads) == 12 and "12 couples action et jour" in lines[0]
+    moves = pd.read_csv(tmp_path / "cours-2026-12-15.csv.gz")
+    hit = moves[(moves["sorte"] == "depeche") & (moves["action"] == "AAA")]
+    assert len(hit) == 6 and hit["r1"].round(3).tolist() == [0.01] * 6 and hit["c60"].round(3).tolist() == [0.005] * 6
+    assert "TITRE SECRET" not in moves.to_csv() and "TITRE SECRET" not in report.read_text()
+    summary = actus.study_summary(moves)
+    # Six entrées sur les communiqués d'origine (AAA), aucune sur les reprises (BBB) ni au repère : +0,5 % brut, moins l'écart de 0,05 %.
+    wires = summary["regles"]["Communiqués d'origine"]
+    assert wires["n"] == 6 and wires["net60"] == pytest.approx(0.005 - 0.0005, abs=1e-4) and wires["contre"] == pytest.approx(-0.005 - 0.0005, abs=1e-4)
+    assert summary["regles"]["Reprises"]["n"] == 0 and summary["regles"]["Repère, sans dépêche"]["n"] == 0
+    assert summary["formes"]["Dépêches"]["reagit"] == 0.5 and summary["formes"]["Repère, sans dépêche"]["reagit"] == 0 and summary["jours"] == 6
+    text = report.read_text()
+    assert "| Communiqués d'origine | 6 |" in text and "| Reprises | 0 | trop peu |" in text
+    assert "1 des 2 dépêches captées en direct (2026-12-14) s'y retrouvent, dont 1 à la même heure de publication" in text
