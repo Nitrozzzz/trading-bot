@@ -2444,9 +2444,12 @@ class GuardBroker:
         self.reads += 1
         return {"valeur": self.value, "latent": self.open_pnl}
 
-    def transactions(self, last_seconds):
-        self.asked = last_seconds
-        return [{"transactionType": kind, "size": amount} for kind, amount in self.cashed]
+    def transactions(self, start, end):
+        # Comme le courtier : les cent dernières lignes de la tranche demandée, pas une de plus.
+        self.asked = self.asked or (start, end)
+        day, span = self.asked[0], (self.asked[1] - self.asked[0]) / max(len(self.cashed), 1)   # étalées sur la première tranche demandée
+        rows = [{"transactionType": kind, "size": amount, "at": day + span * i} for i, (kind, amount) in enumerate(self.cashed)]
+        return [row for row in rows if start <= row["at"] <= end][-100:]
 
     def positions(self):
         return [{"position": {"direction": way, "size": size, "level": level, "currency": currency}, "market": {"epic": epic, "bid": level, "offer": level}}
@@ -2508,7 +2511,10 @@ def test_protections_stop_new_entries_after_the_daily_and_the_weekly_loss(tmp_pa
     broker = GuardBroker(value=9_800.0, open_pnl=-40.0, cashed=[("TRADE", -150.0), ("SWAP", -10.0), ("DEPOSIT", 5_000.0)])
     guard, watch, _ = protections(tmp_path, broker)
     assert watch.entry(order()) == "compte à -2.00 % sur la journée, limite de -2 %"
-    assert broker.asked == 11 * 3600 + 1                               # les résultats encaissés depuis minuit, heure de Paris
+    assert broker.asked == (QUIET.replace(hour=0), QUIET)              # les résultats encaissés depuis minuit, heure de Paris
+    # Un compte très actif : 250 trades fermés à -1 €. Le courtier n'en rend que 100 par réponse, tous doivent compter.
+    busy = GuardBroker(value=9_750.0, cashed=[("TRADE", -1.0)] * 250)
+    assert protections(tmp_path / "actif", busy)[1].entry(order()) == "compte à -2.50 % sur la journée, limite de -2 %"
     watch.entry(order())
     assert broker.reads == 1                                           # le compte n'est relu qu'une fois par minute
     text = (tmp_path / guard.LEDGER).read_text(encoding="utf-8")
