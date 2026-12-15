@@ -193,6 +193,20 @@ def test_context_is_known_before_the_bar_and_splits_a_rule():
     assert (np.isnan(inside) | (inside == inside[:, :1])).all() and np.nanmax(inside[250:]) in (0.0, 1.0)
 
 
+def test_confirmed_lines_are_replayed_on_markets_never_looked_at():
+    base = {"technique": "t", "nom": "Technique", "variante": "origine", "contexte": "tout", "trades": 100, "brut_pct": 0.3,
+            "cout_pct": 0.01, "sel_net": 0.2, "sel_t": 3.5, "ctl_net": 0.2, "ctl_t": 2.5, "sel_an": 5.0, "ctl_an": 5.0, "edge_t": 2.5,
+            "jugee": True, "retenue": True, "confirmee": True, "mieux": True, "ctl_days": 40}
+    table = pd.DataFrame([{**base, "source": "jour", "portee": "marche", "lot": "BTCUSD"},
+                          {**base, "source": "ailleurs", "portee": "classe", "lot": "CRYPTOCURRENCIES", "sel_net": -0.1, "ctl_net": -0.2,
+                           "retenue": False, "confirmee": False},
+                          {**base, "source": "jour", "portee": "classe", "lot": "CURRENCIES"}])
+    text = "\n".join(traders.replication(table))
+    assert "BTCUSD : rejouée sur crypto hors univers" in text and "perd, mangée par les frais" in text    # une ligne d'un marché : sa classe
+    assert "devises : aucun marché hors univers" in text
+    assert traders.replication(table[table["source"] == "jour"]) == []
+
+
 def test_bailout_leaves_at_the_first_winning_open():
     b = bars([(100, 100, 100, 100), (99, 100, 98, 99), (101, 102, 100, 100), (100, 100, 100, 100)])
     book = traders.play(b, {"buy_close": flag(4, 0), "bailout": True})

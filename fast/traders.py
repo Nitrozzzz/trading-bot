@@ -1,8 +1,8 @@
 """Techniques de traders trouvées en ligne, mises en règles et mesurées sur l'historique.
 
-Usage : python -m fast.traders [--source jour,demi-heure] [--minute DOSSIER] [--only cle1,cle2]
+Usage : python -m fast.traders [--source jour,ailleurs,seance,demi-heure,minute] [--minute DOSSIER] [--only cle1,cle2]
 
-Chaque technique du catalogue (fast/techniques.py) est codée telle que sa source
+Chaque technique du catalogue (fast/techniques/) est codée telle que sa source
 la décrit, avec ses réglages d'origine, puis jouée bougie par bougie :
 
   - entrée à l'ouverture, à la clôture, ou sur un ordre posé d'avance (stop ou limite) ;
@@ -657,7 +657,9 @@ def line(row: dict, head: str) -> str:
 
 HEAD = ["| {} | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|"]
-SOURCE_NAMES = {"jour": "Bougies journalières du courtier (minuit à minuit UTC)", "seance": "Bougies du jour refaites sur la séance",
+SOURCE_NAMES = {"jour": "Bougies journalières du courtier (minuit à minuit UTC)",
+                "ailleurs": "Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point",
+                "seance": "Bougies du jour refaites sur la séance",
                 "demi-heure": "Bougies de 30 minutes", "minute": "Cours à la minute"}
 
 
@@ -732,6 +734,7 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
                 if len(kept) > 40:
                     lines += ["", f"Les 40 premières sur {len(kept)} ; le tableau complet est dans fast/data/traders/{source}.csv.gz."]
         lines.append("")
+    lines += replication(table)
     lines += ["## Les techniques, une par une", ""]
     for t in catalogue:
         part = table[table["technique"] == t.key] if len(table) else table
@@ -756,13 +759,38 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
     return "\n".join(lines)
 
 
+def replication(table: pd.DataFrame) -> list[str]:
+    """La contre-épreuve : chaque ligne confirmée sur les 25 marchés de l'univers, rejouée telle quelle sur les marchés
+    hors univers de la même classe. Une ligne d'un seul marché est rejouée sur les autres marchés de sa classe."""
+    if not len(table) or not {"jour", "ailleurs"} <= set(table["source"]):
+        return []
+    kinds = {row[0]: KINDS[row[2]] for row in universe.UNIVERSE}
+    here, there = table[(table["source"] == "jour") & table["confirmee"]], table[table["source"] == "ailleurs"]
+    lines = ["## Contre-épreuve : les lignes confirmées, rejouées sur des marchés jamais regardés", "",
+             "Une règle qui ne gagne que sur les marchés où on l'a trouvée a de bonnes chances d'être un hasard. Chaque ligne "
+             "confirmée sur les bougies journalières est rejouée ici, sans rien changer, sur les marchés hors univers de la "
+             "même classe (d'autres cryptos, d'autres indices, d'autres devises, d'autres actions). Même lecture : sélection "
+             "avant 2023, contrôle ensuite.", "", HEAD[0].format("Ligne confirmée dans l'univers, puis où elle est rejouée"), HEAD[1]]
+    for r in here.sort_values("sel_t", ascending=False).to_dict("records"):
+        scope, lot = ("classe", kinds.get(r["lot"], "")) if r["portee"] == "marche" else (r["portee"], r["lot"])
+        twin = there[(there["technique"] == r["technique"]) & (there["variante"] == r["variante"]) & (there["contexte"] == r["contexte"])
+                     & (there["portee"] == scope) & (there["lot"] == lot)]
+        where = r["lot"] if r["portee"] == "marche" else kind_name(r["lot"]).lower()
+        name = f"{r['nom']}, {r['variante']}, {where}" + ("" if r["contexte"] == "tout" else f", {r['contexte']}")
+        if len(twin):
+            lines.append(line(twin.iloc[0], f"{name} : rejouée sur {kind_name(lot).lower()} hors univers"))
+        else:
+            lines.append(f"| {name} : aucun marché hors univers pour la rejouer | | | | | | | | | | | |")
+    return lines + [""]
+
+
 def run(source: str, markets: dict[str, Bars], catalogue: list[Technique], cut: pd.Timestamp | None, progress=print,
         contexts: bool = False) -> tuple[pd.DataFrame, dict]:
     first = min(int(b.tmin[0]) for b in markets.values())
     last = max(int(b.tmin[-1]) for b in markets.values())
     cut_minute = int(cut.timestamp()) // 60 if cut is not None else first + (last - first) * 2 // 3
     rows, cache, known = [], {0: markets}, {}
-    for technique in [t for t in catalogue if source in t.sources]:
+    for technique in [t for t in catalogue if {"ailleurs": "jour"}.get(source, source) in t.sources]:
         step = technique.step if source == "minute" else 0
         if step not in cache:
             cache[step] = {epic: resample(b, step) for epic, b in markets.items()}
@@ -778,7 +806,8 @@ def main() -> int:
     from .techniques import CATALOGUE
 
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--source", default="jour,seance,demi-heure", help="jour, seance, demi-heure, minute : une ou plusieurs, séparées par des virgules")
+    parser.add_argument("--source", default="jour,ailleurs,seance,demi-heure",
+                        help="jour, ailleurs, seance, demi-heure, minute : une ou plusieurs, séparées par des virgules")
     parser.add_argument("--minute", default=str(MINUTE_DIR), help="dossier des cours à la minute")
     parser.add_argument("--only", default="", help="clés de techniques, séparées par des virgules (vide : tout le catalogue)")
     parser.add_argument("--extra", action="store_true", help="télécharger les bougies journalières des marchés hors univers, rien d'autre")
@@ -788,7 +817,7 @@ def main() -> int:
     only = {k.strip() for k in args.only.split(",") if k.strip()}
     catalogue = [t for t in CATALOGUE if not only or t.key in only]
     TABLE_DIR.mkdir(parents=True, exist_ok=True)
-    loaders = {"jour": load_daily, "seance": load_sessions, "demi-heure": load_half_hours,
+    loaders = {"jour": load_daily, "ailleurs": lambda: load_daily(extra=True), "seance": load_sessions, "demi-heure": load_half_hours,
                "minute": lambda: load_minutes(Path(args.minute))}
     for source in [s.strip() for s in args.source.split(",") if s.strip()]:
         markets = loaders[source]()
