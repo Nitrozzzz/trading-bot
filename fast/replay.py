@@ -1,9 +1,10 @@
 """Rejoue les idées de l'explorateur sur l'historique à la minute.
 
-Usage : python -m fast.replay --mode fetch|run [--months 3] [--only EPICS]
+Usage : python -m fast.replay --mode fetch|run [--months 3] [--only EPICS] [--data DOSSIER] [--dear]
 
   fetch  télécharge les cours à la minute des marchés de la liste (lecture seule)
   run    rejoue les idées minute par minute et écrit le classement
+  --dear rejoue un échantillon de marchés chers, sans plafond d'écart, avec son rapport et ses bilans à part
 
 Attendre des semaines de trades en direct pour juger une idée est lent. Ici le
 même code que l'explorateur (fast/explore.py, mêmes idées, mêmes seuils, même
@@ -15,6 +16,10 @@ Ce que le rejeu ne dit pas : l'écart entre le prix noté et le prix servi (seul
 les ordres réels le mesurent), et ce que donnent les milliers de marchés peu
 traités que l'explorateur suit aussi en direct. Le classement est coupé en deux
 moitiés de période : une idée qui ne gagne que sur l'une des deux n'a rien montré.
+
+La section « Erreurs » recoupe chaque idée selon le contexte noté à l'entrée du trade (écart, moment de la journée,
+taille du mouvement, sens du jour) : les contextes où une idée gagne sont choisis sur la première moitié et vérifiés
+sur la seconde. La revue en direct (fast/explore.py) lit ce tableau pour dire si ses propres pistes tiennent.
 """
 
 from __future__ import annotations
@@ -209,13 +214,14 @@ def run(markets: dict[str, dict], cfg: dict, progress=print) -> pd.DataFrame:
     return frame
 
 
-def config() -> dict:
+def config(dear: bool = False) -> dict:
     """Les réglages de l'explorateur, limités aux marchés courants : le rejeu porte sur des marchés
-    liquides, et ses passages doivent rester comparables entre eux."""
+    liquides, et ses passages doivent rester comparables entre eux. dear : rejeu d'un échantillon de
+    marchés chers, sans plafond d'écart, comme en direct."""
     cfg = explore.load_config()
     cfg["ideas"] = [idea for idea in cfg["ideas"] if idea["kind"] != "level"]   # les idées à niveaux ont leur propre rejeu, sur de vraies bougies : fast/killzone.py
     split = cfg["review"].get("cost_split_pct")
-    if split is not None:
+    if split is not None and not dear:
         cfg["max_spread_pct"] = min(cfg["max_spread_pct"], split)
     return cfg
 
@@ -225,13 +231,55 @@ def halves(trades: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     if trades.empty:
         return pd.DataFrame()
     table = explore.measure_all(trades, cfg)
+    if table.empty:     # aucun trade sur un marché courant : rien à couper en deux
+        return table
     middle = trades["ouverture_utc"].min() + (trades["ouverture_utc"].max() - trades["ouverture_utc"].min()) / 2
     early = trades[trades["ouverture_utc"] < middle].groupby(["idee", "classe"])["resultat_pct"].mean().rename("net_debut_pct")
     late = trades[trades["ouverture_utc"] >= middle].groupby(["idee", "classe"])["resultat_pct"].mean().rename("net_fin_pct")
     return table.join(early, on=["idee", "classe"]).join(late, on=["idee", "classe"])
 
 
-def to_markdown(trades: pd.DataFrame, table: pd.DataFrame, markets: dict, cfg: dict) -> str:
+def lesson_table(trades: pd.DataFrame, cfg: dict) -> pd.DataFrame:
+    """Le bilan de chaque idée dans chaque contexte (explore.lessons), sur toute la période puis sur chacune de ses moitiés."""
+    key = explore.LESSON_KEY
+    table = pd.DataFrame(explore.lessons(trades, cfg)["cells"])
+    if table.empty:
+        return table
+    middle = trades["ouverture_utc"].min() + (trades["ouverture_utc"].max() - trades["ouverture_utc"].min()) / 2
+    for name, part in (("debut", trades[trades["ouverture_utc"] < middle]), ("fin", trades[trades["ouverture_utc"] >= middle])):
+        half = pd.DataFrame(explore.lessons(part, cfg)["cells"] if len(part) else [], columns=[*key, "net_pct", "t", "verdict"])
+        table = table.merge(half.rename(columns={"net_pct": f"net_{name}_pct", "t": f"t_{name}", "verdict": f"verdict_{name}"}), on=key, how="left")
+    return table
+
+
+def lesson_lines(trades: pd.DataFrame, table: pd.DataFrame, cfg: dict) -> list[str]:
+    """La section « Erreurs » du rejeu : de quelle façon les trades perdent, puis les contextes où une idée gagne, choisis
+    sur la première moitié de la période et vérifiés sur la seconde, que la sélection n'a pas vue."""
+    if table.empty:
+        return []
+    fr, rules = explore._fr, cfg["review"]
+    wins = lambda half: (table[f"verdict_{half}"] == "à confirmer") & (table[f"net_{half}_pct"] > 0)
+    judged = int(table["verdict_debut"].isin(["à couper", "rien de net", "à confirmer"]).sum())
+    picked = table[wins("debut")].sort_values("t_debut", ascending=False)
+    held = int((wins("debut") & wins("fin")).sum())
+    lines = ["", "## Erreurs : ce que les trades perdants ont en commun", "", *explore.why_lines(explore.lessons(trades, cfg)["why"]), "",
+             "### Contextes où une idée gagne", "",
+             f"Chaque idée est recoupée selon ce qui était noté à l'entrée du trade : {', '.join(explore.CONTEXTS.values())}. Les cases "
+             f"sont choisies sur la première moitié de la période (net positif, t de {fr(rules['keep_t'], 1, False)} ou plus), puis vérifiées "
+             f"sur la seconde, que le choix n'a pas vue. Sur {judged} cases jugées, {len(picked)} sont choisies, pour environ "
+             f"{fr(judged * 0.025, 1, False)} attendues par hasard. {held} gagnent encore nettement sur la seconde moitié, pour environ "
+             f"{fr(len(picked) * 0.025, 1, False)} attendues par hasard.", ""]
+    if picked.empty:
+        return lines + ["Aucune case choisie."]
+    lines += ["| Idée | Contexte | Trades | Écart moyen | 1re moitié | t | 2e moitié | t | Verdict |", "|---|---|---:|---:|---:|---:|---:|---:|---|"]
+    for r in picked.to_dict("records"):
+        verdict = "tient" if r["verdict_fin"] == "à confirmer" and r["net_fin_pct"] > 0 else "ne tient pas"
+        lines.append(f"| {explore.lesson_name(r)} | {r['trades']} | {fr(r['ecart_pct'], 3, False)} % | {fr(r['net_debut_pct'])} % | {fr(r['t_debut'], 1)} | "
+                     f"{fr(r['net_fin_pct'])} % | {fr(r['t_fin'], 1)} | {verdict} |")
+    return lines
+
+
+def to_markdown(trades: pd.DataFrame, table: pd.DataFrame, markets: dict, cfg: dict, lessons: pd.DataFrame | None = None) -> str:
     fr = explore._fr
     lines = ["# Exploration : les idées rejouées sur l'historique", ""]
     if trades.empty:
@@ -254,17 +302,23 @@ def to_markdown(trades: pd.DataFrame, table: pd.DataFrame, markets: dict, cfg: d
         "| Idée, classe | Trades | Essais | Net moyen | Brut moyen | Écart moyen | Gagnants | t | 1re moitié | 2e moitié | Verdict |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|",
     ]
-    for r in table.sort_values("t", ascending=False, na_position="last").to_dict("records"):
+    for r in (table.sort_values("t", ascending=False, na_position="last") if len(table) else table).to_dict("records"):
         kind = explore.CLASS_NAMES.get(r["classe"], r["classe"]).lower()
         steady = r["verdict"] == "à confirmer" and (r.get("net_debut_pct") or 0) > 0 and (r.get("net_fin_pct") or 0) > 0
         verdict = "à confirmer, tient sur les deux moitiés" if steady else ("une seule moitié" if r["verdict"] == "à confirmer" else r["verdict"])
         lines.append(f"| {r['idee']}, {kind} | {r['trades']} | {r['groupes']} | {fr(r['net_pct'])} % | {fr(r['brut_pct'])} % | "
                      f"{fr(r['ecart_pct'], 3, False)} % | {r['gagnants'] * 100:.0f} % | {fr(r['t'], 1)} | "
                      f"{fr(r.get('net_debut_pct', float('nan')))} % | {fr(r.get('net_fin_pct', float('nan')))} % | {verdict} |")
-    by_idea = [r for r in explore.review(trades, cfg)["ideas"] if r["cout"] == "courant"]
-    lines += ["", "## Par idée, toutes classes confondues", "", "| Idée | Trades | Essais | Net moyen | Brut moyen | Gagnants | t |", "|---|---:|---:|---:|---:|---:|---:|"]
-    lines += [f"| {r['idee']} | {r['trades']} | {r['groupes']} | {fr(r['net_pct'])} % | {fr(r['brut_pct'])} % | {r['gagnants'] * 100:.0f} % | {fr(r['t'], 1)} |"
-              for r in by_idea]
+    by_idea = explore.review(trades, cfg)["ideas"]
+    for cost, title in (("courant", ""), ("cher", f", marchés chers (écart de plus de {fr(rules['cost_split_pct'], 1, False)} %)" if rules.get("cost_split_pct") else "")):
+        if not any(r["cout"] == cost for r in by_idea):
+            continue
+        lines += ["", f"## Par idée, toutes classes confondues{title}", "", "| Idée | Trades | Essais | Net moyen | Brut moyen | Écart moyen | Gagnants | t |",
+                  "|---|---:|---:|---:|---:|---:|---:|---:|"]
+        lines += [f"| {r['idee']} | {r['trades']} | {r['groupes']} | {fr(r['net_pct'])} % | {fr(r['brut_pct'])} % | {fr(r['ecart_pct'], 3, False)} % | "
+                  f"{r['gagnants'] * 100:.0f} % | {fr(r['t'], 1)} |" for r in by_idea if r["cout"] == cost]
+    if lessons is not None:
+        lines += lesson_lines(trades, lessons, cfg)
     return "\n".join(lines) + "\n"
 
 
@@ -276,6 +330,7 @@ def main() -> int:
     parser.add_argument("--data", default=str(DATA_DIR))
     parser.add_argument("--workers", type=int, default=1, help="téléchargements en même temps (mode fetch)")
     parser.add_argument("--budget", type=float, default=None, help="minutes au bout desquelles aucun marché n'est plus commencé (mode fetch)")
+    parser.add_argument("--dear", action="store_true", help="échantillon de marchés chers : rejeu sans plafond d'écart, rapport et bilans à part (mode run)")
     args = parser.parse_args()
     data = Path(args.data)
     if args.mode == "fetch":
@@ -286,21 +341,26 @@ def main() -> int:
         only = [e.strip() for e in args.only.split(",") if e.strip()]
         clients = [CapitalClient(*keys, account=None) for _ in range(max(1, args.workers))]
         return fetch(clients, data, pd.Timestamp.now(tz="UTC").floor("min"), args.months, only or None, args.budget)
-    cfg = config()
+    cfg = config(args.dear)
     markets = load(data)
     if not markets:     # ni téléchargement ni cache : ne pas écraser les bilans avec du vide
         print("Aucun cours à rejouer dans", data)
         return 1
+    # L'échantillon de marchés chers a son rapport et ses bilans : il ne remplace pas ceux des marchés courants.
+    named = lambda path: path.with_name(path.name.replace("historique", "historique-chers")) if args.dear else path
     trades = run(markets, cfg)
-    table = halves(trades, cfg)
-    text = to_markdown(trades, table, markets, cfg)
-    REPORT.write_text(text, encoding="utf-8")
-    if not table.empty:
+    table, lessons = halves(trades, cfg), lesson_table(trades, cfg) if len(trades) else pd.DataFrame()
+    text = to_markdown(trades, table, markets, cfg, lessons)
+    named(REPORT).write_text(text, encoding="utf-8")
+    if not lessons.empty:
         SUMMARY.parent.mkdir(parents=True, exist_ok=True)
-        table.round(4).to_csv(SUMMARY, index=False)
+        lessons.round(4).to_csv(explore.LESSONS_SUMMARIES[int(args.dear)], index=False)
         trades.to_csv(data / "trades.csv.gz", index=False, compression="gzip")
-        # Mêmes trades, autres sorties, puis limite par groupe de marchés liés : comparaisons après coup.
-        EXITS_REPORT.write_text(exits.report(trades, markets, cfg), encoding="utf-8")
+    if not table.empty:
+        table.round(4).to_csv(named(SUMMARY), index=False)
+        if not args.dear:
+            # Mêmes trades, autres sorties, puis limite par groupe de marchés liés : comparaisons après coup.
+            EXITS_REPORT.write_text(exits.report(trades, markets, cfg), encoding="utf-8")
     print(text)
     return 0
 

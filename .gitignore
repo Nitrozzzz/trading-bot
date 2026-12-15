@@ -15,3 +15,5 @@ fast/data/labo/jour.csv
 fast/data/tri/
 # Cours récents de l'explorateur, passés d'un relais au suivant par le cache du workflow
 fast/data/explore-tape/
+# cours à la minute de l'échantillon de marchés chers du rejeu
+fast/data/replay-chers/
