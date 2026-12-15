@@ -695,6 +695,9 @@ def main() -> int:
             print(f"{SOURCE_NAMES[source]} : aucun cours")
             continue
         table, info = run(source, markets, catalogue, CUTS.get(source))
+        if not len(table):
+            print(f"{SOURCE_NAMES[source]} : aucune technique du catalogue ne se joue sur ces cours")
+            continue
         table.round(5).to_csv(TABLE_DIR / f"{source}.csv.gz", index=False)
         (TABLE_DIR / f"{source}.json").write_text(json.dumps({k: (v if isinstance(v, list) else v.isoformat()) for k, v in info.items()}), encoding="utf-8")
     tables, info = [], {}
