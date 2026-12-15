@@ -31,12 +31,13 @@ def prices(n, seed, start=100.0, vol=0.01):
 
 def stamps(epic, step, start, end):
     """Les heures d'ouverture des bougies d'un marché, comme dans nos fichiers : la séance pour un indice ou une
-    action, jour et nuit pour le reste (pause de 17 h à 18 h à New York, week-end fermé, sauf la crypto)."""
+    action en bougies de 30 minutes, jour et nuit pour le reste et pour tout le monde à la minute (pause de 17 h à
+    18 h à New York, week-end fermé, sauf la crypto)."""
     kind, zone, opens, last = INFO[epic]
     grid = pd.date_range(start, end, freq=f"{step}min", tz="UTC", inclusive="left")
     if step == 1440:
         return grid if kind == "CRYPTOCURRENCIES" else grid[grid.dayofweek < 5]
-    if epic not in scan.ALL_HOURS:
+    if epic not in scan.ALL_HOURS and step != 1:
         local = grid.tz_convert(zone)
         minute = local.hour * 60 + local.minute
         lo, hi = (int(x[:2]) * 60 + int(x[3:]) for x in (opens, last))
@@ -57,7 +58,8 @@ def market(epic, step, start, end, seed):
     frame = pd.DataFrame({"open": o, "high": h, "low": l, "close": c, "spread": c * 0.0002, "volume": v}, index=index)
     if step == 1440:
         return traders.bars_of(frame, epic, kind, step)
-    local = index.tz_convert(universe.NY) + traders.roll(kind) if epic in scan.ALL_HOURS else index.tz_convert(zone)
+    rolled = epic in scan.ALL_HOURS if step != 1 else kind in ("CURRENCIES", "COMMODITIES", "CRYPTOCURRENCIES")   # comme load_minutes
+    local = index.tz_convert(universe.NY) + traders.roll(kind) if rolled else index.tz_convert(zone)
     return traders.bars_of(frame, epic, kind, step, local.tz_localize(None).normalize().to_numpy().astype("datetime64[D]").astype(np.int64))
 
 
