@@ -1845,6 +1845,35 @@ def test_replay_runs_the_explorer_minute_by_minute_on_history(tmp_path):
     assert replay.run({}, cfg).empty
 
 
+def test_replay_picks_contexts_on_the_first_half_and_checks_them_on_the_second():
+    from fast import explore, replay
+
+    cfg = replay.config()
+    assert cfg["max_spread_pct"] == 0.5 and replay.config(dear=True)["max_spread_pct"] == float("inf")   # marchés chers : pas de plafond
+    rows = []
+    for k in range(84):   # 84 quarts d'heure sur deux jours : 42 par moitié de période
+        opened = pd.Timestamp("2026-12-08 08:00" if k < 42 else "2026-12-09 08:00", tz="UTC") + pd.Timedelta(minutes=15 * (k % 42))
+        wobble = 0.03 * (k % 3 - 1)
+        base = {"ouverture_utc": opened, "marche": "US100", "classe": "INDICES", "ecart_pct": 0.02, "reel": 0, "sens": "achat", "brut_pct": 0.0}
+        # elan-5 gagne contre le jour sur les deux moitiés ; elan-15 ne gagne dans le sens du jour que sur la première.
+        rows.append(base | {"idee": "elan-5", "jour_pct": -1.0, "resultat_pct": 0.10 + wobble})
+        rows.append(base | {"idee": "elan-15", "jour_pct": 1.0, "resultat_pct": (0.10 if k < 42 else -0.10) + wobble})
+    trades = pd.DataFrame(rows)
+    lessons = replay.lesson_table(trades, cfg)
+    cells = {(r["idee"], r["question"], r["contexte"]): r for r in lessons.to_dict("records")}
+    kept, lost = cells[("elan-5", "jour", "contre le jour")], cells[("elan-15", "jour", "dans le sens du jour")]
+    assert (kept["verdict_debut"], kept["verdict_fin"]) == ("à confirmer", "à confirmer") and kept["net_fin_pct"] == pytest.approx(0.10)
+    assert (lost["verdict_debut"], lost["verdict_fin"]) == ("à confirmer", "à couper") and lost["net_pct"] == pytest.approx(0.0)
+    assert lost["cout"] == "courant" and list(lessons.columns[:4]) == explore.LESSON_KEY
+    lines = "\n".join(replay.lesson_lines(trades, lessons, cfg))
+    # Chaque idée gagne aussi dans sa tranche d'écart ; ses moments de la journée n'ont pas 30 essais par moitié, ils ne sont pas jugés.
+    assert "## Erreurs : ce que les trades perdants ont en commun" in lines and "| 0,05 % au plus | 168 | 42 (25 %) | 42 | 0 (0 % des perdants) |" in lines
+    assert "Sur 4 cases jugées, 4 sont choisies, pour environ 0,1 attendues par hasard. 2 gagnent encore nettement" in lines
+    assert "| elan-5 | sens du jour : contre le jour | 84 | 0,020 % | +0,100 % |" in lines and lines.count("| tient |") == 2 and lines.count("| ne tient pas |") == 2
+    assert "## Erreurs" in replay.to_markdown(trades.assign(fermeture_utc=trades["ouverture_utc"]), replay.halves(trades, cfg), {"US100": {}}, cfg, lessons)
+    assert replay.lesson_lines(trades, lessons.iloc[0:0], cfg) == [] and replay.lesson_table(trades.iloc[0:0], cfg).empty
+
+
 def test_replay_fetch_keeps_minute_closes_and_asset_classes(tmp_path, capsys):
     from fast import replay
     from fast.capital import CapitalError

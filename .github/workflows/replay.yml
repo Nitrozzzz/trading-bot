@@ -35,6 +35,10 @@ on:
         description: "Mesurer la méthode de la vidéo Kasper Trading (fast/killzone.py) au lieu de rejouer les idées"
         type: boolean
         default: false
+      chers:
+        description: "Marchés chers : rejouer sans plafond d'écart les marchés donnés dans « only », avec leurs cours, leur rapport et leurs bilans à part"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -42,8 +46,13 @@ permissions:
 # L'étude killzone a sa propre file : elle n'écrit que ses fichiers et ne télécharge que ce qu'on lui demande
 # (l'or suffit), elle n'attend donc pas derrière un long téléchargement.
 concurrency:
-  group: explorateur-historique${{ inputs.killzone && '-killzone' || '' }}
+  group: explorateur-historique${{ inputs.killzone && '-killzone' || '' }}${{ inputs.chers && '-chers' || '' }}
   cancel-in-progress: false
+
+env:
+  # L'échantillon de marchés chers a son dossier de cours et son cache : il ne se mélange pas aux marchés courants.
+  DATA: fast/data/replay${{ inputs.chers && '-chers' || '' }}
+  CACHE: rejeu${{ inputs.chers && '-chers' || '' }}-${{ inputs.months }}
 
 jobs:
   rejeu:
@@ -59,9 +68,9 @@ jobs:
       # Les cours déjà téléchargés par un passage récent sont repris : seul le rejeu est refait.
       - uses: actions/cache/restore@v4
         with:
-          path: fast/data/replay
-          key: rejeu-${{ inputs.months }}-${{ github.run_id }}
-          restore-keys: rejeu-${{ inputs.months }}-
+          path: ${{ env.DATA }}
+          key: ${{ env.CACHE }}-${{ github.run_id }}
+          restore-keys: ${{ env.CACHE }}-
       - name: Cours à la minute
         if: ${{ inputs.fetch }}
         env:
@@ -72,18 +81,18 @@ jobs:
           ONLY: ${{ inputs.only }}
           WORKERS: ${{ inputs.workers }}
         # Passé 240 minutes, plus aucun marché n'est commencé : ce qui est téléchargé est gardé, un autre passage continue.
-        run: python -u -m fast.replay --mode fetch --months "$MONTHS" --only "$ONLY" --workers "$WORKERS" --budget 240
+        run: python -u -m fast.replay --mode fetch --months "$MONTHS" --only "$ONLY" --workers "$WORKERS" --budget 240 --data "$DATA"
       # Gardés même si la suite échoue ou si le passage est coupé : des heures de téléchargement ne se refont pas.
       - name: Garder les cours
         if: ${{ always() && inputs.fetch }}
         uses: actions/cache/save@v4
         with:
-          path: fast/data/replay
-          key: rejeu-${{ inputs.months }}-${{ github.run_id }}
+          path: ${{ env.DATA }}
+          key: ${{ env.CACHE }}-${{ github.run_id }}
       - name: Rejeu
         if: ${{ !inputs.lab && !inputs.fvg && !inputs.orb && !inputs.killzone }}
         shell: bash   # avec pipefail : un échec du programme n'est pas masqué par tee
-        run: python -u -m fast.replay --mode run | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python -u -m fast.replay --mode run --data "$DATA" ${{ inputs.chers && '--dear' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
       # Mêmes cours, autre étude : des milliers de variantes, choisies sur le début de la période, vérifiées sur la fin.
       - name: Banc d'essai
         if: ${{ inputs.lab }}
@@ -112,7 +121,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: trades-du-rejeu
-          path: fast/data/replay/trades.csv.gz
+          path: ${{ env.DATA }}/trades.csv.gz
           if-no-files-found: ignore
       - name: Enregistrer
         if: always()
@@ -120,6 +129,8 @@ jobs:
           git config user.name "trading-bot"
           git config user.email "trading-bot@users.noreply.github.com"
           for file in fast/RESULTATS-exploration-historique.md fast/RESULTATS-sorties.md fast/data/exploration-historique.csv \
+            fast/data/exploration-historique-contextes.csv fast/RESULTATS-exploration-historique-chers.md \
+            fast/data/exploration-historique-chers.csv fast/data/exploration-historique-chers-contextes.csv \
             fast/RESULTATS-labo.md fast/data/labo/minute.md fast/data/labo/retenues-minute.csv \
             fast/RESULTATS-fvg.md fast/data/fvg.csv fast/RESULTATS-orb.md fast/data/orb.csv \
             fast/RESULTATS-killzone.md fast/data/killzone.csv; do
