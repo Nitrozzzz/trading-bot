@@ -1436,6 +1436,11 @@ def test_explore_trade_pays_the_spread_and_leaves_after_its_hold(tmp_path):
     assert list(book) == [("elan-5", "US100")] and not list(tmp_path.glob("trades-*.csv"))
     counts = explore.cycle(cfg, tape, book, [market_row("US100", 101.0, 0.02)], now + timedelta(minutes=30), tmp_path)
     assert counts["sorties"] == 1 and not book
+    # Cotation figée (achat = vente) : ni entrée, ni faux mouvement quand la vraie cotation revient.
+    still, idle = quiet_tape(explore), {}
+    counts = explore.cycle(cfg, still, idle, [market_row("US100", 97.0, 0.0)], now, tmp_path / "fige")
+    assert counts["entrees"] == 0 and counts["marches"] == 0
+    assert explore.cycle(cfg, still, idle, [market_row("US100", 100.0, 0.02)], now + timedelta(minutes=1), tmp_path / "fige")["entrees"] == 0
     row = pd.read_csv(tmp_path / "trades-2026-12-10.csv").iloc[0]
     assert row["sens"] == "achat" and row["idee"] == "elan-5" and row["reel"] == 0
     assert row["resultat_pct"] == pytest.approx((101.0 * 0.9999 / (100.5 * 1.0001) - 1) * 100, abs=1e-3)
@@ -1595,7 +1600,15 @@ def test_explore_review_counts_a_quarter_hour_as_one_try(tmp_path):
     assert by_idea["cassure"]["verdict"] == "trop tôt"   # dix trades gagnants dans le même quart d'heure : un seul essai
     assert {(r["idee"], r["classe"]) for r in result["cells"]} == {("elan-5", "SHARES"), ("retour-5", "SHARES"), ("cassure", "COMMODITIES")}
     text = explore.to_markdown(result, trades, cfg)
-    assert "| elan-5 | 200 | 40 | -0,08" in text and "à couper" in text and "par hasard" in text
+    assert "| elan-5 | 200 | 40 | -0,08" in text and "à couper" in text and "par hasard" in text and "cotation figée" not in text
+    # Trades pris sur une cotation figée (écart nul) : écartés des tableaux, comptés à part, l'ordre réel gardé avec les ordres réels.
+    frozen = pd.DataFrame([{**rows[0], "resultat_pct": -80.0, "brut_pct": -40.0, "ecart_pct": 0.0, "reel": reel, "resultat_reel_pct": -5.0,
+                            "resultat_eur": -8.0} for reel in (0, 0, 1)])
+    mixed = pd.concat([trades, frozen], ignore_index=True)
+    apart = explore.review(mixed, cfg)
+    assert apart["figes"] == 3 and {r["idee"]: r["trades"] for r in apart["ideas"]}["elan-5"] == 200
+    assert [(r["ordres"], r["total_eur"]) for r in apart["real"]] == [(1, -8.0)]
+    assert "3 de ces trades ont été pris sur une cotation figée" in explore.to_markdown(apart, mixed, cfg)
     assert "Aucun trade" in explore.to_markdown(explore.review(explore.load_trades(tmp_path), cfg), explore.load_trades(tmp_path), cfg)
 
 
@@ -1989,7 +2002,8 @@ def test_explore_without_a_spread_cap_trades_dear_markets_and_judges_them_apart(
 
     # Cotation figée (achat = vente) : rien ne dit à quel prix l'ordre serait servi, le trade reste sur le papier.
     explore, cfg, broker, desk = explore_desk(tmp_path / "fige", {}, ideas=[move], per_cycle=1)
-    frozen = explore.quote(market_row("CHEAP2", 100.6, 0.0, kind="SHARES"))
+    assert explore.quote(market_row("CHEAP2", 100.6, 0.0, kind="SHARES")) is None   # la lecture l'écarte déjà ; l'ordre a sa propre garde
+    frozen = {**explore.quote(market_row("CHEAP2", 100.6, kind="SHARES")), "bid": 100.6, "offer": 100.6, "spread": 0.0}
     fresh = [explore.open_trade(signal("CHEAP2"), frozen, now)]
     assert fresh[0]["ecart_pct"] == 0 and explore.send_orders(cfg, desk, {}, fresh, {"CHEAP2": frozen}, now) == 0 and not broker.orders
 
