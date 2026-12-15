@@ -148,9 +148,9 @@ def test_buying_a_rising_market_wins_but_does_not_beat_the_market():
     rows = np.column_stack([open_, np.maximum(open_, close) * 1.002, np.minimum(open_, close) * 0.998, close])
     b = bars(rows, start="2015-01-01", kind="CURRENCIES")
     plan = {"buy_close": rng.random(n) < 0.3, "max_bars": 3}
-    technique = traders.Technique("hasard", "Hasard", "", "", "", "", "jour", ("X",), lambda bars_, **_: plan, {"origine": {}})
+    technique = traders.Technique("hasard", "Hasard", "", "", "", "", ("jour",), ("X",), lambda bars_, **_: plan, {"origine": {}})
     cut = int(b.tmin[2000])
-    table = traders.verdicts(pd.DataFrame(traders.study(technique, {"X": b}, cut, progress=lambda *_: None)))
+    table = traders.verdicts(pd.DataFrame(traders.study(technique, {"X": b}, cut, "jour", progress=lambda *_: None)))
     main = table[table["portee"] == "principale"].iloc[0]
     assert main["sel_net"] > 0 and main["ctl_net"] > 0
     assert abs(main["edge_t"]) < 2 and not main["mieux"]
@@ -158,7 +158,7 @@ def test_buying_a_rising_market_wins_but_does_not_beat_the_market():
 
 
 def test_report_is_written_for_an_empty_and_a_filled_table():
-    technique = traders.Technique("t", "Technique", "Auteur", "https://exemple.test", "Annonce.", "Règle.", "jour", ("INDICES",),
+    technique = traders.Technique("t", "Technique", "Auteur", "https://exemple.test", "Annonce.", "Règle.", ("jour",), ("INDICES",),
                                   lambda b, **_: {"buy_close": np.arange(len(b)) % 7 == 0, "max_bars": 2}, {"origine": {}})
     rng = np.random.default_rng(1)
     close = 100 * np.exp(np.cumsum(rng.normal(0, 0.01, 1500)))
@@ -167,3 +167,42 @@ def test_report_is_written_for_an_empty_and_a_filled_table():
     text = traders.to_markdown(table, [technique], {"jour": info})
     assert "### Technique" in text and "| Technique |" in text and "Bougies journalières" in text
     assert "Pas encore mesurée" in traders.to_markdown(pd.DataFrame(), [technique], {})
+
+
+def test_bailout_leaves_at_the_first_winning_open():
+    b = bars([(100, 100, 100, 100), (99, 100, 98, 99), (101, 102, 100, 100), (100, 100, 100, 100)])
+    book = traders.play(b, {"buy_close": flag(4, 0), "bailout": True})
+    assert list(book["exit"]) == [2] and list(book["price_out"]) == [101.0] and list(book["why"]) == ["ouverture"]
+
+
+def test_reverse_turns_the_position_at_the_moving_stop_once_per_bar():
+    rows = [(100, 100, 100, 100), (100, 103, 100, 102), (102, 102, 97, 98), (98, 99, 98, 98), (98, 98, 98, 98)]
+    b = bars(rows)
+    plan = {"buy_stop": col(5, i1=101.0, i2=104.0, i3=104.0), "sell_stop": col(5, i2=99.0, i3=95.0),
+            "trail_long": col(5, i2=99.0, i3=95.0), "trail_short": col(5, i2=104.0, i3=104.0), "reverse": True, "max_bars": 3}
+    book = traders.play(b, plan)
+    assert list(book["way"]) == [1.0, -1.0] and list(book["price_in"]) == [101.0, 99.0]      # achat à 101, retourné à 99
+    assert list(book["price_out"]) == [99.0, 98.0] and list(book["entry"]) == [1, 2]
+    wild = bars([(100, 100, 100, 100), (100, 103, 100, 102), (102, 105, 97, 98), (98, 98, 98, 98), (98, 98, 98, 98)])
+    book = traders.play(wild, plan)
+    assert list(book["way"]) == [1.0, -1.0] and list(book["price_out"]) == [99.0, 104.0]     # retournée puis stoppée, pas de va-et-vient sans fin
+
+
+def test_day_bars_rebuild_one_bar_per_session():
+    rows = [(100, 101, 99, 100.5), (100.5, 103, 100, 102), (102, 102.5, 98, 99), (99, 100, 97, 98)]
+    index = pd.to_datetime(["2025-03-03 14:30", "2025-03-03 15:00", "2025-03-04 14:30", "2025-03-04 15:00"], utc=True)
+    frame = pd.DataFrame(rows, columns=["open", "high", "low", "close"], index=index).assign(spread=[0.4, 0.2, 0.6, 0.2])
+    days = traders.day_bars(traders.bars_of(frame, "X", "INDICES", 30))
+    assert list(days.o) == [100, 102] and list(days.h) == [103, 102.5] and list(days.l) == [99, 97] and list(days.c) == [102, 98]
+    assert list(days.sp) == [0.4, 0.6] and list(days.tend - days.tmin) == [60, 60]
+
+
+def test_a_builder_may_return_trades_and_a_joint_one_all_markets():
+    b = bars([(100, 101, 99, 100), (100, 102, 100, 102), (102, 104, 101, 103)] * 20, spread=0.2)
+    own = lambda bars_, **_: traders.book_of(bars_, [0, 3], [1, 4], [1, 1], [100, 100], [102, 102], bars_.tend[[0, 3]], bars_.tend[[1, 4]], weight=[1, 0.5])
+    technique = traders.Technique("t", "T", "", "", "", "", ("jour",), ("X",), own, {"origine": {}})
+    book = traders.books_of(technique, {"X": b}, {})["X"]
+    assert np.allclose(book["gross"], [0.02, 0.01]) and np.allclose(book["cost"], [0.002, 0.001]) and list(book["nights"]) == [1, 0.5]
+    joint = traders.Technique("j", "J", "", "", "", "", ("jour",), ("X",), lambda markets, **_: {e: own(m) for e, m in markets.items()},
+                              {"origine": {}}, joint=True, markets=("INDICES",))
+    assert set(traders.books_of(joint, {"X": b, "Y": bars([(1, 1, 1, 1)] * 60, kind="SHARES")}, {})) == {"X"}

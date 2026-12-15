@@ -1,0 +1,3 @@
+"""Famille à venir."""
+
+TECHNIQUES = []
