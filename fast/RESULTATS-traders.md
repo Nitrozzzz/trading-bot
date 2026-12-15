@@ -93,6 +93,69 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 | Smash Day de Larry Williams, plus bas de 8 jours, sortie à la première ouverture gagnante, crypto, tendance baissière | 69 | -0,582 % | 0,076 % | +1,959 % | +3,2 | -8,020 % | -1,0 | +7,8 % | -27,8 % | -0,8 | pas confirmée |
 | Smash Day de Larry Williams, plus bas de 8 jours, sortie à la première ouverture gagnante, devises, marché agité | 145 | +0,317 % | 0,008 % | +0,327 % | +3,1 | +0,055 % | +0,3 | +1,5 % | +0,2 % | +2,9 | pas confirmée |
 
+## Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point
+
+18 marchés. Sélection du 19/12/2014 au 01/01/2023, contrôle du 01/01/2023 au 14/12/2026. 8 techniques, 954 lignes mesurées, 644 avec assez de jours pour être jugées. Retenues : 18 (le hasard seul en donnerait environ 0,9). Confirmées : 3 (pour 0,4 attendue par hasard).
+
+### La ligne principale de chaque technique (réglages et marchés de la source)
+
+| Technique | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| Mardi de rebond, version actions | 588 | +0,822 % | 0,303 % | +0,367 % | +1,3 | +0,544 % | +1,5 | +2,0 % | +4,1 % | -0,6 | positive, sous la barre |
+| RSI(2) de Connors | 169 | +0,341 % | 0,043 % | +0,134 % | +0,6 | +0,267 % | +1,7 | +0,9 % | +2,8 % | +0,4 | positive, sous la barre |
+| Variantes RSI de Connors | 163 | +0,400 % | 0,044 % | +0,082 % | +0,3 | +0,408 % | +2,7 | +0,5 % | +4,2 % | +0,5 | positive, sous la barre |
+| Smash Day de Larry Williams | 218 | +0,132 % | 0,042 % | -0,241 % | -0,5 | -0,490 % | -0,8 | -2,3 % | -4,3 % | -0,6 | perd, mangée par les frais |
+| Double 7 de Connors | 209 | +0,261 % | 0,044 % | -0,472 % | -0,8 | +0,396 % | +1,9 | -3,7 % | +5,4 % | -1,1 | ne tient pas |
+| IBS : acheter une clôture dans le bas de la bougie | 1186 | +0,006 % | 0,047 % | -0,093 % | -1,5 | -0,027 % | -0,4 | -4,7 % | -1,3 % | -2,2 | perd, mangée par les frais |
+
+### Toutes les lignes retenues sur la sélection, et ce qu'elles ont fait ensuite
+
+| Technique, réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| Variantes RSI de Connors, TPS, achat en quatre fois, MU | 194 | +0,587 % | 0,014 % | +0,477 % | +6,3 | +0,635 % | +4,3 | +9,3 % | +14,9 % | +4,5 | confirmée |
+| Variantes RSI de Connors, RSI-25, achat en deux fois, MU | 91 | +1,685 % | 0,036 % | +1,273 % | +4,3 | +2,018 % | +3,5 | +13,5 % | +19,7 % | +3,5 | confirmée |
+| IBS : acheter une clôture dans le bas de la bougie, D : RSI(3) sous 10 et IBS sous 0,5, META | 58 | +2,209 % | 0,114 % | +1,727 % | +3,2 | +2,618 % | +2,4 | +9,1 % | +15,0 % | +3,4 | confirmée |
+| Variantes RSI de Connors, TPS, achat en quatre fois, MSFT | 204 | +0,207 % | 0,020 % | +0,320 % | +6,3 | -0,176 % | -1,4 | +7,1 % | -3,1 % | +1,4 | pas confirmée |
+| Mardi de rebond, version actions, réglages de l'article, AAPL | 60 | +1,297 % | 0,092 % | +1,374 % | +4,9 | +0,807 % | +1,6 | +8,7 % | +5,5 % | +3,1 | pas confirmée |
+| Double 7 de Connors, 10 jours, MSFT | 82 | +1,936 % | 0,103 % | +1,618 % | +4,6 | +1,324 % | +1,6 | +15,0 % | +9,0 % | +1,8 | pas confirmée |
+| IBS : acheter une clôture dans le bas de la bougie, C exécutée à l'ouverture suivante, MSFT | 127 | +0,996 % | 0,103 % | +1,087 % | +4,2 | +0,082 % | +0,2 | +11,8 % | +0,9 % | +1,3 | pas confirmée |
+| IBS : acheter une clôture dans le bas de la bougie, C : Quantitativo, MSFT | 127 | +1,172 % | 0,103 % | +1,314 % | +4,1 | +0,158 % | +0,3 | +14,3 % | +1,7 % | +2,0 | pas confirmée |
+| IBS : acheter une clôture dans le bas de la bougie, B : tenu jusqu'à un IBS de 0,8, MSFT | 346 | +0,814 % | 0,103 % | +0,777 % | +4,0 | +0,139 % | +0,4 | +24,2 % | +3,5 % | +1,6 | pas confirmée |
+| Variantes RSI de Connors, RSI cumulé sous 35, MSFT | 91 | +0,972 % | 0,103 % | +0,941 % | +3,9 | +0,252 % | +0,4 | +10,0 % | +1,7 % | +1,6 | pas confirmée |
+| Double 7 de Connors, 7 jours, MSFT | 120 | +1,458 % | 0,103 % | +1,211 % | +3,7 | +0,931 % | +1,5 | +16,3 % | +8,8 % | +1,6 | pas confirmée |
+| Variantes RSI de Connors, RSI-25, achat en deux fois, MSFT | 84 | +0,688 % | 0,051 % | +0,654 % | +3,5 | +0,291 % | +0,7 | +6,4 % | +2,1 % | +1,5 | pas confirmée |
+| RSI(2) de Connors, RSI(2) sous 10, à la clôture, MSFT | 89 | +0,981 % | 0,103 % | +0,863 % | +3,5 | +0,545 % | +1,0 | +8,7 % | +3,7 % | +1,9 | pas confirmée |
+| RSI(2) de Connors, sous 10, à l'ouverture suivante, MSFT | 89 | +0,849 % | 0,103 % | +0,735 % | +3,4 | +0,434 % | +0,8 | +7,4 % | +3,0 % | +1,5 | pas confirmée |
+| Mardi de rebond, version actions, réglages de l'article, MSFT | 51 | +1,192 % | 0,103 % | +0,961 % | +3,4 | +1,167 % | +1,5 | +5,8 % | +4,7 % | +2,5 | pas confirmée |
+| Variantes RSI de Connors, RSI cumulé sous 50, MSFT | 126 | +0,762 % | 0,103 % | +0,649 % | +3,2 | +0,283 % | +0,6 | +8,9 % | +3,0 % | +0,9 | pas confirmée |
+| Double 7 de Connors, 5 jours, MSFT | 177 | +0,822 % | 0,103 % | +0,621 % | +3,2 | +0,359 % | +0,7 | +12,7 % | +4,4 % | +0,5 | pas confirmée |
+| IBS : acheter une clôture dans le bas de la bougie, A : IBS sous 0,2, un jour, MSFT | 556 | +0,308 % | 0,102 % | +0,338 % | +3,1 | -0,153 % | -1,3 | +15,5 % | -7,3 % | +1,0 | pas confirmée |
+
+### Positives sur les deux périodes mais sous la barre (les douze premières)
+
+| Technique, réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| RSI(2) de Connors, RSI(2) sous 10, à la clôture, MU | 74 | +1,851 % | 0,071 % | +1,526 % | +3,0 | +1,897 % | +1,7 | +12,6 % | +14,8 % | +1,8 | positive, sous la barre |
+| Variantes RSI de Connors, TPS, achat en quatre fois, AMZN | 227 | +0,230 % | 0,022 % | +0,250 % | +2,8 | +0,059 % | +0,4 | +5,9 % | +1,5 % | +0,8 | positive, sous la barre |
+| Variantes RSI de Connors, RSI cumulé sous 35, META | 92 | +1,461 % | 0,113 % | +1,369 % | +2,7 | +0,842 % | +0,9 | +15,0 % | +6,2 % | +1,7 | positive, sous la barre |
+| Variantes RSI de Connors, Trois jours de plus bas, AMZN | 58 | +0,902 % | 0,110 % | +1,043 % | +2,7 | +0,148 % | +0,3 | +6,2 % | +1,0 % | +0,9 | positive, sous la barre |
+| Variantes RSI de Connors, Trois jours de plus bas, AAPL | 62 | +0,928 % | 0,091 % | +0,979 % | +2,6 | +0,292 % | +0,6 | +6,6 % | +1,9 % | +1,2 | positive, sous la barre |
+| IBS : acheter une clôture dans le bas de la bougie, D : RSI(3) sous 10 et IBS sous 0,5, AAPL | 64 | +1,449 % | 0,092 % | +1,494 % | +2,6 | +0,816 % | +1,6 | +7,7 % | +6,5 % | +2,1 | positive, sous la barre |
+| Variantes RSI de Connors, R3, actions | 316 | +1,124 % | 0,256 % | +1,224 % | +2,5 | +0,077 % | +0,1 | +3,4 % | +0,3 % | -0,4 | positive, sous la barre |
+| Double 7 de Connors, 7 jours, MU | 93 | +2,950 % | 0,071 % | +1,833 % | +2,5 | +3,677 % | +2,2 | +17,3 % | +39,2 % | +1,1 | positive, sous la barre |
+| RSI(2) de Connors, sous 10, stop à 3 ATR(10), MU | 74 | +1,564 % | 0,070 % | +1,371 % | +2,4 | +1,403 % | +1,0 | +11,3 % | +11,0 % | +1,2 | positive, sous la barre |
+| IBS : acheter une clôture dans le bas de la bougie, B : tenu jusqu'à un IBS de 0,8, AVGO | 357 | +0,754 % | 0,172 % | +0,546 % | +2,4 | +0,278 % | +0,6 | +17,0 % | +7,6 % | -3,9 | positive, sous la barre |
+| Mardi de rebond, lundi en baisse et IBS sous 0,5 (hypothèse), MU | 199 | +0,593 % | 0,070 % | +0,651 % | +2,3 | +0,189 % | +0,5 | +11,0 % | +3,1 % | +1,5 | positive, sous la barre |
+| IBS : acheter une clôture dans le bas de la bougie, D : RSI(3) sous 10 et IBS sous 0,5, MSFT | 50 | +1,032 % | 0,103 % | +0,896 % | +2,3 | +0,706 % | +2,2 | +3,6 % | +3,4 % | +1,9 | positive, sous la barre |
+
+### Adaptations : la même règle gardée dans un seul contexte
+
+695 lignes de plus (lots réunis seulement, pas marché par marché), 543 jugées. Retenues : 1 (environ 0,7 par hasard). Confirmées : 0 (pour 0,0 par hasard).
+
+| Technique, réglage, lot, contexte | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| Variantes RSI de Connors, R3, actions, marché agité | 134 | +2,429 % | 0,299 % | +2,613 % | +3,2 | +1,133 % | +0,8 | +3,6 % | +2,0 % | +1,3 | pas confirmée |
+
 ## Bougies du jour refaites sur la séance
 
 25 marchés. Sélection du 01/01/2024 au 01/01/2026, contrôle du 01/01/2026 au 09/12/2026. 9 techniques, 1351 lignes mesurées, 533 avec assez de jours pour être jugées. Retenues : 5 (le hasard seul en donnerait environ 0,7). Confirmées : 0 (pour 0,1 attendue par hasard).
@@ -145,6 +208,23 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 | Technique, réglage, lot, contexte | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | Variantes RSI de Connors, TPS, achat en quatre fois, crypto, tendance haussière | 93 | +0,595 % | 0,011 % | +0,585 % | +6,2 | +0,370 % | +4,1 | +17,1 % | +13,3 % | +6,2 | gagne aussi au contrôle, trop court pour compter |
+
+## Contre-épreuve : les lignes confirmées, rejouées sur des marchés jamais regardés
+
+Une règle qui ne gagne que sur les marchés où on l'a trouvée a de bonnes chances d'être un hasard. Chaque ligne confirmée sur les bougies journalières est rejouée ici, sans rien changer, sur les marchés hors univers de la même classe (d'autres cryptos, d'autres indices, d'autres devises, d'autres actions). Même lecture : sélection avant 2023, contrôle ensuite.
+
+| Ligne confirmée dans l'univers, puis où elle est rejouée | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| Baisses de suite au-dessus de la moyenne 200 jours, trois baisses de suite, crypto, marché agité : rejouée sur crypto hors univers | 236 | +1,022 % | 0,503 % | -0,560 % | -0,2 | +0,562 % | +1,2 | -1,4 % | +4,6 % | +0,8 | trop peu de trades |
+| Variantes RSI de Connors, TPS, achat en quatre fois, tous les marchés, tendance haussière : rejouée sur tous les marchés hors univers | 2681 | +0,296 % | 0,054 % | +0,110 % | +1,9 | +0,293 % | +2,2 | +1,1 % | +5,8 % | +0,9 | positive, sous la barre |
+| Variantes RSI de Connors, TPS, achat en quatre fois, AMD : rejouée sur actions hors univers | 1772 | +0,285 % | 0,049 % | +0,115 % | +1,7 | +0,332 % | +1,3 | +1,9 % | +6,9 % | +0,3 | positive, sous la barre |
+| Variantes RSI de Connors, TPS, achat en quatre fois, tous les marchés : rejouée sur tous les marchés hors univers | 2754 | +0,325 % | 0,056 % | +0,123 % | +2,1 | +0,330 % | +2,3 | +1,3 % | +6,7 % | +1,2 | positive, sous la barre |
+| Variantes RSI de Connors, TPS, achat en quatre fois, crypto, marché agité : rejouée sur crypto hors univers | 318 | +0,814 % | 0,103 % | +1,113 % | +1,6 | +0,610 % | +2,0 | +2,8 % | +6,8 % | +2,0 | trop peu de trades |
+| IBS : acheter une clôture dans le bas de la bougie, A : IBS sous 0,2, un jour, NVDA : rejouée sur actions hors univers | 5330 | +0,277 % | 0,291 % | -0,069 % | -0,8 | -0,003 % | -0,0 | -3,3 % | -0,1 % | -2,9 | perd, mangée par les frais |
+| IBS : acheter une clôture dans le bas de la bougie, B : tenu jusqu'à un IBS de 0,8, US100 : rejouée sur indices hors univers | 680 | +0,073 % | 0,046 % | -0,229 % | -1,6 | +0,181 % | +1,7 | -6,4 % | +5,5 % | -1,9 | ne tient pas |
+| IBS : acheter une clôture dans le bas de la bougie, B : tenu jusqu'à un IBS de 0,8, tous les marchés, marché agité : rejouée sur tous les marchés hors univers | 2316 | +0,591 % | 0,287 % | +0,400 % | +1,5 | -0,195 % | -0,6 | +3,9 % | -2,8 % | -1,7 | ne tient pas |
+| Variantes RSI de Connors, TPS, achat en quatre fois, tous les marchés, marché agité : rejouée sur tous les marchés hors univers | 1218 | +0,559 % | 0,063 % | +0,225 % | +2,1 | +0,623 % | +2,2 | +0,9 % | +6,4 % | +1,8 | positive, sous la barre |
+| Variantes RSI de Connors, TPS, achat en quatre fois, BTCUSD : rejouée sur crypto hors univers | 615 | +0,568 % | 0,105 % | +0,393 % | +1,3 | +0,395 % | +1,9 | +4,5 % | +7,5 % | +1,6 | trop peu de trades |
 
 ## Les techniques, une par une
 
@@ -212,6 +292,49 @@ Bougies journalières du courtier (minuit à minuit UTC) :
 | sous 5, ouverture suivante, 10 jours au plus (Bergs), SHOP (un des trois meilleurs marchés à la sélection) | 52 | +1,738 % | 0,673 % | +1,954 % | +2,7 | -0,500 % | -0,4 | +10,9 % | -2,8 % | +0,3 | ne tient pas |
 | RSI(2) sous 5, à la clôture, SHOP (un des trois meilleurs marchés à la sélection) | 51 | +1,529 % | 0,669 % | +1,480 % | +1,9 | -0,392 % | -0,3 | +8,2 % | -2,1 % | +0,0 | ne tient pas |
 | sous 5, ouverture suivante, 10 jours au plus (Bergs), US30 (un des trois meilleurs marchés à la sélection) | 68 | +0,427 % | 0,004 % | +0,398 % | +1,8 | +0,243 % | +0,9 | +2,7 % | +1,9 % | +1,1 | positive, sous la barre |
+
+Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point :
+
+| Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| RSI(2) sous 10, à la clôture, marchés de la source | 169 | +0,341 % | 0,043 % | +0,134 % | +0,6 | +0,267 % | +1,7 | +0,9 % | +2,8 % | +0,4 | positive, sous la barre |
+| RSI(2) sous 10, à la clôture, tous les marchés | 1071 | +0,645 % | 0,256 % | +0,320 % | +1,3 | +0,150 % | +0,5 | +1,4 % | +1,1 % | -1,4 | positive, sous la barre |
+| RSI(2) sous 10, à la clôture, crypto | 220 | +0,205 % | 0,500 % | -0,767 % | -0,4 | -0,521 % | -0,8 | -3,3 % | -3,5 % | -1,5 | trop peu de trades |
+| RSI(2) sous 10, à la clôture, indices | 169 | +0,341 % | 0,043 % | +0,134 % | +0,6 | +0,267 % | +1,7 | +0,9 % | +2,8 % | +0,4 | positive, sous la barre |
+| RSI(2) sous 10, à la clôture, actions | 682 | +0,862 % | 0,230 % | +0,471 % | +1,8 | +0,560 % | +1,4 | +3,0 % | +4,4 % | -0,7 | positive, sous la barre |
+| RSI(2) sous 5, à la clôture, marchés de la source | 80 | +0,409 % | 0,048 % | -0,005 % | -0,0 | +0,550 % | +3,0 | -0,0 % | +2,8 % | +0,6 | ne tient pas |
+| RSI(2) sous 5, à la clôture, tous les marchés | 541 | +0,689 % | 0,261 % | +0,270 % | +0,8 | +0,288 % | +0,6 | +0,6 % | +1,1 % | -0,8 | positive, sous la barre |
+| RSI(2) sous 5, à la clôture, crypto | 111 | +0,631 % | 0,502 % | -0,969 % | -0,5 | +0,072 % | +0,1 | -2,4 % | +0,2 % | -0,7 | trop peu de trades |
+| RSI(2) sous 5, à la clôture, indices | 80 | +0,409 % | 0,048 % | -0,005 % | -0,0 | +0,550 % | +3,0 | -0,0 % | +2,8 % | +0,6 | ne tient pas |
+| RSI(2) sous 5, à la clôture, actions | 350 | +0,771 % | 0,233 % | +0,453 % | +1,3 | +0,354 % | +0,6 | +1,6 % | +1,4 % | -0,7 | positive, sous la barre |
+| sous 10, à l'ouverture suivante, marchés de la source | 169 | +0,309 % | 0,043 % | +0,102 % | +0,5 | +0,259 % | +1,6 | +0,7 % | +2,7 % | +0,3 | positive, sous la barre |
+| sous 10, à l'ouverture suivante, tous les marchés | 1071 | +0,534 % | 0,256 % | +0,185 % | +0,7 | +0,082 % | +0,3 | +0,8 % | +0,6 % | -2,0 | positive, sous la barre |
+| sous 10, à l'ouverture suivante, crypto | 220 | +0,206 % | 0,499 % | -0,766 % | -0,4 | -0,518 % | -0,8 | -3,3 % | -3,5 % | -1,5 | trop peu de trades |
+| sous 10, à l'ouverture suivante, indices | 169 | +0,309 % | 0,043 % | +0,102 % | +0,5 | +0,259 % | +1,6 | +0,7 % | +2,7 % | +0,3 | positive, sous la barre |
+| sous 10, à l'ouverture suivante, actions | 682 | +0,695 % | 0,230 % | +0,299 % | +1,2 | +0,426 % | +1,1 | +1,9 % | +3,3 % | -1,4 | positive, sous la barre |
+| sous 5, ouverture suivante, 10 jours au plus (Bergs), marchés de la source | 80 | +0,443 % | 0,048 % | -0,102 % | -0,3 | +0,749 % | +3,3 | -0,3 % | +3,9 % | +0,7 | ne tient pas |
+| sous 5, ouverture suivante, 10 jours au plus (Bergs), tous les marchés | 545 | +0,656 % | 0,265 % | +0,239 % | +0,7 | +0,267 % | +0,6 | +0,5 % | +1,0 % | -0,9 | positive, sous la barre |
+| sous 5, ouverture suivante, 10 jours au plus (Bergs), crypto | 111 | +0,609 % | 0,500 % | -0,965 % | -0,5 | +0,054 % | +0,1 | -2,4 % | +0,2 % | -0,7 | trop peu de trades |
+| sous 5, ouverture suivante, 10 jours au plus (Bergs), indices | 80 | +0,443 % | 0,048 % | -0,102 % | -0,3 | +0,749 % | +3,3 | -0,3 % | +3,9 % | +0,7 | ne tient pas |
+| sous 5, ouverture suivante, 10 jours au plus (Bergs), actions | 354 | +0,718 % | 0,241 % | +0,432 % | +1,2 | +0,271 % | +0,4 | +1,5 % | +1,1 % | -0,8 | positive, sous la barre |
+| sous 10, stop à 3 ATR(10), marchés de la source | 179 | +0,226 % | 0,043 % | +0,068 % | +0,3 | +0,126 % | +0,7 | +0,5 % | +1,4 % | -0,2 | positive, sous la barre |
+| sous 10, stop à 3 ATR(10), tous les marchés | 1116 | +0,407 % | 0,254 % | +0,119 % | +0,4 | -0,092 % | -0,3 | +0,5 % | -0,7 % | -2,1 | ne tient pas |
+| sous 10, stop à 3 ATR(10), crypto | 223 | -0,228 % | 0,500 % | -0,967 % | -0,4 | -0,983 % | -1,2 | -4,2 % | -6,8 % | -1,8 | trop peu de trades |
+| sous 10, stop à 3 ATR(10), indices | 179 | +0,226 % | 0,043 % | +0,068 % | +0,3 | +0,126 % | +0,7 | +0,5 % | +1,4 % | -0,2 | positive, sous la barre |
+| sous 10, stop à 3 ATR(10), actions | 714 | +0,651 % | 0,230 % | +0,232 % | +0,7 | +0,426 % | +1,2 | +1,6 % | +3,4 % | -1,3 | positive, sous la barre |
+| vente : RSI(2) au-dessus de 90 sous la moyenne 200 jours, marchés de la source | 82 | -0,251 % | 0,050 % | -0,199 % | -0,5 | -1,584 % | -1,3 | -1,1 % | -3,1 % | -0,6 | perd même sans frais |
+| vente : RSI(2) au-dessus de 90 sous la moyenne 200 jours, tous les marchés | 805 | -0,159 % | 0,388 % | +0,265 % | +0,6 | -1,421 % | -1,9 | +0,9 % | -7,8 % | -0,2 | ne tient pas |
+| vente : RSI(2) au-dessus de 90 sous la moyenne 200 jours, crypto | 367 | -0,462 % | 0,501 % | -0,159 % | -0,1 | -1,286 % | -1,5 | -1,7 % | -12,3 % | -0,8 | perd même sans frais |
+| vente : RSI(2) au-dessus de 90 sous la moyenne 200 jours, indices | 82 | -0,251 % | 0,050 % | -0,199 % | -0,5 | -1,584 % | -1,3 | -1,1 % | -3,1 % | -0,6 | perd même sans frais |
+| vente : RSI(2) au-dessus de 90 sous la moyenne 200 jours, actions | 356 | +0,175 % | 0,349 % | +0,604 % | +1,3 | -1,706 % | -1,8 | +2,2 % | -5,8 % | +1,0 | ne tient pas |
+| vente : RSI(2) au-dessus de 95, marchés de la source | 49 | -0,201 % | 0,052 % | -0,258 % | -0,4 | -0,211 % | -0,3 | -0,8 % | -0,4 % | -0,4 | perd même sans frais |
+| vente : RSI(2) au-dessus de 95, tous les marchés | 422 | -0,331 % | 0,392 % | +0,258 % | +0,4 | -1,741 % | -1,8 | +0,4 % | -5,1 % | -0,4 | ne tient pas |
+| vente : RSI(2) au-dessus de 95, crypto | 190 | -0,833 % | 0,502 % | -0,119 % | -0,1 | -1,817 % | -1,6 | -0,7 % | -9,0 % | -0,9 | trop peu de trades |
+| vente : RSI(2) au-dessus de 95, indices | 49 | -0,201 % | 0,052 % | -0,258 % | -0,4 | -0,211 % | -0,3 | -0,8 % | -0,4 % | -0,4 | perd même sans frais |
+| vente : RSI(2) au-dessus de 95, actions | 183 | +0,156 % | 0,369 % | +0,625 % | +1,0 | -1,700 % | -1,6 | +1,1 % | -3,2 % | +0,8 | ne tient pas |
+| RSI(2) sous 10, à la clôture, MSFT (un des trois meilleurs marchés à la sélection) | 89 | +0,981 % | 0,103 % | +0,863 % | +3,5 | +0,545 % | +1,0 | +8,7 % | +3,7 % | +1,9 | pas confirmée |
+| sous 10, à l'ouverture suivante, MSFT (un des trois meilleurs marchés à la sélection) | 89 | +0,849 % | 0,103 % | +0,735 % | +3,4 | +0,434 % | +0,8 | +7,4 % | +3,0 % | +1,5 | pas confirmée |
+| RSI(2) sous 10, à la clôture, MU (un des trois meilleurs marchés à la sélection) | 74 | +1,851 % | 0,071 % | +1,526 % | +3,0 | +1,897 % | +1,7 | +12,6 % | +14,8 % | +1,8 | positive, sous la barre |
 
 Bougies du jour refaites sur la séance :
 
@@ -338,6 +461,49 @@ Bougies journalières du courtier (minuit à minuit UTC) :
 | C : Quantitativo, crypto, marché agité (adaptation retenue) | 106 | +4,000 % | 0,076 % | +5,362 % | +5,6 | +1,159 % | +1,5 | +24,5 % | +7,0 % | +3,7 | pas confirmée |
 | C exécutée à l'ouverture suivante, crypto, marché agité (adaptation retenue) | 123 | +2,864 % | 0,076 % | +4,048 % | +4,5 | +0,023 % | +0,0 | +21,1 % | +0,2 % | +1,3 | pas confirmée |
 
+Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point :
+
+| Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| A : IBS sous 0,2, un jour, marchés de la source | 1186 | +0,006 % | 0,047 % | -0,093 % | -1,5 | -0,027 % | -0,4 | -4,7 % | -1,3 % | -2,2 | perd, mangée par les frais |
+| A : IBS sous 0,2, un jour, tous les marchés | 9276 | +0,174 % | 0,322 % | -0,157 % | -1,7 | -0,233 % | -2,0 | -5,9 % | -12,8 % | -4,3 | perd, mangée par les frais |
+| A : IBS sous 0,2, un jour, crypto | 2760 | +0,047 % | 0,500 % | -0,513 % | -1,8 | -0,516 % | -2,6 | -36,8 % | -32,3 % | -3,7 | perd, mangée par les frais |
+| A : IBS sous 0,2, un jour, indices | 1186 | +0,006 % | 0,047 % | -0,093 % | -1,5 | -0,027 % | -0,4 | -4,7 % | -1,3 % | -2,2 | perd, mangée par les frais |
+| A : IBS sous 0,2, un jour, actions | 5330 | +0,277 % | 0,291 % | -0,069 % | -0,8 | -0,003 % | -0,0 | -3,3 % | -0,1 % | -2,9 | perd, mangée par les frais |
+| A à la vente : IBS au-dessus de 0,8, marchés de la source | 1707 | +0,004 % | 0,044 % | -0,036 % | -0,9 | -0,046 % | -1,2 | -2,5 % | -3,5 % | -0,2 | perd, mangée par les frais |
+| A à la vente : IBS au-dessus de 0,8, tous les marchés | 11180 | -0,070 % | 0,286 % | -0,232 % | -3,2 | -0,524 % | -5,7 | -10,3 % | -35,1 % | -4,1 | perd même sans frais |
+| A à la vente : IBS au-dessus de 0,8, crypto | 3149 | -0,212 % | 0,500 % | -0,618 % | -2,2 | -0,760 % | -4,6 | -45,6 % | -57,4 % | -4,3 | perd même sans frais |
+| A à la vente : IBS au-dessus de 0,8, indices | 1707 | +0,004 % | 0,044 % | -0,036 % | -0,9 | -0,046 % | -1,2 | -2,5 % | -3,5 % | -0,2 | perd, mangée par les frais |
+| A à la vente : IBS au-dessus de 0,8, actions | 6324 | -0,019 % | 0,245 % | -0,186 % | -2,8 | -0,425 % | -4,3 | -11,0 % | -24,8 % | -1,9 | perd même sans frais |
+| A exécutée à l'ouverture suivante, marchés de la source | 1186 | +0,020 % | 0,047 % | -0,070 % | -1,0 | -0,034 % | -0,5 | -3,6 % | -1,6 % | -2,2 | perd, mangée par les frais |
+| A exécutée à l'ouverture suivante, tous les marchés | 9273 | +0,156 % | 0,322 % | -0,174 % | -1,8 | -0,252 % | -2,3 | -6,5 % | -13,8 % | -6,2 | perd, mangée par les frais |
+| A exécutée à l'ouverture suivante, crypto | 2758 | +0,040 % | 0,500 % | -0,544 % | -1,8 | -0,510 % | -2,6 | -39,0 % | -31,9 % | -4,3 | perd, mangée par les frais |
+| A exécutée à l'ouverture suivante, indices | 1186 | +0,020 % | 0,047 % | -0,070 % | -1,0 | -0,034 % | -0,5 | -3,6 % | -1,6 % | -2,2 | perd, mangée par les frais |
+| A exécutée à l'ouverture suivante, actions | 5329 | +0,247 % | 0,291 % | -0,090 % | -1,0 | -0,048 % | -0,5 | -4,4 % | -2,5 % | -5,7 | perd, mangée par les frais |
+| B : tenu jusqu'à un IBS de 0,8, marchés de la source | 680 | +0,073 % | 0,046 % | -0,229 % | -1,6 | +0,181 % | +1,7 | -6,4 % | +5,5 % | -1,9 | ne tient pas |
+| B : tenu jusqu'à un IBS de 0,8, tous les marchés | 5210 | +0,458 % | 0,307 % | +0,094 % | +0,5 | -0,184 % | -0,8 | +2,0 % | -5,6 % | -3,3 | ne tient pas |
+| B : tenu jusqu'à un IBS de 0,8, crypto | 1573 | +0,013 % | 0,500 % | -0,391 % | -0,6 | -0,997 % | -2,3 | -15,9 % | -35,7 % | -3,2 | perd, mangée par les frais |
+| B : tenu jusqu'à un IBS de 0,8, indices | 680 | +0,073 % | 0,046 % | -0,229 % | -1,6 | +0,181 % | +1,7 | -6,4 % | +5,5 % | -1,9 | ne tient pas |
+| B : tenu jusqu'à un IBS de 0,8, actions | 2957 | +0,784 % | 0,264 % | +0,306 % | +1,7 | +0,576 % | +2,5 | +8,5 % | +15,4 % | -1,6 | positive, sous la barre |
+| C : Quantitativo, marchés de la source | 271 | +0,281 % | 0,048 % | -0,081 % | -0,2 | +0,572 % | +3,2 | -1,0 % | +5,7 % | -0,0 | ne tient pas |
+| C : Quantitativo, tous les marchés | 2055 | +0,830 % | 0,317 % | +0,311 % | +1,0 | +0,300 % | +0,7 | +2,6 % | +3,6 % | -1,1 | positive, sous la barre |
+| C : Quantitativo, crypto | 597 | +0,772 % | 0,502 % | +0,145 % | +0,1 | -0,183 % | -0,2 | +2,2 % | -2,7 % | -0,9 | ne tient pas |
+| C : Quantitativo, indices | 271 | +0,281 % | 0,048 % | -0,081 % | -0,2 | +0,572 % | +3,2 | -1,0 % | +5,7 % | -0,0 | ne tient pas |
+| C : Quantitativo, actions | 1187 | +0,984 % | 0,286 % | +0,446 % | +1,6 | +0,766 % | +1,7 | +5,1 % | +8,1 % | -0,8 | positive, sous la barre |
+| C exécutée à l'ouverture suivante, marchés de la source | 271 | +0,302 % | 0,048 % | -0,043 % | -0,1 | +0,556 % | +2,9 | -0,5 % | +5,6 % | -0,1 | ne tient pas |
+| C exécutée à l'ouverture suivante, tous les marchés | 2055 | +0,891 % | 0,317 % | +0,447 % | +1,3 | +0,260 % | +0,6 | +3,8 % | +3,1 % | -1,3 | positive, sous la barre |
+| C exécutée à l'ouverture suivante, crypto | 597 | +0,775 % | 0,502 % | +0,146 % | +0,1 | -0,179 % | -0,2 | +2,3 % | -2,6 % | -1,0 | ne tient pas |
+| C exécutée à l'ouverture suivante, indices | 271 | +0,302 % | 0,048 % | -0,043 % | -0,1 | +0,556 % | +2,9 | -0,5 % | +5,6 % | -0,1 | ne tient pas |
+| C exécutée à l'ouverture suivante, actions | 1187 | +1,084 % | 0,286 % | +0,637 % | +2,0 | +0,673 % | +1,5 | +7,3 % | +7,1 % | -0,9 | positive, sous la barre |
+| D : RSI(3) sous 10 et IBS sous 0,5, marchés de la source | 106 | +0,012 % | 0,049 % | -0,467 % | -1,1 | +0,702 % | +3,6 | -2,3 % | +2,8 % | -0,7 | ne tient pas |
+| D : RSI(3) sous 10 et IBS sous 0,5, tous les marchés | 925 | +1,780 % | 0,330 % | +0,258 % | +0,7 | +2,612 % | +1,1 | +0,9 % | +14,9 % | +0,8 | positive, sous la barre |
+| D : RSI(3) sous 10 et IBS sous 0,5, crypto | 332 | +1,247 % | 0,503 % | +1,287 % | +1,0 | +0,053 % | +0,1 | +10,6 % | +0,4 % | +0,2 | positive, sous la barre |
+| D : RSI(3) sous 10 et IBS sous 0,5, indices | 106 | +0,012 % | 0,049 % | -0,467 % | -1,1 | +0,702 % | +3,6 | -2,3 % | +2,8 % | -0,7 | ne tient pas |
+| D : RSI(3) sous 10 et IBS sous 0,5, actions | 487 | +2,529 % | 0,273 % | +0,054 % | +0,2 | +6,340 % | +1,1 | +0,2 % | +29,1 % | +0,8 | positive, sous la barre |
+| C exécutée à l'ouverture suivante, MSFT (un des trois meilleurs marchés à la sélection) | 127 | +0,996 % | 0,103 % | +1,087 % | +4,2 | +0,082 % | +0,2 | +11,8 % | +0,9 % | +1,3 | pas confirmée |
+| C : Quantitativo, MSFT (un des trois meilleurs marchés à la sélection) | 127 | +1,172 % | 0,103 % | +1,314 % | +4,1 | +0,158 % | +0,3 | +14,3 % | +1,7 % | +2,0 | pas confirmée |
+| B : tenu jusqu'à un IBS de 0,8, MSFT (un des trois meilleurs marchés à la sélection) | 346 | +0,814 % | 0,103 % | +0,777 % | +4,0 | +0,139 % | +0,4 | +24,2 % | +3,5 % | +1,6 | pas confirmée |
+
 Bougies du jour refaites sur la séance :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
@@ -463,6 +629,26 @@ Bougies journalières du courtier (minuit à minuit UTC) :
 | trois baisses de suite, BTCUSD (un des trois meilleurs marchés à la sélection) | 184 | +0,719 % | 0,068 % | +0,860 % | +2,1 | +0,273 % | +1,2 | +14,4 % | +6,2 % | +1,7 | positive, sous la barre |
 | trois baisses de suite, crypto, marché agité (adaptation retenue) | 160 | +1,989 % | 0,075 % | +2,145 % | +4,2 | +1,208 % | +2,8 | +20,2 % | +11,3 % | +4,3 | confirmée |
 
+Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point :
+
+| Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| deux baisses de suite, tous les marchés | 5104 | +0,135 % | 0,263 % | -0,172 % | -2,2 | -0,160 % | -1,5 | -3,3 % | -5,9 % | -4,7 | perd, mangée par les frais |
+| deux baisses de suite, crypto | 1023 | +0,077 % | 0,500 % | -1,142 % | -2,2 | -0,349 % | -1,6 | -21,0 % | -11,1 % | -2,8 | perd, mangée par les frais |
+| deux baisses de suite, indices | 762 | +0,021 % | 0,043 % | -0,096 % | -1,5 | -0,005 % | -0,1 | -2,8 % | -0,3 % | -2,2 | perd, mangée par les frais |
+| deux baisses de suite, actions | 3319 | +0,179 % | 0,240 % | -0,100 % | -1,3 | -0,084 % | -0,6 | -3,0 % | -3,3 % | -3,7 | perd, mangée par les frais |
+| trois baisses de suite, tous les marchés | 2187 | +0,235 % | 0,271 % | -0,112 % | -0,8 | -0,038 % | -0,3 | -0,9 % | -0,6 % | -2,2 | perd, mangée par les frais |
+| trois baisses de suite, crypto | 426 | +0,294 % | 0,501 % | -1,573 % | -1,5 | +0,033 % | +0,1 | -13,6 % | +0,4 % | -1,1 | trop peu de trades |
+| trois baisses de suite, indices | 324 | +0,064 % | 0,045 % | -0,117 % | -1,2 | +0,096 % | +1,1 | -1,4 % | +2,0 % | -0,8 | ne tient pas |
+| trois baisses de suite, actions | 1437 | +0,256 % | 0,254 % | +0,030 % | +0,2 | -0,113 % | -0,7 | +0,4 % | -2,0 % | -2,0 | ne tient pas |
+| trois baisses, sans filtre, vente à l'ouverture suivante, tous les marchés | 5180 | +0,195 % | 0,345 % | -0,297 % | -5,7 | +0,001 % | +0,0 | -5,7 % | +0,0 % | -1,6 | ne tient pas |
+| trois baisses, sans filtre, vente à l'ouverture suivante, crypto | 1794 | -0,018 % | 0,501 % | -0,568 % | -8,2 | -0,498 % | -144,7 | -21,4 % | -23,0 % | -28,8 | perd même sans frais |
+| trois baisses, sans filtre, vente à l'ouverture suivante, indices | 592 | +0,096 % | 0,048 % | +0,065 % | +1,3 | -0,015 % | -0,4 | +1,6 % | -0,4 % | +0,2 | ne tient pas |
+| trois baisses, sans filtre, vente à l'ouverture suivante, actions | 2794 | +0,352 % | 0,308 % | -0,297 % | -4,2 | +0,652 % | +0,7 | -7,5 % | +18,0 % | -0,4 | ne tient pas |
+| trois baisses de suite, AAPL (un des trois meilleurs marchés à la sélection) | 190 | +0,285 % | 0,091 % | +0,405 % | +2,9 | -0,169 % | -1,1 | +7,3 % | -3,6 % | +0,6 | ne tient pas |
+| trois baisses de suite, MSFT (un des trois meilleurs marchés à la sélection) | 169 | +0,419 % | 0,102 % | +0,373 % | +2,2 | +0,103 % | +0,5 | +6,5 % | +1,5 % | +1,5 | positive, sous la barre |
+| deux baisses de suite, MSFT (un des trois meilleurs marchés à la sélection) | 424 | +0,291 % | 0,102 % | +0,196 % | +2,2 | +0,076 % | +0,7 | +8,6 % | +2,8 % | +1,0 | positive, sous la barre |
+
 Bougies du jour refaites sur la séance :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
@@ -528,6 +714,29 @@ Bougies journalières du courtier (minuit à minuit UTC) :
 | 10 jours, NVDA (un des trois meilleurs marchés à la sélection) | 83 | +3,862 % | 0,092 % | +2,979 % | +2,5 | +4,242 % | +5,2 | +24,6 % | +36,9 % | -1,7 | positive, sous la barre |
 | 7 jours, AMD (un des trois meilleurs marchés à la sélection) | 109 | +2,994 % | 0,093 % | +2,560 % | +2,2 | +2,745 % | +2,5 | +27,3 % | +32,0 % | +0,7 | positive, sous la barre |
 | 10 jours, AMD (un des trois meilleurs marchés à la sélection) | 66 | +4,124 % | 0,094 % | +4,201 % | +2,2 | +2,596 % | +1,5 | +28,9 % | +16,6 % | +0,3 | positive, sous la barre |
+
+Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point :
+
+| Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 7 jours, marchés de la source | 209 | +0,261 % | 0,044 % | -0,472 % | -0,8 | +0,396 % | +1,9 | -3,7 % | +5,4 % | -1,1 | ne tient pas |
+| 7 jours, tous les marchés | 1319 | +0,666 % | 0,259 % | +0,098 % | +0,2 | +0,033 % | +0,1 | +0,5 % | +0,3 % | -3,3 | positive, sous la barre |
+| 7 jours, crypto | 252 | -1,220 % | 0,497 % | -4,935 % | -1,5 | -1,902 % | -1,5 | -22,5 % | -15,1 % | -2,9 | trop peu de trades |
+| 7 jours, indices | 209 | +0,261 % | 0,044 % | -0,472 % | -0,8 | +0,396 % | +1,9 | -3,7 % | +5,4 % | -1,1 | ne tient pas |
+| 7 jours, actions | 858 | +1,318 % | 0,241 % | +0,614 % | +1,6 | +1,111 % | +2,0 | +4,9 % | +11,0 % | -1,8 | positive, sous la barre |
+| 5 jours, marchés de la source | 302 | +0,190 % | 0,043 % | -0,253 % | -0,9 | +0,238 % | +1,4 | -3,1 % | +4,4 % | -1,4 | ne tient pas |
+| 5 jours, tous les marchés | 1966 | +0,504 % | 0,261 % | +0,049 % | +0,2 | -0,031 % | -0,1 | +0,4 % | -0,4 % | -3,5 | ne tient pas |
+| 5 jours, crypto | 391 | -0,344 % | 0,499 % | -2,029 % | -0,9 | -1,127 % | -1,4 | -14,9 % | -13,6 % | -2,4 | trop peu de trades |
+| 5 jours, indices | 302 | +0,190 % | 0,043 % | -0,253 % | -0,9 | +0,238 % | +1,4 | -3,1 % | +4,4 % | -1,4 | ne tient pas |
+| 5 jours, actions | 1273 | +0,839 % | 0,239 % | +0,297 % | +1,2 | +0,600 % | +1,7 | +3,5 % | +8,6 % | -2,5 | positive, sous la barre |
+| 10 jours, marchés de la source | 144 | +0,544 % | 0,042 % | -0,408 % | -0,5 | +0,722 % | +3,0 | -2,3 % | +7,0 % | -0,7 | ne tient pas |
+| 10 jours, tous les marchés | 891 | +0,807 % | 0,254 % | +0,156 % | +0,2 | -0,016 % | -0,0 | +0,5 % | -0,1 % | -3,2 | ne tient pas |
+| 10 jours, crypto | 162 | -1,634 % | 0,496 % | -6,511 % | -1,4 | -2,481 % | -1,7 | -19,4 % | -12,8 % | -3,1 | trop peu de trades |
+| 10 jours, indices | 144 | +0,544 % | 0,042 % | -0,408 % | -0,5 | +0,722 % | +3,0 | -2,3 % | +7,0 % | -0,7 | ne tient pas |
+| 10 jours, actions | 585 | +1,548 % | 0,239 % | +0,790 % | +1,3 | +1,164 % | +1,6 | +4,5 % | +8,1 % | -1,9 | positive, sous la barre |
+| 10 jours, MSFT (un des trois meilleurs marchés à la sélection) | 82 | +1,936 % | 0,103 % | +1,618 % | +4,6 | +1,324 % | +1,6 | +15,0 % | +9,0 % | +1,8 | pas confirmée |
+| 7 jours, MSFT (un des trois meilleurs marchés à la sélection) | 120 | +1,458 % | 0,103 % | +1,211 % | +3,7 | +0,931 % | +1,5 | +16,3 % | +8,8 % | +1,6 | pas confirmée |
+| 5 jours, MSFT (un des trois meilleurs marchés à la sélection) | 177 | +0,822 % | 0,103 % | +0,621 % | +3,2 | +0,359 % | +0,7 | +12,7 % | +4,4 % | +0,5 | pas confirmée |
 
 Bougies du jour refaites sur la séance :
 
@@ -634,6 +843,50 @@ Bougies journalières du courtier (minuit à minuit UTC) :
 | lundi en baisse et IBS sous 0,2 (hypothèse), SMCI (un des trois meilleurs marchés à la sélection) | 100 | +2,205 % | 0,536 % | +1,445 % | +4,1 | +2,076 % | +1,5 | +12,3 % | +17,5 % | +2,9 | pas confirmée |
 | lundi en baisse, sans stop, SMCI (un des trois meilleurs marchés à la sélection) | 165 | +1,333 % | 0,534 % | +1,010 % | +3,0 | +0,518 % | +0,7 | +11,0 % | +10,6 % | +1,5 | pas confirmée |
 
+Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point :
+
+| Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| lundi en baisse, stop à 2 ATR(14), tous les marchés | 3847 | +0,476 % | 0,309 % | +0,006 % | +0,0 | +0,311 % | +0,5 | +0,1 % | +7,1 % | +0,1 | positive, sous la barre |
+| lundi en baisse, stop à 2 ATR(14), crypto | 1087 | +0,168 % | 0,500 % | -0,260 % | -0,4 | -0,469 % | -1,4 | -7,1 % | -11,9 % | -1,6 | perd, mangée par les frais |
+| lundi en baisse, stop à 2 ATR(14), indices | 571 | +0,042 % | 0,046 % | +0,023 % | +0,3 | -0,134 % | -1,6 | +0,6 % | -3,1 % | -0,9 | ne tient pas |
+| lundi en baisse, stop à 2 ATR(14), actions | 2189 | +0,742 % | 0,283 % | +0,073 % | +0,4 | +1,158 % | +1,0 | +1,5 % | +24,2 % | +0,7 | positive, sous la barre |
+| lundi en baisse, sans stop, tous les marchés | 3847 | +0,495 % | 0,309 % | +0,032 % | +0,2 | +0,319 % | +0,6 | +0,5 % | +7,3 % | +0,1 | positive, sous la barre |
+| lundi en baisse, sans stop, crypto | 1087 | +0,191 % | 0,500 % | -0,228 % | -0,4 | -0,451 % | -1,4 | -6,2 % | -11,5 % | -1,6 | perd, mangée par les frais |
+| lundi en baisse, sans stop, indices | 571 | +0,044 % | 0,046 % | +0,026 % | +0,3 | -0,133 % | -1,6 | +0,6 % | -3,0 % | -0,9 | ne tient pas |
+| lundi en baisse, sans stop, actions | 2189 | +0,763 % | 0,283 % | +0,103 % | +0,5 | +1,160 % | +1,0 | +2,1 % | +24,2 % | +0,7 | positive, sous la barre |
+| lundi en baisse et IBS sous 0,2 (hypothèse), tous les marchés | 1309 | +0,308 % | 0,308 % | +0,003 % | +0,0 | -0,085 % | -0,3 | +0,0 % | -0,7 % | -0,9 | ne tient pas |
+| lundi en baisse et IBS sous 0,2 (hypothèse), crypto | 381 | +0,074 % | 0,500 % | -0,625 % | -0,9 | -0,404 % | -0,8 | -6,5 % | -3,5 % | -1,4 | perd, mangée par les frais |
+| lundi en baisse et IBS sous 0,2 (hypothèse), indices | 182 | +0,125 % | 0,048 % | +0,130 % | +1,0 | -0,155 % | -1,0 | +1,1 % | -1,0 % | +0,2 | ne tient pas |
+| lundi en baisse et IBS sous 0,2 (hypothèse), actions | 746 | +0,472 % | 0,273 % | +0,157 % | +0,7 | +0,213 % | +0,8 | +1,1 % | +1,6 % | +0,1 | positive, sous la barre |
+| lundi en baisse et IBS sous 0,5 (hypothèse), tous les marchés | 2978 | +0,655 % | 0,312 % | +0,169 % | +0,8 | +0,495 % | +0,7 | +2,0 % | +9,0 % | +0,6 | positive, sous la barre |
+| lundi en baisse et IBS sous 0,5 (hypothèse), crypto | 894 | +0,267 % | 0,501 % | -0,080 % | -0,1 | -0,414 % | -1,2 | -1,8 % | -8,7 % | -1,3 | perd, mangée par les frais |
+| lundi en baisse et IBS sous 0,5 (hypothèse), indices | 417 | +0,095 % | 0,048 % | +0,094 % | +1,0 | -0,126 % | -1,5 | +1,7 % | -2,1 % | -0,1 | ne tient pas |
+| lundi en baisse et IBS sous 0,5 (hypothèse), actions | 1667 | +1,004 % | 0,276 % | +0,260 % | +1,1 | +1,555 % | +1,0 | +4,0 % | +25,2 % | +1,0 | positive, sous la barre |
+| contrôle : tous les lundis, tous les marchés | 8211 | +0,236 % | 0,298 % | -0,052 % | -0,5 | -0,154 % | -0,5 | -1,7 % | -7,6 % | -1,6 | perd, mangée par les frais |
+| contrôle : tous les lundis, crypto | 2140 | -0,097 % | 0,500 % | -0,342 % | -0,8 | -0,811 % | -3,7 | -16,6 % | -42,5 % | -3,7 | perd même sans frais |
+| contrôle : tous les lundis, indices | 1213 | +0,064 % | 0,046 % | +0,022 % | +0,4 | -0,056 % | -1,1 | +1,1 % | -2,8 % | -0,9 | ne tient pas |
+| contrôle : tous les lundis, actions | 4858 | +0,425 % | 0,273 % | -0,008 % | -0,1 | +0,390 % | +0,7 | -0,3 % | +18,5 % | -0,1 | ne tient pas |
+| contrôle : mardi en baisse, tous les marchés | 4345 | +0,352 % | 0,307 % | -0,045 % | -0,3 | +0,087 % | +0,4 | -0,8 % | +2,3 % | -0,9 | ne tient pas |
+| contrôle : mardi en baisse, crypto | 1125 | +0,618 % | 0,502 % | -0,043 % | -0,1 | +0,097 % | +0,3 | -1,0 % | +2,8 % | -0,1 | ne tient pas |
+| contrôle : mardi en baisse, indices | 579 | +0,116 % | 0,045 % | +0,057 % | +0,9 | +0,032 % | +0,4 | +1,4 % | +0,8 % | +0,3 | positive, sous la barre |
+| contrôle : mardi en baisse, actions | 2641 | +0,291 % | 0,282 % | -0,068 % | -0,6 | +0,091 % | +0,4 | -1,6 % | +2,3 % | -1,6 | ne tient pas |
+| contrôle : mercredi en baisse, tous les marchés | 4190 | +0,022 % | 0,309 % | -0,051 % | -0,3 | -0,665 % | -3,2 | -0,8 % | -17,2 % | -3,3 | perd, mangée par les frais |
+| contrôle : mercredi en baisse, crypto | 1074 | -0,244 % | 0,499 % | +0,575 % | +0,8 | -1,452 % | -4,1 | +14,0 % | -39,2 % | -2,6 | ne tient pas |
+| contrôle : mercredi en baisse, indices | 568 | +0,057 % | 0,046 % | -0,074 % | -0,7 | +0,109 % | +1,3 | -1,7 % | +2,8 % | -0,6 | ne tient pas |
+| contrôle : mercredi en baisse, actions | 2548 | +0,126 % | 0,287 % | -0,177 % | -1,2 | -0,197 % | -1,0 | -4,0 % | -5,0 % | -2,9 | perd, mangée par les frais |
+| contrôle : jeudi en baisse, tous les marchés | 4348 | -0,018 % | 0,310 % | -0,362 % | -2,4 | -0,362 % | -1,7 | -6,2 % | -9,7 % | -3,8 | perd même sans frais |
+| contrôle : jeudi en baisse, crypto | 1164 | -0,124 % | 0,500 % | -0,891 % | -1,3 | -0,599 % | -1,6 | -21,5 % | -17,8 % | -2,4 | perd même sans frais |
+| contrôle : jeudi en baisse, indices | 583 | -0,023 % | 0,045 % | -0,109 % | -1,3 | -0,054 % | -0,5 | -2,8 % | -1,2 % | -1,8 | perd même sans frais |
+| contrôle : jeudi en baisse, actions | 2601 | +0,031 % | 0,284 % | -0,314 % | -2,6 | -0,208 % | -1,1 | -7,4 % | -5,3 % | -4,3 | perd, mangée par les frais |
+| contrôle : vendredi en baisse, tous les marchés | 4203 | +0,034 % | 0,299 % | -0,289 % | -2,2 | -0,392 % | -2,5 | -5,0 % | -9,6 % | -4,6 | perd, mangée par les frais |
+| contrôle : vendredi en baisse, crypto | 1011 | -0,239 % | 0,499 % | -0,389 % | -0,8 | -1,039 % | -3,7 | -10,1 % | -24,8 % | -3,5 | perd même sans frais |
+| contrôle : vendredi en baisse, indices | 568 | +0,049 % | 0,046 % | -0,167 % | -1,6 | +0,152 % | +1,7 | -4,0 % | +3,6 % | -1,3 | ne tient pas |
+| contrôle : vendredi en baisse, actions | 2624 | +0,137 % | 0,277 % | -0,295 % | -2,1 | -0,041 % | -0,2 | -7,1 % | -1,0 % | -3,2 | perd, mangée par les frais |
+| lundi en baisse et IBS sous 0,5 (hypothèse), MU (un des trois meilleurs marchés à la sélection) | 199 | +0,593 % | 0,070 % | +0,651 % | +2,3 | +0,189 % | +0,5 | +11,0 % | +3,1 % | +1,5 | positive, sous la barre |
+| contrôle : mardi en baisse, META (un des trois meilleurs marchés à la sélection) | 310 | +0,644 % | 0,113 % | +0,282 % | +2,0 | +0,992 % | +2,3 | +7,4 % | +25,5 % | +2,5 | positive, sous la barre |
+| contrôle : mardi en baisse, MSFT (un des trois meilleurs marchés à la sélection) | 307 | +0,199 % | 0,102 % | +0,201 % | +1,8 | -0,200 % | -1,1 | +5,3 % | -5,1 % | -0,1 | ne tient pas |
+
 Bougies du jour refaites sur la séance :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
@@ -728,6 +981,19 @@ Bougies journalières du courtier (minuit à minuit UTC) :
 | réglages de l'article, OIL_CRUDE (un des trois meilleurs marchés à la sélection) | 69 | +0,650 % | 0,047 % | +0,838 % | +1,6 | -0,090 % | -0,1 | +6,6 % | -0,6 % | +1,0 | ne tient pas |
 | réglages de l'article, SMCI (un des trois meilleurs marchés à la sélection) | 74 | +1,359 % | 0,536 % | +0,817 % | +1,5 | +0,679 % | +0,5 | +4,8 % | +6,3 % | +0,2 | positive, sous la barre |
 
+Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point :
+
+| Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| réglages de l'article, marchés de la source | 588 | +0,822 % | 0,303 % | +0,367 % | +1,3 | +0,544 % | +1,5 | +2,0 % | +4,1 % | -0,6 | positive, sous la barre |
+| réglages de l'article, tous les marchés | 909 | +0,511 % | 0,351 % | -0,042 % | -0,1 | +0,126 % | +0,3 | -0,1 % | +0,9 % | -1,4 | ne tient pas |
+| réglages de l'article, crypto | 279 | -0,099 % | 0,498 % | -2,006 % | -0,8 | -0,438 % | -0,5 | -14,1 % | -3,6 % | -1,3 | trop peu de trades |
+| réglages de l'article, indices | 42 | +0,208 % | 0,044 % | -0,361 % | -0,5 | +0,697 % | +1,3 | -0,8 % | +1,7 % | -0,1 | trop peu de trades |
+| réglages de l'article, actions | 588 | +0,822 % | 0,303 % | +0,367 % | +1,3 | +0,544 % | +1,5 | +2,0 % | +4,1 % | -0,6 | positive, sous la barre |
+| réglages de l'article, AAPL (un des trois meilleurs marchés à la sélection) | 60 | +1,297 % | 0,092 % | +1,374 % | +4,9 | +0,807 % | +1,6 | +8,7 % | +5,5 % | +3,1 | pas confirmée |
+| réglages de l'article, MSFT (un des trois meilleurs marchés à la sélection) | 51 | +1,192 % | 0,103 % | +0,961 % | +3,4 | +1,167 % | +1,5 | +5,8 % | +4,7 % | +2,5 | pas confirmée |
+| réglages de l'article, MU (un des trois meilleurs marchés à la sélection) | 78 | +1,218 % | 0,070 % | +0,953 % | +1,9 | +1,244 % | +1,2 | +7,5 % | +11,6 % | +1,0 | positive, sous la barre |
+
 Bougies du jour refaites sur la séance :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
@@ -802,6 +1068,45 @@ Bougies journalières du courtier (minuit à minuit UTC) :
 | TPS, achat en quatre fois, tous les marchés, marché agité (adaptation retenue) | 1893 | +0,322 % | 0,024 % | +0,236 % | +3,1 | +0,306 % | +4,5 | +1,4 % | +2,5 % | +2,3 | confirmée |
 | TPS, achat en quatre fois, crypto, marché agité (adaptation retenue) | 237 | +0,870 % | 0,015 % | +0,902 % | +3,9 | +0,583 % | +7,8 | +12,2 % | +8,0 % | +3,5 | confirmée |
 | TPS, achat en quatre fois, actions, tendance haussière (adaptation retenue) | 1270 | +0,356 % | 0,056 % | +0,319 % | +3,4 | +0,211 % | +1,4 | +3,6 % | +4,2 % | -0,1 | pas confirmée |
+
+Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point :
+
+| Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| RSI cumulé sous 35, marchés de la source | 163 | +0,400 % | 0,044 % | +0,082 % | +0,3 | +0,408 % | +2,7 | +0,5 % | +4,2 % | +0,5 | positive, sous la barre |
+| RSI cumulé sous 35, tous les marchés | 1116 | +0,779 % | 0,258 % | +0,339 % | +1,2 | +0,363 % | +1,3 | +1,5 % | +2,9 % | -1,2 | positive, sous la barre |
+| RSI cumulé sous 35, crypto | 231 | +0,751 % | 0,502 % | -0,945 % | -0,4 | +0,122 % | +0,2 | -3,8 % | +0,9 % | -0,9 | trop peu de trades |
+| RSI cumulé sous 35, indices | 163 | +0,400 % | 0,044 % | +0,082 % | +0,3 | +0,408 % | +2,7 | +0,5 % | +4,2 % | +0,5 | positive, sous la barre |
+| RSI cumulé sous 35, actions | 722 | +0,873 % | 0,228 % | +0,500 % | +1,7 | +0,518 % | +1,4 | +3,4 % | +4,2 % | -0,9 | positive, sous la barre |
+| RSI cumulé sous 50, marchés de la source | 223 | +0,344 % | 0,043 % | +0,096 % | +0,4 | +0,282 % | +2,2 | +0,9 % | +3,8 % | +0,2 | positive, sous la barre |
+| RSI cumulé sous 50, tous les marchés | 1482 | +0,554 % | 0,263 % | +0,022 % | +0,1 | +0,205 % | +0,8 | +0,1 % | +2,2 % | -2,5 | positive, sous la barre |
+| RSI cumulé sous 50, crypto | 313 | +0,151 % | 0,500 % | -1,944 % | -0,8 | -0,412 % | -0,7 | -11,0 % | -4,0 % | -1,9 | trop peu de trades |
+| RSI cumulé sous 50, indices | 223 | +0,344 % | 0,043 % | +0,096 % | +0,4 | +0,282 % | +2,2 | +0,9 % | +3,8 % | +0,2 | positive, sous la barre |
+| RSI cumulé sous 50, actions | 946 | +0,736 % | 0,237 % | +0,193 % | +0,7 | +0,597 % | +1,7 | +1,7 % | +6,7 % | -1,7 | positive, sous la barre |
+| R3, marchés de la source | 70 | +0,525 % | 0,048 % | +0,016 % | +0,0 | +0,679 % | +3,8 | +0,0 % | +3,1 % | +0,7 | trop peu de trades |
+| R3, tous les marchés | 492 | +1,103 % | 0,279 % | +0,803 % | +2,0 | +0,478 % | +0,8 | +1,5 % | +1,8 % | -0,3 | positive, sous la barre |
+| R3, crypto | 106 | +1,424 % | 0,504 % | -1,383 % | -0,6 | +1,059 % | +1,0 | -3,3 % | +3,5 % | +0,0 | trop peu de trades |
+| R3, indices | 70 | +0,525 % | 0,048 % | +0,016 % | +0,0 | +0,679 % | +3,8 | +0,0 % | +3,1 % | +0,7 | trop peu de trades |
+| R3, actions | 316 | +1,124 % | 0,256 % | +1,224 % | +2,5 | +0,077 % | +0,1 | +3,4 % | +0,3 % | -0,4 | positive, sous la barre |
+| RSI-25, achat en deux fois, marchés de la source | 185 | +0,151 % | 0,021 % | -0,323 % | -0,6 | +0,434 % | +5,2 | -2,5 % | +5,0 % | -0,3 | ne tient pas |
+| RSI-25, achat en deux fois, tous les marchés | 1208 | +0,444 % | 0,133 % | +0,010 % | +0,0 | +0,321 % | +1,2 | +0,0 % | +2,8 % | -1,4 | positive, sous la barre |
+| RSI-25, achat en deux fois, crypto | 262 | +0,727 % | 0,252 % | +0,210 % | +0,2 | +0,186 % | +0,2 | +1,2 % | +1,5 % | -0,4 | trop peu de trades |
+| RSI-25, achat en deux fois, indices | 185 | +0,151 % | 0,021 % | -0,323 % | -0,6 | +0,434 % | +5,2 | -2,5 % | +5,0 % | -0,3 | ne tient pas |
+| RSI-25, achat en deux fois, actions | 761 | +0,418 % | 0,119 % | +0,060 % | +0,2 | +0,380 % | +1,2 | +0,4 % | +3,4 % | -1,6 | positive, sous la barre |
+| TPS, achat en quatre fois, marchés de la source | 367 | +0,110 % | 0,008 % | +0,010 % | +0,2 | +0,142 % | +4,1 | +0,1 % | +3,4 % | +1,4 | positive, sous la barre |
+| TPS, achat en quatre fois, tous les marchés | 2754 | +0,325 % | 0,056 % | +0,123 % | +2,1 | +0,330 % | +2,3 | +1,3 % | +6,7 % | +1,2 | positive, sous la barre |
+| TPS, achat en quatre fois, crypto | 615 | +0,568 % | 0,105 % | +0,393 % | +1,3 | +0,395 % | +1,9 | +4,5 % | +7,5 % | +1,6 | trop peu de trades |
+| TPS, achat en quatre fois, indices | 367 | +0,110 % | 0,008 % | +0,010 % | +0,2 | +0,142 % | +4,1 | +0,1 % | +3,4 % | +1,4 | positive, sous la barre |
+| TPS, achat en quatre fois, actions | 1772 | +0,285 % | 0,049 % | +0,115 % | +1,7 | +0,332 % | +1,3 | +1,9 % | +6,9 % | +0,3 | positive, sous la barre |
+| Trois jours de plus bas, marchés de la source | 96 | +0,355 % | 0,045 % | +0,060 % | +0,2 | +0,368 % | +1,6 | +0,2 % | +2,3 % | +0,3 | positive, sous la barre |
+| Trois jours de plus bas, tous les marchés | 701 | +0,541 % | 0,262 % | +0,191 % | +0,6 | +0,097 % | +0,2 | +0,5 % | +0,5 % | -1,2 | positive, sous la barre |
+| Trois jours de plus bas, crypto | 144 | -0,097 % | 0,500 % | -3,453 % | -1,3 | -0,230 % | -0,3 | -11,3 % | -1,0 % | -1,3 | trop peu de trades |
+| Trois jours de plus bas, indices | 96 | +0,355 % | 0,045 % | +0,060 % | +0,2 | +0,368 % | +1,6 | +0,2 % | +2,3 % | +0,3 | positive, sous la barre |
+| Trois jours de plus bas, actions | 461 | +0,779 % | 0,233 % | +0,571 % | +2,3 | +0,236 % | +0,5 | +2,4 % | +1,3 % | -0,5 | positive, sous la barre |
+| TPS, achat en quatre fois, MU (un des trois meilleurs marchés à la sélection) | 194 | +0,587 % | 0,014 % | +0,477 % | +6,3 | +0,635 % | +4,3 | +9,3 % | +14,9 % | +4,5 | confirmée |
+| TPS, achat en quatre fois, MSFT (un des trois meilleurs marchés à la sélection) | 204 | +0,207 % | 0,020 % | +0,320 % | +6,3 | -0,176 % | -1,4 | +7,1 % | -3,1 % | +1,4 | pas confirmée |
+| RSI-25, achat en deux fois, MU (un des trois meilleurs marchés à la sélection) | 91 | +1,685 % | 0,036 % | +1,273 % | +4,3 | +2,018 % | +3,5 | +13,5 % | +19,7 % | +3,5 | confirmée |
+| R3, actions, marché agité (adaptation retenue) | 134 | +2,429 % | 0,299 % | +2,613 % | +3,2 | +1,133 % | +0,8 | +3,6 % | +2,0 % | +1,3 | pas confirmée |
 
 Bougies du jour refaites sur la séance :
 
@@ -912,6 +1217,44 @@ Bougies journalières du courtier (minuit à minuit UTC) :
 | plus bas de 8 jours, sortie à la première ouverture gagnante, crypto, tendance baissière (adaptation retenue) | 69 | -0,582 % | 0,076 % | +1,959 % | +3,2 | -8,020 % | -1,0 | +7,8 % | -27,8 % | -0,8 | pas confirmée |
 | plus bas de 8 jours, sortie à la première ouverture gagnante, devises, marché agité (adaptation retenue) | 145 | +0,317 % | 0,008 % | +0,327 % | +3,1 | +0,055 % | +0,3 | +1,5 % | +0,2 % | +2,9 | pas confirmée |
 
+Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point :
+
+| Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| plus bas de 8 jours, retournement, marchés de la source | 218 | +0,132 % | 0,042 % | -0,241 % | -0,5 | -0,490 % | -0,8 | -2,3 % | -4,3 % | -0,6 | perd, mangée par les frais |
+| plus bas de 8 jours, retournement, tous les marchés | 1274 | -0,236 % | 0,296 % | -0,503 % | -0,6 | -2,410 % | -1,4 | -2,8 % | -16,2 % | -1,5 | perd même sans frais |
+| plus bas de 8 jours, retournement, crypto | 291 | +3,192 % | 0,520 % | +5,493 % | +1,4 | -1,597 % | -0,4 | +48,6 % | -10,4 % | +0,3 | trop peu de trades |
+| plus bas de 8 jours, retournement, indices | 218 | +0,132 % | 0,042 % | -0,241 % | -0,5 | -0,490 % | -0,8 | -2,3 % | -4,3 % | -0,6 | perd, mangée par les frais |
+| plus bas de 8 jours, retournement, actions | 765 | -1,646 % | 0,284 % | -1,879 % | -1,8 | -3,583 % | -1,4 | -14,0 % | -23,8 % | -2,4 | perd même sans frais |
+| clôture la plus basse de 8 jours, retournement, marchés de la source | 264 | +0,215 % | 0,046 % | -0,294 % | -0,7 | +0,142 % | +0,3 | -3,3 % | +1,6 % | -0,3 | ne tient pas |
+| clôture la plus basse de 8 jours, retournement, tous les marchés | 1558 | -0,395 % | 0,299 % | -1,589 % | -1,6 | -0,756 % | -0,7 | -10,5 % | -6,5 % | -1,9 | perd même sans frais |
+| clôture la plus basse de 8 jours, retournement, crypto | 386 | +2,368 % | 0,517 % | +0,625 % | +0,1 | +0,780 % | +0,3 | +6,5 % | +7,1 % | +0,1 | trop peu de trades |
+| clôture la plus basse de 8 jours, retournement, indices | 264 | +0,215 % | 0,046 % | -0,294 % | -0,7 | +0,142 % | +0,3 | -3,3 % | +1,6 % | -0,3 | ne tient pas |
+| clôture la plus basse de 8 jours, retournement, actions | 908 | -1,747 % | 0,279 % | -2,477 % | -2,0 | -2,329 % | -1,7 | -21,7 % | -18,8 % | -2,6 | perd même sans frais |
+| sans condition de jours, retournement, marchés de la source | 506 | -0,191 % | 0,043 % | -0,660 % | -3,3 | +0,235 % | +0,9 | -15,0 % | +4,3 % | -2,1 | ne tient pas |
+| sans condition de jours, retournement, tous les marchés | 3127 | -0,375 % | 0,286 % | -0,995 % | -2,1 | -0,868 % | -1,2 | -13,5 % | -14,5 % | -2,4 | perd même sans frais |
+| sans condition de jours, retournement, crypto | 729 | -0,311 % | 0,508 % | -1,491 % | -0,6 | -1,353 % | -0,9 | -25,6 % | -23,9 % | -1,0 | perd même sans frais |
+| sans condition de jours, retournement, indices | 506 | -0,191 % | 0,043 % | -0,660 % | -3,3 | +0,235 % | +0,9 | -15,0 % | +4,3 % | -2,1 | ne tient pas |
+| sans condition de jours, retournement, actions | 1892 | -0,449 % | 0,265 % | -0,995 % | -2,0 | -0,728 % | -1,0 | -18,5 % | -11,3 % | -2,3 | perd même sans frais |
+| plus bas de 8 jours, achats seuls, marchés de la source | 108 | +0,955 % | 0,042 % | -0,242 % | -0,3 | +0,847 % | +1,7 | -1,1 % | +3,7 % | -1,4 | ne tient pas |
+| plus bas de 8 jours, achats seuls, tous les marchés | 636 | +4,207 % | 0,296 % | +2,231 % | +1,3 | +3,105 % | +1,2 | +6,2 % | +10,5 % | -1,3 | positive, sous la barre |
+| plus bas de 8 jours, achats seuls, crypto | 145 | +9,538 % | 0,529 % | +10,139 % | +1,2 | +3,350 % | +0,4 | +47,4 % | +11,1 % | +0,2 | trop peu de trades |
+| plus bas de 8 jours, achats seuls, indices | 108 | +0,955 % | 0,042 % | -0,242 % | -0,3 | +0,847 % | +1,7 | -1,1 % | +3,7 % | -1,4 | ne tient pas |
+| plus bas de 8 jours, achats seuls, actions | 383 | +3,106 % | 0,279 % | +1,183 % | +0,8 | +3,569 % | +1,9 | +4,5 % | +11,9 % | -2,3 | positive, sous la barre |
+| plus bas de 8 jours, ventes seules, marchés de la source | 110 | -0,676 % | 0,042 % | -0,240 % | -0,4 | -1,787 % | -1,9 | -1,2 % | -8,1 % | +0,6 | perd même sans frais |
+| plus bas de 8 jours, ventes seules, tous les marchés | 638 | -4,666 % | 0,297 % | -3,257 % | -1,4 | -7,810 % | -2,3 | -9,1 % | -26,6 % | -0,3 | perd même sans frais |
+| plus bas de 8 jours, ventes seules, crypto | 146 | -3,109 % | 0,511 % | +0,685 % | +0,1 | -6,378 % | -1,0 | +3,0 % | -21,6 % | +0,1 | trop peu de trades |
+| plus bas de 8 jours, ventes seules, indices | 110 | -0,676 % | 0,042 % | -0,240 % | -0,4 | -1,787 % | -1,9 | -1,2 % | -8,1 % | +0,6 | perd même sans frais |
+| plus bas de 8 jours, ventes seules, actions | 382 | -6,410 % | 0,288 % | -4,964 % | -2,7 | -10,674 % | -2,3 | -18,6 % | -36,0 % | -0,8 | perd même sans frais |
+| plus bas de 8 jours, sortie à la première ouverture gagnante, marchés de la source | 328 | +0,084 % | 0,041 % | +0,060 % | +0,5 | -0,225 % | -0,9 | +0,9 % | -2,7 % | +0,9 | ne tient pas |
+| plus bas de 8 jours, sortie à la première ouverture gagnante, tous les marchés | 1928 | -0,882 % | 0,283 % | -0,552 % | -1,2 | -2,521 % | -2,6 | -4,7 % | -25,5 % | -2,4 | perd même sans frais |
+| plus bas de 8 jours, sortie à la première ouverture gagnante, crypto | 438 | -2,047 % | 0,511 % | -2,091 % | -0,7 | -3,248 % | -1,7 | -27,0 % | -32,2 % | -1,7 | perd même sans frais |
+| plus bas de 8 jours, sortie à la première ouverture gagnante, indices | 328 | +0,084 % | 0,041 % | +0,060 % | +0,5 | -0,225 % | -0,9 | +0,9 % | -2,7 % | +0,9 | ne tient pas |
+| plus bas de 8 jours, sortie à la première ouverture gagnante, actions | 1162 | -0,716 % | 0,266 % | -0,407 % | -1,3 | -2,585 % | -1,9 | -4,6 % | -25,7 % | -1,8 | perd même sans frais |
+| plus bas de 8 jours, sortie à la première ouverture gagnante, MU (un des trois meilleurs marchés à la sélection) | 151 | -1,709 % | 0,071 % | +0,936 % | +2,4 | -10,374 % | -1,0 | +13,4 % | -98,6 % | -0,6 | ne tient pas |
+| plus bas de 8 jours, sortie à la première ouverture gagnante, NL25 (un des trois meilleurs marchés à la sélection) | 182 | +0,200 % | 0,009 % | +0,189 % | +1,3 | +0,050 % | +0,2 | +3,1 % | +0,7 % | +2,4 | positive, sous la barre |
+| plus bas de 8 jours, sortie à la première ouverture gagnante, AMZN (un des trois meilleurs marchés à la sélection) | 143 | +0,432 % | 0,110 % | +0,430 % | +1,3 | -0,163 % | -0,2 | +5,7 % | -1,6 % | +2,2 | ne tient pas |
+
 Bougies du jour refaites sur la séance :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
@@ -961,3 +1304,163 @@ Bougies du jour refaites sur la séance :
 | sans condition de jours, retournement, TSLA (un des trois meilleurs marchés à la sélection) | 88 | +1,368 % | 0,068 % | +2,125 % | +1,5 | -1,721 % | -1,4 | +72,4 % | -44,0 % | +1,1 | ne tient pas |
 | plus bas de 8 jours, sortie à la première ouverture gagnante, DE40 (un des trois meilleurs marchés à la sélection) | 52 | +0,198 % | 0,007 % | +0,214 % | +1,1 | +0,034 % | +0,1 | +3,7 % | +0,8 % | +1,6 | positive, sous la barre |
 | plus bas de 8 jours, sortie à la première ouverture gagnante, TSLA (un des trois meilleurs marchés à la sélection) | 55 | +1,047 % | 0,068 % | +1,145 % | +1,0 | +0,487 % | +0,5 | +22,7 % | +11,0 % | +1,0 | positive, sous la barre |
+
+### Veille d'annonce de la Fed
+
+Source : David Lucca et Emanuel Moench (Fed de New York, Journal of Finance 2015) ; Kurov, Wolfe et Gilbert pour la suite (https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr512.html). 1994 à mars 2011, 131 réunions programmées : +0,49 % par annonce de 14 h la veille à 14 h (Sharpe 1,14), Sharpe 0,84 de clôture à clôture ; 0,29 à 0,52 % sur le DAX, le FTSE 100 et le CAC 40. Kurov, Wolfe et Gilbert : +0,05 % d'avril 2011 à 2019 (70 annonces), +0,09 % sur 2016-2019. Sans frais.
+
+Règle codée : achat à la clôture du jour de bourse qui précède chaque annonce programmée de la Fed (8 par an, liste de federalreserve.gov, sans les réunions d'urgence), vente à la clôture du jour de l'annonce : la version « clôture à clôture » de l'étude. Sans stop ni filtre. Sur les bougies du courtier la clôture est à minuit UTC, après l'annonce de 14 h (New York) : la tenue prend aussi la réaction à l'annonce, pour les indices européens comme pour les américains. Sur les bougies de séance la clôture est celle de la bourse : deux heures après l'annonce pour les indices américains (comme dans l'étude), avant l'annonce pour les européens, qui mesurent alors la seule attente. Un jour où la bourse du marché est fermée ne compte pas (le courtier cote quand même). Contrôle : le même achat d'un jour, tous les autres jours. Coupe de l'étude selon la volatilité : faute de VIX, la volatilité des 20 derniers jours est comparée à sa médiane des 250 derniers jours (seuil de notre choix).
+
+Relecture de la source : les deux études ont été lues (les 100 000 premiers caractères du rapport de la Fed) ; rien n'a été vérifié après 2019.
+
+Pas encore mesurée sur ces cours.
+
+### Veille d'annonce de la Fed, de 14 h à 14 h
+
+Source : David Lucca et Emanuel Moench (Fed de New York, Journal of Finance 2015) ; Kurov, Wolfe et Gilbert pour la suite (https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr512.html). 1994 à mars 2011 : +0,49 % par annonce de 14 h la veille à 14 h, t au-dessus de 4,5, Sharpe 1,14. Kurov, Wolfe et Gilbert : +0,05 % d'avril 2011 à 2019, +0,09 % sur 2016-2019 (20 annonces). Sans frais.
+
+Règle codée : heures de New York, indices américains. Achat à 14 h le jour de bourse qui précède une annonce programmée, vente à 14 h le jour de l'annonce : les heures de l'étude, écrites quand le communiqué sortait à 14 h 15. Il sort à 14 h depuis 2013 : la vente se fait au dernier cours d'avant 14 h. Deuxième réglage (adaptation du collecteur, absente de l'étude) : vente un quart d'heure avant l'annonce, à 13 h 45 sur les cours à la minute (bougies de 15 minutes), à 13 h 30 sur les bougies de 30 minutes, qui n'ont pas de clôture à 13 h 45. Troisième (fenêtre de Kurov, Wolfe et Gilbert après 2011) : achat à l'ouverture de la bourse la veille (9 h 30), même vente. Sans stop ni filtre.
+
+Relecture de la source : les deux études ont été lues (les 100 000 premiers caractères du rapport de la Fed) ; rien n'a été vérifié après 2019.
+
+Pas encore mesurée sur ces cours.
+
+### Tournant du mois
+
+Source : Lakonishok et Smidt (1988), McConnell et Xu (Financial Analysts Journal 2008), Quantpedia, Quantseeker (2025) (https://quantpedia.com/strategies/turn-of-the-month-in-equity-indexes). McConnell et Xu, 1926-2005 : +0,15 % par jour sur les quatre jours du tournant, à peu près zéro les autres jours ; présent dans 31 pays sur 35. Quantseeker 2025 (0,05 % de frais par ordre) : la fenêtre classique n'est plus significative sur les ETF américains ; la fenêtre large l'est encore sur la plupart des ETF d'actions (0,05 à 0,12 % par jour), mais rapporte moins par an que l'indice gardé.
+
+Règle codée : chaque indice sur ses propres jours de bourse. Fenêtre classique : achat à la clôture de l'avant-dernier jour de bourse du mois, vente à la clôture du troisième jour de bourse du mois suivant (le dernier jour et les trois premiers). Fenêtre large d'Etula et al., reprise par Quantseeker : achat à la clôture du cinquième jour avant la fin du mois, même vente (les quatre derniers jours et les trois premiers, 7 jours). Sans stop ni filtre. Contrôle : chacun des jours hors de la fenêtre classique, acheté à la clôture précédente et vendu à sa clôture. Le rang d'un jour dans son mois vient des dates des bougies, jamais des cours. Clôture : minuit UTC sur les bougies du courtier, clôture de la bourse sur les bougies de séance. Jours de bourse : les bougies du marché, sauf celles datées d'un jour où sa bourse est fermée (le courtier cote quand même ces jours-là).
+
+Relecture de la source : confirmé par deux relectures ; l'article de McConnell et Xu n'a été lu que par son résumé, les chiffres de Quantseeker sont dans des images.
+
+Pas encore mesurée sur ces cours.
+
+### Semaines paires du cycle de la Fed
+
+Source : Anna Cieslak, Adair Morse et Annette Vissing-Jorgensen (Journal of Finance 2019) (https://stern.nyu.edu/sites/default/files/assets/documents/cycle_paper_cieslak_morse_vissingjorgensen.pdf). 1994-2013, rendement moyen sur 5 jours au-delà du taux sans risque : +0,57 % (semaine 0), +0,30 % (semaine 2), +0,42 % (semaine 4), +0,61 % (semaine 6) ; de 0 à -0,17 % les semaines impaires. Rester dehors les semaines impaires : Sharpe 0,8 contre 0,4 pour l'indice gardé. Sans frais.
+
+Règle codée : jour 0 : le jour d'une annonce programmée de la Fed ; les jours se comptent en jours de bourse et le compte repart à chaque réunion. Achat à la clôture des jours -2, 8, 18 et 28, vente à la clôture des jours 3, 13, 23 et 33 : acheteur les semaines 0 (jours -1 à 3), 2 (9 à 13), 4 (19 à 23) et 6 (29 à 33), dehors le reste du temps. Dès la clôture du jour -2 d'une réunion, c'est son compte qui joue. Sans stop ni filtre. Chaque semaine paire est aussi jouée seule : la semaine 0 contient la veille de Fed, les semaines 2, 4 et 6 sont la part indépendante. Contrôle : chaque jour des semaines impaires (1, 3, 5), acheté à la clôture précédente et vendu à sa clôture. DE40, EU50 et UK100 sont une extension, hors de la source. Clôture : minuit UTC sur les bougies du courtier, clôture de la bourse sur les bougies de séance. Jours de bourse : les bougies du marché, sauf celles datées d'un jour où sa bourse est fermée (le courtier cote quand même ces jours-là).
+
+Relecture de la source : définition des semaines, les huit moyennes et le Sharpe de 0,8 contre 0,4 confirmés ; le tableau de la stratégie et les indices étrangers étaient dans la fin non lue du PDF ; aucune reprise après 2013.
+
+Pas encore mesurée sur ces cours.
+
+### Veille de jour férié
+
+Source : Hansen et Lunde (« Testing the significance of calendar effects »), résumés par Quantpedia (https://quantpedia.com/strategies/pre-holiday-effect). Dow Jones 1896-2002 : +0,239 % en moyenne le dernier jour de bourse avant un jour férié, environ 2,4 % par an sur une dizaine de trades.
+
+Règle codée : achat à la clôture de l'avant-veille, vente à la clôture du dernier jour de bourse avant chaque jour férié de la liste de la source : nouvel an, Martin Luther King, Presidents' Day, vendredi saint, Memorial Day, 4 juillet, fête du travail, jour des élections, Thanksgiving, Noël (jours de fermeture de la bourse de New York). Le jour des élections n'est plus un jour de fermeture depuis 1984 et la source ne dit pas quelles années compter : il est joué chaque année (le mardi qui suit le premier lundi de novembre), et la règle est rejouée sans lui. Juneteenth, fermé depuis 2022, n'est pas dans la liste de la source. Sans stop ni filtre. Contrôle : le même achat d'un jour, tous les autres jours. Clôture : minuit UTC sur les bougies du courtier, clôture de la bourse sur les bougies de séance. Jours de bourse : les bougies du marché, sauf celles datées d'un jour où sa bourse est fermée (le courtier cote quand même ces jours-là).
+
+Relecture de la source : confirmé sur la page Quantpedia ; l'étude n'a été lue que par son résumé, son échantillon s'arrête en 2002 et aucune reprise n'a été trouvée.
+
+Pas encore mesurée sur ces cours.
+
+### Veille de jour férié, version pétrole
+
+Source : Quantpedia (note du 14 octobre 2024) (https://quantpedia.com/pre-holiday-effect-in-commodities/). ETF pétrole USO (depuis 2006) et essence UGA (depuis 2008), jusqu'en août 2024 : courbe décrite comme montant régulièrement ; aucun chiffre dans le texte, pas de frais.
+
+Règle codée : achat à la clôture du cinquième jour de bourse avant un jour férié américain, vente à la clôture du dernier jour de bourse avant (4 jours tenus). Neuf fêtes, jours de fermeture complète de la bourse de New York : nouvel an, Martin Luther King, Presidents' Day, Memorial Day, Juneteenth (depuis 2022), 4 juillet, fête du travail, Thanksgiving, Noël. Les jours de bourse sont ceux de New York, où cote l'ETF de la source ; notre pétrole est un CFD sur le contrat à terme, pas cet ETF. Sans stop ni filtre. Contrôle : les autres jours, en tenues de 4 jours mises bout à bout. Clôture : minuit UTC sur les bougies du courtier, clôture de la bourse sur les bougies de séance. Jours de bourse : les bougies du marché, sauf celles datées d'un jour où sa bourse est fermée (le courtier cote quand même ces jours-là).
+
+Relecture de la source : confirmé sur la page Quantpedia : tous les chiffres sont dans des images, aucun frais compté.
+
+Pas encore mesurée sur ces cours.
+
+### Semaine d'expiration des options
+
+Source : Chris Stivers et Licheng Sun (Journal of Banking & Finance 2013), résumés par Quantpedia (https://quantpedia.com/strategies/option-expiration-week-effect). Actions du S&P 100, 1988-2010 : +0,528 % en moyenne la semaine du troisième vendredi du mois, environ 6,3 % par an pour 12 semaines (estimation de Quantpedia, sans frais) ; la semaine du quatrième vendredi est un peu faible.
+
+Règle codée : achat à la clôture du dernier jour de bourse avant la semaine du troisième vendredi du mois, vente à la clôture du dernier jour de bourse de cette semaine (le vendredi d'expiration, le jeudi quand c'est un vendredi saint). La source achète les actions du S&P 100 : nous jouons les indices américains de grandes valeurs. Elle ne donne pas les heures : « rendement de la semaine » est lu de la clôture du vendredi à celle du vendredi suivant. Aussi jouée : la semaine d'après (celle du quatrième vendredi). Sans stop ni filtre. Contrôle : le même achat d'un jour, tous les jours hors de la semaine d'expiration. Clôture : minuit UTC sur les bougies du courtier, clôture de la bourse sur les bougies de séance. Jours de bourse : les bougies du marché, sauf celles datées d'un jour où sa bourse est fermée (le courtier cote quand même ces jours-là).
+
+Relecture de la source : classique ajouté de mémoire puis contrôlé en ligne le 15 décembre 2026 : résumé de l'étude (RePEc) et page Quantpedia lus, l'étude elle-même non ouverte.
+
+Pas encore mesurée sur ces cours.
+
+### Indice américain de 1 h 30 à 3 h 30, heure de New York
+
+Source : Nina Boyarchenko, Lars Larsen et Paul Whelan (Réserve fédérale de New York, « The Overnight Drift ») ; Oleg Bondarenko et Dmitriy Muravyev, résumés par Alpha Architect (https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr917.pdf). Contrat E-mini S&P 500, 1998-2020 : de 2 h à 3 h, +1,48 point de base par nuit (t de 7,1). Sharpe avant puis après frais : 2 h à 3 h, 1,1 puis -0,5 ; 1 h 30 à 3 h 30, 1,3 puis 0,3 ; 1 h 30 à 3 h 30 seulement après des ventes en fin de séance, 1,8 puis 1,1. Les auteurs : sans condition, « pas rentable en pratique ». Bondarenko et Muravyev, 2004-2018 : de 23 h 30 à 3 h 30, 7,6 % par an, Sharpe 1,67.
+
+Règle codée : bougies de 15 minutes, heure de New York, sans stop : achat à l'ouverture de la bougie de 1 h 30, vente à l'ouverture de celle de 3 h 30, toutes les nuits cotées. Autres fenêtres des sources : 2 h à 3 h, et 23 h 30 à 3 h 30. Version conditionnelle : la source mesure le sens des ordres de 15 h 15 à 16 h 15, que nous n'avons pas ; à la place (notre hypothèse) la nuit n'est jouée que si l'indice a baissé de 15 h 15 à 16 h 15 lors de la dernière séance, datant de trois jours au plus ; second remplaçant : la séance de 9 h 30 à 16 h a clôturé sous son ouverture. Le filtre de Bondarenko et Muravyev (hausse du VIX) n'est pas codable. L'US Tech 100 est une extension.
+
+Relecture de la source : deux relectures (les 100 000 premiers caractères du rapport de la Fed, les deux résumés d'Alpha Architect) ; échantillons arrêtés en 2018 et 2020.
+
+Pas encore mesurée sur ces cours.
+
+### Zone de bruit : garder la nuit les achats encore ouverts à la clôture
+
+Source : Concretum Group (Carlo Zarattini), « Breaking the Rules of Intraday Trading », 26 mars 2026 (https://concretumgroup.com/breaking-the-rules-of-intraday-trading/). SPY, janvier 2006 à janvier 2026, sans frais. Achats vendus à la clôture : 7,3 % par an (Sharpe 0,76) ; gardés jusqu'à l'ouverture suivante : 13,4 % (0,97). Les ventes se dégradent la nuit (6,3 % à 1,5 %). Version mixte (achats gardés, ventes fermées) : environ 20 % par an, Sharpe 1,07, pire baisse -34,1 %.
+
+Règle codée : notre règle de zone de bruit (fast/rules.py, réglages du bot sur l'US Tech 100 : bougies de 30 minutes, 14 jours, position coupée dès que le cours rentre dans la zone), entrées inchangées. Seul ajout, celui de la source : un achat encore ouvert pendant la dernière bougie n'est pas vendu à la clôture mais à l'ouverture de la séance suivante ; les ventes sont rachetées à la clôture. Un vendredi gardé paie trois nuits. Contrôles : tout fermé à la clôture (la règle du bot), et le miroir, ventes gardées la nuit, que la source dit perdant. Rejouée avec la sortie du bot sur l'Allemagne 40 (position tenue jusqu'à la fin de séance). Ce qui s'écarte : le signal de la source (bandes d'ATR autour de l'ouverture, sortie au retour à l'ouverture) n'est pas publié en entier et n'est pas recodé, c'est notre signal qui est joué ; ni dosage par la volatilité ni levier ; l'US 500 et l'Allemagne 40 sont des extensions.
+
+Relecture de la source : date, marché, période et chiffres conformes ; le multiple d'ATR, sa durée et la taille des bougies ne sont pas publiés ; résultats du vendeur, sans frais.
+
+Pas encore mesurée sur ces cours.
+
+### Indice européen acheté en fin de séance, vendu à l'ouverture
+
+Source : Andrea Unger (Unger Academy, stratégie « bias » sur le DAX) ; contrôles de Rene Berteit (stock3) et d'une note de STOXX (https://ungeracademy.com/blog/trading-dax-futures-eur122-000-in-2-years-with-these-strategies-explanation-rules). Unger, un contrat DAX : 173 trades depuis avril 2021, 56 % de gagnants, plus de 38 000 euros. stock3 : 4 499 nuits, environ 0,034 % brut par nuit, « pas utilisable tel quel ». STOXX, EURO STOXX 50, 2016-2025 : la nuit +12,9 % par an, la journée -4,3 % ; la nuit moins 2 points de base par jour, 7,3 %, sous l'indice gardé.
+
+Règle codée : achat seul, chaque jour coté, sans stop ni filtre. À la minute (bougies de 15 minutes) : achat à 17 h 15, vente à 9 h le jour coté suivant, heure de Francfort (fuseau supposé, la source n'en donne pas). Bougies de 30 minutes, séance seule : 17 h 15 n'existe pas, l'achat se fait à la clôture de la séance (17 h 30) et la vente à l'ouverture de la séance suivante (9 h). Second réglage : achat à 17 h. L'US 500 et l'US Tech 100 servent de contrôle : achat à la clôture de 16 h (15 h 30 pour le second réglage), vente à l'ouverture de 9 h 30, heure de New York. Un vendredi paie trois nuits. Les jours fériés ne sont pas retirés.
+
+Relecture de la source : entrée à 17 h 15 et sortie à 9 h confirmées ; le gain moyen par trade d'Unger ne colle pas avec ses totaux et sa phrase sur les frais se contredit.
+
+Pas encore mesurée sur ces cours.
+
+### Or acheté la nuit
+
+Source : Istvan Oldemar Schuch Schuch (blog MQL5, 6 novembre 2026) ; mining.com (SK Options Trading) ; Quantified Strategies (https://www.mql5.com/en/blogs/post/779464). MQL5, or, 2011 à octobre 2026, écart et financement payés : 2 489 trades, +2,74 points de base par trade (t de 2,86) ; +0,07 jusqu'à mi-2020, +5,49 ensuite ; +1,56 avec le dimanche soir. Quantified Strategies, clôture à ouverture : environ +0,04 % par nuit, « sans doute pas jouable après frais ». mining.com, 2001-2010, sans frais : du fixing de l'après-midi à celui du matin, +947 %.
+
+Règle codée : achat seul, sans stop, à l'ouverture des bougies de 30 minutes. Ligne principale (MQL5) : achat à 18 h, heure de New York, les lundi, mardi, mercredi et jeudi, vente à 3 h. Le même avec le dimanche soir. Fixings de Londres : achat à 15 h, vente à 10 h 30 le jour coté suivant, et le miroir de mining.com, vente à 10 h 30 rachetée à 15 h. Clôture à ouverture de la bourse : achat à 16 h, vente à 9 h 30, heure de New York. Contrôle : la journée, achat à 3 h, vente à 16 h 30. Un vendredi gardé paie trois nuits. Nos cours commencent en 2024, dans la période où la source dit que la règle marche : ce n'est pas un contrôle indépendant. L'argent est une extension.
+
+Relecture de la source : chiffres conformes dans toutes les sources ; le résultat de MQL5 est un survivant parmi environ 49 000 essais, avec des jours choisis après coup, nul pendant ses neuf premières années.
+
+Pas encore mesurée sur ces cours.
+
+### Bitcoin au plus haut de 10 jours
+
+Source : Quantpedia : Padysak et Vojtko (mars 2022), relu par Beluska (septembre 2024) (https://quantpedia.com/trend-following-and-mean-reversion-in-bitcoin/). Règle du plus haut ou du plus bas de 10 jours, novembre 2015 à février 2022, sans frais : 98,4 % par an, volatilité 47,8 %, pire baisse -37,7 %. Relecture de février 2022 à août 2024 : la règle du plus haut « tient toujours », 20 jours mieux que 10, celle du plus bas a échoué.
+
+Règle codée : à la clôture de la bougie du jour (minuit UTC ; 18 h à New York sur les bougies refaites) : si cette clôture est la plus haute des 10 dernières, celle du jour comprise, le bitcoin est tenu jusqu'à la clôture suivante, sinon rien. Tant que la condition tient, la position reste ouverte. Sans stop. Aussi sur 20 jours. La formule de la source est dans une image : 10 clôtures, celle du jour comprise, est notre lecture. L'ether est une extension.
+
+Relecture de la source : règles, dates et chiffres confirmés par deux relectures ; les chiffres de la règle du plus haut seule sont dans des images ; aucun frais.
+
+Pas encore mesurée sur ces cours.
+
+### Bitcoin au plus haut de 10 jours, tenu quand la bourse de New York est fermée
+
+Source : Quantpedia : Dujava (novembre 2024), d'après Padysak et Vojtko (https://quantpedia.com/how-to-profitably-trade-bitcoins-overnight-sessions/). Hors échantillon depuis octobre 2021 : « plus de 35 % » pour une pire baisse d'environ -12 %, sans frais. Les trois nuits de la variante finale ont été choisies après avoir vu les résultats.
+
+Règle codée : un jour où la bourse de New York ouvre, à 16 h : achat si le cours du bitcoin à 16 h est le plus haut des dix derniers relevés de 16 h (un par jour, week-ends compris, celui du jour compris) ; vente à 10 h le jour de bourse suivant (la source compte la séance de 10 h à 16 h). Un vendredi est donc tenu jusqu'au lundi, et un jour férié de la bourse est traversé (calendrier de NYSE en dur ; les clôtures avancées à 13 h sont ignorées). Sans stop. La source ne dit pas comment mesurer le plus haut de 10 jours en cours de journée : seconde lecture, le cours de 16 h est le plus haut des cours de demi-heure des 240 dernières heures. Variante finale de la source : seulement les nuits du vendredi, du lundi et du mardi. Vente à 9 h 30, l'ouverture réelle de la bourse. Contrôle : toutes les nuits, sans condition. L'ether est une extension.
+
+Relecture de la source : règles et chiffres confirmés par deux relectures ; le chiffre hors échantillon tient en une phrase vague, aucun frais.
+
+Pas encore mesurée sur ces cours.
+
+### Rebond des perdants de la nuit entre indices
+
+Source : Pasquale Della Corte, Robert Kosowski et Tianyu Wang (« Market Closure and Short-Term Reversal », 2015), résumé par CXO Advisory ; rejoué par Quant Returns (https://www.cxoadvisory.com/technical-trading/overnightintraday-return-reversal-trading/). Actions américaines, 1993-2014, sans frais : 1,68 % par jour, Sharpe de 24 (des chiffres qui sentent l'effet du premier cours coté). Paniers d'ETF de secteurs, 2007-2025 : 0,13 à 0,29 % par jour brut. Aucun chiffre lisible pour les indices.
+
+Règle codée : trois paniers joués séparément : les quatre indices américains, les quatre européens, les huit actions. Chaque jour à l'ouverture de la séance : rendement de nuit de chaque marché (ouverture contre clôture de la veille) moins la moyenne du panier ; chaque marché est pesé par l'opposé de cet écart (les perdants de la nuit sont achetés, les gagnants vendus), le tout ramené à 100 % d'achats et 100 % de ventes ; tout est fermé à la clôture du jour. Sans stop ni filtre. Le signal lit l'ouverture qui sert aussi de prix d'entrée : la règle est rejouée avec une entrée à l'ouverture de la deuxième bougie de 30 minutes. Un jour n'est joué que si tout le panier cote ce jour-là et la veille. Les actions sont une extension (c'est le résultat le plus fort de l'étude).
+
+Relecture de la source : règle, poids et périodes conformes ; l'étude elle-même n'a pas été ouverte, rien après frais.
+
+Pas encore mesurée sur ces cours.
+
+### Écart du week-end à contre-pied (devises et or)
+
+Source : EarnForex (« Forex Gap Strategy ») ; FXNX (« Forex Weekend Gap Size: 500 Sunday Opens and Their Fill Rates ») (https://www.earnforex.com/forex-strategy/forex-gap-strategy). EarnForex : 1 612 pips en sept semaines sur le GBP/JPY (mai 2010), six signaux bons sur sept, rien d'autre. FXNX (https://fxnx.com/en/blog/forex-weekend-gap-size-500-sunday-opens-their-fill-rates) : 73 % des écarts comblés en 24 heures, 85 % sous un demi-ATR, 28 % au-dessus de 0,75 ATR ; aucun résultat de trading.
+
+Règle codée : classique ajouté, deux sources en ligne. Écart : première cotation de la semaine contre la dernière du vendredi. EarnForex (ligne principale) : si l'écart vaut au moins 5 fois l'écart achat-vente moyen des cinq derniers jours, position contre l'écart à la reprise, ni stop ni objectif, fermée à la dernière clôture de la semaine. FXNX : écart entre 0,2 et 0,5 fois l'ATR(14) des journées, entrée contre l'écart, objectif à la clôture du vendredi, stop à 1,2 fois la distance entre l'entrée et cet objectif ; la source attend 35 à 45 minutes après la reprise : ici l'ouverture de la deuxième bougie de 30 minutes, si l'écart n'est pas déjà comblé ; elle ne donne pas de sortie au temps : fin de la première journée (notre choix, c'est sa fenêtre de 24 heures). Sur les bougies journalières, la reprise du dimanche est l'ouverture de la bougie du lundi, l'entrée FXNX se fait à cette ouverture, et l'écart achat-vente compté est l'habituel, plus étroit que celui de la reprise : ces lignes sont flattées. EarnForex recommande le GBP/JPY, que nous n'avons pas ; l'or est une extension.
+
+Relecture de la source : règles lues en ligne le 15 décembre 2026 ; aucune des deux pages ne publie de test sérieux.
+
+Pas encore mesurée sur ces cours.
+
+### Plage asiatique des devises à contre-pied
+
+Source : article MQL5 n° 4102, « Night trading during the Asian session: How to stay profitable » (robot BollingerBandsForFlat) (https://www.mql5.com/en/articles/4102). EUR/USD en bougies de 30 minutes, du 1er janvier au 3 novembre 2017, dépôt de 100 : +152 % en cours reconstruits, +48 % en cours réels, réglages optimisés sur cette même période.
+
+Règle codée : classique ajouté. Bougies de 30 minutes, bandes de Bollinger à 2 écarts-types calculées sur les bougies closes. Ligne principale, réglages optimisés de l'article : bandes de 11 bougies, de 1 h à 11 h à Moscou (22 h à 8 h UTC), tous les jours sauf le mardi ; vente quand le cours touche la bande haute, achat sur la bande basse, objectif à 12 pips, stop à 14 pips, tout est fermé à la fin de la fenêtre. Ce qui s'écarte : l'article déclenche au marché quand le cours acheteur dépasse la bande d'environ 0,1 pip, ici un ordre à cours limité sur la bande ; son retournement sur signal inverse n'est pas repris ; le fuseau de son serveur n'est pas dit, Moscou est supposé. Second réglage, les conventions usuelles de ce genre de robot (de mémoire, sans source fiable) : bandes de 20 bougies, de minuit à 6 h GMT, objectif à la moyenne mobile, stop à 25 pips ; ces conventions parlent de bougies de 5 ou 15 minutes, jouées ici à 30 minutes. L'article juge l'EUR/USD le plus adapté ; GBP/USD et USD/JPY sont des extensions.
+
+Relecture de la source : règle lue en ligne le 15 décembre 2026 ; dix mois de test, sur la période qui a servi à régler le robot.
+
+Pas encore mesurée sur ces cours.
