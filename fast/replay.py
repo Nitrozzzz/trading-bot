@@ -85,7 +85,9 @@ def fetch(client, out: Path, now: pd.Timestamp, months: int, only: list[str] | N
                 kept = None
         try:
             kind = (worker.market(epic).get("instrument") or {}).get("type") or ""
-            bars = worker.candles(epic, "MINUTE", since, now)
+            # Le vieil historique à la minute a jusqu'à une bougie sur cinq à l'écart négatif (décembre 2024) sans que la
+            # lecture soit fautive : la garde des lectures décalées ne vaut que pour les deux derniers jours.
+            bars = worker.candles(epic, "MINUTE", since, now, old=now - pd.Timedelta(days=2))
         except CapitalError as exc:
             print(f"{epic} : {exc}")
             return

@@ -35,6 +35,10 @@ on:
         description: "Mesurer la méthode de la vidéo Kasper Trading (fast/killzone.py) au lieu de rejouer les idées"
         type: boolean
         default: false
+      traders:
+        description: "Mesurer les techniques de traders trouvées en ligne (fast/traders.py, cours à la minute) au lieu de rejouer les idées"
+        type: boolean
+        default: false
       chers:
         description: "Marchés chers : rejouer sans plafond d'écart les marchés donnés dans « only », avec leurs cours, leur rapport et leurs bilans à part"
         type: boolean
@@ -44,9 +48,10 @@ permissions:
   contents: write
 
 # L'étude killzone a sa propre file : elle n'écrit que ses fichiers et ne télécharge que ce qu'on lui demande
-# (l'or suffit), elle n'attend donc pas derrière un long téléchargement.
+# (l'or suffit), elle n'attend donc pas derrière un long téléchargement. Les techniques de traders aussi : elles
+# n'écrivent que leur tableau.
 concurrency:
-  group: explorateur-historique${{ inputs.killzone && '-killzone' || '' }}${{ inputs.chers && '-chers' || '' }}
+  group: explorateur-historique${{ inputs.killzone && '-killzone' || inputs.traders && '-traders' || '' }}${{ inputs.chers && '-chers' || '' }}
   cancel-in-progress: false
 
 env:
@@ -90,7 +95,7 @@ jobs:
           path: ${{ env.DATA }}
           key: ${{ env.CACHE }}-${{ github.run_id }}
       - name: Rejeu
-        if: ${{ !inputs.lab && !inputs.fvg && !inputs.orb && !inputs.killzone }}
+        if: ${{ !inputs.lab && !inputs.fvg && !inputs.orb && !inputs.killzone && !inputs.traders }}
         shell: bash   # avec pipefail : un échec du programme n'est pas masqué par tee
         run: python -u -m fast.replay --mode run --data "$DATA" ${{ inputs.chers && '--dear' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
       # Mêmes cours, autre étude : des milliers de variantes, choisies sur le début de la période, vérifiées sur la fin.
@@ -116,6 +121,12 @@ jobs:
         if: ${{ inputs.killzone }}
         shell: bash
         run: python -u -m fast.killzone --minute | tee -a "$GITHUB_STEP_SUMMARY"
+      # Même téléchargement, autre étude : les techniques de traders trouvées en ligne qui demandent des cours fins.
+      # Seul le tableau des mesures est enregistré : le rapport est refait à partir des tableaux de toutes les sources.
+      - name: Techniques de traders
+        if: ${{ inputs.traders }}
+        shell: bash
+        run: python -u -m fast.traders --source minute | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Trades du rejeu
         if: always()
         uses: actions/upload-artifact@v4
@@ -133,10 +144,11 @@ jobs:
             fast/data/exploration-historique-chers.csv fast/data/exploration-historique-chers-contextes.csv \
             fast/RESULTATS-labo.md fast/data/labo/minute.md fast/data/labo/retenues-minute.csv \
             fast/RESULTATS-fvg.md fast/data/fvg.csv fast/RESULTATS-orb.md fast/data/orb.csv \
-            fast/RESULTATS-killzone.md fast/data/killzone.csv; do
+            fast/RESULTATS-killzone.md fast/data/killzone.csv fast/data/traders/minute.csv.gz fast/data/traders/minute.json; do
             git add "$file" || true   # un fichier absent ne doit pas empêcher d'enregistrer les autres
           done
           git diff --cached --quiet || git commit -m "Explorateur : rejeu sur l'historique du $(date -u +%F)"
+          git checkout -- .   # un fichier suivi réécrit mais non enregistré (le rapport des techniques, refait ailleurs) bloquerait le rebase
           for attempt in 1 2 3 4 5; do
             if git pull --rebase && git push; then break; fi
             sleep $((attempt * 7))

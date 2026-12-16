@@ -323,11 +323,13 @@ class CapitalClient:
         data = self._get("/api/v1/markets", {"searchTerm": term}) or {}
         return data.get("markets", [])
 
-    def candles(self, epic: str, resolution: str, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
+    def candles(self, epic: str, resolution: str, start: pd.Timestamp, end: pd.Timestamp, old: bool | pd.Timestamp = False) -> pd.DataFrame:
         """Bougies au prix milieu entre start et end (UTC), fenêtre par fenêtre.
 
         Le serveur refuse une fenêtre trop longue (error.invalid.max.daterange)
-        sans dire sa limite : la fenêtre rétrécit jusqu'à être acceptée.
+        sans dire sa limite : la fenêtre rétrécit jusqu'à être acceptée. `old` : vieil historique journalier, où
+        l'acheteur dépasse souvent le vendeur sans que la lecture soit fautive ; la réponse n'est alors pas écartée.
+        Un instant au lieu de vrai : seules les fenêtres qui finissent avant lui sont tenues pour vieilles.
         """
         step = pd.Timedelta(minutes=RESOLUTION_MINUTES[resolution])
         # Le serveur refuse une date de fin dans le futur (error.invalid.daterange).
@@ -364,7 +366,8 @@ class CapitalClient:
             # un cours acheteur décalé d'une bougie par rapport au vendeur. L'acheteur y dépasse alors le vendeur une bougie
             # sur deux ou trois, contre 2 sur 10 000 dans une lecture saine : une telle réponse est relue, jamais rendue.
             crossed = sum(row[-1] < 0 for row in window)
-            if crossed > max(2, 0.05 * len(window)):
+            stale = old is True or (old is not False and stop <= old)
+            if not stale and crossed > max(2, 0.05 * len(window)):
                 self.shifted += 1
                 if rereads >= len(self.shift_waits):
                     raise CapitalError(f"{epic} : acheteur au-dessus du vendeur sur {crossed} bougies de {len(window)}, réponse du courtier écartée")
