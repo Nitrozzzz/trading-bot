@@ -63,6 +63,14 @@ def test_the_nearest_of_two_orders_is_served():
     assert list(book["way"]) == [-1.0] and list(book["price_in"]) == [98.0]              # 98 est à 2 de l'ouverture, 103 à 3
 
 
+def test_two_orders_as_far_from_the_open_take_turns():
+    """Open ± k × range: both touched in one bar, nobody knows which came first. Buys must not take all those days."""
+    b = bars([(100, 101, 99, 100)] + [(100, 104, 96, 100)] * 4 + [(100, 100, 100, 100)])
+    level = lambda x: np.array([NAN, x, x, x, x, NAN])
+    book = traders.play(b, {"buy_stop": level(102.0), "sell_stop": level(98.0), "max_bars": 1})
+    assert list(book["way"]) == [-1.0, 1.0, -1.0, 1.0]
+
+
 def test_stop_comes_before_target_in_the_same_bar():
     b = bars([(100, 101, 99, 100), (100, 106, 94, 100), (100, 100, 100, 100)])
     book = traders.play(b, {"buy_close": flag(3, 0), "stop_dist": np.full(3, 5.0), "target_r": 1.0})

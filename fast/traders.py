@@ -211,8 +211,12 @@ def play(b: Bars, plan: dict) -> dict | None:
                     if (h[j] >= lv) if above else (l[j] <= lv):
                         gap = (o[j] >= lv) if above else (o[j] <= lv)
                         fill = o[j] if gap else lv
-                        if best is None or abs(lv - o[j]) < best[0]:
-                            best = (abs(lv - o[j]), side, fill, "open" if gap else "intra")
+                        far = abs(lv - o[j])
+                        # À égale distance de l'ouverture, l'ordre touché le premier est inconnu : une bougie sur deux pour
+                        # chaque sens. Sans cela l'achat prendrait toutes les journées à double touche (des pertes) et la vente aucune.
+                        tie = best is not None and abs(far - best[0]) <= 1e-9 * max(far, best[0])
+                        if best is None or (j % 2 if tie else far < best[0]):
+                            best = (far, side, fill, "open" if gap else "intra")
                 if best:
                     _, way, price, mode = best
         if not way and not blocked:   # entrée à la clôture : aussi sur la bougie d'une sortie

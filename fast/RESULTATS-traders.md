@@ -30,8 +30,8 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 | Mardi de rebond | 1300 | +0,107 % | 0,014 % | +0,116 % | +1,6 | -0,037 % | -0,4 | +2,7 % | -0,7 % | +0,4 | ne tient pas |
 | Ichimoku : sortie du nuage confirmée par les trois signaux | 286 | +13,138 % | 0,044 % | +17,386 % | +1,6 | +0,640 % | +0,4 | +85,4 % | +3,3 % | +1,5 | positive, sous la barre |
 | Veille d'annonce de la Fed | 754 | +0,150 % | 0,020 % | +0,158 % | +1,2 | +0,002 % | +0,0 | +1,3 % | +0,0 % | +0,7 | positive, sous la barre |
-| Cassure de volatilité de Larry Williams | 12328 | +0,038 % | 0,020 % | +0,026 % | +1,0 | -0,058 % | -1,6 | +3,3 % | -7,4 % | -0,2 | ne tient pas |
 | Veille de jour férié, version pétrole | 100 | +0,675 % | 0,047 % | +0,566 % | +1,0 | +0,528 % | +0,8 | +4,7 % | +4,6 % | +0,9 | positive, sous la barre |
+| Cassure de volatilité de Larry Williams | 12328 | +0,037 % | 0,020 % | +0,025 % | +1,0 | -0,059 % | -1,7 | +3,2 % | -7,5 % | -0,0 | ne tient pas |
 | Mardi de rebond, version actions | 611 | +0,843 % | 0,298 % | +0,292 % | +0,9 | +0,664 % | +1,5 | +1,6 % | +6,3 % | -1,0 | positive, sous la barre |
 | Écart du week-end à contre-pied (devises et or) | 975 | +0,080 % | 0,008 % | +0,045 % | +0,7 | -0,017 % | -0,2 | +1,2 % | -0,5 % | +0,4 | ne tient pas |
 | NR7 acheté à la clôture | 370 | +0,155 % | 0,008 % | +0,064 % | +0,7 | -0,005 % | -0,0 | +2,1 % | -0,1 % | -1,3 | ne tient pas |
@@ -45,13 +45,13 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 | NR7 de Bulkowski : sortie de la figure de 7 jours | 390 | +0,275 % | 0,284 % | +0,113 % | +0,1 | -1,849 % | -0,7 | +0,4 % | -8,4 % | -1,0 | ne tient pas |
 | Supertrend (ATR 10, multiplicateur 3) : toujours en position, retournée à chaque signal | 78 | +0,503 % | 0,011 % | -0,135 % | -0,3 | -0,416 % | -0,4 | -0,9 % | -3,1 % | -1,2 | perd, mangée par les frais |
 | Double 7 de Connors | 860 | +0,299 % | 0,020 % | -0,147 % | -0,3 | +0,245 % | +1,3 | -1,3 % | +3,0 % | -1,2 | ne tient pas |
-| Cassure d'un jour intérieur | 8087 | +0,087 % | 0,091 % | -0,038 % | -0,6 | -0,042 % | -0,6 | -1,0 % | -1,3 % | -1,5 | perd, mangée par les frais |
+| Cassure d'un jour intérieur | 8084 | +0,087 % | 0,091 % | -0,038 % | -0,6 | -0,041 % | -0,6 | -1,0 % | -1,2 % | -1,5 | perd, mangée par les frais |
 | Cassure d'une action meneuse après une consolidation serrée (Qullamaggie) | 75 | -0,135 % | 0,207 % | -0,592 % | -0,6 | -0,201 % | -0,2 | -0,4 % | -0,2 % | -1,5 | trop peu de trades |
 | Tournant du mois | 1152 | +0,101 % | 0,020 % | -0,134 % | -0,6 | +0,114 % | +0,4 | -1,6 % | +1,4 % | -1,3 | ne tient pas |
 | Semaine d'expiration des options | 432 | -0,016 % | 0,006 % | -0,230 % | -0,8 | -0,063 % | -0,2 | -2,8 % | -0,8 % | -2,0 | perd même sans frais |
 | IBS entre indices : acheter le plus faible, vendre le plus fort | 12176 | +0,030 % | 0,020 % | -0,006 % | -1,0 | -0,003 % | -0,4 | -0,8 % | -0,4 % | -0,9 | perd, mangée par les frais |
 | Smash Day de Larry Williams | 1266 | +0,061 % | 0,034 % | -0,427 % | -1,2 | -0,569 % | -1,4 | -3,0 % | -4,1 % | -0,8 | perd, mangée par les frais |
-| NR7 et « stretch » de Crabel | 3677 | -0,055 % | 0,034 % | -0,131 % | -1,7 | -0,248 % | -2,3 | -2,7 % | -5,1 % | -2,9 | perd même sans frais |
+| NR7 et « stretch » de Crabel | 3677 | -0,056 % | 0,034 % | -0,132 % | -1,8 | -0,250 % | -2,4 | -2,7 % | -5,1 % | -2,8 | perd même sans frais |
 | Holy Grail de Linda Raschke : premier repli sur la moyenne 20 quand l'ADX dépasse 30 | 800 | -0,415 % | 0,034 % | -0,487 % | -2,2 | -0,641 % | -2,5 | -2,1 % | -3,0 % | -3,3 | perd même sans frais |
 | Turtle Soup Plus One | 1541 | -0,171 % | 0,098 % | -0,403 % | -2,4 | -0,170 % | -0,6 | -2,2 % | -1,0 % | -1,5 | perd même sans frais |
 
@@ -103,11 +103,10 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 
 ### Adaptations : la même règle gardée dans un seul contexte
 
-2252 lignes de plus (lots réunis seulement, pas marché par marché), 2002 jugées. Retenues : 30 (environ 2,7 par hasard). Confirmées : 6 (pour 0,7 par hasard).
+2252 lignes de plus (lots réunis seulement, pas marché par marché), 2002 jugées. Retenues : 23 (environ 2,7 par hasard). Confirmées : 5 (pour 0,5 par hasard).
 
 | Technique, réglage, lot, contexte | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Cassure de volatilité de Larry Williams, k = 0,5, seulement après un NR7 ou un jour intérieur, tous les marchés, ventes seules | 2522 | +0,216 % | 0,021 % | +0,227 % | +5,4 | +0,111 % | +2,1 | +4,4 % | +2,1 % | +8,1 | confirmée |
 | Baisses de suite au-dessus de la moyenne 200 jours, trois baisses de suite, crypto, marché agité | 160 | +1,989 % | 0,075 % | +2,145 % | +4,2 | +1,208 % | +2,8 | +20,2 % | +11,3 % | +4,3 | confirmée |
 | Variantes RSI de Connors, TPS, achat en quatre fois, tous les marchés, tendance haussière | 4449 | +0,210 % | 0,021 % | +0,175 % | +4,1 | +0,139 % | +2,7 | +2,4 % | +2,8 % | +0,9 | confirmée, portée par le marché |
 | Variantes RSI de Connors, TPS, achat en quatre fois, crypto, marché agité | 237 | +0,870 % | 0,015 % | +0,902 % | +3,9 | +0,583 % | +7,8 | +12,2 % | +8,0 % | +3,5 | confirmée |
@@ -119,14 +118,8 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 | IBS : acheter une clôture dans le bas de la bougie, C exécutée à l'ouverture suivante, crypto, marché agité | 123 | +2,864 % | 0,076 % | +4,048 % | +4,5 | +0,023 % | +0,0 | +21,1 % | +0,2 % | +1,3 | pas confirmée |
 | Bitcoin au plus haut de 10 jours, plus haut de 10 jours, tous les marchés, tendance haussière | 501 | +2,004 % | 0,075 % | +2,822 % | +4,3 | +0,004 % | +0,0 | +72,6 % | +0,1 % | +2,9 | pas confirmée |
 | Bitcoin au plus haut de 10 jours, plus haut de 10 jours, crypto, tendance haussière | 501 | +2,004 % | 0,075 % | +2,822 % | +4,3 | +0,004 % | +0,0 | +72,6 % | +0,1 % | +2,9 | pas confirmée |
-| Cassure de volatilité de Larry Williams, k = 0,5, seulement après un NR7 ou un jour intérieur, marchés de la source, ventes seules | 1833 | +0,183 % | 0,021 % | +0,212 % | +4,2 | +0,058 % | +1,0 | +4,1 % | +1,1 % | +6,4 | pas confirmée |
-| Cassure de volatilité de Larry Williams, k = 0,5, seulement après un NR7 ou un jour intérieur, indices, ventes seules | 1833 | +0,183 % | 0,021 % | +0,212 % | +4,2 | +0,058 % | +1,0 | +4,1 % | +1,1 % | +6,4 | pas confirmée |
 | Variantes RSI de Connors, RSI-25, achat en deux fois, crypto, marché agité | 101 | +2,423 % | 0,038 % | +2,381 % | +3,9 | +1,621 % | +4,4 | +14,7 % | +8,7 % | +2,5 | gagne aussi au contrôle, trop court pour compter |
-| Cassure de volatilité de Larry Williams, k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), tous les marchés, ventes seules | 7342 | +0,149 % | 0,021 % | +0,143 % | +3,9 | +0,075 % | +1,4 | +8,1 % | +4,1 % | +7,1 | pas confirmée |
 | IBS : acheter une clôture dans le bas de la bougie, A : IBS sous 0,2, un jour, crypto, marché agité | 449 | +1,202 % | 0,075 % | +1,525 % | +3,7 | +0,388 % | +0,9 | +27,7 % | +9,5 % | +2,8 | pas confirmée |
-| Cassure de volatilité de Larry Williams, k = 0,5, seulement après un NR7 ou un jour intérieur, matières premières, ventes seules | 460 | +0,408 % | 0,029 % | +0,377 % | +3,6 | +0,320 % | +1,8 | +7,6 % | +5,8 % | +5,1 | pas confirmée |
-| Cassure de volatilité de Larry Williams, k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), marchés de la source, ventes seules | 5465 | +0,136 % | 0,020 % | +0,150 % | +3,6 | +0,043 % | +0,6 | +8,7 % | +2,4 % | +6,1 | pas confirmée |
-| Cassure de volatilité de Larry Williams, k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), indices, ventes seules | 5465 | +0,136 % | 0,020 % | +0,150 % | +3,6 | +0,043 % | +0,6 | +8,7 % | +2,4 % | +6,1 | pas confirmée |
 | IBS : acheter une clôture dans le bas de la bougie, A exécutée à l'ouverture suivante, crypto, marché agité | 469 | +1,106 % | 0,075 % | +1,454 % | +3,5 | +0,274 % | +0,7 | +27,3 % | +7,1 % | +1,7 | pas confirmée |
 | Variantes RSI de Connors, TPS, achat en quatre fois, actions, tendance haussière | 1270 | +0,356 % | 0,056 % | +0,319 % | +3,4 | +0,211 % | +1,4 | +3,6 % | +4,2 % | -0,1 | pas confirmée |
 | Bitcoin au plus haut de 10 jours, plus haut de 20 jours, tous les marchés, marché calme | 354 | +1,926 % | 0,075 % | +2,179 % | +3,3 | +0,852 % | +1,4 | +33,7 % | +14,0 % | +2,6 | pas confirmée |
@@ -158,9 +151,9 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 | Double 7 de Connors | 687 | +0,136 % | 0,043 % | -0,407 % | -1,0 | +0,108 % | +0,5 | -3,1 % | +1,2 % | -2,0 | ne tient pas |
 | IBS : acheter une clôture dans le bas de la bougie | 4150 | +0,044 % | 0,046 % | -0,050 % | -1,1 | +0,001 % | +0,0 | -2,5 % | +0,1 % | -1,9 | ne tient pas |
 | Smash Day de Larry Williams | 1475 | +0,139 % | 0,079 % | -0,461 % | -1,4 | -0,554 % | -1,2 | -3,3 % | -3,6 % | -1,4 | perd, mangée par les frais |
-| Cassure de volatilité de Larry Williams | 10893 | +0,031 % | 0,046 % | -0,043 % | -2,1 | -0,013 % | -0,4 | -5,7 % | -1,6 % | -2,1 | perd, mangée par les frais |
+| Cassure de volatilité de Larry Williams | 10893 | +0,031 % | 0,046 % | -0,044 % | -2,1 | -0,014 % | -0,5 | -5,8 % | -1,8 % | -1,9 | perd, mangée par les frais |
 | Cassure d'un jour intérieur | 12677 | +0,056 % | 0,252 % | -0,189 % | -2,3 | -0,295 % | -4,6 | -4,3 % | -9,4 % | -3,9 | perd, mangée par les frais |
-| NR7 et « stretch » de Crabel | 4307 | -0,076 % | 0,077 % | -0,178 % | -2,5 | -0,325 % | -4,7 | -3,5 % | -6,9 % | -4,6 | perd même sans frais |
+| NR7 et « stretch » de Crabel | 4307 | -0,077 % | 0,077 % | -0,179 % | -2,6 | -0,327 % | -4,7 | -3,5 % | -6,9 % | -4,5 | perd même sans frais |
 | Holy Grail de Linda Raschke : premier repli sur la moyenne 20 quand l'ADX dépasse 30 | 867 | -0,314 % | 0,086 % | -0,490 % | -3,2 | -0,494 % | -1,9 | -2,0 % | -2,0 % | -4,0 | perd même sans frais |
 | Turtle Soup Plus One | 2195 | -0,182 % | 0,155 % | -0,520 % | -3,4 | -0,152 % | -0,8 | -3,0 % | -1,0 % | -2,8 | perd même sans frais |
 
@@ -208,13 +201,10 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 
 ### Adaptations : la même règle gardée dans un seul contexte
 
-1831 lignes de plus (lots réunis seulement, pas marché par marché), 1715 jugées. Retenues : 6 (environ 2,3 par hasard). Confirmées : 3 (pour 0,1 par hasard).
+1831 lignes de plus (lots réunis seulement, pas marché par marché), 1715 jugées. Retenues : 3 (environ 2,3 par hasard). Confirmées : 0 (pour 0,1 par hasard).
 
 | Technique, réglage, lot, contexte | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Cassure de volatilité de Larry Williams, k = 0,5, seulement après un NR7 ou un jour intérieur, marchés de la source, ventes seules | 1635 | +0,245 % | 0,046 % | +0,210 % | +5,1 | +0,174 % | +3,2 | +4,2 % | +3,2 % | +8,0 | confirmée |
-| Cassure de volatilité de Larry Williams, k = 0,5, seulement après un NR7 ou un jour intérieur, tous les marchés, ventes seules | 1635 | +0,245 % | 0,046 % | +0,210 % | +5,1 | +0,174 % | +3,2 | +4,2 % | +3,2 % | +8,0 | confirmée |
-| Cassure de volatilité de Larry Williams, k = 0,5, seulement après un NR7 ou un jour intérieur, indices, ventes seules | 1635 | +0,245 % | 0,046 % | +0,210 % | +5,1 | +0,174 % | +3,2 | +4,2 % | +3,2 % | +8,0 | confirmée |
 | IBS : acheter une clôture dans le bas de la bougie, C exécutée à l'ouverture suivante, crypto, marché agité | 448 | +3,945 % | 0,515 % | +5,715 % | +3,2 | +1,299 % | +1,4 | +14,0 % | +9,0 % | +1,3 | pas confirmée |
 | IBS : acheter une clôture dans le bas de la bougie, C : Quantitativo, crypto, marché agité | 397 | +4,203 % | 0,510 % | +6,266 % | +3,1 | +1,453 % | +1,6 | +13,3 % | +9,1 % | +1,8 | pas confirmée |
 | Variantes RSI de Connors, R3, actions, marché agité | 200 | +1,972 % | 0,309 % | +1,907 % | +3,0 | +0,909 % | +0,7 | +2,6 % | +1,5 % | +0,9 | pas confirmée |
@@ -237,7 +227,7 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 | Semaine d'expiration des options | 105 | -0,094 % | 0,007 % | +0,160 % | +0,4 | -1,154 % | -1,2 | +2,0 % | -15,1 % | -1,3 | trop peu de trades |
 | Ichimoku : sortie du nuage confirmée par les trois signaux | 68 | +1,761 % | 0,079 % | +0,993 % | +0,4 | -0,869 % | -0,5 | +5,4 % | -4,5 % | +0,2 | trop peu de trades |
 | Écart d'ouverture comblé sur les indices | 1511 | +0,003 % | 0,008 % | +0,009 % | +0,3 | -0,036 % | -0,8 | +2,3 % | -9,3 % | +0,3 | ne tient pas |
-| NR7 et « stretch » de Crabel | 898 | +0,014 % | 0,043 % | +0,025 % | +0,2 | -0,394 % | -1,9 | +0,5 % | -8,2 % | -1,4 | ne tient pas |
+| NR7 et « stretch » de Crabel | 898 | +0,013 % | 0,043 % | +0,024 % | +0,2 | -0,397 % | -2,0 | +0,5 % | -8,2 % | -1,4 | ne tient pas |
 | Veille d'annonce de la Fed | 181 | -0,094 % | 0,015 % | +0,021 % | +0,1 | -0,470 % | -2,5 | +0,2 % | -4,4 % | -1,3 | trop peu de trades |
 | Semaines paires du cycle de la Fed | 142 | +0,288 % | 0,008 % | +0,038 % | +0,1 | +0,348 % | +0,8 | +1,0 % | +8,7 % | -0,6 | positive, sous la barre |
 | Baisses de suite au-dessus de la moyenne 200 jours | 278 | +0,072 % | 0,024 % | +0,006 % | +0,1 | +0,048 % | +0,3 | +0,2 % | +1,8 % | -0,4 | positive, sous la barre |
@@ -248,7 +238,7 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 | Supertrend (ATR 10, multiplicateur 3) : toujours en position, retournée à chaque signal | 14 | +1,182 % | 0,019 % | -0,127 % | -0,1 | +3,642 % | n. d. | -1,0 % | +14,1 % | -0,7 | trop peu de trades |
 | Bougies japonaises avec filtre de tendance | 41 | -1,663 % | 0,143 % | -0,569 % | -0,2 | -4,331 % | -1,5 | -1,5 % | -10,8 % | -2,2 | trop peu de trades |
 | Variantes RSI de Connors | 169 | +0,280 % | 0,013 % | -0,136 % | -0,3 | +0,457 % | +2,4 | -1,3 % | +5,2 % | -0,2 | ne tient pas |
-| Cassure de volatilité de Larry Williams | 3110 | +0,023 % | 0,015 % | -0,015 % | -0,4 | +0,001 % | +0,0 | -2,0 % | +0,1 % | -0,4 | ne tient pas |
+| Cassure de volatilité de Larry Williams | 3110 | +0,022 % | 0,015 % | -0,016 % | -0,4 | +0,001 % | +0,0 | -2,1 % | +0,1 % | -0,2 | ne tient pas |
 | Holy Grail de Linda Raschke : premier repli sur la moyenne 20 quand l'ADX dépasse 30 | 162 | -0,521 % | 0,051 % | -0,152 % | -0,4 | -1,498 % | -2,3 | -0,6 % | -6,6 % | -2,3 | perd même sans frais |
 | Tournant du mois | 280 | +0,213 % | 0,015 % | -0,261 % | -0,7 | +0,770 % | +1,4 | -3,3 % | +10,2 % | -0,5 | trop peu de trades |
 | Turtle Soup Plus One | 404 | -0,143 % | 0,086 % | -0,576 % | -1,2 | +0,226 % | +0,5 | -3,3 % | +1,7 % | -0,5 | ne tient pas |
@@ -282,7 +272,7 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 | Baisses de suite au-dessus de la moyenne 200 jours, trois baisses, sans filtre, vente à l'ouverture suivante, NVDA | 71 | +1,154 % | 0,099 % | +0,925 % | +2,1 | +1,127 % | +1,1 | +18,4 % | +46,0 % | +1,7 | positive, sous la barre |
 | Variantes RSI de Connors, R3, tous les marchés | 202 | +1,436 % | 0,074 % | +1,247 % | +2,1 | +1,149 % | +2,3 | +4,5 % | +3,8 % | +1,6 | positive, sous la barre |
 | Mardi de rebond, contrôle : mardi en baisse, matières premières | 288 | +0,397 % | 0,090 % | +0,344 % | +2,0 | +0,181 % | +0,5 | +8,7 % | +4,6 % | +1,3 | positive, sous la barre |
-| Cassure de volatilité de Larry Williams, k = 0,5, seulement après un NR7 ou un jour intérieur, GOLD | 146 | +0,219 % | 0,016 % | +0,220 % | +1,9 | +0,105 % | +0,4 | +11,1 % | +5,2 % | +1,2 | positive, sous la barre |
+| Cassure de volatilité de Larry Williams, k = 0,5, seulement après un NR7 ou un jour intérieur, GOLD | 146 | +0,218 % | 0,016 % | +0,219 % | +1,9 | +0,101 % | +0,4 | +11,0 % | +5,0 % | +1,3 | positive, sous la barre |
 | Baisses de suite au-dessus de la moyenne 200 jours, deux baisses de suite, matières premières | 248 | +0,359 % | 0,084 % | +0,325 % | +1,8 | +0,130 % | +0,4 | +10,7 % | +3,2 % | +0,8 | positive, sous la barre |
 
 ### Adaptations : la même règle gardée dans un seul contexte
@@ -302,7 +292,7 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 | Technique | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | Or acheté la nuit | 608 | +0,063 % | 0,012 % | +0,055 % | +2,3 | +0,042 % | +0,5 | +11,3 % | +8,8 % | +0,5 | positive, sous la barre |
-| Cassure de volatilité, version WH SelfInvest dans la séance | 3642 | +0,023 % | 0,008 % | +0,026 % | +2,1 | -0,008 % | -0,4 | +6,4 % | -2,1 % | +1,3 | ne tient pas |
+| Cassure de volatilité, version WH SelfInvest dans la séance | 3642 | +0,023 % | 0,008 % | +0,025 % | +2,1 | -0,008 % | -0,4 | +6,3 % | -2,1 % | +1,3 | ne tient pas |
 | Zone de bruit : garder la nuit les achats encore ouverts à la clôture | 577 | +0,065 % | 0,008 % | +0,052 % | +1,7 | +0,048 % | +1,0 | +10,5 % | +10,1 % | +1,9 | positive, sous la barre |
 | Veille d'annonce de la Fed, de 14 h à 14 h | 92 | +0,134 % | 0,010 % | +0,227 % | +1,5 | -0,186 % | -0,9 | +2,0 % | -1,7 % | +0,3 | trop peu de trades |
 | Plage de l'or avant Londres | 904 | +0,069 % | 0,012 % | +0,030 % | +1,4 | +0,148 % | +2,2 | +10,6 % | +32,8 % | +2,3 | positive, sous la barre |
@@ -373,7 +363,6 @@ Une règle qui ne gagne que sur les marchés où on l'a trouvée a de bonnes cha
 
 | Ligne confirmée dans l'univers, puis où elle est rejouée | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Cassure de volatilité de Larry Williams, k = 0,5, seulement après un NR7 ou un jour intérieur, tous les marchés, ventes seules : rejouée sur tous les marchés hors univers | 1635 | +0,245 % | 0,046 % | +0,210 % | +5,1 | +0,174 % | +3,2 | +4,2 % | +3,2 % | +8,0 | confirmée |
 | Baisses de suite au-dessus de la moyenne 200 jours, trois baisses de suite, crypto, marché agité : rejouée sur crypto hors univers | 469 | +1,095 % | 0,503 % | +0,943 % | +1,3 | +0,330 % | +0,8 | +2,1 % | +2,8 % | +0,5 | positive, sous la barre |
 | Variantes RSI de Connors, TPS, achat en quatre fois, tous les marchés, tendance haussière : rejouée sur tous les marchés hors univers | 6463 | +0,169 % | 0,044 % | +0,057 % | +1,3 | +0,133 % | +1,6 | +0,7 % | +2,4 % | -0,9 | positive, sous la barre |
 | Variantes RSI de Connors, TPS, achat en quatre fois, AMD : rejouée sur actions hors univers | 2425 | +0,181 % | 0,055 % | +0,071 % | +1,0 | +0,124 % | +0,6 | +1,1 % | +2,5 % | -0,8 | positive, sous la barre |
@@ -2276,73 +2265,63 @@ Bougies journalières du courtier (douze ans) :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), marchés de la source | 12328 | +0,038 % | 0,020 % | +0,026 % | +1,0 | -0,058 % | -1,6 | +3,3 % | -7,4 % | -0,2 | ne tient pas |
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), tous les marchés | 16669 | +0,037 % | 0,020 % | +0,006 % | +0,3 | -0,024 % | -0,8 | +0,8 % | -3,1 % | -0,4 | ne tient pas |
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), matières premières | 2888 | +0,054 % | 0,029 % | -0,051 % | -1,0 | +0,098 % | +1,3 | -6,1 % | +12,2 % | -0,2 | ne tient pas |
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), devises | 1453 | -0,003 % | 0,006 % | -0,047 % | -2,8 | +0,007 % | +0,3 | -5,6 % | +0,9 % | -2,1 | ne tient pas |
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), indices | 12328 | +0,038 % | 0,020 % | +0,026 % | +1,0 | -0,058 % | -1,6 | +3,3 % | -7,4 % | -0,2 | ne tient pas |
+| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), marchés de la source | 12328 | +0,037 % | 0,020 % | +0,025 % | +1,0 | -0,059 % | -1,7 | +3,2 % | -7,5 % | -0,0 | ne tient pas |
+| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), tous les marchés | 16669 | +0,036 % | 0,020 % | +0,005 % | +0,2 | -0,025 % | -0,8 | +0,7 % | -3,2 % | -0,2 | ne tient pas |
+| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), matières premières | 2888 | +0,051 % | 0,029 % | -0,054 % | -1,0 | +0,095 % | +1,3 | -6,4 % | +11,9 % | -0,1 | ne tient pas |
+| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), devises | 1453 | -0,003 % | 0,006 % | -0,047 % | -2,8 | +0,007 % | +0,3 | -5,7 % | +0,9 % | -2,1 | ne tient pas |
+| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), indices | 12328 | +0,037 % | 0,020 % | +0,025 % | +1,0 | -0,059 % | -1,7 | +3,2 % | -7,5 % | -0,0 | ne tient pas |
 | k = 0,6 depuis la clôture de la veille, achat seul, vendu à l'ouverture suivante (Wang), marchés de la source | 9223 | +0,037 % | 0,020 % | -0,009 % | -0,4 | -0,023 % | -0,8 | -0,9 % | -2,1 % | -4,6 | perd, mangée par les frais |
 | k = 0,6 depuis la clôture de la veille, achat seul, vendu à l'ouverture suivante (Wang), tous les marchés | 12526 | +0,036 % | 0,020 % | -0,015 % | -0,7 | -0,003 % | -0,1 | -1,4 % | -0,3 % | -5,0 | perd, mangée par les frais |
 | k = 0,6 depuis la clôture de la veille, achat seul, vendu à l'ouverture suivante (Wang), matières premières | 2205 | +0,060 % | 0,029 % | -0,024 % | -0,6 | +0,079 % | +1,1 | -2,2 % | +7,4 % | -2,2 | ne tient pas |
 | k = 0,6 depuis la clôture de la veille, achat seul, vendu à l'ouverture suivante (Wang), devises | 1098 | -0,016 % | 0,006 % | -0,044 % | -2,9 | -0,010 % | -0,5 | -4,0 % | -0,9 % | -2,2 | perd même sans frais |
 | k = 0,6 depuis la clôture de la veille, achat seul, vendu à l'ouverture suivante (Wang), indices | 9223 | +0,037 % | 0,020 % | -0,009 % | -0,4 | -0,023 % | -0,8 | -0,9 % | -2,1 % | -4,6 | perd, mangée par les frais |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, marchés de la source | 4712 | +0,008 % | 0,020 % | +0,006 % | +0,2 | -0,096 % | -2,4 | +0,3 % | -4,6 % | -1,5 | ne tient pas |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, tous les marchés | 6493 | +0,026 % | 0,020 % | +0,010 % | +0,4 | -0,051 % | -1,5 | +0,5 % | -2,5 % | -0,9 | ne tient pas |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, matières premières | 1177 | +0,118 % | 0,028 % | +0,059 % | +0,9 | +0,097 % | +1,1 | +2,9 % | +4,8 % | +1,2 | positive, sous la barre |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, devises | 604 | -0,015 % | 0,006 % | -0,049 % | -2,1 | -0,006 % | -0,2 | -2,4 % | -0,3 % | -1,8 | perd même sans frais |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, indices | 4712 | +0,008 % | 0,020 % | +0,006 % | +0,2 | -0,096 % | -2,4 | +0,3 % | -4,6 % | -1,5 | ne tient pas |
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), US100 (un des trois meilleurs marchés à la sélection) | 1600 | +0,085 % | 0,006 % | +0,083 % | +1,9 | +0,015 % | +0,2 | +11,1 % | +2,0 % | +1,4 | positive, sous la barre |
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), US500 (un des trois meilleurs marchés à la sélection) | 1576 | +0,071 % | 0,008 % | +0,071 % | +1,6 | -0,013 % | -0,3 | +9,4 % | -1,7 % | +1,2 | ne tient pas |
+| k = 0,5, seulement après un NR7 ou un jour intérieur, marchés de la source | 4712 | +0,007 % | 0,020 % | +0,004 % | +0,2 | -0,097 % | -2,4 | +0,2 % | -4,6 % | -1,2 | ne tient pas |
+| k = 0,5, seulement après un NR7 ou un jour intérieur, tous les marchés | 6493 | +0,025 % | 0,020 % | +0,009 % | +0,4 | -0,053 % | -1,5 | +0,4 % | -2,5 % | -0,5 | ne tient pas |
+| k = 0,5, seulement après un NR7 ou un jour intérieur, matières premières | 1177 | +0,115 % | 0,028 % | +0,056 % | +0,9 | +0,094 % | +1,1 | +2,7 % | +4,6 % | +1,3 | positive, sous la barre |
+| k = 0,5, seulement après un NR7 ou un jour intérieur, devises | 604 | -0,015 % | 0,006 % | -0,049 % | -2,1 | -0,006 % | -0,2 | -2,5 % | -0,3 % | -1,9 | perd même sans frais |
+| k = 0,5, seulement après un NR7 ou un jour intérieur, indices | 4712 | +0,007 % | 0,020 % | +0,004 % | +0,2 | -0,097 % | -2,4 | +0,2 % | -4,6 % | -1,2 | ne tient pas |
+| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), US100 (un des trois meilleurs marchés à la sélection) | 1600 | +0,084 % | 0,006 % | +0,082 % | +1,9 | +0,014 % | +0,2 | +11,0 % | +1,9 % | +1,7 | positive, sous la barre |
+| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), US500 (un des trois meilleurs marchés à la sélection) | 1576 | +0,070 % | 0,008 % | +0,070 % | +1,6 | -0,014 % | -0,3 | +9,3 % | -1,7 % | +1,3 | ne tient pas |
 | k = 0,6 depuis la clôture de la veille, achat seul, vendu à l'ouverture suivante (Wang), GOLD (un des trois meilleurs marchés à la sélection) | 1120 | +0,113 % | 0,011 % | +0,045 % | +1,6 | +0,149 % | +3,2 | +4,2 % | +14,3 % | -0,2 | positive, sous la barre |
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), marchés de la source, ventes seules (adaptation retenue) | 5465 | +0,136 % | 0,020 % | +0,150 % | +3,6 | +0,043 % | +0,6 | +8,7 % | +2,4 % | +6,1 | pas confirmée |
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), tous les marchés, ventes seules (adaptation retenue) | 7342 | +0,149 % | 0,021 % | +0,143 % | +3,9 | +0,075 % | +1,4 | +8,1 % | +4,1 % | +7,1 | pas confirmée |
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), indices, ventes seules (adaptation retenue) | 5465 | +0,136 % | 0,020 % | +0,150 % | +3,6 | +0,043 % | +0,6 | +8,7 % | +2,4 % | +6,1 | pas confirmée |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, marchés de la source, ventes seules (adaptation retenue) | 1833 | +0,183 % | 0,021 % | +0,212 % | +4,2 | +0,058 % | +1,0 | +4,1 % | +1,1 % | +6,4 | pas confirmée |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, tous les marchés, ventes seules (adaptation retenue) | 2522 | +0,216 % | 0,021 % | +0,227 % | +5,4 | +0,111 % | +2,1 | +4,4 % | +2,1 % | +8,1 | confirmée |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, matières premières, ventes seules (adaptation retenue) | 460 | +0,408 % | 0,029 % | +0,377 % | +3,6 | +0,320 % | +1,8 | +7,6 % | +5,8 % | +5,1 | pas confirmée |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, indices, ventes seules (adaptation retenue) | 1833 | +0,183 % | 0,021 % | +0,212 % | +4,2 | +0,058 % | +1,0 | +4,1 % | +1,1 % | +6,4 | pas confirmée |
 
 Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), marchés de la source | 10893 | +0,031 % | 0,046 % | -0,043 % | -2,1 | -0,013 % | -0,4 | -5,7 % | -1,6 % | -2,1 | perd, mangée par les frais |
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), tous les marchés | 10893 | +0,031 % | 0,046 % | -0,043 % | -2,1 | -0,013 % | -0,4 | -5,7 % | -1,6 % | -2,1 | perd, mangée par les frais |
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), indices | 10893 | +0,031 % | 0,046 % | -0,043 % | -2,1 | -0,013 % | -0,4 | -5,7 % | -1,6 % | -2,1 | perd, mangée par les frais |
+| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), marchés de la source | 10893 | +0,031 % | 0,046 % | -0,044 % | -2,1 | -0,014 % | -0,5 | -5,8 % | -1,8 % | -1,9 | perd, mangée par les frais |
+| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), tous les marchés | 10893 | +0,031 % | 0,046 % | -0,044 % | -2,1 | -0,014 % | -0,5 | -5,8 % | -1,8 % | -1,9 | perd, mangée par les frais |
+| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), indices | 10893 | +0,031 % | 0,046 % | -0,044 % | -2,1 | -0,014 % | -0,5 | -5,8 % | -1,8 % | -1,9 | perd, mangée par les frais |
 | k = 0,6 depuis la clôture de la veille, achat seul, vendu à l'ouverture suivante (Wang), marchés de la source | 8346 | +0,045 % | 0,046 % | -0,039 % | -1,7 | -0,015 % | -0,6 | -4,0 % | -1,5 % | -5,0 | perd, mangée par les frais |
 | k = 0,6 depuis la clôture de la veille, achat seul, vendu à l'ouverture suivante (Wang), tous les marchés | 8346 | +0,045 % | 0,046 % | -0,039 % | -1,7 | -0,015 % | -0,6 | -4,0 % | -1,5 % | -5,0 | perd, mangée par les frais |
 | k = 0,6 depuis la clôture de la veille, achat seul, vendu à l'ouverture suivante (Wang), indices | 8346 | +0,045 % | 0,046 % | -0,039 % | -1,7 | -0,015 % | -0,6 | -4,0 % | -1,5 % | -5,0 | perd, mangée par les frais |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, marchés de la source | 3979 | +0,058 % | 0,046 % | +0,008 % | +0,4 | -0,026 % | -0,8 | +0,4 % | -1,3 % | -0,4 | ne tient pas |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, tous les marchés | 3979 | +0,058 % | 0,046 % | +0,008 % | +0,4 | -0,026 % | -0,8 | +0,4 % | -1,3 % | -0,4 | ne tient pas |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, indices | 3979 | +0,058 % | 0,046 % | +0,008 % | +0,4 | -0,026 % | -0,8 | +0,4 % | -1,3 % | -0,4 | ne tient pas |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, J225 (un des trois meilleurs marchés à la sélection) | 605 | +0,098 % | 0,016 % | +0,110 % | +2,0 | -0,027 % | -0,3 | +5,8 % | -1,3 % | +1,3 | ne tient pas |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, AU200 (un des trois meilleurs marchés à la sélection) | 579 | +0,117 % | 0,045 % | +0,084 % | +1,9 | -0,007 % | -0,1 | +4,1 % | -0,3 % | +1,4 | ne tient pas |
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), AU200 (un des trois meilleurs marchés à la sélection) | 1569 | +0,082 % | 0,045 % | +0,032 % | +1,0 | -0,022 % | -0,5 | +4,4 % | -2,7 % | +0,5 | ne tient pas |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, marchés de la source, ventes seules (adaptation retenue) | 1635 | +0,245 % | 0,046 % | +0,210 % | +5,1 | +0,174 % | +3,2 | +4,2 % | +3,2 % | +8,0 | confirmée |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, tous les marchés, ventes seules (adaptation retenue) | 1635 | +0,245 % | 0,046 % | +0,210 % | +5,1 | +0,174 % | +3,2 | +4,2 % | +3,2 % | +8,0 | confirmée |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, indices, ventes seules (adaptation retenue) | 1635 | +0,245 % | 0,046 % | +0,210 % | +5,1 | +0,174 % | +3,2 | +4,2 % | +3,2 % | +8,0 | confirmée |
+| k = 0,5, seulement après un NR7 ou un jour intérieur, marchés de la source | 3979 | +0,057 % | 0,046 % | +0,007 % | +0,3 | -0,027 % | -0,8 | +0,4 % | -1,3 % | -0,2 | ne tient pas |
+| k = 0,5, seulement après un NR7 ou un jour intérieur, tous les marchés | 3979 | +0,057 % | 0,046 % | +0,007 % | +0,3 | -0,027 % | -0,8 | +0,4 % | -1,3 % | -0,2 | ne tient pas |
+| k = 0,5, seulement après un NR7 ou un jour intérieur, indices | 3979 | +0,057 % | 0,046 % | +0,007 % | +0,3 | -0,027 % | -0,8 | +0,4 % | -1,3 % | -0,2 | ne tient pas |
+| k = 0,5, seulement après un NR7 ou un jour intérieur, J225 (un des trois meilleurs marchés à la sélection) | 605 | +0,097 % | 0,016 % | +0,109 % | +2,0 | -0,029 % | -0,3 | +5,7 % | -1,4 % | +1,4 | ne tient pas |
+| k = 0,5, seulement après un NR7 ou un jour intérieur, AU200 (un des trois meilleurs marchés à la sélection) | 579 | +0,116 % | 0,045 % | +0,083 % | +1,8 | -0,007 % | -0,1 | +4,1 % | -0,4 % | +1,5 | ne tient pas |
+| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), AU200 (un des trois meilleurs marchés à la sélection) | 1569 | +0,082 % | 0,045 % | +0,032 % | +1,0 | -0,023 % | -0,5 | +4,3 % | -2,8 % | +0,5 | ne tient pas |
 
 Bougies du jour refaites sur la séance :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), marchés de la source | 3110 | +0,023 % | 0,015 % | -0,015 % | -0,4 | +0,001 % | +0,0 | -2,0 % | +0,1 % | -0,4 | ne tient pas |
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), tous les marchés | 4197 | +0,042 % | 0,021 % | -0,010 % | -0,3 | +0,031 % | +0,5 | -1,3 % | +4,0 % | -0,1 | ne tient pas |
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), matières premières | 735 | +0,124 % | 0,037 % | +0,008 % | +0,1 | +0,184 % | +0,8 | +1,1 % | +22,3 % | +0,4 | positive, sous la barre |
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), devises | 352 | +0,043 % | 0,037 % | -0,007 % | -0,2 | -0,015 % | -0,4 | -0,9 % | -1,8 % | -0,6 | perd, mangée par les frais |
-| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), indices | 3110 | +0,023 % | 0,015 % | -0,015 % | -0,4 | +0,001 % | +0,0 | -2,0 % | +0,1 % | -0,4 | ne tient pas |
+| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), marchés de la source | 3110 | +0,022 % | 0,015 % | -0,016 % | -0,4 | +0,001 % | +0,0 | -2,1 % | +0,1 % | -0,2 | ne tient pas |
+| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), tous les marchés | 4197 | +0,041 % | 0,021 % | -0,011 % | -0,3 | +0,028 % | +0,5 | -1,4 % | +3,7 % | +0,0 | ne tient pas |
+| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), matières premières | 735 | +0,119 % | 0,037 % | +0,006 % | +0,1 | +0,173 % | +0,7 | +0,8 % | +20,9 % | +0,4 | positive, sous la barre |
+| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), devises | 352 | +0,043 % | 0,037 % | -0,007 % | -0,2 | -0,016 % | -0,4 | -0,9 % | -1,8 % | -0,6 | perd, mangée par les frais |
+| k = 0,5, première ouverture gagnante, stop au niveau opposé (Rana), indices | 3110 | +0,022 % | 0,015 % | -0,016 % | -0,4 | +0,001 % | +0,0 | -2,1 % | +0,1 % | -0,2 | ne tient pas |
 | k = 0,6 depuis la clôture de la veille, achat seul, vendu à l'ouverture suivante (Wang), marchés de la source | 2682 | +0,017 % | 0,015 % | -0,015 % | -0,4 | -0,057 % | -0,9 | -1,7 % | -6,7 % | -4,0 | perd, mangée par les frais |
 | k = 0,6 depuis la clôture de la veille, achat seul, vendu à l'ouverture suivante (Wang), tous les marchés | 3498 | +0,036 % | 0,020 % | -0,011 % | -0,4 | -0,013 % | -0,2 | -1,2 % | -1,4 % | -4,0 | perd, mangée par les frais |
 | k = 0,6 depuis la clôture de la veille, achat seul, vendu à l'ouverture suivante (Wang), matières premières | 550 | +0,143 % | 0,035 % | +0,018 % | +0,3 | +0,250 % | +1,0 | +1,8 % | +21,9 % | -0,7 | positive, sous la barre |
 | k = 0,6 depuis la clôture de la veille, achat seul, vendu à l'ouverture suivante (Wang), devises | 266 | -0,001 % | 0,037 % | -0,029 % | -1,2 | -0,079 % | -2,2 | -2,8 % | -6,9 % | -2,3 | perd même sans frais |
 | k = 0,6 depuis la clôture de la veille, achat seul, vendu à l'ouverture suivante (Wang), indices | 2682 | +0,017 % | 0,015 % | -0,015 % | -0,4 | -0,057 % | -0,9 | -1,7 % | -6,7 % | -4,0 | perd, mangée par les frais |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, marchés de la source | 1084 | -0,038 % | 0,015 % | -0,066 % | -1,5 | -0,074 % | -1,1 | -3,1 % | -3,3 % | -2,2 | perd même sans frais |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, tous les marchés | 1524 | +0,012 % | 0,021 % | -0,026 % | -0,7 | -0,021 % | -0,3 | -1,2 % | -1,0 % | -1,1 | perd, mangée par les frais |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, matières premières | 291 | +0,181 % | 0,036 % | +0,110 % | +1,0 | +0,160 % | +0,6 | +5,4 % | +8,3 % | +0,8 | positive, sous la barre |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, devises | 149 | +0,053 % | 0,037 % | +0,016 % | +0,3 | -0,013 % | -0,3 | +0,8 % | -0,7 % | -0,0 | ne tient pas |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, indices | 1084 | -0,038 % | 0,015 % | -0,066 % | -1,5 | -0,074 % | -1,1 | -3,1 % | -3,3 % | -2,2 | perd même sans frais |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, GOLD (un des trois meilleurs marchés à la sélection) | 146 | +0,219 % | 0,016 % | +0,220 % | +1,9 | +0,105 % | +0,4 | +11,1 % | +5,2 % | +1,2 | positive, sous la barre |
-| k = 0,5, seulement après un NR7 ou un jour intérieur, DE40 (un des trois meilleurs marchés à la sélection) | 139 | +0,050 % | 0,008 % | +0,160 % | +1,5 | -0,235 % | -1,9 | +7,4 % | -12,1 % | +0,2 | ne tient pas |
+| k = 0,5, seulement après un NR7 ou un jour intérieur, marchés de la source | 1084 | -0,039 % | 0,015 % | -0,067 % | -1,5 | -0,075 % | -1,2 | -3,2 % | -3,4 % | -1,9 | perd même sans frais |
+| k = 0,5, seulement après un NR7 ou un jour intérieur, tous les marchés | 1524 | +0,011 % | 0,021 % | -0,026 % | -0,7 | -0,023 % | -0,3 | -1,3 % | -1,1 % | -0,8 | perd, mangée par les frais |
+| k = 0,5, seulement après un NR7 ou un jour intérieur, matières premières | 291 | +0,177 % | 0,036 % | +0,108 % | +1,0 | +0,154 % | +0,5 | +5,3 % | +7,9 % | +0,9 | positive, sous la barre |
+| k = 0,5, seulement après un NR7 ou un jour intérieur, devises | 149 | +0,053 % | 0,037 % | +0,016 % | +0,3 | -0,013 % | -0,3 | +0,8 % | -0,7 % | -0,1 | ne tient pas |
+| k = 0,5, seulement après un NR7 ou un jour intérieur, indices | 1084 | -0,039 % | 0,015 % | -0,067 % | -1,5 | -0,075 % | -1,2 | -3,2 % | -3,4 % | -1,9 | perd même sans frais |
+| k = 0,5, seulement après un NR7 ou un jour intérieur, GOLD (un des trois meilleurs marchés à la sélection) | 146 | +0,218 % | 0,016 % | +0,219 % | +1,9 | +0,101 % | +0,4 | +11,0 % | +5,0 % | +1,3 | positive, sous la barre |
+| k = 0,5, seulement après un NR7 ou un jour intérieur, DE40 (un des trois meilleurs marchés à la sélection) | 139 | +0,049 % | 0,008 % | +0,160 % | +1,5 | -0,236 % | -1,9 | +7,4 % | -12,2 % | +0,4 | ne tient pas |
 | k = 0,6 depuis la clôture de la veille, achat seul, vendu à l'ouverture suivante (Wang), GOLD (un des trois meilleurs marchés à la sélection) | 287 | +0,142 % | 0,016 % | +0,085 % | +1,4 | +0,161 % | +1,2 | +9,0 % | +13,1 % | -1,7 | positive, sous la barre |
 
 Bougies de 30 minutes :
@@ -2381,13 +2360,13 @@ Bougies de 30 minutes :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, marchés de la source | 3642 | +0,023 % | 0,008 % | +0,026 % | +2,1 | -0,008 % | -0,4 | +6,4 % | -2,1 % | +1,3 | ne tient pas |
+| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, marchés de la source | 3642 | +0,023 % | 0,008 % | +0,025 % | +2,1 | -0,008 % | -0,4 | +6,3 % | -2,1 % | +1,3 | ne tient pas |
 | k = 0,25, objectif et stop à 2 fois la distance, fin de séance, tous les marchés | 8084 | +0,009 % | 0,016 % | -0,007 % | -0,7 | -0,007 % | -0,4 | -1,8 % | -1,9 % | -0,9 | perd, mangée par les frais |
 | k = 0,25, objectif et stop à 2 fois la distance, fin de séance, matières premières | 1492 | -0,006 % | 0,031 % | -0,045 % | -1,5 | -0,023 % | -0,3 | -11,4 % | -6,0 % | -1,2 | perd même sans frais |
 | k = 0,25, objectif et stop à 2 fois la distance, fin de séance, devises | 740 | +0,002 % | 0,009 % | -0,009 % | -0,7 | -0,005 % | -0,3 | -2,3 % | -1,3 % | -0,8 | perd, mangée par les frais |
-| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, indices | 5852 | +0,014 % | 0,014 % | +0,003 % | +0,2 | -0,004 % | -0,2 | +0,6 % | -0,9 % | -0,1 | ne tient pas |
+| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, indices | 5852 | +0,014 % | 0,014 % | +0,002 % | +0,2 | -0,004 % | -0,2 | +0,6 % | -0,9 % | -0,1 | ne tient pas |
 | k = 0,25, objectif et stop à 2 fois la distance, fin de séance, DE40 (un des trois meilleurs marchés à la sélection) | 734 | +0,040 % | 0,007 % | +0,049 % | +2,3 | -0,001 % | -0,0 | +12,2 % | -0,1 % | +1,7 | ne tient pas |
-| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, US100 (un des trois meilleurs marchés à la sélection) | 723 | +0,040 % | 0,008 % | +0,044 % | +1,6 | +0,007 % | +0,2 | +10,8 % | +1,8 % | +1,3 | positive, sous la barre |
+| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, US100 (un des trois meilleurs marchés à la sélection) | 723 | +0,040 % | 0,008 % | +0,043 % | +1,6 | +0,007 % | +0,2 | +10,8 % | +1,8 % | +1,3 | positive, sous la barre |
 | k = 0,25, objectif et stop à 2 fois la distance, fin de séance, US500 (un des trois meilleurs marchés à la sélection) | 728 | +0,022 % | 0,008 % | +0,019 % | +0,8 | +0,006 % | +0,2 | +4,7 % | +1,4 % | +0,7 | positive, sous la barre |
 
 ### NR7 et « stretch » de Crabel
@@ -2402,65 +2381,65 @@ Bougies journalières du courtier (douze ans) :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| NR7 : le jour le plus étroit de 7, marchés de la source | 3677 | -0,055 % | 0,034 % | -0,131 % | -1,7 | -0,248 % | -2,3 | -2,7 % | -5,1 % | -2,9 | perd même sans frais |
-| NR7 : le jour le plus étroit de 7, tous les marchés | 5790 | +0,153 % | 0,097 % | +0,018 % | +0,2 | -0,129 % | -0,7 | +0,3 % | -2,7 % | -0,8 | ne tient pas |
-| NR7 : le jour le plus étroit de 7, matières premières | 985 | -0,081 % | 0,079 % | -0,228 % | -1,3 | -0,294 % | -1,0 | -4,7 % | -6,3 % | -1,7 | perd même sans frais |
-| NR7 : le jour le plus étroit de 7, crypto | 666 | +0,583 % | 0,075 % | +0,912 % | +1,6 | -0,754 % | -2,0 | +25,8 % | -21,8 % | +1,0 | ne tient pas |
-| NR7 : le jour le plus étroit de 7, devises | 716 | +0,003 % | 0,008 % | -0,108 % | -2,0 | -0,023 % | -0,4 | -2,1 % | -0,5 % | -1,9 | perd, mangée par les frais |
-| NR7 : le jour le plus étroit de 7, indices | 1976 | -0,063 % | 0,020 % | -0,092 % | -1,0 | -0,313 % | -2,9 | -1,9 % | -6,2 % | -2,4 | perd même sans frais |
-| NR7 : le jour le plus étroit de 7, actions | 1447 | +0,485 % | 0,268 % | -0,012 % | -0,0 | +0,337 % | +0,6 | -0,2 % | +6,5 % | -0,1 | ne tient pas |
-| 4 jours les plus étroits de 20, marchés de la source | 2003 | +0,180 % | 0,032 % | +0,032 % | +0,3 | +0,136 % | +1,1 | +0,4 % | +1,5 % | +0,6 | positive, sous la barre |
-| 4 jours les plus étroits de 20, tous les marchés | 3133 | +0,243 % | 0,093 % | +0,095 % | +0,7 | -0,016 % | -0,1 | +1,0 % | -0,2 % | -0,0 | ne tient pas |
-| 4 jours les plus étroits de 20, matières premières | 517 | +0,459 % | 0,077 % | +0,112 % | +0,4 | +0,655 % | +1,5 | +1,2 % | +6,9 % | +1,1 | positive, sous la barre |
-| 4 jours les plus étroits de 20, crypto | 371 | +0,763 % | 0,075 % | +0,699 % | +0,9 | +0,166 % | +0,2 | +11,2 % | +2,7 % | +0,8 | positive, sous la barre |
-| 4 jours les plus étroits de 20, devises | 414 | -0,018 % | 0,008 % | -0,107 % | -1,5 | -0,073 % | -0,7 | -1,2 % | -0,9 % | -1,6 | perd même sans frais |
-| 4 jours les plus étroits de 20, indices | 1072 | +0,123 % | 0,020 % | +0,045 % | +0,3 | -0,033 % | -0,2 | +0,5 % | -0,4 % | -0,0 | ne tient pas |
-| 4 jours les plus étroits de 20, actions | 759 | +0,153 % | 0,262 % | -0,055 % | -0,2 | -0,384 % | -0,8 | -0,4 % | -4,0 % | -1,3 | perd, mangée par les frais |
+| NR7 : le jour le plus étroit de 7, marchés de la source | 3677 | -0,056 % | 0,034 % | -0,132 % | -1,8 | -0,250 % | -2,4 | -2,7 % | -5,1 % | -2,8 | perd même sans frais |
+| NR7 : le jour le plus étroit de 7, tous les marchés | 5790 | +0,150 % | 0,097 % | +0,015 % | +0,1 | -0,134 % | -0,8 | +0,3 % | -2,8 % | -0,7 | ne tient pas |
+| NR7 : le jour le plus étroit de 7, matières premières | 985 | -0,084 % | 0,079 % | -0,230 % | -1,3 | -0,299 % | -1,0 | -4,7 % | -6,4 % | -1,7 | perd même sans frais |
+| NR7 : le jour le plus étroit de 7, crypto | 666 | +0,577 % | 0,075 % | +0,905 % | +1,6 | -0,760 % | -2,0 | +25,6 % | -21,9 % | +1,0 | ne tient pas |
+| NR7 : le jour le plus étroit de 7, devises | 716 | +0,003 % | 0,008 % | -0,109 % | -2,0 | -0,023 % | -0,4 | -2,1 % | -0,5 % | -1,9 | perd, mangée par les frais |
+| NR7 : le jour le plus étroit de 7, indices | 1976 | -0,064 % | 0,020 % | -0,093 % | -1,0 | -0,314 % | -2,9 | -2,0 % | -6,2 % | -2,3 | perd même sans frais |
+| NR7 : le jour le plus étroit de 7, actions | 1447 | +0,478 % | 0,268 % | -0,019 % | -0,1 | +0,328 % | +0,6 | -0,2 % | +6,4 % | -0,0 | ne tient pas |
+| 4 jours les plus étroits de 20, marchés de la source | 2003 | +0,179 % | 0,032 % | +0,031 % | +0,3 | +0,134 % | +1,0 | +0,4 % | +1,5 % | +0,6 | positive, sous la barre |
+| 4 jours les plus étroits de 20, tous les marchés | 3133 | +0,240 % | 0,093 % | +0,092 % | +0,6 | -0,021 % | -0,1 | +1,0 % | -0,2 % | +0,1 | ne tient pas |
+| 4 jours les plus étroits de 20, matières premières | 517 | +0,456 % | 0,077 % | +0,110 % | +0,4 | +0,650 % | +1,5 | +1,2 % | +6,9 % | +1,1 | positive, sous la barre |
+| 4 jours les plus étroits de 20, crypto | 371 | +0,756 % | 0,075 % | +0,691 % | +0,9 | +0,161 % | +0,2 | +11,1 % | +2,6 % | +0,9 | positive, sous la barre |
+| 4 jours les plus étroits de 20, devises | 414 | -0,019 % | 0,008 % | -0,108 % | -1,5 | -0,073 % | -0,7 | -1,2 % | -0,9 % | -1,7 | perd même sans frais |
+| 4 jours les plus étroits de 20, indices | 1072 | +0,122 % | 0,020 % | +0,045 % | +0,3 | -0,033 % | -0,2 | +0,5 % | -0,4 % | +0,0 | ne tient pas |
+| 4 jours les plus étroits de 20, actions | 759 | +0,147 % | 0,262 % | -0,059 % | -0,2 | -0,395 % | -0,8 | -0,4 % | -4,1 % | -1,2 | perd, mangée par les frais |
 | 4 jours les plus étroits de 20, RTY (un des trois meilleurs marchés à la sélection) | 143 | +0,372 % | 0,018 % | +0,576 % | +1,7 | -0,235 % | -0,6 | +6,9 % | -3,1 % | +1,3 | ne tient pas |
-| NR7 : le jour le plus étroit de 7, ETHUSD (un des trois meilleurs marchés à la sélection) | 325 | +0,932 % | 0,083 % | +1,501 % | +1,6 | -0,908 % | -1,6 | +44,2 % | -25,5 % | +1,3 | ne tient pas |
-| 4 jours les plus étroits de 20, OIL_CRUDE (un des trois meilleurs marchés à la sélection) | 133 | +0,438 % | 0,047 % | +0,897 % | +1,5 | -1,120 % | -1,8 | +10,5 % | -11,6 % | +0,5 | ne tient pas |
+| NR7 : le jour le plus étroit de 7, ETHUSD (un des trois meilleurs marchés à la sélection) | 325 | +0,924 % | 0,083 % | +1,492 % | +1,6 | -0,912 % | -1,6 | +43,9 % | -25,6 % | +1,3 | ne tient pas |
+| 4 jours les plus étroits de 20, OIL_CRUDE (un des trois meilleurs marchés à la sélection) | 133 | +0,436 % | 0,047 % | +0,896 % | +1,5 | -1,124 % | -1,8 | +10,5 % | -11,7 % | +0,5 | ne tient pas |
 
 Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| NR7 : le jour le plus étroit de 7, marchés de la source | 4307 | -0,076 % | 0,077 % | -0,178 % | -2,5 | -0,325 % | -4,7 | -3,5 % | -6,9 % | -4,6 | perd même sans frais |
-| NR7 : le jour le plus étroit de 7, tous les marchés | 9124 | +0,063 % | 0,239 % | -0,075 % | -0,5 | -0,564 % | -3,8 | -1,3 % | -12,6 % | -2,2 | perd, mangée par les frais |
-| NR7 : le jour le plus étroit de 7, matières premières | 846 | -0,348 % | 0,263 % | -0,628 % | -2,9 | -0,817 % | -3,2 | -10,3 % | -17,1 % | -4,2 | perd même sans frais |
-| NR7 : le jour le plus étroit de 7, crypto | 2009 | +0,352 % | 0,501 % | +0,467 % | +0,7 | -0,903 % | -2,3 | +5,5 % | -25,4 % | -0,6 | ne tient pas |
+| NR7 : le jour le plus étroit de 7, marchés de la source | 4307 | -0,077 % | 0,077 % | -0,179 % | -2,6 | -0,327 % | -4,7 | -3,5 % | -6,9 % | -4,5 | perd même sans frais |
+| NR7 : le jour le plus étroit de 7, tous les marchés | 9124 | +0,058 % | 0,240 % | -0,080 % | -0,5 | -0,570 % | -3,8 | -1,4 % | -12,7 % | -2,2 | perd, mangée par les frais |
+| NR7 : le jour le plus étroit de 7, matières premières | 846 | -0,352 % | 0,263 % | -0,630 % | -2,9 | -0,824 % | -3,2 | -10,3 % | -17,2 % | -4,2 | perd même sans frais |
+| NR7 : le jour le plus étroit de 7, crypto | 2009 | +0,341 % | 0,502 % | +0,453 % | +0,7 | -0,911 % | -2,3 | +5,3 % | -25,7 % | -0,6 | ne tient pas |
 | NR7 : le jour le plus étroit de 7, devises | 1710 | +0,009 % | 0,017 % | -0,049 % | -1,0 | -0,135 % | -2,8 | -1,0 % | -2,9 % | -2,3 | perd, mangée par les frais |
-| NR7 : le jour le plus étroit de 7, indices | 1751 | -0,027 % | 0,046 % | -0,102 % | -1,1 | -0,242 % | -2,7 | -2,1 % | -5,2 % | -2,4 | perd même sans frais |
-| NR7 : le jour le plus étroit de 7, actions | 2808 | +0,069 % | 0,300 % | -0,185 % | -0,7 | -0,547 % | -1,9 | -3,2 % | -10,6 % | -1,4 | perd, mangée par les frais |
-| 4 jours les plus étroits de 20, marchés de la source | 2330 | +0,031 % | 0,076 % | -0,079 % | -1,1 | -0,216 % | -2,4 | -0,9 % | -2,4 % | -2,5 | perd, mangée par les frais |
-| 4 jours les plus étroits de 20, tous les marchés | 4962 | -0,031 % | 0,241 % | -0,405 % | -1,2 | -0,313 % | -1,7 | -3,8 % | -3,7 % | -1,6 | perd même sans frais |
-| 4 jours les plus étroits de 20, matières premières | 439 | -0,072 % | 0,266 % | -0,271 % | -1,1 | -0,708 % | -1,9 | -2,3 % | -7,7 % | -2,3 | perd même sans frais |
-| 4 jours les plus étroits de 20, crypto | 1112 | +0,344 % | 0,500 % | +0,040 % | +0,1 | -0,622 % | -1,2 | +0,3 % | -9,5 % | -0,4 | ne tient pas |
+| NR7 : le jour le plus étroit de 7, indices | 1751 | -0,027 % | 0,046 % | -0,103 % | -1,1 | -0,242 % | -2,7 | -2,1 % | -5,2 % | -2,3 | perd même sans frais |
+| NR7 : le jour le plus étroit de 7, actions | 2808 | +0,062 % | 0,301 % | -0,192 % | -0,7 | -0,555 % | -1,9 | -3,4 % | -10,7 % | -1,3 | perd, mangée par les frais |
+| 4 jours les plus étroits de 20, marchés de la source | 2330 | +0,030 % | 0,076 % | -0,080 % | -1,1 | -0,218 % | -2,4 | -0,9 % | -2,4 % | -2,5 | perd, mangée par les frais |
+| 4 jours les plus étroits de 20, tous les marchés | 4962 | -0,035 % | 0,241 % | -0,409 % | -1,2 | -0,318 % | -1,7 | -3,8 % | -3,8 % | -1,6 | perd même sans frais |
+| 4 jours les plus étroits de 20, matières premières | 439 | -0,075 % | 0,267 % | -0,275 % | -1,1 | -0,713 % | -2,0 | -2,4 % | -7,7 % | -2,3 | perd même sans frais |
+| 4 jours les plus étroits de 20, crypto | 1112 | +0,336 % | 0,501 % | +0,031 % | +0,0 | -0,632 % | -1,3 | +0,2 % | -9,6 % | -0,4 | ne tient pas |
 | 4 jours les plus étroits de 20, devises | 965 | -0,055 % | 0,017 % | -0,133 % | -2,6 | -0,162 % | -3,1 | -1,6 % | -1,9 % | -3,7 | perd même sans frais |
-| 4 jours les plus étroits de 20, indices | 926 | +0,169 % | 0,047 % | +0,061 % | +0,5 | -0,001 % | -0,0 | +0,7 % | -0,0 % | +0,2 | ne tient pas |
-| 4 jours les plus étroits de 20, actions | 1520 | -0,399 % | 0,303 % | -1,152 % | -1,2 | -0,110 % | -0,3 | -11,0 % | -1,2 % | -1,2 | perd même sans frais |
-| NR7 : le jour le plus étroit de 7, AMZN (un des trois meilleurs marchés à la sélection) | 223 | +0,724 % | 0,110 % | +0,567 % | +1,5 | +0,427 % | +0,7 | +11,0 % | +7,8 % | +1,6 | positive, sous la barre |
-| 4 jours les plus étroits de 20, AAPL (un des trois meilleurs marchés à la sélection) | 130 | +0,417 % | 0,091 % | +0,484 % | +1,3 | -0,221 % | -0,4 | +5,3 % | -2,6 % | +0,6 | ne tient pas |
-| 4 jours les plus étroits de 20, IT40 (un des trois meilleurs marchés à la sélection) | 121 | +0,652 % | 0,030 % | +0,438 % | +1,3 | +0,739 % | +1,5 | +4,5 % | +7,8 % | +1,9 | positive, sous la barre |
+| 4 jours les plus étroits de 20, indices | 926 | +0,168 % | 0,047 % | +0,060 % | +0,5 | -0,002 % | -0,0 | +0,7 % | -0,0 % | +0,2 | ne tient pas |
+| 4 jours les plus étroits de 20, actions | 1520 | -0,405 % | 0,304 % | -1,158 % | -1,2 | -0,116 % | -0,3 | -11,0 % | -1,2 % | -1,2 | perd même sans frais |
+| NR7 : le jour le plus étroit de 7, AMZN (un des trois meilleurs marchés à la sélection) | 223 | +0,723 % | 0,110 % | +0,567 % | +1,5 | +0,426 % | +0,7 | +11,0 % | +7,7 % | +1,6 | positive, sous la barre |
+| 4 jours les plus étroits de 20, AAPL (un des trois meilleurs marchés à la sélection) | 130 | +0,415 % | 0,091 % | +0,481 % | +1,3 | -0,223 % | -0,4 | +5,2 % | -2,6 % | +0,7 | ne tient pas |
+| 4 jours les plus étroits de 20, IT40 (un des trois meilleurs marchés à la sélection) | 121 | +0,651 % | 0,030 % | +0,437 % | +1,3 | +0,739 % | +1,5 | +4,5 % | +7,8 % | +1,9 | positive, sous la barre |
 
 Bougies du jour refaites sur la séance :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| NR7 : le jour le plus étroit de 7, marchés de la source | 898 | +0,014 % | 0,043 % | +0,025 % | +0,2 | -0,394 % | -1,9 | +0,5 % | -8,2 % | -1,4 | ne tient pas |
-| NR7 : le jour le plus étroit de 7, tous les marchés | 1560 | -0,089 % | 0,096 % | -0,007 % | -0,0 | -0,801 % | -3,0 | -0,2 % | -17,5 % | -1,6 | perd même sans frais |
-| NR7 : le jour le plus étroit de 7, matières premières | 239 | -0,022 % | 0,092 % | +0,329 % | +0,8 | -1,275 % | -2,0 | +6,7 % | -28,8 % | -1,0 | ne tient pas |
-| NR7 : le jour le plus étroit de 7, crypto | 165 | -0,788 % | 0,102 % | -0,951 % | -1,7 | -1,166 % | -1,3 | -27,8 % | -34,2 % | -2,2 | perd même sans frais |
-| NR7 : le jour le plus étroit de 7, devises | 177 | +0,109 % | 0,052 % | +0,087 % | +0,9 | -0,244 % | -2,7 | +1,8 % | -5,3 % | -0,5 | ne tient pas |
-| NR7 : le jour le plus étroit de 7, indices | 482 | -0,002 % | 0,015 % | -0,141 % | -1,1 | +0,030 % | +0,1 | -3,0 % | +0,6 % | -0,9 | ne tient pas |
-| NR7 : le jour le plus étroit de 7, actions | 497 | -0,044 % | 0,188 % | +0,261 % | +0,5 | -1,378 % | -1,9 | +5,5 % | -32,4 % | -0,5 | ne tient pas |
-| 4 jours les plus étroits de 20, marchés de la source | 483 | +0,007 % | 0,041 % | +0,036 % | +0,2 | -0,412 % | -1,7 | +0,4 % | -4,7 % | -0,9 | ne tient pas |
-| 4 jours les plus étroits de 20, tous les marchés | 817 | +0,040 % | 0,088 % | -0,160 % | -0,6 | -0,075 % | -0,2 | -1,8 % | -0,9 % | -0,9 | perd, mangée par les frais |
-| 4 jours les plus étroits de 20, matières premières | 125 | +0,035 % | 0,087 % | +0,279 % | +0,5 | -0,905 % | -1,4 | +3,0 % | -11,2 % | -0,5 | ne tient pas |
-| 4 jours les plus étroits de 20, crypto | 88 | -0,464 % | 0,097 % | -1,128 % | -1,4 | -0,091 % | -0,1 | -15,0 % | -2,1 % | -1,2 | perd même sans frais |
-| 4 jours les plus étroits de 20, devises | 98 | +0,083 % | 0,053 % | +0,030 % | +0,2 | -0,182 % | -1,4 | +0,3 % | -2,4 % | -0,3 | ne tient pas |
+| NR7 : le jour le plus étroit de 7, marchés de la source | 898 | +0,013 % | 0,043 % | +0,024 % | +0,2 | -0,397 % | -2,0 | +0,5 % | -8,2 % | -1,4 | ne tient pas |
+| NR7 : le jour le plus étroit de 7, tous les marchés | 1560 | -0,093 % | 0,096 % | -0,011 % | -0,1 | -0,804 % | -3,0 | -0,2 % | -17,6 % | -1,5 | perd même sans frais |
+| NR7 : le jour le plus étroit de 7, matières premières | 239 | -0,027 % | 0,093 % | +0,326 % | +0,8 | -1,286 % | -2,1 | +6,7 % | -29,0 % | -1,0 | ne tient pas |
+| NR7 : le jour le plus étroit de 7, crypto | 165 | -0,793 % | 0,102 % | -0,957 % | -1,7 | -1,173 % | -1,3 | -27,9 % | -34,4 % | -2,2 | perd même sans frais |
+| NR7 : le jour le plus étroit de 7, devises | 177 | +0,109 % | 0,053 % | +0,087 % | +0,9 | -0,244 % | -2,7 | +1,8 % | -5,3 % | -0,5 | ne tient pas |
+| NR7 : le jour le plus étroit de 7, indices | 482 | -0,003 % | 0,015 % | -0,141 % | -1,1 | +0,029 % | +0,1 | -3,0 % | +0,6 % | -0,9 | ne tient pas |
+| NR7 : le jour le plus étroit de 7, actions | 497 | -0,051 % | 0,189 % | +0,251 % | +0,4 | -1,380 % | -1,9 | +5,3 % | -32,5 % | -0,5 | ne tient pas |
+| 4 jours les plus étroits de 20, marchés de la source | 483 | +0,005 % | 0,041 % | +0,035 % | +0,2 | -0,412 % | -1,7 | +0,4 % | -4,7 % | -0,9 | ne tient pas |
+| 4 jours les plus étroits de 20, tous les marchés | 817 | +0,036 % | 0,089 % | -0,164 % | -0,6 | -0,078 % | -0,2 | -1,8 % | -1,0 % | -0,9 | perd, mangée par les frais |
+| 4 jours les plus étroits de 20, matières premières | 125 | +0,031 % | 0,087 % | +0,273 % | +0,4 | -0,906 % | -1,4 | +2,9 % | -11,2 % | -0,4 | ne tient pas |
+| 4 jours les plus étroits de 20, crypto | 88 | -0,466 % | 0,097 % | -1,128 % | -1,4 | -0,096 % | -0,1 | -15,0 % | -2,2 % | -1,2 | perd même sans frais |
+| 4 jours les plus étroits de 20, devises | 98 | +0,083 % | 0,053 % | +0,029 % | +0,2 | -0,182 % | -1,4 | +0,3 % | -2,4 % | -0,3 | ne tient pas |
 | 4 jours les plus étroits de 20, indices | 260 | -0,036 % | 0,015 % | -0,069 % | -0,4 | -0,223 % | -1,1 | -0,8 % | -2,6 % | -0,9 | perd même sans frais |
-| 4 jours les plus étroits de 20, actions | 246 | +0,285 % | 0,179 % | -0,252 % | -0,4 | +0,544 % | +0,5 | -2,6 % | +6,6 % | -0,2 | ne tient pas |
-| NR7 : le jour le plus étroit de 7, MSTR (un des trois meilleurs marchés à la sélection) | 62 | +1,949 % | 0,291 % | +3,054 % | +1,3 | -1,286 % | -0,6 | +64,9 % | -30,9 % | +1,0 | ne tient pas |
+| 4 jours les plus étroits de 20, actions | 246 | +0,276 % | 0,179 % | -0,264 % | -0,4 | +0,537 % | +0,5 | -2,8 % | +6,5 % | -0,2 | ne tient pas |
+| NR7 : le jour le plus étroit de 7, MSTR (un des trois meilleurs marchés à la sélection) | 62 | +1,922 % | 0,293 % | +3,014 % | +1,2 | -1,292 % | -0,6 | +64,0 % | -31,1 % | +1,0 | ne tient pas |
 | NR7 : le jour le plus étroit de 7, GBPUSD (un des trois meilleurs marchés à la sélection) | 61 | +0,210 % | 0,073 % | +0,124 % | +1,0 | -0,120 % | -0,6 | +2,8 % | -2,5 % | +0,3 | ne tient pas |
 | NR7 : le jour le plus étroit de 7, EU50 (un des trois meilleurs marchés à la sélection) | 58 | +0,182 % | 0,035 % | +0,323 % | +1,0 | -0,481 % | -1,2 | +6,8 % | -10,8 % | +0,3 | ne tient pas |
 
@@ -2474,7 +2453,7 @@ Bougies de 30 minutes :
 | NR7 : le jour le plus étroit de 7, crypto | 165 | -0,802 % | 0,101 % | -0,938 % | -1,7 | -1,237 % | -1,4 | -27,2 % | -36,7 % | -2,3 | perd même sans frais |
 | NR7 : le jour le plus étroit de 7, devises | 181 | +0,112 % | 0,013 % | +0,127 % | +1,4 | -0,203 % | -2,2 | +2,7 % | -4,4 % | +0,1 | ne tient pas |
 | NR7 : le jour le plus étroit de 7, indices | 479 | +0,004 % | 0,014 % | -0,126 % | -1,0 | +0,017 % | +0,1 | -2,7 % | +0,3 % | -0,9 | ne tient pas |
-| NR7 : le jour le plus étroit de 7, actions | 504 | +0,086 % | 0,173 % | +0,452 % | +0,8 | -1,366 % | -1,8 | +9,8 % | -31,9 % | -0,3 | ne tient pas |
+| NR7 : le jour le plus étroit de 7, actions | 504 | +0,085 % | 0,173 % | +0,451 % | +0,8 | -1,367 % | -1,9 | +9,8 % | -32,0 % | -0,3 | ne tient pas |
 | 4 jours les plus étroits de 20, marchés de la source | 487 | +0,034 % | 0,030 % | +0,077 % | +0,4 | -0,375 % | -1,8 | +0,9 % | -4,4 % | -0,6 | ne tient pas |
 | 4 jours les plus étroits de 20, tous les marchés | 824 | +0,113 % | 0,077 % | -0,008 % | -0,0 | -0,122 % | -0,3 | -0,1 % | -1,5 % | -0,5 | perd, mangée par les frais |
 | 4 jours les plus étroits de 20, matières premières | 126 | +0,070 % | 0,078 % | +0,312 % | +0,5 | -0,857 % | -1,3 | +3,4 % | -10,6 % | -0,3 | ne tient pas |
@@ -2951,20 +2930,20 @@ Bougies journalières du courtier (douze ans) :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| objectif à 1 fois l'amplitude, marchés de la source | 8087 | +0,087 % | 0,091 % | -0,038 % | -0,6 | -0,042 % | -0,6 | -1,0 % | -1,3 % | -1,5 | perd, mangée par les frais |
-| objectif à 1 fois l'amplitude, tous les marchés | 8087 | +0,087 % | 0,091 % | -0,038 % | -0,6 | -0,042 % | -0,6 | -1,0 % | -1,3 % | -1,5 | perd, mangée par les frais |
-| objectif à 1 fois l'amplitude, matières premières | 1333 | -0,001 % | 0,073 % | -0,046 % | -0,4 | -0,220 % | -1,4 | -1,3 % | -6,2 % | -1,3 | perd même sans frais |
+| objectif à 1 fois l'amplitude, marchés de la source | 8084 | +0,087 % | 0,091 % | -0,038 % | -0,6 | -0,041 % | -0,6 | -1,0 % | -1,2 % | -1,5 | perd, mangée par les frais |
+| objectif à 1 fois l'amplitude, tous les marchés | 8084 | +0,087 % | 0,091 % | -0,038 % | -0,6 | -0,041 % | -0,6 | -1,0 % | -1,2 % | -1,5 | perd, mangée par les frais |
+| objectif à 1 fois l'amplitude, matières premières | 1332 | -0,001 % | 0,073 % | -0,046 % | -0,4 | -0,220 % | -1,4 | -1,3 % | -6,2 % | -1,3 | perd même sans frais |
 | objectif à 1 fois l'amplitude, crypto | 1196 | +0,408 % | 0,075 % | +0,424 % | +1,6 | -0,008 % | -0,0 | +20,8 % | -0,5 % | +1,1 | ne tient pas |
 | objectif à 1 fois l'amplitude, devises | 1114 | +0,002 % | 0,008 % | -0,029 % | -1,1 | -0,023 % | -0,7 | -0,9 % | -0,7 % | -1,3 | perd, mangée par les frais |
-| objectif à 1 fois l'amplitude, indices | 2576 | -0,047 % | 0,020 % | -0,062 % | -1,1 | -0,181 % | -2,8 | -1,7 % | -4,8 % | -2,8 | perd même sans frais |
-| objectif à 1 fois l'amplitude, actions | 1868 | +0,181 % | 0,262 % | -0,346 % | -1,8 | +0,157 % | +0,8 | -5,4 % | +4,3 % | -1,2 | ne tient pas |
-| objectif à 2 fois l'amplitude, marchés de la source | 6867 | +0,146 % | 0,094 % | -0,013 % | -0,1 | -0,019 % | -0,2 | -0,3 % | -0,5 % | -0,8 | perd, mangée par les frais |
-| objectif à 2 fois l'amplitude, tous les marchés | 6867 | +0,146 % | 0,094 % | -0,013 % | -0,1 | -0,019 % | -0,2 | -0,3 % | -0,5 % | -0,8 | perd, mangée par les frais |
-| objectif à 2 fois l'amplitude, matières premières | 1162 | +0,003 % | 0,073 % | -0,023 % | -0,2 | -0,326 % | -1,4 | -0,6 % | -8,0 % | -1,0 | perd, mangée par les frais |
+| objectif à 1 fois l'amplitude, indices | 2575 | -0,047 % | 0,020 % | -0,062 % | -1,1 | -0,181 % | -2,8 | -1,7 % | -4,8 % | -2,8 | perd même sans frais |
+| objectif à 1 fois l'amplitude, actions | 1867 | +0,182 % | 0,262 % | -0,346 % | -1,8 | +0,161 % | +0,8 | -5,4 % | +4,4 % | -1,2 | ne tient pas |
+| objectif à 2 fois l'amplitude, marchés de la source | 6866 | +0,146 % | 0,094 % | -0,013 % | -0,1 | -0,019 % | -0,2 | -0,3 % | -0,5 % | -0,8 | perd, mangée par les frais |
+| objectif à 2 fois l'amplitude, tous les marchés | 6866 | +0,146 % | 0,094 % | -0,013 % | -0,1 | -0,019 % | -0,2 | -0,3 % | -0,5 % | -0,8 | perd, mangée par les frais |
+| objectif à 2 fois l'amplitude, matières premières | 1161 | +0,003 % | 0,073 % | -0,023 % | -0,1 | -0,326 % | -1,4 | -0,6 % | -8,0 % | -1,0 | perd, mangée par les frais |
 | objectif à 2 fois l'amplitude, crypto | 998 | +0,482 % | 0,075 % | +0,586 % | +1,4 | -0,196 % | -0,8 | +23,6 % | -9,4 % | +0,6 | ne tient pas |
 | objectif à 2 fois l'amplitude, devises | 909 | -0,003 % | 0,008 % | -0,051 % | -1,3 | -0,063 % | -1,3 | -1,3 % | -1,7 % | -1,9 | perd même sans frais |
 | objectif à 2 fois l'amplitude, indices | 2176 | -0,025 % | 0,020 % | -0,109 % | -1,2 | -0,143 % | -1,6 | -2,5 % | -3,2 % | -2,7 | perd même sans frais |
-| objectif à 2 fois l'amplitude, actions | 1622 | +0,356 % | 0,266 % | -0,242 % | -0,9 | +0,363 % | +1,3 | -3,3 % | +8,6 % | +0,0 | ne tient pas |
+| objectif à 2 fois l'amplitude, actions | 1622 | +0,355 % | 0,266 % | -0,243 % | -0,9 | +0,363 % | +1,3 | -3,3 % | +8,6 % | +0,0 | ne tient pas |
 | objectif à 2 fois l'amplitude, TSLA (un des trois meilleurs marchés à la sélection) | 274 | +1,036 % | 0,051 % | +1,045 % | +2,2 | +0,674 % | +0,9 | +24,0 % | +16,1 % | +2,1 | positive, sous la barre |
 | objectif à 1 fois l'amplitude, ETHUSD (un des trois meilleurs marchés à la sélection) | 577 | +0,647 % | 0,083 % | +0,860 % | +1,9 | -0,108 % | -0,4 | +42,2 % | -6,0 % | +1,4 | ne tient pas |
 | objectif à 1 fois l'amplitude, TSLA (un des trois meilleurs marchés à la sélection) | 325 | +0,663 % | 0,051 % | +0,506 % | +1,6 | +0,719 % | +1,5 | +13,6 % | +20,7 % | +2,0 | positive, sous la barre |
@@ -2979,7 +2958,7 @@ Bougies journalières de marchés hors univers, jamais regardés pendant la mise
 | objectif à 1 fois l'amplitude, crypto | 3405 | +0,233 % | 0,501 % | -0,219 % | -0,7 | -0,414 % | -2,9 | -4,4 % | -19,5 % | -1,6 | perd, mangée par les frais |
 | objectif à 1 fois l'amplitude, devises | 2447 | -0,022 % | 0,017 % | -0,063 % | -3,1 | -0,052 % | -1,9 | -1,8 % | -1,6 % | -3,7 | perd même sans frais |
 | objectif à 1 fois l'amplitude, indices | 2075 | +0,041 % | 0,046 % | -0,023 % | -0,5 | -0,063 % | -1,0 | -0,6 % | -1,6 % | -1,4 | perd, mangée par les frais |
-| objectif à 1 fois l'amplitude, actions | 3704 | -0,003 % | 0,293 % | -0,290 % | -2,6 | -0,385 % | -2,8 | -6,4 % | -10,5 % | -3,6 | perd même sans frais |
+| objectif à 1 fois l'amplitude, actions | 3704 | -0,003 % | 0,293 % | -0,289 % | -2,6 | -0,385 % | -2,8 | -6,4 % | -10,5 % | -3,6 | perd même sans frais |
 | objectif à 2 fois l'amplitude, marchés de la source | 10774 | +0,022 % | 0,249 % | -0,269 % | -2,4 | -0,328 % | -3,2 | -5,2 % | -8,9 % | -2,8 | perd, mangée par les frais |
 | objectif à 2 fois l'amplitude, tous les marchés | 10774 | +0,022 % | 0,249 % | -0,269 % | -2,4 | -0,328 % | -3,2 | -5,2 % | -8,9 % | -2,8 | perd, mangée par les frais |
 | objectif à 2 fois l'amplitude, matières premières | 895 | -0,245 % | 0,259 % | -0,532 % | -3,1 | -0,632 % | -2,9 | -9,4 % | -13,4 % | -4,5 | perd même sans frais |
