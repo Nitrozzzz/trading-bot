@@ -124,8 +124,8 @@ def held(b: Bars, plan: dict, days: int = 0, bailout: bool = False) -> dict | No
                     out, t_out = b.c[j], b.tend[j]
                 if out is not None:
                     break
-            if out is None:   # encore ouverte à la fin des cours : pas comptée
-                break
+            if out is None:   # encore ouverte à la fin des cours : comptée au dernier cours, comme dans le moteur
+                out, t_out = b.c[j], b.tend[j]
         rows.append((i, j, way, price, out, legs["minute"][k], t_out))
         free = j + (t_out > b.tmin[j])   # sortie à l'ouverture : la bougie reste jouable
     if not rows:

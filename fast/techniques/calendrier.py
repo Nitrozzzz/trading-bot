@@ -138,8 +138,8 @@ def sessions(b: Bars) -> tuple[np.ndarray, np.ndarray]:
 def held(b: Bars, spots: np.ndarray, block: np.ndarray) -> dict:
     """Le plan qui tient un achat pendant chaque bloc de jours de bourse. `block` donne à chaque jour de bourse le
     numéro de son bloc, ou -1 : achat à la clôture du jour de bourse qui précède le bloc, vente à la clôture de son
-    dernier jour. Deux blocs qui se touchent font deux trades. Le dernier jour des données n'ouvre ni ne ferme rien :
-    il faudrait la date du jour suivant."""
+    dernier jour. Deux blocs qui se touchent font deux trades. Le dernier jour des données n'ouvre rien (il
+    faudrait la date du jour suivant) ; un bloc encore tenu ce jour-là est compté à sa clôture par le moteur."""
     turn = block[1:] != block[:-1]
     buy, leave = np.zeros(len(b), dtype=bool), np.zeros(len(b), dtype=bool)
     buy[spots[:-1][turn & (block[1:] >= 0)]] = True

@@ -184,7 +184,8 @@ def test_scale_in_weighs_each_buy_and_sells_everything_together():
     assert list(book["entry"]) == [0, 1, 2] and list(book["exit"]) == [3, 3, 3]
     assert np.allclose(book["gross"], [0.1 * (98 / 100 - 1), 0.2 * (98 / 96 - 1), 0.3 * (98 / 92 - 1)])
     assert np.allclose(book["steps"], [0.3, 0.4, 0.3])
-    assert repli.scale_in(b, start, lambda j, last: False, np.zeros(5, bool), (1.0,)) is None   # jamais fermée : pas comptée
+    still = repli.scale_in(b, start, lambda j, last: False, np.zeros(5, bool), (1.0,))   # jamais fermée : comptée au dernier cours
+    assert list(still["entry"]) == [0] and list(still["exit"]) == [4] and np.allclose(still["gross"], 98 / 100 - 1)
 
 
 def test_ibs_pairs_buys_the_weakest_close_and_sells_the_strongest():
@@ -203,7 +204,8 @@ def test_smash_day_enters_the_next_day_only_and_reverses_on_the_opposite_signal(
               (96.5, 97, 95, 96), (96, 99, 96, 98.5),       # clôture au-dessus du haut de la veille (97) : vente stop à 96 demain, rien à l'achat
               (98.5, 99, 98, 98.5)])
     book = traders.play(b, repli.smash(b, n=0))
-    assert list(book["way"]) == [1.0] and list(book["price_in"]) == [101.0] and list(book["price_out"]) == [97.0]
+    # la vente née du retournement est encore ouverte à la fin des cours : comptée au dernier cours
+    assert list(book["way"]) == [1.0, -1.0] and list(book["price_in"]) == [101.0, 97.0] and list(book["price_out"]) == [97.0, 98.5]
     alone = traders.play(b, repli.smash(b, n=0, sides="long"))
     assert list(alone["entry"]) == [2] and list(alone["exit"]) == [3]
     assert repli.smash(b, n=0)["reverse"] and not repli.smash(b, n=0, sides="long")["reverse"]

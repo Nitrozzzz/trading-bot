@@ -109,8 +109,10 @@ def mardi_actions(b: Bars) -> dict:
 
 def scale_in(b: Bars, start: np.ndarray, more, leave: np.ndarray, parts: tuple[float, ...]) -> dict | None:
     """Achats en plusieurs fois, tous à la clôture : `start` ouvre la première part, `more(bougie, dernier prix
-    d'achat)` ajoute la suivante, `leave` ferme tout. Chaque part est une ligne, pesée par sa taille."""
-    entry, exit_, weight = [], [], []
+    d'achat)` ajoute la suivante, `leave` ferme tout. Chaque part est une ligne, pesée par sa taille ; les parts d'une
+    position comptent pour un seul essai (`first`). Une position encore ouverte à la fin des cours est comptée au
+    dernier cours : sans stop, c'est là que se cachent les perdants."""
+    entry, exit_, weight, first = [], [], [], []
     spots, i, n = np.flatnonzero(start), 0, len(b)
     while True:
         k = int(np.searchsorted(spots, i))
@@ -122,14 +124,17 @@ def scale_in(b: Bars, start: np.ndarray, more, leave: np.ndarray, parts: tuple[f
             if len(lots) < len(parts) and more(j, b.c[lots[-1]]):
                 lots.append(j)
             j += 1
-        if j >= n:   # encore ouverte à la fin des cours : pas comptée
+        j = min(j, n - 1)
+        lots = [x for x in lots if x < j]   # une part achetée à la toute dernière clôture n'a rien à compter
+        if not lots:
             break
         entry += lots
         exit_ += [j] * len(lots)
         weight += parts[:len(lots)]
+        first += [lots[0]] * len(lots)
         i = j
     entry, exit_ = np.array(entry, dtype=np.int64), np.array(exit_, dtype=np.int64)
-    return book_of(b, entry, exit_, np.ones(len(entry)), b.c[entry], b.c[exit_], b.tend[entry], b.tend[exit_], weight=weight)
+    return book_of(b, entry, exit_, np.ones(len(entry)), b.c[entry], b.c[exit_], b.tend[entry], b.tend[exit_], weight=weight, first=first)
 
 
 def connors(b: Bars, rule: str = "cumul", level: float = 35):

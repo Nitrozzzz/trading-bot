@@ -44,6 +44,7 @@ EXTRA = ["SOLUSD", "XRPUSD", "LTCUSD", "ADAUSD", "DOGEUSD", "BNBUSD", "AVAXUSD",
          "AAPL", "MSFT", "AMZN", "META", "GOOGL", "NFLX", "INTC", "AVGO", "MU", "UBER", "BABA", "RIOT", "MARA"]
 MIN_RISK = 3.0   # distance entre l'entrée et le stop d'au moins trois écarts achat-vente (comme l'explorateur)
 EDGE_T = 2.0     # « fait mieux que le marché » : t d'au moins 2 une fois retirée la pente du marché
+UNSURE = 0.1     # part des trades stoppés dans leur bougie d'entrée au-delà de laquelle une perte brute ne prouve rien
 CUTS = {"jour": pd.Timestamp("2023-01-01", tz="UTC"), "ailleurs": pd.Timestamp("2023-01-01", tz="UTC"),
         "seance": pd.Timestamp("2026-01-01", tz="UTC"),
         "demi-heure": pd.Timestamp("2026-01-01", tz="UTC")}   # comme lab.py ; à la minute : les deux premiers tiers
@@ -291,8 +292,11 @@ def play(b: Bars, plan: dict) -> dict | None:
             best_price = max(best_price, h[j]) if way > 0 else min(best_price, l[j])
             fresh = ""
             j += 1
-        if done is None:      # fin des cours : la position ouverte n'est pas comptée
-            break
+        if done is None:      # fin des cours : la position ouverte est comptée au dernier cours, sinon une règle sans stop
+            j = n - 1         # cacherait ses perdants en cours et une règle de tendance ses gagnants
+            if entry == j and mode == "close":
+                break         # achetée à la toute dernière clôture : rien à compter
+            done = (c[j], tend[j], "fin des cours")
         price_out, t_out, why = done
         for key, value in (("entry", entry), ("exit", j), ("way", way), ("price_in", price), ("price_out", price_out),
                            ("t_in", t_in), ("t_out", t_out), ("steps", j - entry + (0 if mode == "close" else 1)), ("why", why)):
@@ -310,8 +314,8 @@ def play(b: Bars, plan: dict) -> dict | None:
     return {"minute": t_in, "out": t_out, "way": way, "entry": entry, "exit": exit_, "price_in": price_in, "price_out": price_out,
             "gross": way * (price_out / price_in - 1),
             "cost": (b.sp[entry] + b.sp[exit_]) / 2 / price_in, "nights": lab.nights(t_in, t_out),
-            "steps": np.array(out["steps"], dtype=float), "why": np.array(out["why"]),
-            "kind": np.full(len(entry), b.kind), "epic": np.full(len(entry), b.epic)}
+            "steps": np.array(out["steps"], dtype=float), "why": np.array(out["why"]), "weight": np.ones(len(entry)),
+            "anchor": t_in, "first": entry, "kind": np.full(len(entry), b.kind), "epic": np.full(len(entry), b.epic)}
 
 
 def net(book: dict) -> np.ndarray:
@@ -323,12 +327,27 @@ def net(book: dict) -> np.ndarray:
     return book["gross"] - book["cost"] + rate * book["nights"]
 
 
-def drift(b: Bars, cut: int) -> tuple[float, float]:
-    """Pente du marché : rendement moyen d'une bougie à la suivante, sur la sélection puis sur le contrôle."""
-    step = b.c[1:] / b.c[:-1] - 1
-    early = b.tend[1:] < cut
-    mean = lambda x: float(x.mean()) if len(x) else 0.0
-    return mean(step[early]), mean(step[~early])
+def bench(b: Bars, cut: int, book: dict, ctx: tuple[np.ndarray, np.ndarray] | None = None) -> np.ndarray:
+    """Ce qu'aurait gagné, sur les bougies de chaque trade, un acheteur sans règle : la hausse moyenne du marché dans la
+    même période (sélection ou contrôle) et le même contexte (tendance, agitation, voir context()). La hausse d'une
+    bougie est comptée en deux morceaux, le saut depuis la clôture d'avant puis l'intérieur de la bougie, et la première
+    bougie d'une journée a sa propre moyenne : sur un indice, la nuit monte et la séance non. Une bougie tenue en partie
+    (ordre servi en cours de bougie, sortie à l'ouverture) ne compte que pour sa part."""
+    n = len(b)
+    gap, inner = np.r_[0.0, b.o[1:] / b.c[:-1] - 1], b.c / b.o - 1
+    trend, busy = ctx if ctx is not None else (np.zeros(n), np.zeros(n))
+    cell = ((b.tend >= cut) * 18 + np.nan_to_num(trend, nan=2).astype(int) * 6 + np.nan_to_num(busy, nan=2).astype(int) * 2 + b.first)
+    count = np.maximum(np.bincount(cell, minlength=36), 1)
+    usual = lambda x: (np.bincount(cell, weights=x, minlength=36) / count)[cell]
+    gaps, inners = usual(gap), usual(inner)
+    G, I = np.cumsum(gaps), np.cumsum(inners)
+    i, j = book["entry"], book["exit"]
+    wide = np.maximum(b.tend - b.tmin, 1)
+    start = np.clip((b.tend[i] - book["minute"]) / wide[i], 0, 1)    # part de la bougie d'entrée tenue
+    end = np.clip((book["out"] - b.tmin[j]) / wide[j], 0, 1)            # part de la bougie de sortie tenue
+    same = inners[i] * np.clip(start + end - 1, 0, 1)
+    apart = start * inners[i] + (G[j] - G[i]) + (I[np.maximum(j - 1, i)] - I[i]) + end * inners[j]
+    return book["weight"] * np.where(i == j, same, apart)
 
 
 def join(parts: list[dict]) -> dict | None:
@@ -340,21 +359,24 @@ def join(parts: list[dict]) -> dict | None:
 
 def measure(book: dict, cut: int, markets: int) -> dict:
     """Bilan d'un lot de trades : la mesure de lab.py (net moyen et t par bloc de temps, sélection puis contrôle),
-    plus le résultat par an et par marché, et le t de ce qui reste une fois retirée la pente du marché."""
-    result = net(book)
-    hold = float(np.median(book["out"] - book["minute"]))
+    plus le résultat par an et par marché, et la même mesure pour ce qui dépasse l'acheteur sans règle (bench()).
+    Les blocs partent du début de la position : les parts d'un achat en plusieurs fois ne font qu'un essai."""
+    result, start = net(book), book["anchor"]
+    hold = float(np.median(book["out"] - start))
     width = lab.block(int(max(hold, 1)))
-    out = lab.measure(book["minute"], result, cut, width)
-    edge = lab.measure(book["minute"], result - book["way"] * book["bench"], cut, width)
-    for label, keep in (("sel", book["minute"] < cut), ("ctl", book["minute"] >= cut)):
-        span = book["minute"][keep]
-        years = max((span.max() - span.min()) / 525_960, 0.25) if len(span) else 1.0
-        out[f"{label}_an"] = float(result[keep].sum() / years / markets * 100) if len(span) else float("nan")
-        out[f"{label}_edge_t"] = edge[f"{label}_t"]
-    whole = lab.measure(book["minute"], result - book["way"] * book["bench"], int(book["minute"].max()) + 1, width)
+    out = lab.measure(start, result, cut, width)
+    over = result - book["way"] * book["bench"]
+    edge = lab.measure(start, over, cut, width)
+    for label, keep in (("sel", start < cut), ("ctl", start >= cut)):
+        # par an : sur toute la durée des cours du marché dans la période, pas du premier au dernier trade
+        out[f"{label}_an"] = float((result[keep] / book["years"][keep]).sum() / markets * 100) if keep.any() else float("nan")
+        out[f"{label}_edge_net"], out[f"{label}_edge_t"] = edge[f"{label}_net"], edge[f"{label}_t"]
+    whole = lab.measure(start, over, int(start.max()) + 1, width)
+    # un ordre servi dans la bougie puis stoppé dans la même : le banc compte le pire cas, la vraie suite est inconnue
+    unsure = (book["exit"] == book["entry"]) & (book["out"] == book["minute"]) & (book["gross"] < 0)
     return {**out, "trades": int(len(result)), "brut_pct": float(book["gross"].mean() * 100), "cout_pct": float(book["cost"].mean() * 100),
             "gagnants": float((result > 0).mean()), "tenue_h": hold / 60, "edge_t": whole["sel_t"],
-            "long_pct": float((book["way"] > 0).mean() * 100)}
+            "long_pct": float((book["way"] > 0).mean() * 100), "stop_bougie": float(unsure.mean())}
 
 
 # --- Le catalogue et sa mesure -----------------------------------------------------
@@ -391,19 +413,23 @@ def scopes(books: dict[str, dict], home: tuple[str, ...]) -> list[tuple[str, str
     return out
 
 
-def book_of(b: Bars, entry, exit_, way, price_in, price_out, t_in, t_out, steps=None, weight=None) -> dict | None:
+def book_of(b: Bars, entry, exit_, way, price_in, price_out, t_in, t_out, steps=None, weight=None, first=None) -> dict | None:
     """Des trades calculés à la main (achats en plusieurs fois, paniers) dans la forme que rend play(). `weight` :
-    part de la position engagée par ligne ; le coût et les nuits sont comptés sur cette part."""
+    part de la position engagée par ligne ; le coût et les nuits sont comptés sur cette part. `first` : la bougie où
+    la position de chaque ligne a commencé (achats en plusieurs fois) ; les parts d'une même position comptent alors
+    pour un seul essai, dans le contexte du premier achat."""
     entry, exit_ = np.asarray(entry, dtype=np.int64), np.asarray(exit_, dtype=np.int64)
     if not len(entry):
         return None
     way, price_in, price_out = (np.asarray(x, dtype=float) for x in (way, price_in, price_out))
     t_in, t_out = np.asarray(t_in, dtype=np.int64), np.asarray(t_out, dtype=np.int64)
     weight = np.ones(len(entry)) if weight is None else np.asarray(weight, dtype=float)
+    first = entry if first is None else np.asarray(first, dtype=np.int64)
     return {"minute": t_in, "out": t_out, "way": way, "entry": entry, "exit": exit_, "price_in": price_in, "price_out": price_out,
             "gross": weight * way * (price_out / price_in - 1), "cost": weight * (b.sp[entry] + b.sp[exit_]) / 2 / price_in,
             "nights": weight * lab.nights(t_in, t_out), "steps": weight * (np.asarray(steps, dtype=float) if steps is not None else exit_ - entry),
-            "why": np.full(len(entry), "calcul"), "kind": np.full(len(entry), b.kind), "epic": np.full(len(entry), b.epic)}
+            "why": np.full(len(entry), "calcul"), "weight": weight, "anchor": np.where(first == entry, t_in, b.tend[first]),
+            "first": first, "kind": np.full(len(entry), b.kind), "epic": np.full(len(entry), b.epic)}
 
 
 def wanted(technique: Technique, markets: dict[str, Bars]) -> dict[str, Bars]:
@@ -432,18 +458,22 @@ def study(technique: Technique, markets: dict[str, Bars], cut: int, source: str 
     simple d'une règle, la garder seulement quand le marché monte, ou seulement à l'achat."""
     rows = []
     for position, (label, params) in enumerate(technique.variants.items()):
-        books = books_of(technique, markets, params)
+        books, seen = books_of(technique, markets, params), set()
         for epic, book in books.items():
-            early, late = drift(markets[epic], cut)
-            book["bench"] = np.where(book["minute"] < cut, early, late) * book["steps"]
-            if contexts is not None:
-                book["trend"], book["busy"] = (x[book["entry"]] for x in contexts[epic])
+            b = markets[epic]
+            book["bench"] = bench(b, cut, book, contexts[epic] if contexts is not None else None)
+            spans = max((cut - b.tmin[0]) / 525_960, 0.25), max((b.tend[-1] - cut) / 525_960, 0.25)
+            book["years"] = np.where(book["anchor"] < cut, *spans)
+            if contexts is not None:   # le contexte du début de la position
+                book["trend"], book["busy"] = (x[book["first"]] for x in contexts[epic])
         for scope, name, epics in scopes(books, technique.home):
             book = join([books[e] for e in epics])
             if book is None:
                 continue
+            same = (len(book["minute"]), int(book["minute"].sum()), round(float(book["gross"].sum()), 12))
             row = {"technique": technique.key, "nom": technique.name, "variante": label, "origine": position == 0,
-                   "source": source, "portee": scope, "lot": name, "marches": len(epics)}
+                   "source": source, "portee": scope, "lot": name, "marches": len(epics), "doublon": same in seen}
+            seen.add(same)   # le même paquet de trades sous un autre nom de lot (une technique qui ne joue qu'une classe)
             rows.append({**row, "contexte": "tout", **measure(book, cut, len(epics))})
             if contexts is None or scope == "marche":
                 continue
@@ -451,7 +481,7 @@ def study(technique: Technique, markets: dict[str, Bars], cut: int, source: str 
                     "marché calme": book["busy"] == 0, "marché agité": book["busy"] == 1,
                     "achats seuls": book["way"] > 0, "ventes seules": book["way"] < 0}
             for context_name, keep in kept.items():
-                if 5 <= keep.sum() < len(keep):   # un contexte qui garde tout n'est pas une adaptation
+                if 5 <= keep.sum() <= 0.9 * len(keep):   # un contexte qui garde presque tout n'est pas une adaptation
                     rows.append({**row, "contexte": context_name, **measure({k: v[keep] for k, v in book.items()}, cut, len(epics))})
         progress(f"{technique.key} / {label} : {sum(len(v['minute']) for v in books.values())} trades sur {len(books)} marchés")
     return rows
@@ -478,9 +508,46 @@ def context(b: Bars) -> tuple[np.ndarray, np.ndarray]:
 
 
 def verdicts(table: pd.DataFrame) -> pd.DataFrame:
-    """Même barre que lab.py, plus « mieux que le marché » : le t hors pente du marché, sur toute la période."""
-    table = lab.verdicts(table)
-    return table.assign(mieux=table["edge_t"] >= EDGE_T)
+    """La barre de lab.py (assez de jours, net positif, t d'au moins SELECT_T sur la sélection puis CONTROL_T sur le
+    contrôle), demandée deux fois : pour le net, et pour ce qui dépasse l'acheteur sans règle (bench()). Sans la
+    seconde, acheter n'importe quand un marché qui monte passe la barre : rejoué sur des marchés fabriqués qui montent
+    autant que les vrais mais sans aucune régularité, tout le catalogue donnait autant de lignes « confirmées » que les
+    vrais cours. `passe` : la ligne gagne sur les deux périodes au sens de lab.py, avec ou sans le marché."""
+    days = table["sel_days"] >= lab.MIN_DAYS[0]
+    raw = days & (table["sel_net"] > 0) & (table["sel_t"] >= lab.SELECT_T)
+    kept = raw & (table["sel_edge_t"] >= lab.SELECT_T)
+    late = (table["ctl_days"] >= lab.MIN_DAYS[1]) & (table["ctl_net"] > 0) & (table["ctl_t"] >= lab.CONTROL_T)
+    return table.assign(jugee=days, retenue=kept, confirmee=kept & late & (table["ctl_edge_t"] >= lab.CONTROL_T),
+                        passe=raw & late, mieux=table["edge_t"] >= EDGE_T)
+
+
+CRYPTO_FROM = pd.Timestamp("2018-01-01", tz="UTC")
+HOLE = pd.Timedelta(days=10)
+COARSE = 0.003
+
+
+def clean(frame: pd.DataFrame, kind: str) -> pd.DataFrame:
+    """Écarte des bougies journalières du courtier ce qui n'est pas un vrai cours, trouvé en vérifiant les lignes
+    gagnantes : (1) la bougie qui s'écarte de plus de 60 % de la veille et y revient aux deux tiers le lendemain
+    (Nvidia cotée dix fois moins cher le 10 juin 2024, jour de la division du titre) ; (2) la crypto d'avant 2018,
+    dont les bougies ne se suivent pas (l'ouverture ne reprend pas la clôture de la veille, volumes minuscules) ;
+    (3) tout ce qui précède le dernier trou de plus de dix jours ; (4) tout ce qui précède la dernière période où le
+    pas de cotation dépasse 0,3 % du prix (actions à quelques dollars une fois les divisions du titre remontées dans
+    le passé : un centime y vaut 2 % et une clôture « au plus bas de la bougie » n'y veut rien dire)."""
+    c = frame["close"].to_numpy(float)
+    if len(c) > 2:
+        move, back = np.log(c[1:-1] / c[:-2]), np.log(c[2:] / c[:-2])
+        frame = frame[~np.r_[False, (np.abs(move) > math.log(1.6)) & (np.abs(back) < np.abs(move) / 3), False]]
+    if kind == "CRYPTOCURRENCIES":
+        frame = frame[frame.index >= CRYPTO_FROM]
+    holes = np.flatnonzero(frame.index[1:] - frame.index[:-1] > HOLE)
+    if len(holes):
+        frame = frame.iloc[holes[-1] + 1:]
+    c = frame["close"].to_numpy(float)
+    decimals = np.array([next((d for d in range(7) if abs(x * 10 ** d - round(x * 10 ** d)) < 1e-6 * max(1.0, x * 10 ** d)), 6) for x in c])
+    tick = pd.Series(10.0 ** -decimals).rolling(50, min_periods=20).min().to_numpy()   # le pas le plus fin vu autour
+    coarse = np.flatnonzero(tick / c > COARSE)
+    return frame.iloc[coarse[-1] + 1:] if len(coarse) else frame
 
 
 # --- Cours -------------------------------------------------------------------------
@@ -490,7 +557,7 @@ def load_daily(root: Path = universe.DATA_DIR, extra: bool = False) -> dict[str,
     séance (avec un trou de nuit, sans volume) jusqu'à fin 2018 pour les indices américains et les actions, fin 2017
     pour l'or, fin 2019 pour les devises, fin 2023 pour l'Allemagne 40 ; de minuit à minuit UTC ensuite. La courte
     bougie du dimanche soir est fondue dans celle du lundi et la dernière bougie (journée en cours au téléchargement)
-    est écartée. L'écart
+    est écartée, comme ce que clean() ne tient pas pour un vrai cours. L'écart
     achat-vente est celui d'aujourd'hui à la clôture de minuit (médiane des 250 dernières bougies), appliqué à toute
     la période comme dans lab.py : l'écart coté des vieilles bougies est absent ou aberrant (0,5 % sur l'EUR/USD en
     2018 et 2019), et la question est ce que la règle coûterait maintenant. `extra` : les marchés hors univers
@@ -507,7 +574,7 @@ def load_daily(root: Path = universe.DATA_DIR, extra: bool = False) -> dict[str,
         frame = pd.read_csv(path, index_col=0)
         frame.index = pd.to_datetime(frame.index, utc=True)
         frame = frame[~frame.index.duplicated()].sort_index().iloc[:-1]
-        frame = frame[frame["close"] > 0]
+        frame = clean(frame[frame["close"] > 0], kind)
         if kind != "CRYPTOCURRENCIES":   # la crypto cote sept jours sur sept : rien à fondre
             frame = merge_weekend(frame)
         quoted = (frame["spread"] / frame["close"])[frame["spread"] > 0].tail(250).median()
@@ -645,14 +712,19 @@ def verdict(row: dict) -> str:
     if not row["jugee"]:
         return "trop peu de trades"
     if row["confirmee"]:
-        return "confirmée" if row["mieux"] else "confirmée, portée par le marché"
+        return "confirmée"
     if row["retenue"]:
-        short = row["ctl_days"] < lab.MIN_DAYS[1] and row["ctl_net"] > 0 and row["ctl_t"] >= lab.CONTROL_T
+        short = (row["ctl_days"] < lab.MIN_DAYS[1] and row["ctl_net"] > 0 and row["ctl_t"] >= lab.CONTROL_T
+                 and row["ctl_edge_t"] >= lab.CONTROL_T)
         return "gagne aussi au contrôle, trop court pour compter" if short else "pas confirmée"
+    if row["passe"]:
+        return "gagne avec le marché, pas mieux que lui"
     if row["sel_net"] > 0 and row["ctl_net"] > 0:
         return "positive, sous la barre"
     if row["sel_net"] <= 0 and row["ctl_net"] <= 0:
-        return "perd, mangée par les frais" if row["brut_pct"] > 0 else "perd même sans frais"
+        if row["brut_pct"] > 0:
+            return "perd, mangée par les frais"
+        return "perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines" if row["stop_bougie"] >= UNSURE else "perd même sans frais"
     return "ne tient pas"
 
 
@@ -682,10 +754,17 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
              "Tout est compté comme en direct : écart achat-vente payé à l'entrée et à la sortie, nuits financées, une position à "
              "la fois par marché. Quand une bougie touche à la fois le stop et l'objectif, le stop passe. Quand un achat et une "
              "vente à égale distance de l'ouverture sont touchés dans la même bougie, l'ordre réel est inconnu : une bougie sur "
-             "deux pour chaque sens. « Brut » : résultat moyen "
-             "d'un trade sans aucuns frais. « Net » : après frais. « Par an » : somme des nets sur un an, par marché, sans levier. "
+             "deux pour chaque sens. Une position encore ouverte à la fin des cours est comptée au dernier cours. « Brut » : "
+             "résultat moyen d'un trade sans aucuns frais. « Net » : après frais. « Par an » : somme des nets rapportée à la "
+             "durée des cours, par marché, sans levier. "
              "Sur les bougies journalières, l'écart compté est celui que le courtier cote aujourd'hui à minuit UTC, appliqué à "
-             "toute la période : les premières années en sont un peu flattées.", "",
+             "toute la période : les premières années en sont flattées, surtout en crypto, où l'écart coté valait quatre à "
+             "treize fois celui d'aujourd'hui entre 2018 et 2023.", "",
+             "Ce qui n'est pas un vrai cours est écarté des bougies journalières : la bougie isolée qui s'écarte de plus de "
+             "60 % de ses voisines (Nvidia cotée dix fois moins cher le 10 juin 2024), la crypto d'avant 2018 (bougies qui ne "
+             "se suivent pas), ce qui précède un trou de plus de dix jours, et les années où le cours d'une action, une fois "
+             "ses divisions remontées dans le passé, est si bas qu'un centime y pèse plus de 0,3 %. Restent des bougies de "
+             "2017 dont le prix vendeur est faux (écart coté négatif) : leur cours milieu peut être décalé de moitié de cet écart.", "",
              "Les bougies journalières du courtier ne sont pas les mêmes sur toute la période : jusqu'à fin 2018 pour la plupart "
              "des marchés (fin 2023 pour l'Allemagne 40) ce sont des bougies de séance, ensuite elles vont de minuit à minuit UTC "
              "et leur clôture tombe en soirée à New York. Une règle « à la clôture » ne mesure donc pas tout à fait la même chose "
@@ -693,12 +772,23 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
              f"Une ligne est retenue si elle gagne sur la période de sélection avec un t d'au moins {fr(lab.SELECT_T, 0, False)} "
              f"({lab.MIN_DAYS[0]} jours de trades au moins), puis confirmée si elle gagne encore sur la période de contrôle, que la "
              f"sélection n'a pas vue, avec un t d'au moins {fr(lab.CONTROL_T, 0, False)} ({lab.MIN_DAYS[1]} jours au moins). "
-             "« t hors marché » : le même calcul une fois retiré ce qu'aurait rapporté le simple fait d'être dans le marché aussi "
-             f"longtemps, dans le même sens. Sous {fr(EDGE_T, 0, False)}, une ligne qui gagne est « portée par le marché » : acheter un "
-             "indice qui monte gagne quelle que soit la règle. « Gagne aussi au contrôle, trop court pour compter » : le "
+             "La barre est demandée deux fois : pour le gain net, et pour ce qui dépasse l'acheteur sans règle, c'est-à-dire "
+             "quelqu'un qui aurait tenu le même marché pendant les mêmes bougies, dans la même situation (au-dessus ou sous "
+             "sa moyenne 200 jours, calme ou agité), sans autre raison. « t hors marché » : le t de ce surplus sur toute la "
+             "période. Sans cette seconde barre, acheter n'importe quand un marché qui monte passe pour une technique : "
+             "rejoué sur des marchés fabriqués qui montent autant que les vrais mais sans aucune régularité, le catalogue "
+             "entier donnait autant de lignes « confirmées » que les vrais cours. « Gagne avec le marché, pas mieux que lui » : "
+             "la ligne passe la première barre, pas la seconde. « Gagne aussi au contrôle, trop court pour compter » : le "
              "contrôle va dans le même sens mais sur trop peu de semaines pour valoir confirmation.", "",
+             "« Le hasard seul en donnerait environ tant » : le compte d'une loi normale sur des lignes indépendantes. Elles "
+             "ne le sont pas (mêmes marchés, réglages voisins, lots emboîtés) : d'un tirage à l'autre le hasard peut en donner "
+             "plusieurs fois plus, et dix lignes confirmées qui disent la même chose sur les mêmes marchés ne valent pas dix "
+             "preuves. Les lignes identiques sous deux noms de lot ne sont comptées qu'une fois.", "",
              "Pourquoi une ligne perd : « perd même sans frais » (l'idée ne donne rien), « perd, mangée par les frais » (elle gagne "
-             "avant l'écart achat-vente et les nuits, plus après), « ne tient pas » (elle gagne sur une période et perd sur l'autre).", "",
+             "avant l'écart achat-vente et les nuits, plus après), « ne tient pas » (elle gagne sur une période et perd sur l'autre). "
+             "« Perd, stop compté dans la bougie d'entrée » : au moins un trade sur dix est entré puis stoppé dans la même "
+             "bougie, où le banc suppose le pire ; sur un marché sans rien à gagner cette prudence fabrique déjà une perte, "
+             "la règle n'est donc pas jugée à cette unité de temps.", "",
              "La « ligne principale » d'une technique réunit les marchés pour lesquels sa source la donne, avec les réglages de la "
              "source. Les autres lignes (autres marchés, autres réglages cités par la source) sont des essais de plus : sur "
              "plusieurs centaines de lignes, quelques-unes passent la barre par hasard, le rapport dit combien.", "",
@@ -710,6 +800,7 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
         every = table[table["source"] == source] if len(table) else table
         if not len(every):
             continue
+        every = every[~every["doublon"]]
         part, adapted = every[every["contexte"] == "tout"], every[every["contexte"] != "tout"]
         span = info[source]
         odds = lab.chance(part)
@@ -717,7 +808,7 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
                   f"{len(span['markets'])} marchés. Sélection du {day(span['first'])} au {day(span['cut'])}, contrôle du {day(span['cut'])} "
                   f"au {day(span['last'])}. {part['technique'].nunique()} techniques, {len(part)} lignes mesurées, {odds['jugees']} "
                   f"avec assez de jours pour être jugées. Retenues : {odds['retenues']} (le hasard seul en donnerait environ "
-                  f"{fr(odds['hasard_retenues'], 1, False)}). Confirmées : {odds['confirmees']} (pour "
+                  f"{fr(odds['hasard_retenues'], 1, False)} en moyenne). Confirmées : {odds['confirmees']} (pour "
                   f"{fr(odds['hasard_confirmees'], 1, False)} attendue par hasard).", "",
                   "### La ligne principale de chaque technique (réglages et marchés de la source)", "",
                   HEAD[0].format("Technique"), HEAD[1]]
@@ -729,7 +820,13 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
                       HEAD[0].format("Technique, réglage, lot"), HEAD[1], *[line(r, scope(r)) for r in kept.to_dict("records")]]
         else:
             lines += ["", "Aucune ligne ne passe la barre de sélection."]
-        near = part[part["jugee"] & ~part["retenue"] & (part["sel_net"] > 0) & (part["ctl_net"] > 0)]
+        rising = part[part["passe"] & ~part["retenue"]].sort_values("sel_t", ascending=False)
+        if len(rising):
+            lines += ["", "### Gagnent sur les deux périodes, mais pas mieux qu'un acheteur sans règle (les quinze premières)", "",
+                      f"{len(rising)} lignes passent la barre sur leur gain net mais pas sur ce qui dépasse la hausse du marché : "
+                      "elles gagnent parce que le marché a monté, et gagneraient moins que lui s'il s'arrêtait.", "",
+                      HEAD[0].format("Technique, réglage, lot"), HEAD[1], *[line(r, scope(r)) for r in rising.head(15).to_dict("records")]]
+        near = part[part["jugee"] & ~part["retenue"] & ~part["passe"] & (part["sel_net"] > 0) & (part["ctl_net"] > 0)]
         near = near.sort_values("sel_t", ascending=False).head(12)
         if len(near):
             lines += ["", "### Positives sur les deux périodes mais sous la barre (les douze premières)", "",
@@ -760,7 +857,7 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
             lines += ["Pas encore mesurée sur ces cours.", ""]
             continue
         for source in [k for k in SOURCE_NAMES if k in set(part["source"])]:
-            mine = part[(part["source"] == source) & (part["contexte"] == "tout")]
+            mine = part[(part["source"] == source) & (part["contexte"] == "tout") & ~part["doublon"]]
             lines += [f"{SOURCE_NAMES[source]} :", "", HEAD[0].format("Réglage, lot"), HEAD[1]]
             shown = mine[mine["portee"].isin(["principale", "tous", "classe"])]
             lines += [line(r, f"{r['variante']}, {kind_name(r['lot']).lower()}") for r in shown.to_dict("records")]
@@ -778,7 +875,7 @@ def replication(table: pd.DataFrame) -> list[str]:
     if not len(table) or not {"jour", "ailleurs"} <= set(table["source"]):
         return []
     kinds = {row[0]: KINDS[row[2]] for row in universe.UNIVERSE}
-    here, there = table[(table["source"] == "jour") & table["confirmee"]], table[table["source"] == "ailleurs"]
+    here, there = table[(table["source"] == "jour") & table["confirmee"] & ~table["doublon"]], table[table["source"] == "ailleurs"]
     lines = ["## Contre-épreuve : les lignes confirmées, rejouées sur des marchés jamais regardés", "",
              "Une règle qui ne gagne que sur les marchés où on l'a trouvée a de bonnes chances d'être un hasard. Chaque ligne "
              "confirmée sur les bougies journalières est rejouée ici, sans rien changer, sur les marchés hors univers de la "

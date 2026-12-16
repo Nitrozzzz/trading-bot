@@ -133,8 +133,58 @@ def test_a_stop_closer_than_three_spreads_is_not_traded():
     assert traders.play(b, {"buy_close": flag(6, 0), "stop_dist": np.full(6, 4.0), "max_bars": 2}) is not None
 
 
-def test_open_position_at_the_end_of_data_is_not_counted():
-    assert traders.play(bars(FLAT), {"buy_close": flag(6, 4), "max_bars": 5}) is None
+def test_open_position_at_the_end_of_data_is_counted_at_the_last_price():
+    """A rule with no stop hides its losers in the position still open when the data ends: it is marked there."""
+    book = traders.play(bars(FLAT[:5] + [(100, 101, 90, 92)]), {"buy_close": flag(6, 4), "max_bars": 5})
+    assert list(book["exit"]) == [5] and list(book["price_out"]) == [92.0] and list(book["why"]) == ["fin des cours"]
+    assert traders.play(bars(FLAT), {"buy_close": flag(6, 5), "max_bars": 5}) is None   # bought at the very last close
+
+
+def test_the_benchmark_is_the_ruleless_buyer_of_the_same_bars():
+    """Night gap +1 %, session flat: a trade held open-to-close owes nothing to the market, one held close-to-open
+    owes the whole night, and half a bar counts for half."""
+    rows = [(100.0, 100.5, 99.5, 100.0)]
+    for _ in range(9):
+        o = rows[-1][3] * 1.01
+        rows.append((o, o * 1.005, o * 0.995, o))
+    b = bars(rows)
+    book = lambda entry, exit_, t_in, t_out: traders.book_of(b, [entry], [exit_], [1], [1.0], [1.0], [t_in], [t_out])
+    cut = int(b.tend[-1]) + 1
+    mid = (b.tmin + b.tend) // 2
+    assert abs(traders.bench(b, cut, book(3, 3, b.tmin[3], b.tend[3]))[0]) < 1e-12                 # the session alone
+    assert abs(traders.bench(b, cut, book(3, 5, b.tend[3], b.tmin[5]))[0] - 0.02) < 2e-3           # two nights
+    assert abs(traders.bench(b, cut, book(3, 4, b.tend[3], b.tend[4]))[0] - 0.01) < 2e-3           # one night, one session
+    half = traders.book_of(b, [3], [4], [1], [1.0], [1.0], [mid[3]], [b.tend[4]], weight=[0.5])
+    assert abs(traders.bench(b, cut, half)[0] - 0.005) < 1e-3                                      # half the stake
+
+
+def test_a_line_must_beat_the_ruleless_buyer_to_be_kept():
+    row = {"sel_days": 40, "sel_net": 0.2, "sel_t": 4.0, "sel_edge_t": 1.0, "ctl_days": 20, "ctl_net": 0.2, "ctl_t": 3.0,
+           "ctl_edge_t": 0.5, "edge_t": 1.0, "brut_pct": 0.3, "stop_bougie": 0.0}
+    table = traders.verdicts(pd.DataFrame([row, {**row, "sel_edge_t": 3.5, "ctl_edge_t": 2.5, "edge_t": 4.0}]))
+    assert list(table["retenue"]) == [False, True] and list(table["confirmee"]) == [False, True] and list(table["passe"]) == [True, True]
+    assert traders.verdict(table.iloc[0].to_dict()) == "gagne avec le marché, pas mieux que lui"
+    assert traders.verdict(table.iloc[1].to_dict()) == "confirmée"
+    lost = traders.verdicts(pd.DataFrame([{**row, "sel_net": -0.1, "ctl_net": -0.1, "brut_pct": -0.05, "stop_bougie": 0.2}])).iloc[0]
+    assert traders.verdict(lost.to_dict()).startswith("perd, stop compté dans la bougie d'entrée")
+
+
+def test_daily_candles_drop_what_is_not_a_real_price():
+    days = pd.date_range("2020-01-01", periods=120, freq="D", tz="UTC")
+    close = np.full(120, 100.37)
+    close[60] = 10.04                                  # one day ten times cheaper, back the next day
+    frame = pd.DataFrame({"open": close, "high": close, "low": close, "close": close, "spread": 0.1}, index=days)
+    assert days[60] not in traders.clean(frame, "SHARES").index and len(traders.clean(frame, "SHARES")) == 119
+    crash = frame.copy()
+    crash.iloc[60:, :4] = 55.21                        # a real crash stays
+    assert len(traders.clean(crash, "SHARES")) == 120
+    holed = frame.drop(days[30:50])                    # twenty days missing: history starts after the hole
+    assert traders.clean(holed, "INDICES").index[0] == days[50]
+    old = frame.set_axis(pd.date_range("2017-10-01", periods=120, freq="D", tz="UTC"))
+    assert traders.clean(old, "CRYPTOCURRENCIES").index[0] == pd.Timestamp("2018-01-01", tz="UTC")
+    penny = frame.copy()
+    penny.iloc[:70, :4] = 1.25                         # a cent is 0.8 % of the price: those years are dropped
+    assert traders.clean(penny, "SHARES").index[0] == days[70]
 
 
 def test_weekend_bar_is_merged_into_monday():
@@ -204,10 +254,11 @@ def test_context_is_known_before_the_bar_and_splits_a_rule():
 def test_confirmed_lines_are_replayed_on_markets_never_looked_at():
     base = {"technique": "t", "nom": "Technique", "variante": "origine", "contexte": "tout", "trades": 100, "brut_pct": 0.3,
             "cout_pct": 0.01, "sel_net": 0.2, "sel_t": 3.5, "ctl_net": 0.2, "ctl_t": 2.5, "sel_an": 5.0, "ctl_an": 5.0, "edge_t": 2.5,
-            "jugee": True, "retenue": True, "confirmee": True, "mieux": True, "ctl_days": 40}
+            "jugee": True, "retenue": True, "confirmee": True, "mieux": True, "ctl_days": 40, "doublon": False, "passe": True,
+            "ctl_edge_t": 2.5, "stop_bougie": 0.0}
     table = pd.DataFrame([{**base, "source": "jour", "portee": "marche", "lot": "BTCUSD"},
                           {**base, "source": "ailleurs", "portee": "classe", "lot": "CRYPTOCURRENCIES", "sel_net": -0.1, "ctl_net": -0.2,
-                           "retenue": False, "confirmee": False},
+                           "retenue": False, "confirmee": False, "passe": False},
                           {**base, "source": "jour", "portee": "classe", "lot": "CURRENCIES"}])
     text = "\n".join(traders.replication(table))
     assert "BTCUSD : rejouée sur crypto hors univers" in text and "perd, mangée par les frais" in text    # une ligne d'un marché : sa classe

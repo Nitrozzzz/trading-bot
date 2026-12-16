@@ -99,7 +99,7 @@ def test_fed_eve_buys_the_close_before_the_announcement_and_sells_its_close():
     control = trades(b, cal.fed_eve(b, control=True))
     assert ("2025-01-28", "2025-01-29") not in control and ("2025-01-29", "2025-01-30") in control
     assert ("2025-01-08", "2025-01-10") in control                       # par-dessus le deuil national du 9 janvier
-    assert len(control) == len(cal.sessions(b)[0]) - 1 - 2 - 1           # tous les jours, sauf le premier, les deux annonces et le dernier
+    assert len(control) == len(cal.sessions(b)[0]) - 1 - 2               # tous les jours, sauf le premier et les deux annonces
     paris = daily("2024-04-22", "2024-05-10", "FR40")                    # annonce du 1er mai 2024 : Paris est fermé
     assert trades(paris, cal.fed_eve(paris)) == []
 
@@ -132,7 +132,9 @@ def test_fed_window_runs_from_two_pm_to_two_pm_new_york():
     assert clock(book, "entry") == ["01-28 13:45"] and clock(book, "exit") == ["01-29 13:30"]       # 14 h, puis 13 h 45
     local = b.index.tz_convert(cal.NY)
     book = traders.play(b, cal.fed_window(b, control=True))              # les autres jours : pas d'achat la veille de l'annonce
-    assert clock(book, "entry") == ["01-27 13:30", "01-29 13:30"] and clock(book, "exit") == ["01-28 13:30", "01-30 13:30"]
+    # l'achat du 30, sans lendemain dans les cours, est compté au dernier cours
+    assert clock(book, "entry") == ["01-27 13:30", "01-29 13:30", "01-30 13:30"]
+    assert clock(book, "exit") == ["01-28 13:30", "01-30 13:30", "01-30 15:30"]
     gap = half_hours(["2025-01-27", "2025-01-29", "2025-01-30"])         # la veille manque dans les cours : pas d'achat l'avant-veille
     assert traders.play(gap, cal.fed_window(gap)) is None and traders.play(gap, cal.fed_window(gap, start="open", before=15)) is None
 
@@ -173,7 +175,8 @@ def test_fed_cycle_counts_weekdays_as_the_study_does_and_hands_over_six_days_bef
     autumn = daily("2024-09-02", "2024-11-29")                           # 18 septembre puis jeudi 7 novembre 2024 : 36 jours
     assert trades(autumn, cal.fed_cycle(autumn, weeks=(6,))) == [("2024-10-28", "2024-10-29")]   # le jour 29 seul, le 30 est le jour -6
     frankfurt = daily("2024-04-22", "2024-05-17", "DE40")                # annonce du 1er mai 2024, Francfort fermé ce jour-là
-    assert trades(frankfurt, cal.fed_cycle(frankfurt)) == [("2024-04-29", "2024-05-06")]
+    # la semaine 2, coupée par la fin des cours, est comptée au dernier cours
+    assert trades(frankfurt, cal.fed_cycle(frankfurt)) == [("2024-04-29", "2024-05-06"), ("2024-05-13", "2024-05-17")]
     odd = {d for _, d in trades(b, cal.fed_cycle(b, weeks=(-1, 1, 3, 5), single=True))}
     assert {"2025-02-04", "2025-02-10", "2025-03-05", "2025-03-12", "2025-03-17"} <= odd      # semaines 1, 5 et -1
     assert not {"2025-02-03", "2025-02-11", "2025-01-15", "2025-03-18"} & odd

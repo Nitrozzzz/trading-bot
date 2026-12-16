@@ -48,7 +48,9 @@ def test_a_window_follows_local_time_across_the_clock_change():
     with_sunday = traders.play(b, nuit.window(b, NY, 1080, 180, days=(6, 0, 1, 2, 3)))
     assert len(with_sunday["entry"]) == 14 and local(b, with_sunday["entry"], NY).count("Sun 18:00") == 2
     fix = traders.play(b, nuit.window(b, LONDON, 900, 630))
-    assert set(t[4:] for t in local(b, fix["entry"], LONDON)) == {"15:00"} and set(t[4:] for t in local(b, fix["exit"], LONDON)) == {"10:30"}
+    # le dernier achat, sans lendemain dans les cours, est compté au dernier cours
+    assert set(t[4:] for t in local(b, fix["entry"], LONDON)) == {"15:00"} and set(t[4:] for t in local(b, fix["exit"][:-1], LONDON)) == {"10:30"}
+    assert fix["exit"][-1] == len(b) - 1 and fix["why"][-1] == "fin des cours"
     assert local(b, fix["entry"][4:5], LONDON) + local(b, fix["exit"][4:5], LONDON) == ["Fri 15:00", "Mon 10:30"]   # le week-end est traversé
     assert list(fix["nights"][:5]) == [1, 1, 1, 1, 3]
     short = traders.play(b, nuit.window(b, LONDON, 630, 900, side=-1))
@@ -99,7 +101,8 @@ def test_the_european_night_runs_from_the_close_to_the_next_open():
     assert np.allclose(book["gross"], 0.01) and list(book["nights"]) == [1, 1, 1, 1]
     assert local(b, book["entry"][:1], FRANKFURT) == ["Mon 17:00"] and (book["out"] - book["minute"] == 930).all()   # de 17 h 30 à 9 h
     early = traders.play(b, nuit.close_to_open(b, early=True))
-    assert np.allclose(early["gross"], 101 / 99 - 1) and (early["out"] - early["minute"] == 960).all()
+    assert np.allclose(early["gross"][:-1], 101 / 99 - 1) and (early["out"] - early["minute"] == 960)[:-1].all()
+    assert np.isclose(early["gross"][-1], 100 / 99 - 1)                      # la dernière nuit manque : comptée au dernier cours
     us = flat("US500", 30, "2026-11-02", "2026-11-07")
     night = traders.play(us, nuit.close_to_open(us))
     assert (night["out"] - night["minute"] == 1050).all()                     # de 16 h à 9 h 30
@@ -110,14 +113,15 @@ def test_at_the_minute_the_european_night_keeps_frankfurt_time_and_skips_the_sun
     b = flat("DE40", 15, "2026-10-22", "2026-10-29")
     assert "Sun 23:00" in local(b, np.arange(len(b)), FRANKFURT)
     book = traders.play(b, nuit.close_to_open(b))
-    assert local(b, book["entry"], FRANKFURT) == ["Thu 17:15", "Fri 17:15", "Mon 17:15", "Tue 17:15"]
-    assert local(b, book["exit"], FRANKFURT) == ["Fri 09:00", "Mon 09:00", "Tue 09:00", "Wed 09:00"]
-    assert list(book["nights"]) == [1, 3, 1, 1]
+    # la nuit de mercredi, sans lendemain dans les cours, est comptée au dernier cours
+    assert local(b, book["entry"], FRANKFURT) == ["Thu 17:15", "Fri 17:15", "Mon 17:15", "Tue 17:15", "Wed 17:15"]
+    assert local(b, book["exit"][:-1], FRANKFURT) == ["Fri 09:00", "Mon 09:00", "Tue 09:00", "Wed 09:00"]
+    assert list(book["nights"][:-1]) == [1, 3, 1, 1] and book["exit"][-1] == len(b) - 1
     early = traders.play(b, nuit.close_to_open(b, early=True))
     assert set(t[4:] for t in local(b, early["entry"], FRANKFURT)) == {"17:00"}
     us = flat("US500", 15, "2026-11-02", "2026-11-07")
     night = traders.play(us, nuit.close_to_open(us))
-    assert set(t[4:] for t in local(us, night["entry"], NY)) == {"16:00"} and set(t[4:] for t in local(us, night["exit"], NY)) == {"09:30"}
+    assert set(t[4:] for t in local(us, night["entry"], NY)) == {"16:00"} and set(t[4:] for t in local(us, night["exit"][:-1], NY)) == {"09:30"}
 
 
 # --- Zone de bruit gardée la nuit -----------------------------------------------------
@@ -168,13 +172,14 @@ def test_bitcoin_is_bought_at_the_close_of_a_trading_day_and_sold_when_the_excha
     b = flat("BTCUSD", 30, "2026-11-09", "2026-12-02")                        # Thanksgiving : jeudi 26 novembre 2026
     book = traders.play(b, nuit.btc_night(b, always=True))
     entries, exits = local(b, book["entry"], NY), local(b, book["exit"], NY)
-    assert set(t[4:] for t in entries) == {"16:00"} and set(t[4:] for t in exits) == {"10:00"}
+    # le dernier achat, sans lendemain dans les cours, est compté au dernier cours
+    assert set(t[4:] for t in entries) == {"16:00"} and set(t[4:] for t in exits[:-1]) == {"10:00"}
     assert not {t[:3] for t in entries} & {"Sat", "Sun"} and not {t[:3] for t in exits} & {"Sat", "Sun"}
     days = [f"{t:%m-%d}" for t in b.index[book["entry"]].tz_convert(NY)]
     out = [f"{t:%m-%d}" for t in b.index[book["exit"]].tz_convert(NY)]
     assert "11-26" not in days and "11-26" not in out
     assert out[days.index("11-25")] == "11-27" and out[days.index("11-27")] == "11-30"   # le férié puis le week-end sont traversés
-    assert set(t[4:] for t in local(b, traders.play(b, nuit.btc_night(b, always=True, sell=570))["exit"], NY)) == {"09:30"}
+    assert set(t[4:] for t in local(b, traders.play(b, nuit.btc_night(b, always=True, sell=570))["exit"][:-1], NY)) == {"09:30"}
     three = traders.play(b, nuit.btc_night(b, always=True, days=(4, 0, 1)))
     assert {t[:3] for t in local(b, three["entry"], NY)} == {"Fri", "Mon", "Tue"}
 
@@ -244,7 +249,8 @@ def test_the_weekend_gap_is_faded_until_friday_when_it_is_worth_five_spreads():
     assert np.allclose(book["gross"], [1.1010 / 1.0980 - 1, -(1.0990 / 1.1030 - 1), 0.0])
     cut = only(b, np.arange(len(b)) <= start[4] + 100)                        # cours arrêtés un mardi : pas de vendredi pour sortir
     assert local(cut, [len(cut) - 1], NY)[0][:3] == "Tue"
-    assert list(traders.play(cut, nuit.weekend_gap(cut))["entry"]) == [start[1], start[3]]   # la position du 8 novembre n'est pas comptée
+    short = traders.play(cut, nuit.weekend_gap(cut))                          # la position du 8 novembre est comptée au dernier cours
+    assert list(short["entry"]) == [start[1], start[3], start[4]] and short["exit"][-1] == len(cut) - 1
 
 
 def test_the_fxnx_reading_waits_one_bar_and_aims_at_the_friday_close():

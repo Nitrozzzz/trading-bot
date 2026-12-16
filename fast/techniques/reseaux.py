@@ -241,8 +241,9 @@ def leader(b: Bars, ma: int = 10, market: Bars | None = None) -> dict | None:
                 day += 1
             if done is None:
                 i += 1
-        if done is None:   # encore ouverte à la fin des cours : pas comptée
-            break
+        if done is None:   # encore ouverte à la fin des cours : comptée au dernier cours, comme dans le moteur
+            i = len(b) - 1
+            done = (b.c[i], b.tend[i])
         rows.append((j, i, paid, done[0], t_in, done[1], 1.0 if whole else 0.5))
         k = int(np.searchsorted(last, i)) + 1                            # pas de nouvelle entrée le jour de la sortie
     if not rows:

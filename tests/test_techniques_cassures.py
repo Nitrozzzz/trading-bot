@@ -51,7 +51,7 @@ def test_a_half_hour_position_leaves_at_the_first_winning_session_open_not_at_a_
     hit = cas.held(b, plan, bailout=True)
     assert list(hit["exit"]) == [15] and list(hit["price_out"]) == [99.0]
     late = cas.held(b, {**plan, "buy_stop": np.where(day == 4, 101.0, np.nan)}, days=3)
-    assert late is None                                                # encore ouverte à la fin des cours : pas comptée
+    assert list(late["exit"]) == [len(b) - 1] and list(late["price_out"]) == [b.c[-1]]   # encore ouverte à la fin des cours : comptée au dernier cours
 
 
 def test_on_daily_bars_the_engine_holds_the_position_itself():

@@ -266,7 +266,8 @@ def test_ichimoku_lines_look_back_only_and_the_three_signals_must_agree():
     closes = [100 + i for i in range(100)] + [199 - 2 * i for i in range(1, 60)]
     b = daily([(x, x + 1, x - 1, x) for x in closes], "EURUSD", "CURRENCIES")
     book = traders.play(b, reseaux.ichimoku(b))
-    assert list(book["entry"]) == [78] and list(book["exit"]) == [118] and list(book["way"]) == [1]    # vendu sur le signal inverse
+    # vendu sur le signal inverse ; la vente qui suit, encore ouverte à la fin des cours, est comptée au dernier cours
+    assert list(book["entry"]) == [78, 118] and list(book["exit"]) == [118, len(b) - 1] and list(book["way"]) == [1, -1]
     plan = reseaux.ichimoku(b)
     assert plan["sell_open"][118] and plan["exit_long_open"] is plan["sell_open"]                       # et retourné
     early = traders.play(b, reseaux.ichimoku(b, leave="kijun"))
