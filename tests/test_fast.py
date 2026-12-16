@@ -1643,6 +1643,13 @@ def test_capital_client_retries_a_login_refused_for_pace(monkeypatch):
     with pytest.raises(capital.CapitalError):
         capital.CapitalClient("key", "id", "pw", session=Busy(9), account=None).login()
 
+    class Refused:
+        def post(self, url, headers, json, timeout):
+            return CapitalResponse(403, {"errorCode": "error.motif-du-courtier"})
+
+    with pytest.raises(capital.CapitalError, match=r"HTTP 403 error\.motif-du-courtier"):
+        capital.CapitalClient("key", "id", "pw", session=Refused(), account=None).login()
+
 
 def test_explore_reads_opening_hours_to_avoid_a_position_stuck_overnight():
     from fast import explore
