@@ -12,19 +12,21 @@ Les bougies journalières du courtier ne sont pas les mêmes sur toute la pério
 
 Une ligne est retenue si elle gagne sur la période de sélection avec un t d'au moins 3 (30 jours de trades au moins), puis confirmée si elle gagne encore sur la période de contrôle, que la sélection n'a pas vue, avec un t d'au moins 2 (15 jours au moins). La barre est demandée deux fois : pour le gain net, et pour ce qui dépasse l'acheteur sans règle, c'est-à-dire quelqu'un qui aurait tenu le même marché pendant les mêmes bougies, dans la même situation (au-dessus ou sous sa moyenne 200 jours, calme ou agité), sans autre raison. Cet acheteur paierait les mêmes frais : le surplus se compte donc avant frais des deux côtés, le gain net étant déjà jugé par la première barre. « t hors marché » : le t de ce surplus sur toute la période. Une position ouverte avant la fin de la sélection et fermée après est comptée à la dernière clôture de la sélection, pour que la sélection ne lise aucun cours du contrôle. Sans cette seconde barre, acheter n'importe quand un marché qui monte passe pour une technique : rejoué sur des marchés fabriqués qui montent autant que les vrais mais sans aucune régularité, le catalogue entier donnait autant de lignes « confirmées » que les vrais cours. « Gagne avec le marché, pas mieux que lui » : la ligne passe la première barre, pas la seconde. « Gagne aussi au contrôle, trop court pour compter » : le contrôle va dans le même sens mais sur trop peu de semaines pour valoir confirmation.
 
-Le hasard est mesuré, pas supposé. Le catalogue des 54 premières techniques a été rejoué le 16 décembre 2026 sur des marchés fabriqués : les vraies bougies, dont l'ordre des jours est tiré au sort, le même tirage pour tous les marchés. La hausse de chaque marché et ses liens avec les autres restent ; il n'y a plus rien à trouver d'un jour au suivant. Cette double barre y laisse encore passer 2 à 5 lignes par source et par passe, et au moins une ligne « confirmée » dans une passe sur quatre à dix. La moitié de ces fausses lignes vient des règles qui prennent vite leurs gains et gardent ou rechargent leurs pertes (sortie à la première ouverture gagnante, achats en plusieurs fois) : beaucoup de petits gains, de rares grosses pertes, et un t qui s'emballe tant que la grosse perte n'est pas tombée. Chaque ligne qui passe la double barre est donc rejouée sur 400 marchés fabriqués. Elle n'est retenue que si 0,5 % au plus de ces marchés font au moins aussi bien qu'elle à la sélection, et confirmée que si 5 % au plus font aussi bien au contrôle. « À la portée du hasard » : la ligne passe la double barre, pas cette épreuve. Sur les bougies de moins d'un jour les marchés fabriqués ne sont pas faits : la double barre y juge seule. Plusieurs lignes retenues qui disent la même chose sur les mêmes marchés ne valent pas plusieurs preuves ; les lignes identiques sous deux noms ne sont comptées qu'une fois.
+Le hasard est mesuré, pas supposé. Le catalogue des 54 premières techniques a été rejoué le 16 décembre 2026 sur des marchés fabriqués : les vraies bougies, dont l'ordre des jours est tiré au sort, le même tirage pour tous les marchés. La hausse de chaque marché et ses liens avec les autres restent ; il n'y a plus rien à trouver d'un jour au suivant. Cette double barre y laisse encore passer 3 à 7 lignes par source et par passe, et au moins une ligne « confirmée » dans une passe sur quatre à dix. Quatre de ces fausses lignes sur dix viennent des règles qui prennent vite leurs gains et gardent ou rechargent leurs pertes (sortie à la première ouverture gagnante, achats en plusieurs fois) : beaucoup de petits gains, de rares grosses pertes, et un t qui s'emballe tant que la grosse perte n'est pas tombée. Chaque ligne qui passe la double barre est donc rejouée sur 400 marchés fabriqués. Elle n'est retenue que si 0,5 % au plus de ces marchés font au moins aussi bien qu'elle à la sélection, et confirmée que si 5 % au plus font aussi bien au contrôle. « À la portée du hasard » : la ligne passe la double barre, pas cette épreuve. Sur les bougies de séance et de moins d'un jour les marchés fabriqués ne sont pas faits : la double barre y juge seule. Plusieurs lignes retenues qui disent la même chose sur les mêmes marchés ne valent pas plusieurs preuves ; les lignes identiques sous deux noms ne sont comptées qu'une fois.
 
-Ce que le banc peut voir. Un avantage planté exprès dans des marchés fabriqués (mesure du 16 décembre 2026, double barre seule) est confirmé une fois sur deux à partir de +0,4 % par trade pour un trade d'un jour sur 25 marchés et douze ans, +0,3 % sur quatre marchés calmes, +1,5 % sur deux cryptos, et +0,8 % pour une règle tenue quelques jours. À +0,15 % par trade il n'est jamais confirmé. « Aucune ligne ne passe » veut donc dire « pas de gros avantage », pas « aucun avantage ».
+Cette épreuve juge chaque ligne à part : elle ne corrige pas le nombre de lignes essayées, plusieurs milliers par source. Le banc entier, épreuve comprise, a été rejoué le 16 décembre 2026 sur 20 jeux de marchés fabriqués (54 techniques, 100 marchés fabriqués par ligne) : il y retient encore 3 à 5 lignes par source et par passe en moyenne, souvent en grappes sur un même marché ou une même famille (jusqu'à 18 dans une passe), et confirme au moins une ligne dans 4 passes sur 20. Une fois quinze lignes retenues, le hasard en confirme au moins une une fois sur trois. Une ligne retenue ou confirmée est donc une piste à recouper (autres marchés, autre période), pas une preuve. Avec 400 marchés fabriqués, le seuil de 0,5 % se joue à un ou deux marchés près : une ligne proche du seuil peut basculer d'un tirage à l'autre.
+
+Ce que le banc peut voir. Un avantage planté exprès dans des marchés fabriqués (mesure du 16 décembre 2026, double barre seule) est confirmé une fois sur deux à partir de +0,3 % par trade pour un trade d'un jour, sur 25 marchés et douze ans comme sur quatre marchés calmes, et neuf fois sur dix à +0,45 %. Mesuré avant le durcissement de la barre et pas refait depuis : +1,5 % sur deux cryptos, +0,8 % pour une règle tenue quelques jours. Une règle qui achète en plusieurs fois est confirmée une fois sur deux dès +0,15 à +0,18 % par part. « Aucune ligne ne passe » veut donc dire « pas de gros avantage », pas « aucun avantage ».
 
 Pourquoi une ligne perd : « perd même sans frais » (l'idée ne donne rien), « perd, mangée par les frais » (elle gagne avant l'écart achat-vente et les nuits, plus après), « ne tient pas » (elle gagne sur une période et perd sur l'autre). « Perd, stop compté dans la bougie d'entrée » : au moins un trade sur dix est entré puis stoppé dans la même bougie, où le banc suppose le pire ; sur un marché sans rien à gagner cette prudence fabrique déjà une perte, la règle n'est donc pas jugée à cette unité de temps.
 
-La « ligne principale » d'une technique réunit les marchés pour lesquels sa source la donne, avec les réglages de la source. Les autres lignes (autres marchés, autres réglages cités par la source) sont des essais de plus : sur plusieurs centaines de lignes, quelques-unes passent la barre par hasard, le rapport dit combien.
+La « ligne principale » d'une technique réunit les marchés pour lesquels sa source la donne, avec les réglages de la source. Les autres lignes (autres marchés, autres réglages cités par la source) sont des essais de plus : sur plusieurs milliers de lignes, quelques-unes passent la barre par hasard ; le nombre de lignes jugées est donné en tête de chaque source.
 
 Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la fois, connu avant le trade (marché au-dessus ou au-dessous de sa moyenne 200 jours la veille, marché calme ou agité par rapport à son habitude, achats seuls, ventes seules). Le contexte est choisi sur la période de sélection et jugé sur le contrôle, comme le reste.
 
 ## Bougies journalières du courtier (douze ans)
 
-25 marchés. Sélection du 11/12/2014 au 01/01/2023, contrôle du 01/01/2023 au 06/12/2026. 57 techniques, 2909 lignes mesurées, 2026 avec assez de jours pour être jugées. Double barre passée : 8. Retenues une fois le hasard mesuré : 4. Confirmées : 1.
+25 marchés. Sélection du 11/12/2014 au 01/01/2023, contrôle du 01/01/2023 au 06/12/2026. 57 techniques, 2909 lignes mesurées, 2026 avec assez de jours pour être jugées. Double barre passée : 8. Retenues une fois le hasard mesuré : 5. Confirmées : 2.
 
 ### La ligne principale de chaque technique (réglages et marchés de la source)
 
@@ -93,13 +95,13 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 | Technique, réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | VIX Stretches de Connors : acheter quand le VIX reste 5 % au-dessus de sa moyenne 10 jours, hypothèse maison : IBS « B » filtré par le VIX, US100 | 75 | +1,285 % | 0,006 % | +0,989 % | +3,5 | +1,729 % | +5,7 | +6,6 % | +9,2 % | +5,1 | confirmée |
+| VIX Stretches de Connors : acheter quand le VIX reste 5 % au-dessus de sa moyenne 10 jours, hypothèse maison : IBS « B » filtré par le VIX, tous les marchés | 289 | +0,878 % | 0,009 % | +0,580 % | +3,4 | +1,324 % | +5,6 | +3,8 % | +6,7 % | +4,9 | confirmée |
 | %b de Bollinger de Connors : trois jours sous 0,2 au-dessus de la moyenne 200 jours, Oxford : achats et ventes à l'ouverture suivante, stop à 6 ATR(20), SHOP | 100 | +1,107 % | 0,666 % | +2,258 % | +4,1 | -1,928 % | -1,5 | +19,0 % | -22,6 % | +1,4 | pas confirmée |
 | Smash Day de Larry Williams, plus bas de 8 jours, sortie à la première ouverture gagnante, EURUSD | 129 | +0,210 % | 0,006 % | +0,245 % | +3,9 | -0,026 % | -0,2 | +2,5 % | -0,3 % | +3,7 | pas confirmée |
 | IBS : acheter une clôture dans le bas de la bougie, B : tenu jusqu'à un IBS de 0,8, US100 | 368 | +0,572 % | 0,006 % | +0,506 % | +3,6 | +0,413 % | +2,8 | +15,7 % | +12,4 % | +3,5 | pas confirmée |
-| Variantes RSI de Connors, TPS, achat en quatre fois, SHOP | 191 | +0,309 % | 0,132 % | +0,525 % | +4,8 | -0,398 % | -1,3 | +9,2 % | -8,0 % | +1,1 | à la portée du hasard : 1,5 % des marchés fabriqués font aussi bien |
-| Variantes RSI de Connors, TPS, perte arrêtée à 15 % de la mise (garde-fou maison), SHOP | 196 | +0,231 % | 0,131 % | +0,525 % | +4,8 | -0,540 % | -1,4 | +9,2 % | -11,5 % | +0,6 | à la portée du hasard : 1,5 % des marchés fabriqués font aussi bien |
-| Variantes RSI de Connors, TPS, quinze jours au plus (garde-fou maison), SHOP | 194 | +0,314 % | 0,132 % | +0,488 % | +3,8 | -0,310 % | -1,0 | +8,5 % | -6,5 % | +1,2 | à la portée du hasard : 3,0 % des marchés fabriqués font aussi bien |
-| VIX Stretches de Connors : acheter quand le VIX reste 5 % au-dessus de sa moyenne 10 jours, hypothèse maison : IBS « B » filtré par le VIX, tous les marchés | 289 | +0,878 % | 0,009 % | +0,580 % | +3,4 | +1,324 % | +5,6 | +3,8 % | +6,7 % | +4,9 | à la portée du hasard : 0,8 % des marchés fabriqués font aussi bien |
+| Variantes RSI de Connors, TPS, achat en quatre fois, SHOP | 191 | +0,309 % | 0,132 % | +0,525 % | +4,8 | -0,398 % | -1,3 | +9,2 % | -8,0 % | +1,1 | à la portée du hasard : 1,0 % des marchés fabriqués font aussi bien |
+| Variantes RSI de Connors, TPS, perte arrêtée à 15 % de la mise (garde-fou maison), SHOP | 196 | +0,231 % | 0,131 % | +0,525 % | +4,8 | -0,540 % | -1,4 | +9,2 % | -11,5 % | +0,6 | à la portée du hasard : 1,0 % des marchés fabriqués font aussi bien |
+| Variantes RSI de Connors, TPS, quinze jours au plus (garde-fou maison), SHOP | 194 | +0,314 % | 0,132 % | +0,488 % | +3,8 | -0,310 % | -1,0 | +8,5 % | -6,5 % | +1,2 | à la portée du hasard : 2,5 % des marchés fabriqués font aussi bien |
 
 ### Gagnent sur les deux périodes, mais pas mieux qu'un acheteur sans règle (les quinze premières)
 
@@ -135,25 +137,25 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 
 ### Adaptations : la même règle gardée dans un seul contexte
 
-2544 lignes de plus (lots réunis seulement, pas marché par marché), 2035 avec assez de jours pour être jugées. Double barre passée : 11. Retenues une fois le hasard mesuré : 8. Confirmées : 0.
+2544 lignes de plus (lots réunis seulement, pas marché par marché), 2035 avec assez de jours pour être jugées. Double barre passée : 11. Retenues une fois le hasard mesuré : 6. Confirmées : 0.
 
 | Technique, réglage, lot, contexte | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| RSI(5) 30/70 d'Arthur Hill : attendre le rebond, régime lu sur l'US500, test 2 : achat au passage sous 30, vente au retour sous 70, indices, marché calme | 147 | +2,027 % | 0,009 % | +1,945 % | +5,1 | +0,623 % | +0,9 | +5,1 % | +2,5 % | +2,3 | pas confirmée |
 | IBS : acheter une clôture dans le bas de la bougie, C exécutée à l'ouverture suivante, crypto, marché agité | 103 | +2,686 % | 0,076 % | +4,694 % | +4,9 | -0,203 % | -0,2 | +24,9 % | -1,3 % | +2,4 | pas confirmée |
 | IBS : acheter une clôture dans le bas de la bougie, C : Quantitativo, crypto, marché agité | 87 | +3,563 % | 0,076 % | +5,264 % | +4,8 | +1,159 % | +1,5 | +23,2 % | +6,3 % | +3,7 | pas confirmée |
 | RSI(5) 30/70 d'Arthur Hill : attendre le rebond, régime lu sur l'US500, test 4 : achat au retour au-dessus de 30, vente au retour sous 70, indices, marché calme | 127 | +1,539 % | 0,009 % | +1,360 % | +4,5 | +0,438 % | +0,7 | +3,0 % | +1,6 % | +1,8 | pas confirmée |
 | Multiple Days Down de Connors : quatre clôtures en baisse sur cinq, sous la moyenne 5 jours, ventes seules (Multiple Days Up), actions, marché calme | 84 | -0,359 % | 0,216 % | +2,218 % | +4,3 | -3,957 % | -1,6 | +2,8 % | -4,8 % | +0,1 | pas confirmée |
-| RSI(5) 30/70 d'Arthur Hill : attendre le rebond, régime lu sur l'US500, test 1 : achat au passage sous 30, vente au-dessus de 70, indices, marché calme | 147 | +1,404 % | 0,009 % | +1,249 % | +3,5 | +0,431 % | +0,6 | +3,3 % | +1,7 % | +1,4 | pas confirmée |
-| Smash Day de Larry Williams, plus bas de 8 jours, sortie à la première ouverture gagnante, devises, marché agité | 145 | +0,317 % | 0,008 % | +0,327 % | +3,1 | +0,055 % | +0,3 | +1,4 % | +0,2 % | +3,9 | pas confirmée |
+| RSI(5) 30/70 d'Arthur Hill : attendre le rebond, régime lu sur l'US500, test 4 : achat au retour au-dessus de 30, vente au retour sous 70, marchés de la source, marché calme | 94 | +1,639 % | 0,011 % | +1,554 % | +4,0 | +0,334 % | +0,4 | +3,4 % | +1,2 % | +1,2 | pas confirmée |
 | Fin de mois réservée aux replis : à partir du 25, deux clôtures en baisse, contrôle : du 1er au 24, marchés de la source, marché calme | 250 | +0,390 % | 0,007 % | +0,341 % | +3,1 | +0,189 % | +0,8 | +3,2 % | +2,4 % | +1,9 | pas confirmée |
-| RSI(5) 30/70 d'Arthur Hill : attendre le rebond, régime lu sur l'US500, test 4 : achat au retour au-dessus de 30, vente au retour sous 70, marchés de la source, marché calme | 94 | +1,639 % | 0,011 % | +1,554 % | +4,0 | +0,334 % | +0,4 | +3,4 % | +1,2 % | +1,2 | à la portée du hasard : 0,8 % des marchés fabriqués font aussi bien |
-| Smash Day de Larry Williams, plus bas de 8 jours, sortie à la première ouverture gagnante, crypto, tendance baissière | 62 | -0,912 % | 0,076 % | +2,027 % | +3,7 | -8,020 % | -1,0 | +8,5 % | -20,4 % | -0,5 | à la portée du hasard : 2,2 % des marchés fabriqués font aussi bien |
-| RSI(5) 30/70 d'Arthur Hill : attendre le rebond, régime lu sur l'US500, test 3 : achat au retour au-dessus de 30, vente au-dessus de 70, indices, marché calme | 128 | +1,211 % | 0,009 % | +1,117 % | +3,7 | +0,299 % | +0,5 | +2,5 % | +1,1 % | +1,4 | à la portée du hasard : 1,8 % des marchés fabriqués font aussi bien |
+| RSI(5) 30/70 d'Arthur Hill : attendre le rebond, régime lu sur l'US500, test 2 : achat au passage sous 30, vente au retour sous 70, indices, marché calme | 147 | +2,027 % | 0,009 % | +1,945 % | +5,1 | +0,623 % | +0,9 | +5,1 % | +2,5 % | +2,3 | à la portée du hasard : 0,8 % des marchés fabriqués font aussi bien |
+| Smash Day de Larry Williams, plus bas de 8 jours, sortie à la première ouverture gagnante, crypto, tendance baissière | 62 | -0,912 % | 0,076 % | +2,027 % | +3,7 | -8,020 % | -1,0 | +8,5 % | -20,4 % | -0,5 | à la portée du hasard : 1,5 % des marchés fabriqués font aussi bien |
+| RSI(5) 30/70 d'Arthur Hill : attendre le rebond, régime lu sur l'US500, test 3 : achat au retour au-dessus de 30, vente au-dessus de 70, indices, marché calme | 128 | +1,211 % | 0,009 % | +1,117 % | +3,7 | +0,299 % | +0,5 | +2,5 % | +1,1 % | +1,4 | à la portée du hasard : 2,0 % des marchés fabriqués font aussi bien |
+| RSI(5) 30/70 d'Arthur Hill : attendre le rebond, régime lu sur l'US500, test 1 : achat au passage sous 30, vente au-dessus de 70, indices, marché calme | 147 | +1,404 % | 0,009 % | +1,249 % | +3,5 | +0,431 % | +0,6 | +3,3 % | +1,7 % | +1,4 | à la portée du hasard : 3,0 % des marchés fabriqués font aussi bien |
+| Smash Day de Larry Williams, plus bas de 8 jours, sortie à la première ouverture gagnante, devises, marché agité | 145 | +0,317 % | 0,008 % | +0,327 % | +3,1 | +0,055 % | +0,3 | +1,4 % | +0,2 % | +3,9 | à la portée du hasard : 1,0 % des marchés fabriqués font aussi bien |
 
 ## Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point
 
-41 marchés. Sélection du 22/12/2014 au 01/01/2023, contrôle du 01/01/2023 au 15/12/2026. 39 techniques, 3816 lignes mesurées, 2438 avec assez de jours pour être jugées. Double barre passée : 25. Retenues une fois le hasard mesuré : 21. Confirmées : 3.
+41 marchés. Sélection du 22/12/2014 au 01/01/2023, contrôle du 01/01/2023 au 15/12/2026. 39 techniques, 3816 lignes mesurées, 2438 avec assez de jours pour être jugées. Double barre passée : 25. Retenues une fois le hasard mesuré : 22. Confirmées : 3.
 
 ### La ligne principale de chaque technique (réglages et marchés de la source)
 
@@ -203,18 +205,18 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 | %b de Bollinger de Connors : trois jours sous 0,2 au-dessus de la moyenne 200 jours, Connors : achat à la clôture, sans stop, MSFT | 93 | +0,825 % | 0,103 % | +0,907 % | +4,7 | -0,223 % | -0,3 | +7,7 % | -1,4 % | +2,3 | pas confirmée |
 | Variantes RSI de Connors, TPS, quinze jours au plus (garde-fou maison), crypto | 1051 | +0,570 % | 0,104 % | +0,597 % | +4,4 | +0,334 % | +1,6 | +4,8 % | +6,5 % | +3,3 | pas confirmée |
 | IBS : acheter une clôture dans le bas de la bougie, C exécutée à l'ouverture suivante, MSFT | 128 | +0,954 % | 0,103 % | +1,087 % | +4,2 | -0,028 % | -0,1 | +11,6 % | -0,3 % | +2,7 | pas confirmée |
+| Variantes RSI de Connors, RSI-25, achat en deux fois, MU | 91 | +1,685 % | 0,036 % | +1,273 % | +4,1 | +2,018 % | +3,2 | +8,9 % | +17,9 % | +3,8 | pas confirmée |
 | IBS : acheter une clôture dans le bas de la bougie, C : Quantitativo, MSFT | 128 | +1,129 % | 0,103 % | +1,314 % | +4,1 | +0,046 % | +0,1 | +14,1 % | +0,5 % | +3,0 | pas confirmée |
 | IBS : acheter une clôture dans le bas de la bougie, B : tenu jusqu'à un IBS de 0,8, MSFT | 347 | +0,799 % | 0,103 % | +0,777 % | +4,0 | +0,091 % | +0,2 | +24,1 % | +2,3 % | +2,9 | pas confirmée |
+| Variantes RSI de Connors, RSI cumulé sous 35, MSFT | 91 | +0,972 % | 0,103 % | +0,941 % | +3,9 | +0,252 % | +0,4 | +7,7 % | +1,6 % | +2,8 | pas confirmée |
 | %b de Bollinger de Connors : trois jours sous 0,2 au-dessus de la moyenne 200 jours, Oxford : achats et ventes à l'ouverture suivante, stop à 6 ATR(20), MSFT | 118 | +0,827 % | 0,103 % | +0,866 % | +3,7 | +0,133 % | +0,2 | +8,7 % | +1,2 % | +2,7 | pas confirmée |
-| RSI(2) de Connors, RSI(2) sous 10, à la clôture, MSFT | 89 | +0,981 % | 0,103 % | +0,863 % | +3,5 | +0,545 % | +1,0 | +6,8 % | +3,6 % | +3,0 | pas confirmée |
 | RSI(2) de Connors, sous 10, à l'ouverture suivante, MSFT | 89 | +0,849 % | 0,103 % | +0,735 % | +3,4 | +0,434 % | +0,8 | +5,8 % | +2,9 % | +2,9 | pas confirmée |
 | Mardi de rebond, version actions, réglages de l'article, MSFT | 51 | +1,192 % | 0,103 % | +0,961 % | +3,4 | +1,167 % | +1,5 | +4,3 % | +4,4 % | +3,4 | pas confirmée |
 | IBS : acheter une clôture dans le bas de la bougie, A : IBS sous 0,2, un jour, MSFT | 557 | +0,304 % | 0,103 % | +0,337 % | +3,1 | -0,164 % | -1,4 | +15,5 % | -7,8 % | +2,7 | pas confirmée |
 | IBS : acheter une clôture dans le bas de la bougie, D : RSI(3) sous 10 et IBS sous 0,5, META | 58 | +2,166 % | 0,114 % | +1,665 % | +3,0 | +2,617 % | +2,4 | +8,5 % | +11,2 % | +3,9 | pas confirmée |
-| Variantes RSI de Connors, RSI-25, achat en deux fois, MU | 91 | +1,685 % | 0,036 % | +1,273 % | +4,1 | +2,018 % | +3,2 | +8,9 % | +17,9 % | +3,8 | à la portée du hasard : 0,8 % des marchés fabriqués font aussi bien |
-| Variantes RSI de Connors, RSI cumulé sous 35, MSFT | 91 | +0,972 % | 0,103 % | +0,941 % | +3,9 | +0,252 % | +0,4 | +7,7 % | +1,6 % | +2,8 | à la portée du hasard : 0,8 % des marchés fabriqués font aussi bien |
-| Variantes RSI de Connors, TPS, achat en quatre fois, OIL_BRENT | 141 | +0,260 % | 0,018 % | +0,372 % | +3,2 | -0,117 % | -0,6 | +4,5 % | -1,3 % | +1,9 | à la portée du hasard : 1,2 % des marchés fabriqués font aussi bien |
-| Variantes RSI de Connors, TPS, quinze jours au plus (garde-fou maison), OIL_BRENT | 141 | +0,201 % | 0,018 % | +0,372 % | +3,2 | -0,306 % | -1,0 | +4,5 % | -3,4 % | +1,1 | à la portée du hasard : 1,5 % des marchés fabriqués font aussi bien |
+| RSI(2) de Connors, RSI(2) sous 10, à la clôture, MSFT | 89 | +0,981 % | 0,103 % | +0,863 % | +3,5 | +0,545 % | +1,0 | +6,8 % | +3,6 % | +3,0 | à la portée du hasard : 0,8 % des marchés fabriqués font aussi bien |
+| Variantes RSI de Connors, TPS, achat en quatre fois, OIL_BRENT | 141 | +0,260 % | 0,018 % | +0,372 % | +3,2 | -0,117 % | -0,6 | +4,5 % | -1,3 % | +1,9 | à la portée du hasard : 2,5 % des marchés fabriqués font aussi bien |
+| Variantes RSI de Connors, TPS, quinze jours au plus (garde-fou maison), OIL_BRENT | 141 | +0,201 % | 0,018 % | +0,372 % | +3,2 | -0,306 % | -1,0 | +4,5 % | -3,4 % | +1,1 | à la portée du hasard : 2,2 % des marchés fabriqués font aussi bien |
 
 ### Positives sur les deux périodes mais sous la barre (les douze premières)
 
@@ -235,15 +237,15 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 
 ### Adaptations : la même règle gardée dans un seul contexte
 
-1961 lignes de plus (lots réunis seulement, pas marché par marché), 1715 avec assez de jours pour être jugées. Double barre passée : 5. Retenues une fois le hasard mesuré : 5. Confirmées : 0.
+1961 lignes de plus (lots réunis seulement, pas marché par marché), 1715 avec assez de jours pour être jugées. Double barre passée : 5. Retenues une fois le hasard mesuré : 3. Confirmées : 0.
 
 | Technique, réglage, lot, contexte | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | Variantes RSI de Connors, R3, actions, marché agité | 191 | +2,192 % | 0,275 % | +2,380 % | +4,2 | +0,913 % | +0,7 | +3,8 % | +1,4 % | +2,4 | pas confirmée |
 | Variantes RSI de Connors, TPS, achat en quatre fois, crypto, marché agité | 597 | +0,726 % | 0,102 % | +0,657 % | +4,1 | +0,532 % | +2,0 | +2,3 % | +6,1 % | +3,1 | pas confirmée |
 | Variantes RSI de Connors, TPS, quinze jours au plus (garde-fou maison), crypto, marché agité | 600 | +0,688 % | 0,102 % | +0,642 % | +3,9 | +0,491 % | +1,8 | +2,2 % | +5,6 % | +2,9 | pas confirmée |
-| Variantes RSI de Connors, TPS, achat en quatre fois, actions, marché agité | 1062 | +0,261 % | 0,052 % | +0,226 % | +3,2 | +0,109 % | +0,7 | +1,6 % | +1,0 % | +2,2 | pas confirmée |
-| ConnorsRSI avec achat à cours limité sous la clôture, Alvarez : ConnorsRSI sous 20, limite 1 % sous la clôture, tous les marchés, marché agité | 366 | +2,300 % | 0,342 % | +2,291 % | +3,1 | +1,353 % | +2,0 | +5,0 % | +2,9 % | +3,6 | pas confirmée |
+| Variantes RSI de Connors, TPS, achat en quatre fois, actions, marché agité | 1062 | +0,261 % | 0,052 % | +0,226 % | +3,2 | +0,109 % | +0,7 | +1,6 % | +1,0 % | +2,2 | à la portée du hasard : 1,0 % des marchés fabriqués font aussi bien |
+| ConnorsRSI avec achat à cours limité sous la clôture, Alvarez : ConnorsRSI sous 20, limite 1 % sous la clôture, tous les marchés, marché agité | 366 | +2,300 % | 0,342 % | +2,291 % | +3,1 | +1,353 % | +2,0 | +5,0 % | +2,9 % | +3,6 | à la portée du hasard : 0,8 % des marchés fabriqués font aussi bien |
 
 ## Bougies du jour refaites sur la séance
 
@@ -440,6 +442,7 @@ Une règle qui ne gagne que sur les marchés où on l'a trouvée a de bonnes cha
 | Ligne confirmée dans l'univers, puis où elle est rejouée | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | VIX Stretches de Connors : acheter quand le VIX reste 5 % au-dessus de sa moyenne 10 jours, hypothèse maison : IBS « B » filtré par le VIX, US100 : aucun marché hors univers pour la rejouer | | | | | | | | | | | |
+| VIX Stretches de Connors : acheter quand le VIX reste 5 % au-dessus de sa moyenne 10 jours, hypothèse maison : IBS « B » filtré par le VIX, tous les marchés : aucun marché hors univers pour la rejouer | | | | | | | | | | | |
 
 ## Les techniques, une par une
 
@@ -547,7 +550,7 @@ Bougies journalières de marchés hors univers, jamais regardés pendant la mise
 | vente : RSI(2) au-dessus de 95, crypto | 303 | -1,142 % | 0,503 % | -1,113 % | -0,9 | -1,975 % | -1,8 | -2,7 % | -9,3 % | -1,2 | perd même sans frais |
 | vente : RSI(2) au-dessus de 95, devises | 239 | +0,168 % | 0,017 % | +0,103 % | +0,7 | +0,042 % | +0,4 | +0,3 % | +0,1 % | +1,9 | positive, sous la barre |
 | vente : RSI(2) au-dessus de 95, actions | 249 | +0,207 % | 0,334 % | +0,760 % | +1,3 | -1,449 % | -1,1 | +1,0 % | -2,8 % | +1,4 | ne tient pas |
-| RSI(2) sous 10, à la clôture, MSFT (un des trois meilleurs marchés à la sélection) | 89 | +0,981 % | 0,103 % | +0,863 % | +3,5 | +0,545 % | +1,0 | +6,8 % | +3,6 % | +3,0 | pas confirmée |
+| RSI(2) sous 10, à la clôture, MSFT (un des trois meilleurs marchés à la sélection) | 89 | +0,981 % | 0,103 % | +0,863 % | +3,5 | +0,545 % | +1,0 | +6,8 % | +3,6 % | +3,0 | à la portée du hasard : 0,8 % des marchés fabriqués font aussi bien |
 | sous 10, à l'ouverture suivante, MSFT (un des trois meilleurs marchés à la sélection) | 89 | +0,849 % | 0,103 % | +0,735 % | +3,4 | +0,434 % | +0,8 | +5,8 % | +2,9 % | +2,9 | pas confirmée |
 | RSI(2) sous 10, à la clôture, MU (un des trois meilleurs marchés à la sélection) | 74 | +1,851 % | 0,071 % | +1,526 % | +3,0 | +1,897 % | +1,9 | +8,7 % | +13,4 % | +2,1 | positive, sous la barre |
 
@@ -1276,8 +1279,8 @@ Bougies journalières du courtier (douze ans) :
 | Trois jours de plus bas, crypto | 76 | +1,654 % | 0,076 % | +0,900 % | +0,6 | +1,849 % | +2,8 | +3,3 % | +9,2 % | +1,2 | trop peu de trades |
 | Trois jours de plus bas, devises | 134 | -0,101 % | 0,008 % | -0,209 % | -1,4 | -0,082 % | -0,7 | -0,6 % | -0,4 % | -1,1 | perd même sans frais |
 | Trois jours de plus bas, actions | 320 | +1,271 % | 0,245 % | +0,911 % | +1,6 | +0,913 % | +1,7 | +2,4 % | +5,6 % | +1,1 | positive, sous la barre |
-| TPS, perte arrêtée à 15 % de la mise (garde-fou maison), SHOP (un des trois meilleurs marchés à la sélection) | 196 | +0,231 % | 0,131 % | +0,525 % | +4,8 | -0,540 % | -1,4 | +9,2 % | -11,5 % | +0,6 | à la portée du hasard : 1,5 % des marchés fabriqués font aussi bien |
-| TPS, achat en quatre fois, SHOP (un des trois meilleurs marchés à la sélection) | 191 | +0,309 % | 0,132 % | +0,525 % | +4,8 | -0,398 % | -1,3 | +9,2 % | -8,0 % | +1,1 | à la portée du hasard : 1,5 % des marchés fabriqués font aussi bien |
+| TPS, perte arrêtée à 15 % de la mise (garde-fou maison), SHOP (un des trois meilleurs marchés à la sélection) | 196 | +0,231 % | 0,131 % | +0,525 % | +4,8 | -0,540 % | -1,4 | +9,2 % | -11,5 % | +0,6 | à la portée du hasard : 1,0 % des marchés fabriqués font aussi bien |
+| TPS, achat en quatre fois, SHOP (un des trois meilleurs marchés à la sélection) | 191 | +0,309 % | 0,132 % | +0,525 % | +4,8 | -0,398 % | -1,3 | +9,2 % | -8,0 % | +1,1 | à la portée du hasard : 1,0 % des marchés fabriqués font aussi bien |
 | TPS, achat en quatre fois, AMD (un des trois meilleurs marchés à la sélection) | 228 | +0,752 % | 0,018 % | +0,790 % | +4,0 | +0,560 % | +3,1 | +14,2 % | +11,8 % | +3,3 | gagne avec le marché, pas mieux que lui |
 
 Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point :
@@ -1336,7 +1339,6 @@ Bougies journalières de marchés hors univers, jamais regardés pendant la mise
 | TPS, achat en quatre fois, MU (un des trois meilleurs marchés à la sélection) | 194 | +0,587 % | 0,014 % | +0,477 % | +6,2 | +0,635 % | +4,3 | +6,4 % | +14,0 % | +4,3 | pas confirmée |
 | R3, actions, marché agité (adaptation retenue) | 191 | +2,192 % | 0,275 % | +2,380 % | +4,2 | +0,913 % | +0,7 | +3,8 % | +1,4 % | +2,4 | pas confirmée |
 | TPS, achat en quatre fois, crypto, marché agité (adaptation retenue) | 597 | +0,726 % | 0,102 % | +0,657 % | +4,1 | +0,532 % | +2,0 | +2,3 % | +6,1 % | +3,1 | pas confirmée |
-| TPS, achat en quatre fois, actions, marché agité (adaptation retenue) | 1062 | +0,261 % | 0,052 % | +0,226 % | +3,2 | +0,109 % | +0,7 | +1,6 % | +1,0 % | +2,2 | pas confirmée |
 | TPS, quinze jours au plus (garde-fou maison), crypto, marché agité (adaptation retenue) | 600 | +0,688 % | 0,102 % | +0,642 % | +3,9 | +0,491 % | +1,8 | +2,2 % | +5,6 % | +2,9 | pas confirmée |
 
 Bougies du jour refaites sur la séance :
@@ -1443,7 +1445,6 @@ Bougies journalières du courtier (douze ans) :
 | plus bas de 8 jours, sortie à la première ouverture gagnante, EURUSD (un des trois meilleurs marchés à la sélection) | 129 | +0,210 % | 0,006 % | +0,245 % | +3,9 | -0,026 % | -0,2 | +2,5 % | -0,3 % | +3,7 | pas confirmée |
 | plus bas de 8 jours, retournement, EURUSD (un des trois meilleurs marchés à la sélection) | 79 | +0,820 % | 0,006 % | +0,842 % | +2,3 | -0,643 % | -1,5 | +5,2 % | -4,7 % | +3,0 | ne tient pas |
 | plus bas de 8 jours, sortie à la première ouverture gagnante, RTY (un des trois meilleurs marchés à la sélection) | 151 | +0,476 % | 0,018 % | +0,336 % | +2,0 | +0,499 % | +2,5 | +4,4 % | +5,8 % | +3,0 | positive, sous la barre |
-| plus bas de 8 jours, sortie à la première ouverture gagnante, devises, marché agité (adaptation retenue) | 145 | +0,317 % | 0,008 % | +0,327 % | +3,1 | +0,055 % | +0,3 | +1,4 % | +0,2 % | +3,9 | pas confirmée |
 
 Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point :
 
@@ -3767,7 +3768,7 @@ Bougies journalières du courtier (douze ans) :
 | achat à l'ouverture suivante, marchés de la source | 109 | +0,257 % | 0,008 % | -0,103 % | -0,3 | +0,587 % | +3,3 | -0,8 % | +6,4 % | +0,4 | ne tient pas |
 | achat à l'ouverture suivante, tous les marchés | 407 | +0,296 % | 0,009 % | -0,014 % | -0,1 | +0,512 % | +3,4 | -0,1 % | +5,5 % | +0,8 | ne tient pas |
 | hypothèse maison : IBS « B » filtré par le VIX, marchés de la source | 74 | +0,864 % | 0,008 % | +0,563 % | +2,2 | +1,292 % | +7,3 | +3,6 % | +7,2 % | +3,6 | positive, sous la barre |
-| hypothèse maison : IBS « B » filtré par le VIX, tous les marchés | 289 | +0,878 % | 0,009 % | +0,580 % | +3,4 | +1,324 % | +5,6 | +3,8 % | +6,7 % | +4,9 | à la portée du hasard : 0,8 % des marchés fabriqués font aussi bien |
+| hypothèse maison : IBS « B » filtré par le VIX, tous les marchés | 289 | +0,878 % | 0,009 % | +0,580 % | +3,4 | +1,324 % | +5,6 | +3,8 % | +6,7 % | +4,9 | confirmée |
 | hypothèse maison : TPS filtré par le VIX, marchés de la source | 96 | +0,177 % | 0,002 % | +0,163 % | +3,5 | +0,119 % | +0,8 | +1,3 % | +1,0 % | +1,8 | trop peu de trades |
 | hypothèse maison : TPS filtré par le VIX, tous les marchés | 334 | +0,097 % | 0,002 % | +0,054 % | +0,4 | +0,093 % | +0,8 | +0,4 % | +0,7 % | +0,4 | positive, sous la barre |
 | hypothèse maison : IBS « B » filtré par le VIX, US100 (un des trois meilleurs marchés à la sélection) | 75 | +1,285 % | 0,006 % | +0,989 % | +3,5 | +1,729 % | +5,7 | +6,6 % | +9,2 % | +5,1 | confirmée |
@@ -4028,7 +4029,6 @@ Bougies journalières de marchés hors univers, jamais regardés pendant la mise
 | guide Connors Research : repli de 2 %, ConnorsRSI sous 15, limite 4 % sous la clôture, tous les marchés | 237 | +2,012 % | 0,488 % | -0,569 % | -0,6 | +2,968 % | +2,5 | -1,4 % | +4,3 % | +2,2 | ne tient pas |
 | guide Connors Research : repli de 2 %, ConnorsRSI sous 15, limite 4 % sous la clôture, crypto | 157 | +2,209 % | 0,510 % | -1,790 % | -0,9 | +3,358 % | +2,3 | -3,2 % | +8,7 % | +1,6 | ne tient pas |
 | Alvarez : ConnorsRSI sous 20, limite 1 % sous la clôture, NFLX (un des trois meilleurs marchés à la sélection) | 43 | +0,474 % | 0,260 % | -0,122 % | -0,1 | +0,517 % | +0,7 | -0,5 % | +1,7 % | -0,0 | ne tient pas |
-| Alvarez : ConnorsRSI sous 20, limite 1 % sous la clôture, tous les marchés, marché agité (adaptation retenue) | 366 | +2,300 % | 0,342 % | +2,291 % | +3,1 | +1,353 % | +2,0 | +5,0 % | +2,9 % | +3,6 | pas confirmée |
 
 Bougies du jour refaites sur la séance :
 
@@ -4105,8 +4105,7 @@ Bougies journalières du courtier (douze ans) :
 | test 3 : achat au retour au-dessus de 30, vente au-dessus de 70, US30 (un des trois meilleurs marchés à la sélection) | 61 | +1,374 % | 0,004 % | +1,167 % | +2,2 | +0,701 % | +1,8 | +4,9 % | +4,8 % | +1,8 | positive, sous la barre |
 | test 4 : achat au retour au-dessus de 30, vente au retour sous 70, US100 (un des trois meilleurs marchés à la sélection) | 57 | +1,977 % | 0,006 % | +1,117 % | +2,1 | +1,795 % | +2,1 | +4,7 % | +10,5 % | +1,1 | positive, sous la barre |
 | test 4 : achat au retour au-dessus de 30, vente au retour sous 70, US30 (un des trois meilleurs marchés à la sélection) | 60 | +1,443 % | 0,004 % | +1,119 % | +2,0 | +0,684 % | +1,7 | +4,6 % | +4,7 % | +1,7 | positive, sous la barre |
-| test 1 : achat au passage sous 30, vente au-dessus de 70, indices, marché calme (adaptation retenue) | 147 | +1,404 % | 0,009 % | +1,249 % | +3,5 | +0,431 % | +0,6 | +3,3 % | +1,7 % | +1,4 | pas confirmée |
-| test 2 : achat au passage sous 30, vente au retour sous 70, indices, marché calme (adaptation retenue) | 147 | +2,027 % | 0,009 % | +1,945 % | +5,1 | +0,623 % | +0,9 | +5,1 % | +2,5 % | +2,3 | pas confirmée |
+| test 4 : achat au retour au-dessus de 30, vente au retour sous 70, marchés de la source, marché calme (adaptation retenue) | 94 | +1,639 % | 0,011 % | +1,554 % | +4,0 | +0,334 % | +0,4 | +3,4 % | +1,2 % | +1,2 | pas confirmée |
 | test 4 : achat au retour au-dessus de 30, vente au retour sous 70, indices, marché calme (adaptation retenue) | 127 | +1,539 % | 0,009 % | +1,360 % | +4,5 | +0,438 % | +0,7 | +3,0 % | +1,6 % | +1,8 | pas confirmée |
 
 Bougies du jour refaites sur la séance :
