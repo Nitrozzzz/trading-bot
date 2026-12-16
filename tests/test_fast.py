@@ -1643,6 +1643,17 @@ def test_capital_client_retries_a_login_refused_for_pace(monkeypatch):
     with pytest.raises(capital.CapitalError):
         capital.CapitalClient("key", "id", "pw", session=Busy(9), account=None).login()
 
+    class Refused:
+        def post(self, url, headers, json, timeout):
+            return CapitalResponse(403, {"errorCode": "error.motif-du-courtier"})
+
+    # Un refus définitif arrête le programme : il traverse les `except Exception` des boucles, personne n'insiste.
+    with pytest.raises(capital.AccessRefused, match=r"HTTP 403 error\.motif-du-courtier"):
+        try:
+            capital.CapitalClient("key", "id", "pw", session=Refused(), account=None).login()
+        except Exception:
+            pytest.fail("un refus définitif ne doit pas être rattrapé comme une erreur ordinaire")
+
 
 def test_explore_reads_opening_hours_to_avoid_a_position_stuck_overnight():
     from fast import explore

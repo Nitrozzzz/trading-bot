@@ -29,6 +29,13 @@ class CapitalError(RuntimeError):
     pass
 
 
+class AccessRefused(SystemExit):
+    """Le courtier refuse la clé, les identifiants ou le compte : le programme s'arrête là.
+
+    SystemExit traverse les `except Exception` des boucles des bots, qui sinon retenteraient une connexion
+    refusée à chaque lecture, jour et nuit. Un refus de cadence (429) reste une CapitalError, réessayée."""
+
+
 def account_tag(account_id) -> str:
     """Empreinte d'un compte : assez pour le reconnaître, sans afficher son identifiant."""
     return "cpt-" + hashlib.sha256(str(account_id).encode()).hexdigest()[:12]
@@ -82,8 +89,16 @@ class CapitalClient:
             if response.status_code != 429 or wait is None:
                 break
             time.sleep(wait)
+        try:
+            body = response.json() or {}
+        except Exception:
+            body = {}
         if response.status_code != 200:
-            raise CapitalError(f"Connexion refusée par Capital.com (HTTP {response.status_code})")
+            # Le motif du courtier (identifiants, clé, compte bloqué...) : sans lui un refus ne s'explique pas.
+            reason = str(body.get("errorCode", ""))[:120]
+            refusal = AccessRefused if response.status_code in (401, 403) else CapitalError
+            raise refusal(f"Connexion refusée par Capital.com (HTTP {response.status_code}{' ' + reason if reason else ''})")
+        self.access = {k: body.get(k) for k in ("hasActiveDemoAccounts", "hasActiveLiveAccounts")}
         self.tokens = {"CST": response.headers["CST"], "X-SECURITY-TOKEN": response.headers["X-SECURITY-TOKEN"]}
         if self.account:
             self._use_account()
@@ -383,3 +398,12 @@ class CapitalClient:
         frame = pd.DataFrame(rows, columns=["ts", *COLUMNS])
         frame["ts"] = pd.to_datetime(frame["ts"], utc=True)
         return frame.drop_duplicates("ts").set_index("ts").sort_index().astype(float)
+
+
+if __name__ == "__main__":   # lecture seule : le courtier accepte-t-il la connexion, et dans quel état sont les comptes ?
+    import os
+
+    probe = CapitalClient(*(os.environ[k] for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")), account=None)
+    probe.login()
+    print("Connexion acceptée :", probe.access)
+    print("Comptes :", probe.account_tags())
