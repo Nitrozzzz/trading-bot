@@ -107,11 +107,13 @@ def mardi_actions(b: Bars) -> dict:
     return {"buy_open": ind.shift(signal), "exit_long": c > ind.shift(c, 2), "max_bars": 10}
 
 
-def scale_in(b: Bars, start: np.ndarray, more, leave: np.ndarray, parts: tuple[float, ...]) -> dict | None:
+def scale_in(b: Bars, start: np.ndarray, more, leave: np.ndarray, parts: tuple[float, ...], days: int = 0, loss: float = 0.0) -> dict | None:
     """Achats en plusieurs fois, tous à la clôture : `start` ouvre la première part, `more(bougie, dernier prix
     d'achat)` ajoute la suivante, `leave` ferme tout. Chaque part est une ligne, pesée par sa taille ; les parts d'une
     position comptent pour un seul essai (`first`). Une position encore ouverte à la fin des cours est comptée au
-    dernier cours : sans stop, c'est là que se cachent les perdants."""
+    dernier cours : sans stop, c'est là que se cachent les perdants. Deux garde-fous qui ne sont pas dans les sources :
+    `days`, la position est fermée à la clôture du `days`-ième jour après le premier achat ; `loss`, elle est fermée
+    à la première clôture où elle perd cette part de la mise pleine."""
     entry, exit_, weight, first = [], [], [], []
     spots, i, n = np.flatnonzero(start), 0, len(b)
     while True:
@@ -121,6 +123,8 @@ def scale_in(b: Bars, start: np.ndarray, more, leave: np.ndarray, parts: tuple[f
         lots = [int(spots[k])]
         j = lots[0] + 1
         while j < n and not leave[j]:
+            if (days and j - lots[0] >= days) or (loss and sum(w * (b.c[j] / b.c[x] - 1) for w, x in zip(parts, lots)) <= -loss):
+                break
             if len(lots) < len(parts) and more(j, b.c[lots[-1]]):
                 lots.append(j)
             j += 1
@@ -137,7 +141,7 @@ def scale_in(b: Bars, start: np.ndarray, more, leave: np.ndarray, parts: tuple[f
     return book_of(b, entry, exit_, np.ones(len(entry)), b.c[entry], b.c[exit_], b.tend[entry], b.tend[exit_], weight=weight, first=first)
 
 
-def connors(b: Bars, rule: str = "cumul", level: float = 35):
+def connors(b: Bars, rule: str = "cumul", level: float = 35, days: int = 0, loss: float = 0.0):
     c = b.c
     up, r2 = c > ind.sma(c, 200), ind.rsi(c, 2)
     if rule == "cumul":
@@ -152,7 +156,7 @@ def connors(b: Bars, rule: str = "cumul", level: float = 35):
     if rule == "rsi25":
         r4 = ind.rsi(c, 4)
         return scale_in(b, up & (r4 < 25), lambda j, last: r4[j] < 20, r4 > 55, (0.5, 0.5))
-    return scale_in(b, up & (r2 < 25) & (ind.shift(r2) < 25), lambda j, last: c[j] < last, r2 > 70, (0.1, 0.2, 0.3, 0.4))   # TPS
+    return scale_in(b, up & (r2 < 25) & (ind.shift(r2) < 25), lambda j, last: c[j] < last, r2 > 70, (0.1, 0.2, 0.3, 0.4), days, loss)   # TPS
 
 
 def smash(b: Bars, n: int = 8, reading: str = "low", sides: str = "both", exit: str = "reverse") -> dict:
@@ -282,13 +286,17 @@ TECHNIQUES = [
              "passe sous 20 ; sortie au-dessus de 55. TPS : RSI(2) sous 25 deux jours de suite, 10 % de la position, puis 20, "
              "30 et 40 % à chaque clôture sous le dernier prix d'achat ; sortie au RSI(2) au-dessus de 70. Trois jours : sous "
              "la moyenne 5 jours après trois bougies au haut et au bas plus bas que la veille, sortie au-dessus de la moyenne "
-             "5 jours. À compter comme une seule idée avec le RSI(2).",
+             "5 jours. À compter comme une seule idée avec le RSI(2). Deux garde-fous ajoutés au TPS, absents de la source, "
+             "parce qu'une position chargée quatre fois sans stop peut perdre plus du tiers de sa mise : sortie au plus tard "
+             "à la clôture du quinzième jour, ou sortie à la première clôture où la position perd 15 % de la mise pleine.",
         checked="règles confirmées ; R3 sur 11 à 17 trades seulement, TPS et Trois jours sans chiffres lisibles.",
         variants={"RSI cumulé sous 35": {},
                   "RSI cumulé sous 50": {"level": 50},
                   "R3": {"rule": "r3"},
                   "RSI-25, achat en deux fois": {"rule": "rsi25"},
                   "TPS, achat en quatre fois": {"rule": "tps"},
+                  "TPS, quinze jours au plus (garde-fou maison)": {"rule": "tps", "days": 15},
+                  "TPS, perte arrêtée à 15 % de la mise (garde-fou maison)": {"rule": "tps", "loss": 0.15},
                   "Trois jours de plus bas": {"rule": "3jours"}}),
     Technique(
         key="smash", family="repli", name="Smash Day de Larry Williams", sources=DAILY,

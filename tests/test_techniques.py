@@ -186,6 +186,12 @@ def test_scale_in_weighs_each_buy_and_sells_everything_together():
     assert np.allclose(book["steps"], [0.3, 0.4, 0.3])
     still = repli.scale_in(b, start, lambda j, last: False, np.zeros(5, bool), (1.0,))   # jamais fermée : comptée au dernier cours
     assert list(still["entry"]) == [0] and list(still["exit"]) == [4] and np.allclose(still["gross"], 98 / 100 - 1)
+    # garde-fous maison : deux jours au plus, puis une perte arrêtée à 1,5 % de la mise pleine (jugée à la clôture)
+    short = repli.scale_in(b, start, lambda j, last: b.c[j] < last, leave, (0.1, 0.2, 0.3, 0.4), days=2)
+    assert list(short["entry"]) == [0, 1] and list(short["exit"]) == [2, 2]
+    cut = repli.scale_in(b, start, lambda j, last: b.c[j] < last, leave, (0.1, 0.2, 0.3, 0.4), loss=0.015)
+    assert list(cut["entry"]) == [0, 1] and list(cut["exit"]) == [2, 2]   # 0,1 x -8 % + 0,2 x -4,2 % = -1,6 % à la troisième clôture
+    assert list(repli.scale_in(b, start, lambda j, last: b.c[j] < last, leave, (0.1, 0.2, 0.3, 0.4), loss=0.02)["exit"]) == [3, 3, 3]
 
 
 def test_ibs_pairs_buys_the_weakest_close_and_sells_the_strongest():
