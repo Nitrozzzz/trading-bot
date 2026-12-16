@@ -553,21 +553,24 @@ def verdicts(table: pd.DataFrame) -> pd.DataFrame:
                         passe=raw & late, mieux=table["edge_t"] >= EDGE_T, fixe=kept, hasard=np.nan, hasard_ctl=np.nan)
 
 
-def shuffled(markets: dict[str, Bars], rng) -> dict[str, Bars]:
+def shuffled(markets: dict[str, Bars], rng, cut: int | None = None) -> dict[str, Bars]:
     """Des marchés fabriqués, sans rien à trouver d'un jour au suivant. Dans chaque bloc de 52 semaines les journées
     ouvrées sont tirées entre elles, les week-ends entre eux, avec le même tirage pour tous les marchés. Chaque bougie
     garde sa forme (ouverture, haut, bas, clôture rapportés à la clôture d'avant) et son écart. Restent donc en place
     la hausse de chaque marché année par année et ses liens avec les autres marchés le même jour ; l'ordre des jours
-    est perdu, et le calendrier avec. Un bloc plus court garderait mieux les phases de hausse et d'agitation, mais il
-    fabrique un rebond : tirées sans remise dans un petit lot, deux baisses de suite laissent une moyenne plus haute
-    aux jours voisins (blocs de quatre semaines : +0,02 % par jour sur les indices américains, autant que le vrai)."""
+    est perdu, et le calendrier avec, comme l'agitation groupée et l'élan. Un bord de bloc tombe sur `cut` (le jour de
+    la coupure) et le dernier bloc s'arrête au dernier jour de cours : aucune journée ne change de période ni ne
+    dépasse la fin des cours. Un bloc plus court garderait mieux les phases de hausse et d'agitation, mais il fabrique
+    un rebond : tirées sans remise dans un petit lot, deux baisses de suite laissent une moyenne plus haute aux jours
+    voisins (blocs de quatre semaines : +0,02 % par jour après le signal d'un achat en plusieurs fois, dix fois le vrai)."""
     first = min(int(b.day[0]) for b in markets.values())
     first -= (first + 3) % 7   # un lundi : le jour 0 de 1970 est un jeudi
-    spot = np.arange(BLOCK)
-    target = np.arange(max(int(b.day[-1]) for b in markets.values()) - first + BLOCK)
-    for start in range(0, len(target) - BLOCK + 1, BLOCK):
+    target = np.arange(max(int(b.day[-1]) for b in markets.values()) - first + 1)
+    edges = sorted({0, len(target), *range((cut - first) % BLOCK if cut is not None else 0, len(target), BLOCK)})
+    for start, end in zip(edges, edges[1:]):
+        spot = np.arange(start, end)
         for group in (spot[spot % 7 < 5], spot[spot % 7 >= 5]):
-            target[start + group] = start + rng.permutation(group)
+            target[group] = rng.permutation(group)
     out = {}
     for epic, b in markets.items():
         move = target[b.day - first] - (b.day - first)
@@ -587,7 +590,10 @@ _JOB = None   # ce que chance() confie à ses processus : source, marchés, tech
 def _world(seed: int) -> np.ndarray:
     """Un marché fabriqué : pour chaque vraie ligne, fait-il au moins aussi bien à la sélection, puis au contrôle ?"""
     source, markets, catalogue, cut, real = _JOB
-    table, _ = run(source, shuffled(markets, np.random.default_rng(seed)), catalogue, cut, lambda *_: None, contexts=True)
+    made = shuffled(markets, np.random.default_rng(seed), int(cut.timestamp()) // 86400 if cut is not None else None)
+    table, _ = run(source, made, catalogue, cut, lambda *_: None, contexts=True)
+    if not len(table):
+        return np.zeros((2, len(real)), dtype=bool)
     got = real[KEY].merge(table, on=KEY, how="left")   # une ligne sans trade dans ce monde : elle ne fait pas aussi bien
     return np.array([(got[f"{p}_t"].to_numpy() >= real[f"{p}_t"].to_numpy()) & (got[f"{p}_edge_t"].to_numpy() >= real[f"{p}_edge_t"].to_numpy())
                      for p in ("sel", "ctl")])
@@ -600,9 +606,9 @@ def chance(source: str, markets: dict[str, Bars], catalogue: list[Technique], cu
     ligne fait au moins aussi bien à la sélection (t du net et t de l'avance) ; `hasard_ctl` : la même part pour le
     contrôle. Au-delà de CHANCE la ligne n'est plus retenue, ou plus confirmée."""
     real = table[table["fixe"]] if len(table) else table
-    # shortcut: marchés fabriqués pour les bougies d'un jour seulement, des bougies plus fines demandent de déplacer
-    # des journées entières sans décaler les heures d'été ; à faire le jour où une ligne y passe la barre fixe
-    if not worlds or not len(real) or min(b.step for b in markets.values()) < 1440:
+    # shortcut: marchés fabriqués pour les bougies de minuit à minuit seulement, des bougies plus fines ou de séance
+    # demandent de déplacer des journées entières sans décaler les heures d'été ; à faire le jour où une ligne y passe la barre fixe
+    if not worlds or not len(real) or any((b.tend - b.tmin != 1440).any() for b in markets.values()):
         return table
     wanted = real.groupby("technique")["variante"].agg(set)
     short = [replace(t, variants={k: v for k, v in t.variants.items() if k in wanted[t.key]}) for t in catalogue if t.key in wanted.index]
@@ -926,23 +932,32 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
              "Le hasard est mesuré, pas supposé. Le catalogue des 54 premières techniques a été rejoué le 16 décembre 2026 "
              "sur des marchés fabriqués : les vraies bougies, dont l'ordre des jours est tiré au sort, le même tirage "
              "pour tous les marchés. La hausse de chaque marché et ses liens avec les autres restent ; il n'y a plus rien à "
-             "trouver d'un jour au suivant. Cette double barre y laisse encore passer 2 à 5 lignes par source et par passe, "
-             "et au moins une ligne « confirmée » dans une passe sur quatre à dix. La moitié de ces fausses lignes vient des "
+             "trouver d'un jour au suivant. Cette double barre y laisse encore passer 3 à 7 lignes par source et par passe, "
+             "et au moins une ligne « confirmée » dans une passe sur quatre à dix. Quatre de ces fausses lignes sur dix viennent des "
              "règles qui prennent vite leurs gains et gardent ou rechargent leurs pertes (sortie à la première ouverture "
              "gagnante, achats en plusieurs fois) : beaucoup de petits gains, de rares grosses pertes, et un t qui s'emballe "
              "tant que la grosse perte n'est pas tombée. "
              f"Chaque ligne qui passe la double barre est donc rejouée sur {WORLDS} marchés fabriqués. Elle n'est retenue "
              f"que si {fr(CHANCE[0] * 100, 1, False)} % au plus de ces marchés font au moins aussi bien qu'elle à la sélection, "
              f"et confirmée que si {fr(CHANCE[1] * 100, 0, False)} % au plus font aussi bien au contrôle. « À la portée du "
-             "hasard » : la ligne passe la double barre, pas cette épreuve. Sur les bougies de moins d'un jour les marchés "
-             "fabriqués ne sont pas faits : la double barre y juge seule. Plusieurs lignes retenues qui disent la même chose "
-             "sur les mêmes marchés ne valent pas plusieurs preuves ; les lignes identiques sous deux noms ne sont comptées "
-             "qu'une fois.", "",
+             "hasard » : la ligne passe la double barre, pas cette épreuve. Sur les bougies de séance et de moins d'un jour les "
+             "marchés fabriqués ne sont pas faits : la double barre y juge seule. Plusieurs lignes retenues qui disent la même "
+             "chose sur les mêmes marchés ne valent pas plusieurs preuves ; les lignes identiques sous deux noms ne sont "
+             "comptées qu'une fois.", "",
+             "Cette épreuve juge chaque ligne à part : elle ne corrige pas le nombre de lignes essayées, plusieurs milliers "
+             "par source. Le banc entier, épreuve comprise, a été rejoué le 16 décembre 2026 sur 20 jeux de marchés fabriqués "
+             "(54 techniques, 100 marchés fabriqués par ligne) : il y retient encore 3 à 5 lignes par source et par passe en "
+             "moyenne, souvent en grappes sur un même marché ou une même famille (jusqu'à 18 dans une passe), et confirme au "
+             "moins une ligne dans 4 passes sur 20. Une fois quinze lignes retenues, le hasard en confirme au moins une une "
+             "fois sur trois. Une ligne retenue ou confirmée est donc une piste à recouper (autres marchés, autre période), "
+             f"pas une preuve. Avec {WORLDS} marchés fabriqués, le seuil de {fr(CHANCE[0] * 100, 1, False)} % se joue à un ou "
+             "deux marchés près : une ligne proche du seuil peut basculer d'un tirage à l'autre.", "",
              "Ce que le banc peut voir. Un avantage planté exprès dans des marchés fabriqués (mesure du 16 décembre 2026, "
-             "double barre seule) est confirmé une fois sur deux à partir de +0,4 % par trade pour un trade d'un jour sur "
-             "25 marchés et douze ans, +0,3 % sur quatre marchés calmes, +1,5 % sur deux cryptos, et +0,8 % pour une règle "
-             "tenue quelques jours. À +0,15 % par trade il n'est jamais confirmé. « Aucune ligne ne passe » veut donc dire "
-             "« pas de gros avantage », pas « aucun avantage ».", "",
+             "double barre seule) est confirmé une fois sur deux à partir de +0,3 % par trade pour un trade d'un jour, sur "
+             "25 marchés et douze ans comme sur quatre marchés calmes, et neuf fois sur dix à +0,45 %. Mesuré avant le "
+             "durcissement de la barre et pas refait depuis : +1,5 % sur deux cryptos, +0,8 % pour une règle tenue quelques "
+             "jours. Une règle qui achète en plusieurs fois est confirmée une fois sur deux dès +0,15 à +0,18 % par part. "
+             "« Aucune ligne ne passe » veut donc dire « pas de gros avantage », pas « aucun avantage ».", "",
              "Pourquoi une ligne perd : « perd même sans frais » (l'idée ne donne rien), « perd, mangée par les frais » (elle gagne "
              "avant l'écart achat-vente et les nuits, plus après), « ne tient pas » (elle gagne sur une période et perd sur l'autre). "
              "« Perd, stop compté dans la bougie d'entrée » : au moins un trade sur dix est entré puis stoppé dans la même "
@@ -950,7 +965,8 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
              "la règle n'est donc pas jugée à cette unité de temps.", "",
              "La « ligne principale » d'une technique réunit les marchés pour lesquels sa source la donne, avec les réglages de la "
              "source. Les autres lignes (autres marchés, autres réglages cités par la source) sont des essais de plus : sur "
-             "plusieurs centaines de lignes, quelques-unes passent la barre par hasard, le rapport dit combien.", "",
+             "plusieurs milliers de lignes, quelques-unes passent la barre par hasard ; le nombre de lignes jugées est "
+             "donné en tête de chaque source.", "",
              "Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la fois, connu avant le trade (marché "
              "au-dessus ou au-dessous de sa moyenne 200 jours la veille, marché calme ou agité par rapport à son habitude, achats "
              "seuls, ventes seules). Le contexte est choisi sur la période de sélection et jugé sur le contrôle, comme le reste.", ""]

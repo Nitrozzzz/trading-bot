@@ -1,5 +1,7 @@
 """Banc d'essai des techniques de traders (fast/traders.py) : bougies fabriquées, résultats connus d'avance."""
 
+import dataclasses
+
 import numpy as np
 import pandas as pd
 
@@ -370,6 +372,14 @@ def test_a_fabricated_market_keeps_its_rise_and_its_bars_but_not_the_order_of_ne
     x, y, moved_x, moved_y = shape(real["X"]), shape(real["Y"]), shape(made["X"]), shape(made["Y"])
     together = [k for k in y if k in x and x[k] == y[k]]
     assert len(together) > 300 and all(moved_x[k] == moved_y[k] for k in together)
+    # avec la coupure : un bord de bloc tombe dessus, aucune journée ne change de période ni ne dépasse la fin des cours
+    cut, last = int(real["X"].day[200]), max(int(b.day[-1]) for b in real.values())
+    late = traders.shuffled(real, np.random.default_rng(0), cut)
+    for epic, b in real.items():
+        m = late[epic]
+        side = dict(zip(np.round(b.h / b.l, 12), b.day >= cut))
+        assert all(side[shape] == after for shape, after in zip(np.round(m.h / m.l, 12), m.day >= cut))
+        assert m.day[-1] <= last and made[epic].day[-1] <= last and not np.allclose(m.c, b.c)
 
 
 def every_world_does_as_well(seed):
@@ -397,3 +407,7 @@ def test_a_line_is_replayed_on_fabricated_markets_and_dropped_when_chance_does_a
     assert main["fixe"] and not main["retenue"] and not main["confirmee"] and main["hasard"] == 1
     assert traders.verdict(main.to_dict()) == "à la portée du hasard : 100,0 % des marchés fabriqués font aussi bien"
     assert "Double barre passée" in traders.to_markdown(table, [technique], {"jour": {"markets": ["X"], "first": cut, "cut": cut, "last": cut}})
+    # des bougies de séance (elles ne vont pas de minuit à minuit) ne sont pas rejouées : la double barre juge seule
+    session = dataclasses.replace(b, tend=b.tend - 600)
+    table, _ = traders.run("jour", {"X": session}, [technique], cut, progress=lambda *_: None, worlds=8)
+    assert table["fixe"].any() and table["hasard"].isna().all()
