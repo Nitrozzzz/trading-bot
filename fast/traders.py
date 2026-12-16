@@ -611,6 +611,36 @@ def fetch_extra(out: Path = EXTRA_DIR, years: int = 12) -> int:
     return 0
 
 
+REFERENCE_DIR = EXTRA_DIR / "reference"   # séries lues par des règles, jamais jouées
+REFERENCES = {"VIX": "^VIX"}              # nom chez nous, symbole chez Yahoo
+
+
+def fetch_reference(out: Path = REFERENCE_DIR) -> None:
+    """Clôtures des séries de référence (l'indice VIX), prises chez Yahoo comme le fait le bot lent."""
+    from bot.data import yahoo_closes
+
+    out.mkdir(parents=True, exist_ok=True)
+    for name, symbol in REFERENCES.items():
+        try:
+            closes = yahoo_closes([symbol], start="2014-01-01")[symbol].dropna()
+        except Exception as exc:
+            print(f"{name} : {exc}")
+            continue
+        closes.rename("close").rename_axis("date").to_csv(out / f"{name}.csv", float_format="%.7g")
+        print(f"{name} : {len(closes)} clôtures depuis le {closes.index[0]:%Y-%m-%d}")
+
+
+def reference(name: str, b: Bars, root: Path = REFERENCE_DIR) -> np.ndarray:
+    """La dernière clôture de la série `name` connue à la fin de chaque bougie de b (NaN avant son début). Une
+    clôture est tenue pour connue à 16 h, heure de New York : celle du VIX tombe à 16 h 15, la règle qui achète
+    « à la clôture » sur le VIX du jour la lit donc un quart d'heure trop tôt sur une bougie de séance, comme sa
+    source ; sur une bougie de minuit à minuit, elle est connue depuis des heures."""
+    closes = pd.read_csv(root / f"{name}.csv", index_col=0)["close"]
+    known = pd.DatetimeIndex(closes.index).tz_localize("America/New_York") + pd.Timedelta(hours=16)
+    spot = np.searchsorted(known.tz_convert("UTC").tz_localize(None).to_numpy().astype("datetime64[m]").astype(np.int64), b.tend, side="right") - 1
+    return np.where(spot >= 0, closes.to_numpy()[np.maximum(spot, 0)], np.nan)
+
+
 def merge_weekend(frame: pd.DataFrame) -> pd.DataFrame:
     """Fond une bougie de samedi ou de dimanche dans la bougie ouvrée qui suit : son ouverture devient celle du
     lundi, ses extrêmes et son volume s'y ajoutent."""
@@ -920,9 +950,10 @@ def main() -> int:
                         help="jour, ailleurs, seance, demi-heure, minute : une ou plusieurs, séparées par des virgules")
     parser.add_argument("--minute", default=str(MINUTE_DIR), help="dossier des cours à la minute")
     parser.add_argument("--only", default="", help="clés de techniques, séparées par des virgules (vide : tout le catalogue)")
-    parser.add_argument("--extra", action="store_true", help="télécharger les bougies journalières des marchés hors univers, rien d'autre")
+    parser.add_argument("--extra", action="store_true", help="télécharger les bougies journalières des marchés hors univers et les séries de référence, rien d'autre")
     args = parser.parse_args()
     if args.extra:
+        fetch_reference()
         return fetch_extra()
     only = {k.strip() for k in args.only.split(",") if k.strip()}
     catalogue = [t for t in CATALOGUE if not only or t.key in only]

@@ -5,8 +5,10 @@ ne dépend que des bougies précédentes et de l'ouverture de la sienne, un sign
 tests/test_techniques.py le vérifie pour tout le catalogue.
 """
 
-from . import calendrier, cassures, nuit, repli, reseaux
+from . import calendrier, cassures, crypto, flux, nuit, repli, repli_plus, reseaux
 
 FAMILIES = {"repli": "Acheter le repli d'un indice qui monte", "calendrier": "Effets de calendrier", "nuit": "La nuit",
-            "cassures": "Cassures et fausses cassures", "reseaux": "Ce qui tourne sur YouTube et TikTok"}
-CATALOGUE = [*repli.TECHNIQUES, *calendrier.TECHNIQUES, *nuit.TECHNIQUES, *cassures.TECHNIQUES, *reseaux.TECHNIQUES]
+            "cassures": "Cassures et fausses cassures", "reseaux": "Ce qui tourne sur YouTube et TikTok",
+            "crypto": "Crypto", "repli_plus": "Replis : variantes et filtres", "flux": "Flux et annonces, marchés à petit écart"}
+CATALOGUE = [*repli.TECHNIQUES, *calendrier.TECHNIQUES, *nuit.TECHNIQUES, *cassures.TECHNIQUES, *reseaux.TECHNIQUES,
+             *crypto.TECHNIQUES, *repli_plus.TECHNIQUES, *flux.TECHNIQUES]

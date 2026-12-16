@@ -303,3 +303,12 @@ def test_a_builder_may_return_trades_and_a_joint_one_all_markets():
     joint = traders.Technique("j", "J", "", "", "", "", ("jour",), ("X",), lambda markets, **_: {e: own(m) for e, m in markets.items()},
                               {"origine": {}}, joint=True, markets=("INDICES",))
     assert set(traders.books_of(joint, {"X": b, "Y": bars([(1, 1, 1, 1)] * 60, kind="SHARES")}, {})) == {"X"}
+
+
+def test_a_reference_close_is_known_from_four_pm_new_york(tmp_path):
+    (tmp_path / "VIX.csv").write_text("date,close\n2025-03-03,20\n2025-03-04,25\n")
+    index = pd.DatetimeIndex(["2025-03-03 14:30", "2025-03-03 20:30", "2025-03-04 14:30", "2025-03-04 20:30"], tz="UTC")
+    frame = pd.DataFrame({"open": 100.0, "high": 101.0, "low": 99.0, "close": 100.0, "spread": 0.0}, index=index)
+    b = traders.bars_of(frame, "US500", "INDICES", 30)                   # fins de bougie : 15 h et 21 h UTC, soit 10 h et 16 h à New York
+    seen = traders.reference("VIX", b, tmp_path)
+    assert np.isnan(seen[0]) and list(seen[1:]) == [20.0, 20.0, 25.0]
