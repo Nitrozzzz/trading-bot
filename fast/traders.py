@@ -336,7 +336,7 @@ def bench(b: Bars, cut: int, book: dict, ctx: tuple[np.ndarray, np.ndarray] | No
     n = len(b)
     gap, inner = np.r_[0.0, b.o[1:] / b.c[:-1] - 1], b.c / b.o - 1
     trend, busy = ctx if ctx is not None else (np.zeros(n), np.zeros(n))
-    cell = ((b.tend >= cut) * 18 + np.nan_to_num(trend, nan=2).astype(int) * 6 + np.nan_to_num(busy, nan=2).astype(int) * 2 + b.first)
+    cell = ((b.tend > cut) * 18 + np.nan_to_num(trend, nan=2).astype(int) * 6 + np.nan_to_num(busy, nan=2).astype(int) * 2 + b.first)
     count = np.maximum(np.bincount(cell, minlength=36), 1)
     usual = lambda x: (np.bincount(cell, weights=x, minlength=36) / count)[cell]
     gaps, inners = usual(gap), usual(inner)
@@ -348,6 +348,28 @@ def bench(b: Bars, cut: int, book: dict, ctx: tuple[np.ndarray, np.ndarray] | No
     same = inners[i] * np.clip(start + end - 1, 0, 1)
     apart = start * inners[i] + (G[j] - G[i]) + (I[np.maximum(j - 1, i)] - I[i]) + end * inners[j]
     return book["weight"] * np.where(i == j, same, apart)
+
+
+def at_the_cut(b: Bars, cut: int, book: dict) -> dict:
+    """Une position ouverte pendant la sélection et fermée pendant le contrôle est comptée à la dernière clôture de la
+    sélection ; une part achetée après cette clôture est retirée. Sinon son résultat, rangé en sélection par sa date
+    d'entrée, lit des cours du contrôle : une règle sans stop y cache ses perdants de fin 2022 jusqu'à la remontée de
+    2023 (vu sur Smash Day, crypto : t de 6,1 avec ces cours, de 1 à 4 sans)."""
+    k = int(np.searchsorted(b.tend, cut, side="right")) - 1   # dernière bougie finie à la coupure
+    over = (book["anchor"] < cut) & (book["out"] > cut)
+    if k < 0 or not over.any():
+        return book
+    late = over & (book["minute"] >= b.tend[k])
+    held = over & ~late
+    book = {key: value.copy() for key, value in book.items()}
+    weight, price_in = book["weight"][held], book["price_in"][held]
+    book["exit"][held], book["price_out"][held], book["out"][held] = k, b.c[k], b.tend[k]
+    book["gross"][held] = weight * book["way"][held] * (b.c[k] / price_in - 1)
+    book["cost"][held] = weight * (b.sp[book["entry"][held]] + b.sp[k]) / 2 / price_in
+    book["nights"][held] = weight * lab.nights(book["minute"][held], book["out"][held])
+    book["steps"][held] = weight * (k - book["entry"][held])
+    book["why"] = np.where(held, "fin de la sélection", book["why"])
+    return {key: value[~late] for key, value in book.items()}
 
 
 def join(parts: list[dict]) -> dict | None:
@@ -362,16 +384,20 @@ def measure(book: dict, cut: int, markets: int) -> dict:
     plus le résultat par an et par marché, et la même mesure pour ce qui dépasse l'acheteur sans règle (bench()).
     Les blocs partent du début de la position : les parts d'un achat en plusieurs fois ne font qu'un essai."""
     result, start = net(book), book["anchor"]
+    block = lambda keep: lab.block(int(max(np.median((book["out"] - start)[keep]), 1))) if keep.any() else 1440
     hold = float(np.median(book["out"] - start))
-    width = lab.block(int(max(hold, 1)))
-    out = lab.measure(start, result, cut, width)
-    over = result - book["way"] * book["bench"]
-    edge = lab.measure(start, over, cut, width)
+    # L'acheteur sans règle tient les mêmes bougies : il paie le même écart et les mêmes nuits. L'avance se compte donc
+    # brut contre brut ; le net, lui, est jugé par la première barre.
+    over = book["gross"] - book["way"] * book["bench"]
+    out = {}
     for label, keep in (("sel", start < cut), ("ctl", start >= cut)):
+        width = block(keep)   # la largeur des blocs d'une période ne lit que ses propres trades
+        out.update({k: v for k, v in lab.measure(start, result, cut, width).items() if k.startswith(label)})
+        edge = lab.measure(start, over, cut, width)
         # par an : sur toute la durée des cours du marché dans la période, pas du premier au dernier trade
         out[f"{label}_an"] = float((result[keep] / book["years"][keep]).sum() / markets * 100) if keep.any() else float("nan")
         out[f"{label}_edge_net"], out[f"{label}_edge_t"] = edge[f"{label}_net"], edge[f"{label}_t"]
-    whole = lab.measure(start, over, int(start.max()) + 1, width)
+    whole = lab.measure(start, over, int(start.max()) + 1, lab.block(int(max(hold, 1))))
     # un ordre servi dans la bougie puis stoppé dans la même : le banc compte le pire cas, la vraie suite est inconnue
     unsure = (book["exit"] == book["entry"]) & (book["out"] == book["minute"]) & (book["gross"] < 0)
     return {**out, "trades": int(len(result)), "brut_pct": float(book["gross"].mean() * 100), "cout_pct": float(book["cost"].mean() * 100),
@@ -452,15 +478,16 @@ def books_of(technique: Technique, markets: dict[str, Bars], params: dict) -> di
 
 
 def study(technique: Technique, markets: dict[str, Bars], cut: int, source: str = "", progress=print,
-          contexts: dict[str, tuple] | None = None) -> list[dict]:
+          contexts: dict[str, tuple] | None = None, seen: set | None = None) -> list[dict]:
     """Mesure chaque réglage d'une technique sur chaque lot de marchés. Avec `contexts` (le contexte de chaque marché,
     voir context()), chaque lot réuni est aussi mesuré dans un seul contexte à la fois : c'est l'adaptation la plus
     simple d'une règle, la garder seulement quand le marché monte, ou seulement à l'achat."""
-    rows = []
+    rows, seen = [], set() if seen is None else seen   # `seen` : les paquets de trades déjà mesurés dans cette source
     for position, (label, params) in enumerate(technique.variants.items()):
-        books, seen = books_of(technique, markets, params), set()
-        for epic, book in books.items():
+        books = books_of(technique, markets, params)
+        for epic in books:
             b = markets[epic]
+            book = books[epic] = at_the_cut(b, cut, books[epic])
             book["bench"] = bench(b, cut, book, contexts[epic] if contexts is not None else None)
             spans = max((cut - b.tmin[0]) / 525_960, 0.25), max((b.tend[-1] - cut) / 525_960, 0.25)
             book["years"] = np.where(book["anchor"] < cut, *spans)
@@ -473,7 +500,7 @@ def study(technique: Technique, markets: dict[str, Bars], cut: int, source: str 
             same = (len(book["minute"]), int(book["minute"].sum()), round(float(book["gross"].sum()), 12))
             row = {"technique": technique.key, "nom": technique.name, "variante": label, "origine": position == 0,
                    "source": source, "portee": scope, "lot": name, "marches": len(epics), "doublon": same in seen}
-            seen.add(same)   # le même paquet de trades sous un autre nom de lot (une technique qui ne joue qu'une classe)
+            seen.add(same)   # le même paquet de trades sous un autre nom : autre lot, autre réglage, autre technique
             rows.append({**row, "contexte": "tout", **measure(book, cut, len(epics))})
             if contexts is None or scope == "marche":
                 continue
@@ -522,18 +549,23 @@ def verdicts(table: pd.DataFrame) -> pd.DataFrame:
 
 
 CRYPTO_FROM = pd.Timestamp("2018-01-01", tz="UTC")
-HOLE = pd.Timedelta(days=10)
+HOLE = pd.Timedelta(days=30)
 COARSE = 0.003
+# Titres divisés depuis : leur vieil historique, ramené au cours d'aujourd'hui puis arrondi au centime, n'a plus que
+# quelques dizaines de valeurs possibles. shortcut: liste tenue à la main (titres de l'univers divisés par dix ou plus
+# depuis 2014), à compléter quand un marché s'ajoute ou qu'un titre se divise.
+SPLIT = ("NVDA", "SHOP", "SMCI")
 
 
-def clean(frame: pd.DataFrame, kind: str) -> pd.DataFrame:
+def clean(frame: pd.DataFrame, kind: str, epic: str = "") -> pd.DataFrame:
     """Écarte des bougies journalières du courtier ce qui n'est pas un vrai cours, trouvé en vérifiant les lignes
     gagnantes : (1) la bougie qui s'écarte de plus de 60 % de la veille et y revient aux deux tiers le lendemain
     (Nvidia cotée dix fois moins cher le 10 juin 2024, jour de la division du titre) ; (2) la crypto d'avant 2018,
     dont les bougies ne se suivent pas (l'ouverture ne reprend pas la clôture de la veille, volumes minuscules) ;
-    (3) tout ce qui précède le dernier trou de plus de dix jours ; (4) tout ce qui précède la dernière période où le
-    pas de cotation dépasse 0,3 % du prix (actions à quelques dollars une fois les divisions du titre remontées dans
-    le passé : un centime y vaut 2 % et une clôture « au plus bas de la bougie » n'y veut rien dire)."""
+    (3) tout ce qui précède le dernier trou de plus de trente jours ; (4) pour un titre divisé depuis (SPLIT), tout
+    ce qui précède la dernière période où le pas de cotation dépasse 0,3 % du prix : une fois les divisions remontées
+    dans le passé, un centime y vaut 2 % et une clôture « au plus bas de la bougie » n'y veut rien dire. Un titre
+    jamais divisé qui cotait deux dollars (AMD en 2015) est un vrai cours au centime : il est gardé."""
     c = frame["close"].to_numpy(float)
     if len(c) > 2:
         move, back = np.log(c[1:-1] / c[:-2]), np.log(c[2:] / c[:-2])
@@ -543,6 +575,8 @@ def clean(frame: pd.DataFrame, kind: str) -> pd.DataFrame:
     holes = np.flatnonzero(frame.index[1:] - frame.index[:-1] > HOLE)
     if len(holes):
         frame = frame.iloc[holes[-1] + 1:]
+    if epic not in SPLIT:
+        return frame
     c = frame["close"].to_numpy(float)
     decimals = np.array([next((d for d in range(7) if abs(x * 10 ** d - round(x * 10 ** d)) < 1e-6 * max(1.0, x * 10 ** d)), 6) for x in c])
     tick = pd.Series(10.0 ** -decimals).rolling(50, min_periods=20).min().to_numpy()   # le pas le plus fin vu autour
@@ -574,7 +608,7 @@ def load_daily(root: Path = universe.DATA_DIR, extra: bool = False) -> dict[str,
         frame = pd.read_csv(path, index_col=0)
         frame.index = pd.to_datetime(frame.index, utc=True)
         frame = frame[~frame.index.duplicated()].sort_index().iloc[:-1]
-        frame = clean(frame[frame["close"] > 0], kind)
+        frame = clean(frame[frame["close"] > 0], kind, epic)
         if kind != "CRYPTOCURRENCIES":   # la crypto cote sept jours sur sept : rien à fondre
             frame = merge_weekend(frame)
         quoted = (frame["spread"] / frame["close"])[frame["spread"] > 0].tail(250).median()
@@ -743,6 +777,8 @@ def verdict(row: dict) -> str:
         return "trop peu de trades"
     if row["confirmee"]:
         return "confirmée"
+    if row.get("ctl_trades") == 0:
+        return "pas de trade au contrôle"
     if row["retenue"]:
         short = (row["ctl_days"] < lab.MIN_DAYS[1] and row["ctl_net"] > 0 and row["ctl_t"] >= lab.CONTROL_T
                  and row["ctl_edge_t"] >= lab.CONTROL_T)
@@ -893,7 +929,7 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
             lines += [line(r, f"{r['variante']}, {kind_name(r['lot']).lower()}") for r in shown.to_dict("records")]
             best = mine[(mine["portee"] == "marche") & mine["jugee"]].sort_values("sel_t", ascending=False).head(3)
             lines += [line(r, f"{r['variante']}, {r['lot']} (un des trois meilleurs marchés à la sélection)") for r in best.to_dict("records")]
-            adapted = part[(part["source"] == source) & (part["contexte"] != "tout") & part["retenue"]]
+            adapted = part[(part["source"] == source) & (part["contexte"] != "tout") & part["retenue"] & ~part["doublon"]]
             lines += [line(r, f"{r['variante']}, {kind_name(r['lot']).lower()}, {r['contexte']} (adaptation retenue)") for r in adapted.to_dict("records")]
             lines.append("")
     return "\n".join(lines)
@@ -929,14 +965,14 @@ def run(source: str, markets: dict[str, Bars], catalogue: list[Technique], cut: 
     first = min(int(b.tmin[0]) for b in markets.values())
     last = max(int(b.tmin[-1]) for b in markets.values())
     cut_minute = int(cut.timestamp()) // 60 if cut is not None else first + (last - first) * 2 // 3
-    rows, cache, known = [], {0: markets}, {}
+    rows, cache, known, seen = [], {0: markets}, {}, set()
     for technique in [t for t in catalogue if {"ailleurs": "jour"}.get(source, source) in t.sources]:
         step = technique.step if source == "minute" else 0
         if step not in cache:
             cache[step] = {epic: resample(b, step) for epic, b in markets.items()}
         if contexts and step not in known:
             known[step] = {epic: context(b) for epic, b in cache[step].items()}
-        rows += study(technique, cache[step], cut_minute, source, progress, known.get(step))
+        rows += study(technique, cache[step], cut_minute, source, progress, known.get(step), seen)
     stamp = lambda minute: pd.Timestamp(minute * 60, unit="s", tz="UTC")
     table = verdicts(pd.DataFrame(rows)) if rows else pd.DataFrame()
     return table, {"markets": sorted(markets), "first": stamp(first), "cut": stamp(cut_minute), "last": stamp(last)}

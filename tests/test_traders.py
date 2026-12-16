@@ -158,6 +158,23 @@ def test_the_benchmark_is_the_ruleless_buyer_of_the_same_bars():
     assert abs(traders.bench(b, cut, half)[0] - 0.005) < 1e-3                                      # half the stake
 
 
+def test_the_edge_is_counted_before_costs_on_both_sides():
+    """Always in the market and paying the spread each day: no better and no worse than the ruleless buyer, who would
+    pay it too. The net is what the first bar judges."""
+    rows = [(100.0, 100.2, 99.9, 100.1)]
+    for _ in range(79):
+        o = rows[-1][3]
+        rows.append((o, o * 1.002, o * 0.999, o * 1.001))
+    frame = pd.DataFrame(rows, columns=["open", "high", "low", "close"], index=pd.date_range("2025-03-03", periods=80, freq="1D", tz="UTC")).assign(spread=0.05)
+    b = traders.bars_of(frame, "X", "INDICES", 1440)
+    every = np.arange(80)
+    book = traders.book_of(b, every, every, np.ones(80), b.o, b.c, b.tmin, b.tend)
+    cut = int(b.tmin[50])
+    book["bench"], book["years"] = traders.bench(b, cut, book), np.ones(80)
+    found = traders.measure(book, cut, 1)
+    assert found["sel_net"] < found["brut_pct"] and abs(found["sel_edge_net"]) < 1e-9 and abs(found["ctl_edge_net"]) < 1e-9
+
+
 def test_a_line_must_beat_the_ruleless_buyer_to_be_kept():
     row = {"sel_days": 40, "sel_net": 0.2, "sel_t": 4.0, "sel_edge_t": 1.0, "ctl_days": 20, "ctl_net": 0.2, "ctl_t": 3.0,
            "ctl_edge_t": 0.5, "edge_t": 1.0, "brut_pct": 0.3, "stop_bougie": 0.0}
@@ -178,13 +195,29 @@ def test_daily_candles_drop_what_is_not_a_real_price():
     crash = frame.copy()
     crash.iloc[60:, :4] = 55.21                        # a real crash stays
     assert len(traders.clean(crash, "SHARES")) == 120
-    holed = frame.drop(days[30:50])                    # twenty days missing: history starts after the hole
+    holed = frame.drop(days[10:50])                    # forty days missing: history starts after the hole
     assert traders.clean(holed, "INDICES").index[0] == days[50]
+    assert len(traders.clean(frame.drop(days[30:50]), "INDICES")) == 99   # twenty days missing: both sides are kept
     old = frame.set_axis(pd.date_range("2017-10-01", periods=120, freq="D", tz="UTC"))
     assert traders.clean(old, "CRYPTOCURRENCIES").index[0] == pd.Timestamp("2018-01-01", tz="UTC")
     penny = frame.copy()
-    penny.iloc[:70, :4] = 1.25                         # a cent is 0.8 % of the price: those years are dropped
-    assert traders.clean(penny, "SHARES").index[0] == days[70]
+    penny.iloc[:70, :4] = 1.25                         # a cent is 0.8 % of the price
+    assert traders.clean(penny, "SHARES", "NVDA").index[0] == days[70]   # a stock split since: rounded prices, dropped
+    assert len(traders.clean(penny, "SHARES", "AMD")) == 120             # never split: a real price to the cent, kept
+
+
+def test_a_trade_open_at_the_cut_is_counted_at_the_last_close_of_the_selection():
+    b = bars([(100, 101, 99, 100), (100, 103, 99, 102), (102, 105, 101, 104), (104, 111, 103, 110), (110, 121, 109, 120)])
+    cut = int(b.tend[2])                               # the selection ends with the third bar
+    book = traders.book_of(b, [0, 1, 3, 0], [4, 4, 4, 1], [1, 1, 1, 1], [100.0, 102.0, 110.0, 100.0], [120.0, 120.0, 120.0, 102.0],
+                           b.tend[[0, 1, 3, 0]], b.tend[[4, 4, 4, 1]], weight=[0.5, 0.5, 0.5, 1.0], first=[0, 0, 0, 0])
+    kept = traders.at_the_cut(b, cut, book)
+    # the two parts bought before the cut leave at 104, the part bought after is dropped, the closed trade is untouched
+    assert list(kept["exit"]) == [2, 2, 1] and list(kept["price_out"]) == [104.0, 104.0, 102.0] and list(kept["out"]) == [cut, cut, b.tend[1]]
+    assert np.allclose(kept["gross"], [0.5 * 0.04, 0.5 * (104 / 102 - 1), 0.02]) and list(kept["why"][:2]) == ["fin de la sélection"] * 2
+    assert list(book["exit"]) == [4, 4, 4, 1]          # the book given is left as it was
+    later = traders.book_of(b, [3], [4], [1], [110.0], [120.0], b.tend[[3]], b.tend[[4]])
+    assert traders.at_the_cut(b, cut, later) is later  # opened in the control: nothing to cut
 
 
 def test_weekend_bar_is_merged_into_monday():
