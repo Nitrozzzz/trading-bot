@@ -300,6 +300,12 @@ def test_capital_client_rereads_candles_whose_two_price_sides_are_shifted():
     # Vieil historique journalier : l'acheteur y dépasse souvent le vendeur, la réponse est gardée sans relecture.
     archive = CapitalClient("key", "me", "pw", session=Shifty(bad=99), pause=0)
     assert len(archive.candles("DE40", "MINUTE_30", start, start + pd.Timedelta(minutes=30 * 40), old=True)) == 40 and archive.shifted == 0
+    # Un instant : seules les fenêtres qui finissent avant lui sont tenues pour vieilles (téléchargement d'un long historique).
+    end = start + pd.Timedelta(minutes=30 * 40)
+    assert len(archive.candles("DE40", "MINUTE_30", start, end, old=end)) == 40 and archive.shifted == 0
+    archive.shift_waits = (0,)
+    with pytest.raises(CapitalError, match="acheteur au-dessus du vendeur"):
+        archive.candles("DE40", "MINUTE_30", start, end, old=end - pd.Timedelta(minutes=30))
 
     # Une bougie isolée à l'écart négatif existe dans l'historique (2 sur 10 000) : elle ne fait pas écarter la réponse.
     one = answer(0)
@@ -1887,8 +1893,8 @@ def test_replay_fetch_keeps_minute_closes_and_asset_classes(tmp_path, capsys):
                 raise CapitalError("GET /api/v1/markets/ABSENT : HTTP 404")
             return {"instrument": {"type": "INDICES"}}
 
-        def candles(self, epic, resolution, start, end):
-            assert resolution == "MINUTE" and end - start > pd.Timedelta(days=55)
+        def candles(self, epic, resolution, start, end, old):
+            assert resolution == "MINUTE" and end - start > pd.Timedelta(days=55) and old == end - pd.Timedelta(days=2)
             index = pd.date_range(end - pd.Timedelta(minutes=5), periods=5, freq="min")
             return pd.DataFrame({"open": 1.0, "high": 1.0, "low": 1.0, "close": [100.0, 100.1, 100.2, 100.1, 100.0], "volume": 0.0, "spread": 0.02}, index=index)
 
@@ -1911,7 +1917,7 @@ def test_replay_fetch_tops_up_a_file_shares_the_work_and_stops_on_budget(tmp_pat
         def market(self, epic):
             return {"instrument": {"type": "SHARES"}}
 
-        def candles(self, epic, resolution, start, end):
+        def candles(self, epic, resolution, start, end, old):
             self.asked.append((epic, start))
             index = pd.date_range(end - pd.Timedelta(minutes=3), periods=3, freq="min")
             return pd.DataFrame({"open": 1.0, "high": 2.0, "low": 0.5, "close": [10.0, 10.1, 10.2], "volume": 7.0, "spread": 0.02}, index=index)
