@@ -4,7 +4,8 @@
   "DE40": [
    0.00713,
    0.00709,
-   0.00714
+   0.00714,
+   0.00722
   ],
   "GOLD": [
    0.01356,
@@ -19,7 +20,8 @@
    0.00744,
    0.00744,
    0.00742,
-   0.00741
+   0.00741,
+   0.0074
   ]
  },
  "jours": {
@@ -59,6 +61,17 @@
    },
    "refus": 3,
    "resultat_pct": 0.491
+  },
+  "2026-12-16": {
+   "demandes": 2,
+   "ecarts_hors_norme": 0,
+   "ordres": 2,
+   "par_protection": {
+    "groupe de marchés": 2,
+    "taille par marché": 2
+   },
+   "refus": 2,
+   "resultat_pct": 0.0
   }
  }
 }

@@ -61,3 +61,10 @@ heure_utc,bougie_ny,marche,cours,borne_haute,borne_basse,cible,action,taille,pri
 2026-12-15 16:30:09,2026-12-15 16:00,USDJPY,161.942,,,1.0,rien,,,,
 2026-12-15 17:00:07,2026-12-15 16:30,USDJPY,161.934,,,0.0,fermeture,2100.0,161.942,128.1,
 2026-12-15 17:00:37,2026-12-15 16:30,USDJPY,161.934,,,0.0,rien,,,,fin de séance
+2026-12-16 08:30:14,2026-12-16 08:00,USDJPY,162.151,,,0.0,rien,,,,
+2026-12-16 09:00:08,2026-12-16 08:30,USDJPY,162.083,,,0.0,rien,,,,
+2026-12-16 09:30:09,2026-12-16 09:00,USDJPY,162.087,,,0.0,rien,,,,
+2026-12-16 10:00:16,2026-12-16 09:30,USDJPY,162.061,,,-1.0,vente,2100,162.056,,
+2026-12-16 10:32:47,,USDJPY,,,,,erreur,,,,Connexion refusée par Capital.com (HTTP 401)
+2026-12-16 11:02:47,,USDJPY,,,,,erreur,,,,Connexion refusée par Capital.com (HTTP 401)
+2026-12-16 11:32:47,,USDJPY,,,,,erreur,,,,Connexion refusée par Capital.com (HTTP 401)
