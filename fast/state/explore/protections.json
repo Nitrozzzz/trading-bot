@@ -55,14 +55,16 @@
    "resultat_pct": -0.052
   },
   "2026-12-16": {
-   "demandes": 64,
-   "ecarts_hors_norme": 1,
-   "ordres": 54,
+   "demandes": 131,
+   "ecarts_hors_norme": 3,
+   "ordres": 120,
    "par_protection": {
-    "écart achat-vente": 1
+    "ordres du jour": 20,
+    "écart achat-vente": 1,
+    "écart d'exécution": 12
    },
-   "refus": 1,
-   "resultat_pct": -0.121
+   "refus": 21,
+   "resultat_pct": -0.308
   }
  }
 }
