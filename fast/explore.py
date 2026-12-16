@@ -23,7 +23,9 @@ lequel gagne.
 Chaque idée appartient à un explorateur, qui regarde le marché sous un angle :
 Réaction, Patience, Liens, Horloge, Niveaux. La revue classe les explorateurs, montre
 où une idée voit juste avant frais, et découpe chaque idée par moment de la
-journée. Avec chaque trade sont notés l'explorateur, le mouvement habituel
+journée. Sa section « Erreurs » dit de quelle façon les trades perdent et dans
+quel contexte une idée gagne, avec ce que le rejeu sur l'historique en dit.
+Avec chaque trade sont notés l'explorateur, le mouvement habituel
 du marché et sa variation du jour.
 
 Un trade est noté au prix coté à la minute où l'idée se déclenche : achat au
@@ -76,6 +78,16 @@ REPORT = ROOT / "RESULTATS-exploration.md"
 PROMOTION = ROOT / "promotion.yaml"                           # critères de promotion vers le compte Règles
 REPLAY_SUMMARY = ROOT / "data" / "exploration-historique.csv"   # bilan par case du rejeu sur l'historique
 PROMOTION_SHOWN = 5    # cases les plus proches de la promotion montrées dans le bilan
+# Erreurs : chaque idée est recoupée selon le contexte noté à l'entrée du trade. Les bornes sont fixées ici, pas d'après
+# les résultats, pour que le direct et le rejeu sur l'historique se comparent case par case.
+CONTEXTS = {"ecart": "écart achat-vente", "moment": "moment de la journée", "ampleur": "mouvement face à l'écart",
+            "force": "mouvement face à l'habituel", "jour": "sens du jour"}
+SPREAD_BANDS = (0.05, 0.5, 1.0)     # % d'écart : sous 0,05 % un marché est presque sans frais (grands indices, devises, or)
+MOVE_BANDS = (5, 20)                # mouvement qui déclenche l'idée, en nombre d'écarts achat-vente
+USUAL_BANDS = (6, 12)               # le même mouvement, en nombre de fois le mouvement habituel du marché
+# Les mêmes cases mesurées par le rejeu sur l'historique (fast/replay.py) : marchés courants, puis échantillon de marchés chers.
+LESSONS_SUMMARIES = (ROOT / "data" / "exploration-historique-contextes.csv", ROOT / "data" / "exploration-historique-chers-contextes.csv")
+LESSON_KEY = ["cout", "idee", "question", "contexte"]
 RELAY_MARGIN_MINUTES = 10   # un passage lancé à moins de cela d'un relais va jusqu'au relais suivant
 MAX_RUN_MINUTES = 335       # un passage ne dure jamais plus : un job GitHub est coupé à 350 minutes
 GRACE_MINUTES = 15     # marché fermé à l'heure de sortie : on attend ce délai, puis on sort au dernier cours vu
@@ -1028,7 +1040,62 @@ def session_of(hour: int) -> str:
     return SESSIONS[0][0]
 
 
-def review(trades: pd.DataFrame, cfg: dict, promotion: dict | None = None, replay: dict | None = None) -> dict:
+def _bands(values: pd.Series, steps: tuple, names: list[str], right: bool = False) -> pd.Series:
+    """Range chaque valeur dans sa tranche. Une valeur absente reste sans tranche."""
+    return pd.cut(values, [-math.inf, *steps, math.inf], labels=names, right=right).astype(object)
+
+
+def contexts(trades: pd.DataFrame, cfg: dict) -> pd.DataFrame:
+    """Le contexte de chaque trade, noté à son entrée : une colonne par question de CONTEXTS, vide quand la question
+    ne se pose pas (une idée d'horloge ne suit aucun mouvement, le mouvement habituel n'est noté que depuis le 13 décembre)."""
+    trades = trades.reindex(columns=[*trades.columns, *(name for name in TRADE_FIELDS if name not in trades.columns)])   # journal d'avant ces colonnes
+    number = lambda name: pd.to_numeric(trades[name], errors="coerce")
+    spread, move, pct = number("ecart_pct"), number("mouvement_pct").abs(), lambda v: _fr(v, 2, False).rstrip("0").rstrip(",")
+    low, mid, high = (pct(step) for step in SPREAD_BANDS)
+    way = trades["sens"].map({"achat": 1.0, "vente": -1.0})
+    day = number("jour_pct") * way
+    return trades.assign(
+        cout=[tier(value, cfg) for value in spread],
+        ecart=_bands(spread, SPREAD_BANDS, [f"{low} % au plus", f"{low} à {mid} %", f"{mid} à {high} %", f"plus de {high} %"], right=True),
+        moment=[session_of(hour) for hour in trades["ouverture_utc"].dt.tz_convert(PARIS).dt.hour],
+        ampleur=_bands((move / spread).where(move > 0), MOVE_BANDS, [f"moins de {MOVE_BANDS[0]} écarts", f"{MOVE_BANDS[0]} à {MOVE_BANDS[1]} écarts",
+                                                                     f"plus de {MOVE_BANDS[1]} écarts"]),
+        force=_bands(number("force").where(number("habituel_pct") > 0), USUAL_BANDS,
+                     [f"moins de {USUAL_BANDS[0]} fois l'habituel", f"{USUAL_BANDS[0]} à {USUAL_BANDS[1]} fois l'habituel", f"plus de {USUAL_BANDS[1]} fois l'habituel"]),
+        jour=_bands(day.where(day != 0), (0,), ["contre le jour", "dans le sens du jour"]))
+
+
+def lessons(trades: pd.DataFrame, cfg: dict) -> dict:
+    """Ce que les trades perdants ont en commun. why : par tranche d'écart, combien perdent et de quelle façon (partis dans
+    le mauvais sens, ou dans le bon mais de moins que l'écart payé). cells : le bilan de chaque idée dans chaque contexte,
+    marchés courants et marchés chers à part."""
+    rules = cfg["review"]
+    table = contexts(trades, cfg)
+    why = []
+    for band, group in table.groupby("ecart"):
+        lost = group[group["resultat_pct"] <= 0]
+        why.append({"ecart": band, "ecart_pct": float(group["ecart_pct"].median()), "trades": int(len(group)), "perdants": int(len(lost)),
+                    "bon_sens": int((lost["brut_pct"] > 0).sum()), "mouvement_pct": float(group["brut_pct"].abs().median())})
+    cells = [{"cout": cost, "idee": idea, "question": name, "contexte": label, **measure(part, rules)}
+             for name in CONTEXTS for (cost, idea, label), part in table.groupby(["cout", "idee", name])]
+    return {"why": sorted(why, key=lambda r: r["ecart_pct"]), "cells": cells}
+
+
+def history_lessons(paths: tuple = LESSONS_SUMMARIES) -> dict:
+    """Ce que le rejeu sur l'historique donne pour chaque case de contexte qu'il couvre. Le premier fichier qui a la case l'emporte."""
+    found: dict = {}
+    for path in paths:
+        try:
+            table = pd.read_csv(path)
+        except (OSError, ValueError):
+            continue
+        for row in table.to_dict("records"):
+            found.setdefault(tuple(row[name] for name in LESSON_KEY), row)
+    return found
+
+
+def review(trades: pd.DataFrame, cfg: dict, promotion: dict | None = None, replay: dict | None = None,
+           history: dict | None = None) -> dict:
     rules = cfg["review"]
     angle = {idea["name"]: idea.get("angle", "reaction") for idea in cfg["ideas"]}   # l'explorateur d'une idée, d'après les réglages
     trades = trades.assign(cout=[tier(spread, cfg) for spread in trades["ecart_pct"]],
@@ -1081,7 +1148,7 @@ def review(trades: pd.DataFrame, cfg: dict, promotion: dict | None = None, repla
               "angles": sorted(by_angle, key=lambda r: (r["cout"] != "courant", -r["a_confirmer"],
                                                         -(r["meilleure"]["t"] if r["meilleure"] else -99), r["explorateur"])),
               "gross": sorted(gross, key=lambda r: -r["t_brut"]), "gross_judged": int(judged), "moments": by_moment,
-              "figes": len(noted) - len(trades)}
+              "figes": len(noted) - len(trades), "lessons": {**(lessons(trades, cfg) if len(trades) else {"why": [], "cells": []}), "history": history or {}}}
     if promotion and len(trades):
         result["promotion"] = {"rules": promotion, "cells": promotion_check(trades, cfg, promotion, replay)}
     return result
@@ -1201,7 +1268,7 @@ def to_markdown(result: dict, trades: pd.DataFrame, cfg: dict) -> str:
                   "|---|---:|---:|---:|---:|---:|---:|---:|---|"]
         lines += [row(r, f"{r['idee']}, {CLASS_NAMES.get(r['classe'], r['classe']).lower()}") for r in cells] + [""]
     lines.pop()
-    lines += gross_lines(result, rules) + moment_lines(result, rules) + level_lines(result)
+    lines += gross_lines(result, rules) + moment_lines(result, rules) + lesson_lines(result.get("lessons"), rules) + level_lines(result)
     if result.get("real"):
         lines += ["", "## Ordres réels sur le compte démo", "",
                   "Le même trade, noté au prix coté puis servi sur le compte. L'écart d'exécution est la différence entre les deux.", "",
@@ -1264,6 +1331,53 @@ def moment_lines(result: dict, rules: dict) -> list[str]:
     return lines + [f"| {idea} | " + " | ".join(cell(cells.get((idea, name))) for name in names) + " |" for idea in ideas]
 
 
+def why_lines(why: list[dict]) -> list[str]:
+    """De quelle façon les trades perdent, par tranche d'écart achat-vente."""
+    share = lambda part, whole: f"{part / whole * 100:.0f} %" if whole else "n. d."
+    lines = ["Un trade perd de deux façons : le cours part dans le mauvais sens, ou dans le bon mais de moins que l'écart payé à "
+             "l'entrée. Chaque idée a son miroir, qui fait l'inverse au même instant : quand l'une part dans le mauvais sens, l'autre "
+             "part dans le bon, et paie le même écart. Faire le contraire d'un trade perdant est donc déjà noté dans ces tableaux.", "",
+             "| Écart du marché | Trades | Perdants | Partis dans le mauvais sens | Bon sens, gain mangé par l'écart | Mouvement médian attrapé | Écart médian payé |",
+             "|---|---:|---:|---:|---:|---:|---:|"]
+    return lines + [f"| {r['ecart']} | {r['trades']} | {r['perdants']} ({share(r['perdants'], r['trades'])}) | {r['perdants'] - r['bon_sens']} | "
+                    f"{r['bon_sens']} ({share(r['bon_sens'], r['perdants'])} des perdants) | {_fr(r['mouvement_pct'], 3, False)} % | "
+                    f"{_fr(r['ecart_pct'], 3, False)} % |" for r in why]
+
+
+def lesson_name(r: dict) -> str:
+    return f"{r['idee']}{', marchés chers' if r['cout'] == 'cher' else ''} | {CONTEXTS[r['question']]} : {r['contexte']}"
+
+
+def lesson_lines(found: dict | None, rules: dict) -> list[str]:
+    """La section « Erreurs » du bilan : de quelle façon les trades perdent, puis les contextes où une idée gagne nettement,
+    avec ce que la même case donne dans le rejeu sur l'historique."""
+    if not found or not found["cells"]:
+        return []
+    judged = [r for r in found["cells"] if r["verdict"] != "trop tôt"]
+    kept = sorted((r for r in judged if r["verdict"] == "à confirmer" and r["net_pct"] > 0), key=lambda r: -r["t"])
+    lines = ["", "## Erreurs : ce que les trades perdants ont en commun", "", *why_lines(found["why"]), "",
+             "### Contextes où une idée gagne", "",
+             f"Chaque idée est recoupée selon ce qui était noté à l'entrée du trade : {', '.join(CONTEXTS.values())}. Sur "
+             f"{len(judged)} cases jugées, {sum(r['verdict'] == 'à couper' for r in judged)} sont « à couper » et {len(kept)} gagnent "
+             f"nettement (net positif, t de {_fr(rules['keep_t'], 1, False)} ou plus), ce qui arrive par hasard à environ "
+             f"{_fr(len(judged) * 0.025, 1, False)} cases. Une case qui gagne ici est une piste de filtre, pas une règle : la colonne "
+             f"« Sur l'historique » dit ce que la même case donne dans le rejeu sur plusieurs mois (fast/replay.py), et c'est lui qui tranche.", ""]
+    if not kept:
+        return lines + ["Aucune case pour l'instant."]
+
+    def past(r: dict) -> str:
+        h = found["history"].get(tuple(r[name] for name in LESSON_KEY))
+        if h is None:
+            return "pas dans le rejeu"
+        steady = h["verdict"] == "à confirmer" and h["net_debut_pct"] > 0 and h["net_fin_pct"] > 0
+        return (f"{'tient' if steady else 'ne tient pas'} : {_fr(h['net_pct'])} % sur {h['trades']} trades (t {_fr(h['t'], 1)}), "
+                f"{_fr(h['net_debut_pct'])} % puis {_fr(h['net_fin_pct'])} %")
+
+    lines += ["| Idée | Contexte | Trades | Essais | Net moyen | Brut moyen | Écart moyen | t | Sur l'historique |", "|---|---|---:|---:|---:|---:|---:|---:|---|"]
+    return lines + [f"| {lesson_name(r)} | {r['trades']} | {r['groupes']} | {_fr(r['net_pct'])} % | {_fr(r['brut_pct'])} % | "
+                    f"{_fr(r['ecart_pct'], 3, False)} % | {_fr(r['t'], 1)} | {past(r)} |" for r in kept]
+
+
 def promotion_lines(promotion: dict) -> list[str]:
     """La section « Promotion vers le compte Règles » du bilan : les cases promues, sinon les plus proches et ce qui leur manque."""
     rules, cells = promotion["rules"], promotion["cells"]
@@ -1288,9 +1402,11 @@ def promotion_lines(promotion: dict) -> list[str]:
     return lines
 
 
-def write_review(cfg: dict, state_dir: Path = STATE_DIR, report: Path = REPORT, promotion: dict | None = None, replay: dict | None = None) -> dict:
+def write_review(cfg: dict, state_dir: Path = STATE_DIR, report: Path = REPORT, promotion: dict | None = None, replay: dict | None = None,
+                 history: dict | None = None) -> dict:
     trades = load_trades(state_dir)
-    result = review(trades, cfg, load_promotion() if promotion is None else promotion, replay_verdicts() if replay is None else replay)
+    result = review(trades, cfg, load_promotion() if promotion is None else promotion, replay_verdicts() if replay is None else replay,
+                    history_lessons() if history is None else history)
     report.write_text(to_markdown(result, trades, cfg), encoding="utf-8")
     scores = {score_key(r["idee"], r["classe"], r["cout"]): {k: (None if isinstance(v, float) and v != v else v)
                                                              for k, v in r.items() if k not in ("idee", "classe", "cout")}

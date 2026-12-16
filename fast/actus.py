@@ -1,6 +1,6 @@
 """Actus par action : les dépêches servies par Alpaca, pour savoir pourquoi une action bouge.
 
-Usage : python -m fast.actus --mode check|finnhub|retard [--hours 5.5]
+Usage : python -m fast.actus --mode check|finnhub|retard|etude [--hours 5.5] [--days 150] [--budget 200]
 
   check    lecture seule : ce que donnent les clés Alpaca (retard, profondeur de l'historique,
            volume de dépêches, flux en direct), sans afficher ni les clés ni le texte des dépêches
@@ -8,6 +8,8 @@ Usage : python -m fast.actus --mode check|finnhub|retard [--hours 5.5]
            remonte son historique
   retard   écoute les deux flux en séance et note l'heure d'arrivée de chaque dépêche : le retard
            de chaque source, et quel flux annonce un événement le premier
+  etude    croise l'historique des dépêches Alpaca avec les cours à la minute du courtier : le cours bouge-t-il
+           après l'arrivée d'une dépêche, et que rend le fait de suivre sa première réaction
 
 Capital.com ne donne aucune actu dans son API. Alpaca en sert, chaque dépêche rattachée à une
 action. Mesuré le 13 décembre 2026 sur l'offre gratuite : 1 450 à 2 000 dépêches par jour de
@@ -23,9 +25,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
+import threading
 import time
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import requests
 
@@ -380,16 +385,236 @@ def listen(key: str, secret: str, token: str, hours: float, out: Path = LATENCY_
     return 0
 
 
+# --- Étude : le cours bouge-t-il après l'arrivée d'une dépêche ? ---------------------------
+
+STUDY_REPORT = Path(__file__).resolve().parent / "RESULTATS-actus-cours.md"
+NEW_YORK = "America/New_York"
+ARRIVAL = pd.Timedelta(seconds=90)   # le flux livre une dépêche au plus 87 s après son heure de publication (écoute du 14/12/2026)
+SESSION = ("09:30", "14:55")         # heure de New York : séance ouverte, et une heure de cours après l'entrée
+WIRES = ("globenewswire", "prnewswire", "businesswire", "accesswire", "newsfile")   # communiqués d'origine ; le reste : reprises
+
+
+def session_news(articles: list[dict], shares: set[str]) -> pd.DataFrame:
+    """Un événement par ligne : la première dépêche d'une action cotée chez le courtier restée QUIET_MINUTES sans
+    dépêche, publiée en séance à New York. Heure d'arrivée (publication plus ARRIVAL), action, site. Pas de texte."""
+    rows = [(item["id"], item["created_at"], symbol, _host(item.get("url")))
+            for item in articles for symbol in (item.get("symbols") or []) if symbol in shares]
+    table = pd.DataFrame(rows, columns=["id", "publie", "action", "site"])
+    table["publie"] = pd.to_datetime(table["publie"], utc=True)
+    table = table.sort_values("publie")
+    quiet = table.groupby("action")["publie"].diff()
+    local = table["publie"].dt.tz_convert(NEW_YORK)
+    clock = local.dt.strftime("%H:%M")
+    keep = (quiet.isna() | (quiet > pd.Timedelta(minutes=QUIET_MINUTES))) & (local.dt.dayofweek < 5) & (clock >= SESSION[0]) & (clock <= SESSION[1])
+    return table[keep].assign(recu=table["publie"] + ARRIVAL, jour=local.dt.strftime("%Y-%m-%d")).reset_index(drop=True)
+
+
+def session_bars(clients: list, pairs: list[tuple[str, str]], budget_minutes: float, pause: float = 0.25, say=print) -> tuple[dict, int]:
+    """Cours à la minute de chaque couple (action, jour), de 9 h à 16 h 05 à New York : une lecture par couple, chaque
+    client prenant sa part en même temps que les autres (deux clients restent loin des dix lectures par seconde admises).
+    Passé le temps imparti, plus aucun couple n'est commencé. Rend les cours par action et le nombre de couples laissés."""
+    todo, lock, began, found = list(pairs), threading.Lock(), time.monotonic(), {}
+
+    def work(client) -> None:
+        while True:
+            with lock:
+                if not todo or time.monotonic() - began > budget_minutes * 60:
+                    return
+                epic, day = todo.pop()
+            start = pd.Timestamp(f"{day} 09:00", tz=NEW_YORK).tz_convert("UTC")
+            try:
+                bars = client.candles(epic, "MINUTE", start, start + pd.Timedelta(minutes=425))
+            except Exception as exc:   # une action en panne ne fait pas perdre les autres
+                say(f"{epic} {day} : {type(exc).__name__}")
+                bars = []
+            if len(bars):
+                with lock:
+                    found.setdefault(epic, []).append(bars[["close", "spread"]])
+            time.sleep(pause)
+
+    threads = [threading.Thread(target=work, args=(client,)) for client in clients]
+    for thread in threads:
+        thread.start()
+        time.sleep(2 if len(threads) > 1 else 0)   # une connexion par seconde et par clé au plus
+    for thread in threads:
+        thread.join()
+    merged = {epic: pd.concat(parts).sort_index() for epic, parts in found.items()}
+    return {epic: frame[~frame.index.duplicated()] for epic, frame in merged.items()}, len(todo)
+
+
+def reactions(table: pd.DataFrame, bars: dict[str, pd.DataFrame], rng) -> pd.DataFrame:
+    """Les mouvements autour de chaque événement, mesurés depuis son heure d'arrivée (events.measure), et autour d'un
+    repère : la même action, le même jour, à la minute d'arrivée d'une dépêche d'une autre action, à plus d'une heure
+    de ses propres dépêches. `habituel` : mouvement médian de l'action sur deux minutes."""
+    from .events import measure
+
+    out = []
+    for epic, frame in bars.items():
+        own = table[table["action"] == epic]
+        days = set(frame.index.tz_convert(NEW_YORK).strftime("%Y-%m-%d"))
+        own = own[own["jour"].isin(days)]
+        others = table[(table["action"] != epic) & table["jour"].isin(days)]
+        if own.empty:
+            continue
+        near = pd.merge_asof(others.sort_values("recu"), own[["recu"]].rename(columns={"recu": "proche"}).sort_values("proche"),
+                             left_on="recu", right_on="proche", direction="nearest", tolerance=pd.Timedelta(hours=1))
+        far = near[near["proche"].isna()]
+        base = far.iloc[np.sort(rng.choice(len(far), size=min(len(far), 2 * len(own)), replace=False))]
+        usual = float(frame["close"].pct_change(2).abs().median())
+        for kind, part in (("depeche", own), ("repere", base)):
+            if len(part):
+                out.append(measure(part["recu"], frame.copy()).assign(
+                    sorte=kind, action=epic, recu=part["recu"].to_numpy(), jour=part["jour"].to_numpy(),
+                    site=part["site"].to_numpy() if kind == "depeche" else "", habituel=usual))
+    if not out:
+        return pd.DataFrame(columns=["r1", "sorte"])
+    return pd.concat(out).dropna(subset=["r1"]).reset_index(drop=True)
+
+
+def study_summary(moves: pd.DataFrame) -> dict:
+    """Deux lectures. Formes : le cours bouge-t-il plus après une dépêche qu'au repère. Règles : suivre la première
+    réaction quand elle dépasse REACTION fois le mouvement habituel de l'action (events.follow), écart payé."""
+    from .events import HORIZONS, REACTION, follow
+
+    moves = moves.assign(seuil=REACTION * moves["habituel"])
+    news, base = moves[moves["sorte"] == "depeche"], moves[moves["sorte"] == "repere"]
+
+    def shape(part: pd.DataFrame) -> dict:
+        return {"n": int(len(part)), "reagit": float((part["r1"].abs() > part["seuil"]).mean()), "ecart": float(part["spread"].median()),
+                "fort": float((part["r1"].abs() > part["spread"]).mean()),
+                **{k: float(part[k].abs().mean()) for k in ("pre5", "r1", *(f"c{h}" for h in HORIZONS))}}
+
+    def rule(part: pd.DataFrame) -> dict:
+        row = follow(part, part["seuil"])
+        hit = part[part["r1"].abs() > part["seuil"]].dropna(subset=[f"c{HORIZONS[-1]}"])
+        if len(hit) >= 5:   # le contraire : même entrée, sens inverse, même écart payé
+            net = -np.sign(hit["r1"]) * hit[f"c{HORIZONS[-1]}"] - hit["spread"]
+            row["contre"] = float(net.mean())
+            row["t_contre"] = float(net.mean() / net.std(ddof=1) * np.sqrt(len(net))) if net.std(ddof=1) > 0 else 0.0
+        return row
+
+    days = sorted(news["jour"].unique())
+    half = days[len(days) // 2] if days else ""
+    wire = news["site"].str.contains("|".join(WIRES))
+    # Une réaction plus petite que l'écart ne paie pas son aller-retour : la même règle, réservée aux réactions qui le dépassent.
+    strong = lambda part: part.assign(seuil=np.maximum(part["seuil"], part["spread"]))
+    groups = {"Toutes les dépêches": news, "Communiqués d'origine": news[wire], "Reprises": news[~wire],
+              "Écart de 0,5 % au plus": news[news["spread"] <= 0.005], "Première moitié des jours": news[news["jour"] < half],
+              "Seconde moitié des jours": news[news["jour"] >= half], "Réaction au-dessus de l'écart": strong(news),
+              "Repère, sans dépêche": base, "Repère, réaction au-dessus de l'écart": strong(base)}
+    return {"formes": {"Dépêches": shape(news), "Repère, sans dépêche": shape(base)}, "regles": {name: rule(part) for name, part in groups.items()},
+            "jours": len(days), "actions": int(news["action"].nunique()), "du": days[0] if days else "", "au": days[-1] if days else ""}
+
+
+def history_check(news: AlpacaNews, folder: Path = LATENCY_DIR) -> str:
+    """Les dépêches captées en direct se retrouvent-elles dans l'historique, à la même heure de publication ? Sans
+    cela, l'historique ne dirait rien de ce qu'un bot aurait reçu."""
+    files = sorted(folder.glob("retard-*.csv"))
+    if not files:
+        return ""
+    live = pd.read_csv(files[-1])
+    live = live[live["flux"] == "alpaca"]
+    if live.empty:
+        return ""
+    seen = {f"a{item['id']}": item["created_at"] for item in news.articles(pd.Timestamp(live["recu_utc"].min()) - pd.Timedelta(minutes=10),
+                                                                              pd.Timestamp(live["recu_utc"].max()))}
+    both = live[live["cle"].isin(seen)]
+    gap = (pd.to_datetime(both["cle"].map(seen), utc=True) - pd.to_datetime(both["publie_utc"], utc=True)).dt.total_seconds().abs()
+    return (f"Contrôle de l'historique : {len(both)} des {len(live)} dépêches captées en direct ({files[-1].stem[7:]}) s'y retrouvent, "
+            f"dont {int((gap < 1).sum())} à la même heure de publication" + (f" (plus grand écart : {gap.max():.0f} s)." if len(gap) else "."))
+
+
+def study_markdown(summary: dict, counts: dict, check: str = "") -> str:
+    from .events import HORIZONS, REACTION
+
+    pct = lambda value, digits=3: "n. d." if value is None or value != value else f"{value * 100:+.{digits}f} %".replace(".", ",")
+    size = lambda value: "n. d." if value != value else f"{value * 100:.3f} %".replace(".", ",")
+    tee = lambda value: "n. d." if value is None or value != value else f"{value:+.1f}".replace(".", ",")
+    last = HORIZONS[-1]
+    lines = ["# Actus par action : le cours bouge-t-il après une dépêche", "",
+             f"Historique des dépêches Alpaca croisé avec les cours à la minute de Capital.com, du {summary['du']} au {summary['au']} "
+             f"({summary['jours']} jours de bourse, {summary['actions']} actions). {counts['lues']} dépêches lues, {counts['evenements']} événements "
+             f"retenus : première dépêche d'une action cotée chez le courtier après {QUIET_MINUTES} minutes de silence, publiée entre "
+             f"{SESSION[0]} et {SESSION[1]} à New York. Cours téléchargés pour {counts['couples'] - counts['laisses']} des {counts['couples']} "
+             "couples action et jour, tirés au hasard.", "",
+             f"Tout est mesuré depuis l'heure d'arrivée, prise {ARRIVAL.seconds} secondes après l'heure de publication (le flux en direct "
+             "livrait au pire en 87 secondes le 14/12/2026). Première réaction : mouvement des deux minutes qui suivent l'arrivée. "
+             "Repère : la même action, le même jour, à une minute où c'est une autre action qui reçoit une dépêche, à plus d'une heure "
+             "des siennes.", ""]
+    if check:
+        lines += [check, ""]
+    lines += ["## Le cours bouge-t-il", "",
+              f"« Réagit » : première réaction de plus de {REACTION:g} fois le mouvement habituel de l'action sur deux minutes. Les mouvements "
+              "sont des moyennes en valeur absolue, sans sens.", "",
+              "| | Cas | Réagit | Réagit plus que l'écart | 5 min avant l'arrivée | Première réaction | "
+              + " | ".join(f"{k} min après" for k in HORIZONS) + " | Écart médian |",
+              "|---|---:|---:|---:|---:|---:|" + "---:|" * len(HORIZONS) + "---:|"]
+    for name, r in summary["formes"].items():
+        if r["n"]:
+            lines.append(f"| {name} | {r['n']} | {r['reagit'] * 100:.1f} % | {r['fort'] * 100:.1f} % | ".replace(".", ",") + f"{size(r['pre5'])} | {size(r['r1'])} | "
+                         + " | ".join(size(r[f"c{k}"]) for k in HORIZONS) + f" | {size(r['ecart'])} |")
+    lines += ["", "## Suivre la première réaction", "",
+              f"Entrée deux minutes après l'arrivée, dans le sens de la première réaction, seulement quand le cours a réagi. Sortie {last} minutes "
+              "plus tard. Net : écart achat-vente payé une fois. « Contre » : même entrée, sens inverse. Le t compte chaque entrée comme "
+              "indépendante, ce qui le flatte les jours où tout le marché bouge ensemble.", "",
+              f"| Dépêches | Entrées | Déjà fait 5 min avant | Première réaction | Écart | Brut {last} min | Net 15 min | Net {last} min | t | "
+              f"Gagnants | Sans la meilleure | Contre, net {last} min | t |",
+              "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for name, r in summary["regles"].items():
+        if "r1" not in r:
+            lines.append(f"| {name} | {r['n']} | trop peu | | | | | | | | | | |")
+            continue
+        lines.append(f"| {name} | {r['n']} | {pct(r['pre5'])} | {size(r['r1'])} | {size(r['spread'])} | {pct(r[f'c{last}'])} | {pct(r['net15'])} | "
+                     f"{pct(r[f'net{last}'])} | {tee(r[f't{last}'])} | {r[f'win{last}'] * 100:.0f} % | {pct(r['sans_meilleure'])} | "
+                     f"{pct(r.get('contre'))} | {tee(r.get('t_contre'))} |")
+    lines += ["", "Non compté : le glissement à l'exécution, les frais de nuit, le sens donné par le texte de la dépêche (non lu).", ""]
+    return "\n".join(lines)
+
+
+def study(news: AlpacaNews, clients: list, now: pd.Timestamp, days: float, budget_minutes: float, out: Path = LATENCY_DIR,
+          report: Path = STUDY_REPORT, say=print) -> int:
+    shares = {row["epic"] for row in clients[0].all_markets() if row.get("instrumentType") == "SHARES"}
+    articles = news.articles(now - pd.Timedelta(days=days), now, most=1_000_000)
+    table = session_news(articles, shares)
+    pairs = sorted(set(zip(table["action"], table["jour"])))
+    say(f"{len(articles)} dépêches lues, {len(shares)} actions chez le courtier, {len(table)} événements en séance, {len(pairs)} couples action et jour")
+    if not pairs:
+        return 1
+    random.Random(7).shuffle(pairs)   # un téléchargement coupé par le temps imparti reste un échantillon tiré au hasard
+    bars, left = session_bars(clients, pairs, budget_minutes, say=say)
+    moves = reactions(table, bars, np.random.default_rng(7))
+    say(f"Cours lus pour {len(bars)} actions, {left} couples laissés, {int((moves['sorte'] == 'depeche').sum())} événements mesurés")
+    if moves.empty:
+        return 1
+    out.mkdir(parents=True, exist_ok=True)
+    moves.to_csv(out / f"cours-{now:%Y-%m-%d}.csv.gz", index=False, float_format="%.6g")
+    counts = {"lues": len(articles), "evenements": len(table), "couples": len(pairs), "laisses": left}
+    text = study_markdown(study_summary(moves), counts, history_check(news, out))
+    report.write_text(text, encoding="utf-8")
+    say(text)
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mode", choices=["check", "finnhub", "retard"], default="check")
+    parser.add_argument("--mode", choices=["check", "finnhub", "retard", "etude"], default="check")
     parser.add_argument("--hours", type=float, default=5.5, help="mode retard : durée de l'écoute en heures")
+    parser.add_argument("--days", type=float, default=150, help="mode etude : profondeur de l'historique des dépêches, en jours")
+    parser.add_argument("--budget", type=float, default=200, help="mode etude : minutes de téléchargement des cours au plus")
     args = parser.parse_args()
     key, secret = os.environ.get("ALPACA_API_KEY_ID"), os.environ.get("ALPACA_API_SECRET_KEY")
     if args.mode == "check" and (not key or not secret):
         print("Clés Alpaca absentes des secrets (ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY)")
         return 1
     now = pd.Timestamp.now(tz="UTC").floor("s")
+    if args.mode == "etude":
+        from .capital import CapitalClient
+
+        broker = [os.environ.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")]
+        if not key or not secret or not all(broker):
+            print("Clés Alpaca ou clé démo Capital.com absentes des secrets")
+            return 1
+        return study(AlpacaNews(key.strip(), secret.strip()), [CapitalClient(*broker, account=None) for _ in range(2)], now, args.days, args.budget)
     if args.mode == "retard":
         if not key or not secret:
             print("Clés Alpaca absentes des secrets (ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY)")

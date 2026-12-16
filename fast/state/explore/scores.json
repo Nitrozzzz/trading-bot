@@ -9,16 +9,6 @@
   "t": 2.529522781497964,
   "verdict": "trop tôt"
  },
- "retour-60|CRYPTOCURRENCIES": {
-  "trades": 10,
-  "groupes": 3,
-  "net_pct": 0.5353,
-  "brut_pct": 0.8796899999999999,
-  "ecart_pct": 0.34474,
-  "gagnants": 0.9,
-  "t": 1.8604397216625213,
-  "verdict": "trop tôt"
- },
  "rare-retour-15|COMMODITIES": {
   "trades": 4,
   "groupes": 2,
@@ -39,25 +29,25 @@
   "t": 1.799405646359583,
   "verdict": "trop tôt"
  },
- "retour-60|COMMODITIES": {
-  "trades": 11,
-  "groupes": 8,
-  "net_pct": 0.6015999999999999,
-  "brut_pct": 0.7414090909090909,
-  "ecart_pct": 0.1443818181818182,
-  "gagnants": 0.6363636363636364,
-  "t": 1.7431296733618689,
+ "retour-60|CRYPTOCURRENCIES": {
+  "trades": 12,
+  "groupes": 4,
+  "net_pct": 0.46036666666666665,
+  "brut_pct": 0.7994333333333333,
+  "ecart_pct": 0.33921666666666667,
+  "gagnants": 0.8333333333333334,
+  "t": 1.7531493315090814,
   "verdict": "trop tôt"
  },
- "cassure|INDICES": {
-  "trades": 58,
-  "groupes": 32,
-  "net_pct": 0.05912068965517241,
-  "brut_pct": 0.07215862068965517,
-  "ecart_pct": 0.012181034482758622,
-  "gagnants": 0.5,
-  "t": 1.5969695551605518,
-  "verdict": "rien de net"
+ "retour-60|COMMODITIES": {
+  "trades": 14,
+  "groupes": 9,
+  "net_pct": 0.4336285714285714,
+  "brut_pct": 0.57015,
+  "ecart_pct": 0.14015714285714284,
+  "gagnants": 0.6428571428571429,
+  "t": 1.634975417420028,
+  "verdict": "trop tôt"
  },
  "contre-euro|CURRENCIES": {
   "trades": 3,
@@ -69,15 +59,35 @@
   "t": 1.450310924829593,
   "verdict": "trop tôt"
  },
- "fausse-cassure|COMMODITIES": {
-  "trades": 34,
-  "groupes": 29,
-  "net_pct": 0.1773470588235294,
-  "brut_pct": 0.2560088235294118,
-  "ecart_pct": 0.0797,
-  "gagnants": 0.5,
-  "t": 1.3414363533164981,
+ "lent-retour-60|COMMODITIES": {
+  "trades": 4,
+  "groupes": 3,
+  "net_pct": 0.6208750000000001,
+  "brut_pct": 0.770825,
+  "ecart_pct": 0.15015,
+  "gagnants": 0.75,
+  "t": 1.4143903802966051,
   "verdict": "trop tôt"
+ },
+ "cassure|INDICES": {
+  "trades": 64,
+  "groupes": 35,
+  "net_pct": 0.0521625,
+  "brut_pct": 0.0659953125,
+  "ecart_pct": 0.0127859375,
+  "gagnants": 0.53125,
+  "t": 1.313557161124309,
+  "verdict": "rien de net"
+ },
+ "fausse-cassure|COMMODITIES": {
+  "trades": 38,
+  "groupes": 33,
+  "net_pct": 0.1513421052631579,
+  "brut_pct": 0.22880263157894737,
+  "ecart_pct": 0.07839999999999998,
+  "gagnants": 0.5,
+  "t": 1.2328164317330155,
+  "verdict": "rien de net"
  },
  "fausse-cassure|CRYPTOCURRENCIES": {
   "trades": 13,
@@ -89,24 +99,14 @@
   "t": 1.1981155278347897,
   "verdict": "trop tôt"
  },
- "rattrapage|INDICES": {
-  "trades": 71,
-  "groupes": 29,
-  "net_pct": 0.04760422535211269,
-  "brut_pct": 0.0819112676056338,
-  "ecart_pct": 0.033246478873239435,
-  "gagnants": 0.4225352112676056,
-  "t": 0.8363242546875131,
-  "verdict": "trop tôt"
- },
  "retour-15|CRYPTOCURRENCIES": {
-  "trades": 32,
-  "groupes": 16,
-  "net_pct": -0.0030562499999999913,
-  "brut_pct": 0.303825,
-  "ecart_pct": 0.30566875,
-  "gagnants": 0.5625,
-  "t": 0.8162452914404316,
+  "trades": 39,
+  "groupes": 17,
+  "net_pct": 0.08691025641025643,
+  "brut_pct": 0.40837435897435903,
+  "ecart_pct": 0.3208666666666667,
+  "gagnants": 0.6410256410256411,
+  "t": 0.9912317589986757,
   "verdict": "trop tôt"
  },
  "us-15h35-vente|INDICES": {
@@ -150,24 +150,24 @@
   "verdict": "trop tôt"
  },
  "retour-60|CURRENCIES": {
-  "trades": 34,
-  "groupes": 15,
-  "net_pct": 0.034794117647058816,
-  "brut_pct": 0.05557647058823528,
-  "ecart_pct": 0.022811764705882354,
-  "gagnants": 0.5588235294117647,
-  "t": 0.4117073634408695,
+  "trades": 35,
+  "groupes": 16,
+  "net_pct": 0.03251428571428571,
+  "brut_pct": 0.05342571428571428,
+  "ecart_pct": 0.022917142857142858,
+  "gagnants": 0.5428571428571428,
+  "t": 0.29020869037123653,
   "verdict": "trop tôt"
  },
- "lent-elan-60|SHARES": {
-  "trades": 43,
-  "groupes": 7,
-  "net_pct": -0.0486069767441861,
-  "brut_pct": 0.2858511627906976,
-  "ecart_pct": 0.3417395348837209,
-  "gagnants": 0.4186046511627907,
-  "t": 0.36139248750143227,
-  "verdict": "trop tôt"
+ "rattrapage|INDICES": {
+  "trades": 90,
+  "groupes": 36,
+  "net_pct": 0.012715555555555562,
+  "brut_pct": 0.045451111111111116,
+  "ecart_pct": 0.03176666666666666,
+  "gagnants": 0.36666666666666664,
+  "t": 0.2886200002665572,
+  "verdict": "rien de net"
  },
  "us-15h35-vente|SHARES": {
   "trades": 16,
@@ -219,6 +219,16 @@
   "t": 0.12925430210325048,
   "verdict": "trop tôt"
  },
+ "lent-elan-60|SHARES": {
+  "trades": 70,
+  "groupes": 10,
+  "net_pct": -0.33825142857142865,
+  "brut_pct": -0.0071271428571428935,
+  "ecart_pct": 0.35062142857142853,
+  "gagnants": 0.42857142857142855,
+  "t": 0.10708560591069942,
+  "verdict": "trop tôt"
+ },
  "retour-15|COMMODITIES": {
   "trades": 36,
   "groupes": 24,
@@ -240,13 +250,13 @@
   "verdict": "rien de net"
  },
  "fausse-cassure|CURRENCIES": {
-  "trades": 70,
-  "groupes": 39,
-  "net_pct": -0.01192142857142857,
-  "brut_pct": 0.001341428571428574,
-  "ecart_pct": 0.012707142857142856,
-  "gagnants": 0.5142857142857142,
-  "t": -0.05215914559511463,
+  "trades": 72,
+  "groupes": 41,
+  "net_pct": -0.01095833333333333,
+  "brut_pct": 0.002713888888888891,
+  "ecart_pct": 0.013011111111111112,
+  "gagnants": 0.5277777777777778,
+  "t": 0.026638154579566982,
   "verdict": "rien de net"
  },
  "retour-60|INDICES": {
@@ -269,6 +279,16 @@
   "t": -0.15732871339392537,
   "verdict": "trop tôt"
  },
+ "retour-15|CURRENCIES": {
+  "trades": 177,
+  "groupes": 43,
+  "net_pct": -0.0259,
+  "brut_pct": -0.005822033898305085,
+  "ecart_pct": 0.020927118644067797,
+  "gagnants": 0.5028248587570622,
+  "t": -0.17457367868108215,
+  "verdict": "rien de net"
+ },
  "creux-reprise-suivi|COMMODITIES": {
   "trades": 2,
   "groupes": 2,
@@ -289,16 +309,6 @@
   "t": -0.23274242300465653,
   "verdict": "trop tôt"
  },
- "retour-15|CURRENCIES": {
-  "trades": 176,
-  "groupes": 42,
-  "net_pct": -0.026492045454545452,
-  "brut_pct": -0.006332954545454544,
-  "ecart_pct": 0.021017613636363636,
-  "gagnants": 0.5,
-  "t": -0.2439713965975399,
-  "verdict": "rien de net"
- },
  "lent-retour-240|INDICES": {
   "trades": 2,
   "groupes": 2,
@@ -310,34 +320,24 @@
   "verdict": "trop tôt"
  },
  "retour-5|CURRENCIES": {
-  "trades": 350,
-  "groupes": 72,
-  "net_pct": -0.0011182857142857164,
-  "brut_pct": 0.01791142857142857,
-  "ecart_pct": 0.019463714285714282,
-  "gagnants": 0.56,
-  "t": -0.29656886281665057,
+  "trades": 357,
+  "groupes": 76,
+  "net_pct": -0.0013879551820728303,
+  "brut_pct": 0.01756470588235294,
+  "ecart_pct": 0.019383193277310924,
+  "gagnants": 0.5574229691876751,
+  "t": -0.3578487498728367,
   "verdict": "rien de net"
  },
  "retour-5|COMMODITIES": {
-  "trades": 83,
-  "groupes": 51,
-  "net_pct": -0.01588915662650602,
-  "brut_pct": 0.09338554216867469,
-  "ecart_pct": 0.1097457831325301,
-  "gagnants": 0.4819277108433735,
-  "t": -0.44004794396001146,
+  "trades": 87,
+  "groupes": 53,
+  "net_pct": -0.017731034482758614,
+  "brut_pct": 0.09148620689655172,
+  "ecart_pct": 0.10962183908045973,
+  "gagnants": 0.47126436781609193,
+  "t": -0.3872371295465152,
   "verdict": "rien de net"
- },
- "sillage-us500|SHARES": {
-  "trades": 20,
-  "groupes": 10,
-  "net_pct": 0.07023500000000003,
-  "brut_pct": 0.22574999999999998,
-  "ecart_pct": 0.15721499999999997,
-  "gagnants": 0.5,
-  "t": -0.5080541321101646,
-  "verdict": "trop tôt"
  },
  "us-15h35-achat|INDICES": {
   "trades": 8,
@@ -379,14 +379,34 @@
   "t": -0.7869526514348691,
   "verdict": "trop tôt"
  },
- "elan-5|CRYPTOCURRENCIES": {
-  "trades": 34,
-  "groupes": 21,
-  "net_pct": 0.0031764705882352936,
-  "brut_pct": 0.20766470588235292,
-  "ecart_pct": 0.20374411764705883,
-  "gagnants": 0.4411764705882353,
-  "t": -0.8197623452092374,
+ "cassure|SHARES": {
+  "trades": 126,
+  "groupes": 51,
+  "net_pct": -0.37006825396825394,
+  "brut_pct": -0.017780158730158726,
+  "ecart_pct": 0.2853650793650794,
+  "gagnants": 0.3492063492063492,
+  "t": -0.9612828080922806,
+  "verdict": "rien de net"
+ },
+ "contre-us500|SHARES": {
+  "trades": 25,
+  "groupes": 12,
+  "net_pct": -0.26955599999999996,
+  "brut_pct": -0.115912,
+  "ecart_pct": 0.148628,
+  "gagnants": 0.36,
+  "t": -0.9778210320627916,
+  "verdict": "trop tôt"
+ },
+ "sillage-us500|SHARES": {
+  "trades": 25,
+  "groupes": 12,
+  "net_pct": -0.03789200000000001,
+  "brut_pct": 0.115912,
+  "ecart_pct": 0.148628,
+  "gagnants": 0.44,
+  "t": -0.992960694264777,
   "verdict": "trop tôt"
  },
  "creux-ordre-suivi|COMMODITIES": {
@@ -399,85 +419,55 @@
   "t": -1.0,
   "verdict": "trop tôt"
  },
- "elan-15|CURRENCIES": {
-  "trades": 176,
-  "groupes": 42,
-  "net_pct": -0.013830681818181817,
-  "brut_pct": 0.006332954545454544,
-  "ecart_pct": 0.021017613636363636,
-  "gagnants": 0.4090909090909091,
-  "t": -1.223628416927869,
-  "verdict": "rien de net"
- },
- "ecart-retour|SHARES": {
-  "trades": 55,
-  "groupes": 17,
-  "net_pct": -0.34590545454545446,
-  "brut_pct": -0.013779999999999985,
-  "ecart_pct": 0.3428218181818182,
-  "gagnants": 0.3090909090909091,
-  "t": -1.2397717105357915,
+ "elan-5|CRYPTOCURRENCIES": {
+  "trades": 42,
+  "groupes": 23,
+  "net_pct": -0.20473095238095235,
+  "brut_pct": 0.02784761904761904,
+  "ecart_pct": 0.23265238095238094,
+  "gagnants": 0.38095238095238093,
+  "t": -1.1342965652072108,
   "verdict": "trop tôt"
+ },
+ "elan-15|CURRENCIES": {
+  "trades": 177,
+  "groupes": 43,
+  "net_pct": -0.01426101694915254,
+  "brut_pct": 0.005822033898305085,
+  "ecart_pct": 0.020927118644067797,
+  "gagnants": 0.4067796610169492,
+  "t": -1.3006960901745086,
+  "verdict": "rien de net"
  },
  "lent-retour-60|SHARES": {
-  "trades": 43,
-  "groupes": 7,
-  "net_pct": -0.6202883720930231,
-  "brut_pct": -0.2858511627906976,
-  "ecart_pct": 0.3417395348837209,
-  "gagnants": 0.4186046511627907,
-  "t": -1.2589270715344494,
-  "verdict": "trop tôt"
- },
- "lent-retour-240|SHARES": {
-  "trades": 53,
-  "groupes": 10,
-  "net_pct": 0.08396981132075469,
-  "brut_pct": 0.6846792452830189,
-  "ecart_pct": 0.3225698113207548,
-  "gagnants": 0.4528301886792453,
-  "t": -1.398411843232718,
-  "verdict": "trop tôt"
- },
- "contre-us500|SHARES": {
-  "trades": 20,
-  "groupes": 10,
-  "net_pct": -0.3811050000000001,
-  "brut_pct": -0.22574999999999998,
-  "ecart_pct": 0.15721499999999997,
-  "gagnants": 0.3,
-  "t": -1.5130631960662413,
-  "verdict": "trop tôt"
- },
- "fausse-cassure|SHARES": {
-  "trades": 111,
-  "groupes": 42,
-  "net_pct": -0.20458378378378378,
-  "brut_pct": 0.1304918918918919,
-  "ecart_pct": 0.2774549549549549,
-  "gagnants": 0.44144144144144143,
-  "t": -1.524834513346634,
-  "verdict": "rien de net"
- },
- "rare-retour-15|SHARES": {
-  "trades": 102,
-  "groupes": 12,
-  "net_pct": -0.20823333333333333,
-  "brut_pct": 0.11277450980392154,
-  "ecart_pct": 0.34480686274509803,
-  "gagnants": 0.4215686274509804,
-  "t": -1.7114446334206146,
-  "verdict": "trop tôt"
- },
- "cassure|CURRENCIES": {
   "trades": 70,
-  "groupes": 39,
-  "net_pct": -0.01459,
-  "brut_pct": -0.001341428571428574,
-  "ecart_pct": 0.012707142857142856,
-  "gagnants": 0.35714285714285715,
-  "t": -1.731857393973416,
-  "verdict": "rien de net"
+  "groupes": 10,
+  "net_pct": -0.32387999999999995,
+  "brut_pct": 0.0071271428571428935,
+  "ecart_pct": 0.35062142857142853,
+  "gagnants": 0.42857142857142855,
+  "t": -1.3588326202715872,
+  "verdict": "trop tôt"
+ },
+ "ecart-retour|SHARES": {
+  "trades": 56,
+  "groupes": 18,
+  "net_pct": -0.35888214285714287,
+  "brut_pct": -0.02840000000000002,
+  "ecart_pct": 0.3410107142857143,
+  "gagnants": 0.30357142857142855,
+  "t": -1.5111371918961154,
+  "verdict": "trop tôt"
+ },
+ "lent-elan-240|SHARES": {
+  "trades": 119,
+  "groupes": 18,
+  "net_pct": -0.8211596638655463,
+  "brut_pct": -0.308836974789916,
+  "ecart_pct": 0.32776134453781514,
+  "gagnants": 0.3865546218487395,
+  "t": -1.640033122048661,
+  "verdict": "trop tôt"
  },
  "retour-5|INDICES": {
   "trades": 75,
@@ -487,6 +477,46 @@
   "ecart_pct": 0.024486666666666667,
   "gagnants": 0.38666666666666666,
   "t": -1.7436859248731766,
+  "verdict": "rien de net"
+ },
+ "ecart-suivi|SHARES": {
+  "trades": 56,
+  "groupes": 18,
+  "net_pct": -0.3021107142857144,
+  "brut_pct": 0.02840000000000002,
+  "ecart_pct": 0.3410107142857143,
+  "gagnants": 0.32142857142857145,
+  "t": -1.8313213780082214,
+  "verdict": "trop tôt"
+ },
+ "rare-retour-15|SHARES": {
+  "trades": 103,
+  "groupes": 13,
+  "net_pct": -0.20844854368932036,
+  "brut_pct": 0.11392135922330093,
+  "ecart_pct": 0.3459436893203883,
+  "gagnants": 0.4174757281553398,
+  "t": -1.855438372782841,
+  "verdict": "trop tôt"
+ },
+ "retour-5|CRYPTOCURRENCIES": {
+  "trades": 42,
+  "groupes": 23,
+  "net_pct": -0.2607214285714286,
+  "brut_pct": -0.02784761904761904,
+  "ecart_pct": 0.23265238095238094,
+  "gagnants": 0.42857142857142855,
+  "t": -1.8716091245169995,
+  "verdict": "trop tôt"
+ },
+ "fausse-cassure|INDICES": {
+  "trades": 64,
+  "groupes": 35,
+  "net_pct": -0.07982968750000001,
+  "brut_pct": -0.0659953125,
+  "ecart_pct": 0.0127859375,
+  "gagnants": 0.390625,
+  "t": -1.9048247516220296,
   "verdict": "rien de net"
  },
  "sillage-euro|CURRENCIES": {
@@ -499,16 +529,6 @@
   "t": -1.913968275063893,
   "verdict": "trop tôt"
  },
- "lent-elan-240|SHARES": {
-  "trades": 53,
-  "groupes": 10,
-  "net_pct": -1.2847490566037734,
-  "brut_pct": -0.6846792452830189,
-  "ecart_pct": 0.3225698113207548,
-  "gagnants": 0.2641509433962264,
-  "t": -1.9366277053833971,
-  "verdict": "trop tôt"
- },
  "lent-retour-240|COMMODITIES": {
   "trades": 3,
   "groupes": 2,
@@ -519,54 +539,24 @@
   "t": -1.9625864172427818,
   "verdict": "trop tôt"
  },
- "retour-5|CRYPTOCURRENCIES": {
-  "trades": 34,
-  "groupes": 21,
-  "net_pct": -0.41213823529411764,
-  "brut_pct": -0.20766470588235292,
-  "ecart_pct": 0.20374411764705883,
-  "gagnants": 0.3235294117647059,
-  "t": -1.9787899734078591,
-  "verdict": "trop tôt"
+ "cassure|CURRENCIES": {
+  "trades": 72,
+  "groupes": 41,
+  "net_pct": -0.016370833333333334,
+  "brut_pct": -0.002713888888888891,
+  "ecart_pct": 0.013011111111111112,
+  "gagnants": 0.3472222222222222,
+  "t": -1.980626565503495,
+  "verdict": "rien de net"
  },
- "sillage-btc|CRYPTOCURRENCIES": {
-  "trades": 48,
-  "groupes": 12,
-  "net_pct": -0.20912708333333332,
-  "brut_pct": 0.27801666666666663,
-  "ecart_pct": 0.48576041666666664,
-  "gagnants": 0.3541666666666667,
-  "t": -2.033005024443372,
-  "verdict": "trop tôt"
- },
- "cassure|SHARES": {
-  "trades": 111,
-  "groupes": 42,
-  "net_pct": -0.4656207207207208,
-  "brut_pct": -0.1304918918918919,
-  "ecart_pct": 0.2774549549549549,
-  "gagnants": 0.35135135135135137,
-  "t": -2.0689754344123834,
-  "verdict": "à couper"
- },
- "ecart-suivi|SHARES": {
-  "trades": 55,
-  "groupes": 17,
-  "net_pct": -0.3183636363636364,
-  "brut_pct": 0.013779999999999985,
-  "ecart_pct": 0.3428218181818182,
-  "gagnants": 0.3090909090909091,
-  "t": -2.0868520332076392,
-  "verdict": "trop tôt"
- },
- "fausse-cassure|INDICES": {
-  "trades": 58,
-  "groupes": 32,
-  "net_pct": -0.08519655172413793,
-  "brut_pct": -0.07215862068965517,
-  "ecart_pct": 0.012181034482758622,
-  "gagnants": 0.41379310344827586,
-  "t": -2.1689407308346405,
+ "meneurs|INDICES": {
+  "trades": 90,
+  "groupes": 36,
+  "net_pct": -0.07819333333333334,
+  "brut_pct": -0.045451111111111116,
+  "ecart_pct": 0.03176666666666666,
+  "gagnants": 0.4666666666666667,
+  "t": -2.037480062707388,
   "verdict": "à couper"
  },
  "elan-15|COMMODITIES": {
@@ -579,14 +569,54 @@
   "t": -2.178747528939481,
   "verdict": "trop tôt"
  },
+ "fausse-cassure|SHARES": {
+  "trades": 126,
+  "groupes": 51,
+  "net_pct": -0.33448253968253966,
+  "brut_pct": 0.017780158730158726,
+  "ecart_pct": 0.2853650793650794,
+  "gagnants": 0.42063492063492064,
+  "t": -2.262908591083965,
+  "verdict": "à couper"
+ },
  "cassure|COMMODITIES": {
-  "trades": 34,
-  "groupes": 29,
-  "net_pct": -0.3346176470588236,
-  "brut_pct": -0.2560088235294118,
-  "ecart_pct": 0.0797,
-  "gagnants": 0.3235294117647059,
-  "t": -2.3075526354790368,
+  "trades": 38,
+  "groupes": 33,
+  "net_pct": -0.3062236842105263,
+  "brut_pct": -0.22880263157894737,
+  "ecart_pct": 0.07839999999999998,
+  "gagnants": 0.34210526315789475,
+  "t": -2.319192611504763,
+  "verdict": "à couper"
+ },
+ "elan-15|SHARES": {
+  "trades": 911,
+  "groupes": 123,
+  "net_pct": -0.3161889132821076,
+  "brut_pct": 0.019344017563117467,
+  "ecart_pct": 0.3262899012074643,
+  "gagnants": 0.34577387486278816,
+  "t": -2.3783454609130015,
+  "verdict": "à couper"
+ },
+ "lent-elan-60|COMMODITIES": {
+  "trades": 4,
+  "groupes": 3,
+  "net_pct": -0.9206000000000001,
+  "brut_pct": -0.770825,
+  "ecart_pct": 0.15015,
+  "gagnants": 0.0,
+  "t": -2.3814412524125417,
+  "verdict": "trop tôt"
+ },
+ "elan-60|COMMODITIES": {
+  "trades": 14,
+  "groupes": 9,
+  "net_pct": -0.7065500000000001,
+  "brut_pct": -0.57015,
+  "ecart_pct": 0.14015714285714284,
+  "gagnants": 0.21428571428571427,
+  "t": -2.4773709346705743,
   "verdict": "trop tôt"
  },
  "rare-elan-15|COMMODITIES": {
@@ -599,75 +629,55 @@
   "t": -2.4851722520456563,
   "verdict": "trop tôt"
  },
- "meneurs|INDICES": {
-  "trades": 71,
-  "groupes": 29,
-  "net_pct": -0.11622394366197182,
-  "brut_pct": -0.0819112676056338,
-  "ecart_pct": 0.033246478873239435,
-  "gagnants": 0.43661971830985913,
-  "t": -2.512302605651259,
-  "verdict": "trop tôt"
- },
- "elan-60|COMMODITIES": {
-  "trades": 11,
-  "groupes": 8,
-  "net_pct": -0.8810636363636365,
-  "brut_pct": -0.7414090909090909,
-  "ecart_pct": 0.1443818181818182,
-  "gagnants": 0.18181818181818182,
-  "t": -2.5419747976780322,
-  "verdict": "trop tôt"
- },
- "meneurs|COMMODITIES": {
-  "trades": 226,
-  "groupes": 56,
-  "net_pct": -0.1040424778761062,
-  "brut_pct": 0.02927345132743363,
-  "ecart_pct": 0.13329690265486724,
-  "gagnants": 0.39823008849557523,
-  "t": -2.56828816757645,
-  "verdict": "à couper"
- },
  "elan-60|CURRENCIES": {
-  "trades": 34,
-  "groupes": 15,
-  "net_pct": -0.07633823529411765,
-  "brut_pct": -0.05557647058823528,
-  "ecart_pct": 0.022811764705882354,
-  "gagnants": 0.08823529411764706,
-  "t": -2.6075949385399375,
+  "trades": 35,
+  "groupes": 16,
+  "net_pct": -0.07431714285714285,
+  "brut_pct": -0.05342571428571428,
+  "ecart_pct": 0.022917142857142858,
+  "gagnants": 0.08571428571428572,
+  "t": -2.596949634392135,
   "verdict": "trop tôt"
  },
- "elan-15|SHARES": {
-  "trades": 834,
-  "groupes": 103,
-  "net_pct": -0.29991882494004796,
-  "brut_pct": 0.03377434052757795,
-  "ecart_pct": 0.3286260191846522,
-  "gagnants": 0.35611510791366907,
-  "t": -2.712860380821292,
-  "verdict": "à couper"
+ "contre-btc|CRYPTOCURRENCIES": {
+  "trades": 54,
+  "groupes": 15,
+  "net_pct": -0.661787037037037,
+  "brut_pct": -0.17529444444444445,
+  "ecart_pct": 0.4863222222222222,
+  "gagnants": 0.2037037037037037,
+  "t": -2.671382969948101,
+  "verdict": "trop tôt"
+ },
+ "sillage-btc|CRYPTOCURRENCIES": {
+  "trades": 54,
+  "groupes": 15,
+  "net_pct": -0.31269814814814817,
+  "brut_pct": 0.17529444444444445,
+  "ecart_pct": 0.4863222222222222,
+  "gagnants": 0.3148148148148148,
+  "t": -2.7707465169656444,
+  "verdict": "trop tôt"
+ },
+ "lent-retour-240|SHARES": {
+  "trades": 119,
+  "groupes": 18,
+  "net_pct": -0.20347226890756304,
+  "brut_pct": 0.308836974789916,
+  "ecart_pct": 0.32776134453781514,
+  "gagnants": 0.37815126050420167,
+  "t": -2.7951129909734793,
+  "verdict": "trop tôt"
  },
  "elan-5|COMMODITIES": {
-  "trades": 83,
-  "groupes": 51,
-  "net_pct": -0.2026746987951807,
-  "brut_pct": -0.09338554216867469,
-  "ecart_pct": 0.1097457831325301,
-  "gagnants": 0.3614457831325301,
-  "t": -2.734653053519055,
+  "trades": 87,
+  "groupes": 53,
+  "net_pct": -0.20072413793103444,
+  "brut_pct": -0.09148620689655172,
+  "ecart_pct": 0.10962183908045973,
+  "gagnants": 0.3563218390804598,
+  "t": -2.8762919873191435,
   "verdict": "à couper"
- },
- "elan-60|CRYPTOCURRENCIES": {
-  "trades": 10,
-  "groupes": 3,
-  "net_pct": -1.22357,
-  "brut_pct": -0.8796899999999999,
-  "ecart_pct": 0.34474,
-  "gagnants": 0.0,
-  "t": -2.8518967350511693,
-  "verdict": "trop tôt"
  },
  "rattrapage|CURRENCIES": {
   "trades": 62,
@@ -679,34 +689,34 @@
   "t": -2.880867520131709,
   "verdict": "trop tôt"
  },
- "contre-btc|CRYPTOCURRENCIES": {
-  "trades": 48,
-  "groupes": 12,
-  "net_pct": -0.7636770833333332,
-  "brut_pct": -0.27801666666666663,
-  "ecart_pct": 0.48576041666666664,
-  "gagnants": 0.16666666666666666,
-  "t": -2.9697430787570545,
-  "verdict": "trop tôt"
- },
- "rare-elan-15|SHARES": {
-  "trades": 102,
-  "groupes": 12,
-  "net_pct": -0.43375098039215687,
-  "brut_pct": -0.11277450980392154,
-  "ecart_pct": 0.34480686274509803,
-  "gagnants": 0.38235294117647056,
-  "t": -2.978989158003775,
-  "verdict": "trop tôt"
- },
  "elan-60|SHARES": {
-  "trades": 346,
-  "groupes": 44,
-  "net_pct": -0.4662575144508671,
-  "brut_pct": -0.13609739884393063,
-  "ecart_pct": 0.3311193641618497,
-  "gagnants": 0.3236994219653179,
-  "t": -3.0055130760162636,
+  "trades": 413,
+  "groupes": 51,
+  "net_pct": -0.3728544794188862,
+  "brut_pct": -0.04041791767554479,
+  "ecart_pct": 0.33686101694915255,
+  "gagnants": 0.3704600484261501,
+  "t": -2.951353193331063,
+  "verdict": "à couper"
+ },
+ "elan-60|CRYPTOCURRENCIES": {
+  "trades": 12,
+  "groupes": 4,
+  "net_pct": -1.13785,
+  "brut_pct": -0.7994333333333333,
+  "ecart_pct": 0.33921666666666667,
+  "gagnants": 0.0,
+  "t": -3.010609460646764,
+  "verdict": "trop tôt"
+ },
+ "meneurs|COMMODITIES": {
+  "trades": 256,
+  "groupes": 62,
+  "net_pct": -0.12415000000000001,
+  "brut_pct": 0.013246874999999998,
+  "ecart_pct": 0.13711484375,
+  "gagnants": 0.37890625,
+  "t": -3.1533470476293046,
   "verdict": "à couper"
  },
  "cassure|CRYPTOCURRENCIES": {
@@ -719,15 +729,15 @@
   "t": -3.242814355828006,
   "verdict": "trop tôt"
  },
- "meneurs|SHARES": {
-  "trades": 288,
-  "groupes": 60,
-  "net_pct": -0.2961305555555556,
-  "brut_pct": 0.08445069444444445,
-  "ecart_pct": 0.35344375,
-  "gagnants": 0.3055555555555556,
-  "t": -3.4647668397261246,
-  "verdict": "à couper"
+ "rare-elan-15|SHARES": {
+  "trades": 103,
+  "groupes": 13,
+  "net_pct": -0.4362815533980583,
+  "brut_pct": -0.11392135922330093,
+  "ecart_pct": 0.3459436893203883,
+  "gagnants": 0.3786407766990291,
+  "t": -3.376044592314792,
+  "verdict": "trop tôt"
  },
  "meneurs|CURRENCIES": {
   "trades": 62,
@@ -739,16 +749,6 @@
   "t": -3.495278389028486,
   "verdict": "trop tôt"
  },
- "rattrapage|COMMODITIES": {
-  "trades": 226,
-  "groupes": 56,
-  "net_pct": -0.16258362831858408,
-  "brut_pct": -0.02927345132743363,
-  "ecart_pct": 0.13329690265486724,
-  "gagnants": 0.336283185840708,
-  "t": -3.5967182845737207,
-  "verdict": "à couper"
- },
  "lent-retour-240|CURRENCIES": {
   "trades": 5,
   "groupes": 3,
@@ -759,24 +759,24 @@
   "t": -3.601059706246706,
   "verdict": "trop tôt"
  },
- "elan-5|CURRENCIES": {
-  "trades": 350,
-  "groupes": 72,
-  "net_pct": -0.036934857142857144,
-  "brut_pct": -0.01791142857142857,
-  "ecart_pct": 0.019463714285714282,
-  "gagnants": 0.32857142857142857,
-  "t": -3.6188603802218435,
+ "rattrapage|COMMODITIES": {
+  "trades": 256,
+  "groupes": 62,
+  "net_pct": -0.150684765625,
+  "brut_pct": -0.013246874999999998,
+  "ecart_pct": 0.13711484375,
+  "gagnants": 0.3515625,
+  "t": -3.672440623130535,
   "verdict": "à couper"
  },
- "retour-60|SHARES": {
-  "trades": 346,
-  "groupes": 44,
-  "net_pct": -0.19410115606936415,
-  "brut_pct": 0.13609739884393063,
-  "ecart_pct": 0.3311193641618497,
-  "gagnants": 0.3930635838150289,
-  "t": -3.9339644979060124,
+ "elan-5|CURRENCIES": {
+  "trades": 357,
+  "groupes": 76,
+  "net_pct": -0.03651148459383754,
+  "brut_pct": -0.01756470588235294,
+  "ecart_pct": 0.019383193277310924,
+  "gagnants": 0.3277310924369748,
+  "t": -3.690373634089573,
   "verdict": "à couper"
  },
  "contre-or|COMMODITIES": {
@@ -789,14 +789,24 @@
   "t": -4.11472602739726,
   "verdict": "trop tôt"
  },
+ "meneurs|SHARES": {
+  "trades": 327,
+  "groupes": 69,
+  "net_pct": -0.34791834862385324,
+  "brut_pct": 0.0369269113149847,
+  "ecart_pct": 0.3563376146788991,
+  "gagnants": 0.2966360856269113,
+  "t": -4.430650497296764,
+  "verdict": "à couper"
+ },
  "rattrapage|CRYPTOCURRENCIES": {
-  "trades": 212,
-  "groupes": 83,
-  "net_pct": -0.26064056603773583,
-  "brut_pct": 0.10422264150943396,
-  "ecart_pct": 0.3645028301886792,
-  "gagnants": 0.32547169811320753,
-  "t": -4.569985088350064,
+  "trades": 235,
+  "groupes": 90,
+  "net_pct": -0.24051744680851062,
+  "brut_pct": 0.12596978723404256,
+  "ecart_pct": 0.3660689361702128,
+  "gagnants": 0.3276595744680851,
+  "t": -4.5435521507728085,
   "verdict": "à couper"
  },
  "europe-9h05-vente|INDICES": {
@@ -809,64 +819,74 @@
   "t": -4.753665689149562,
   "verdict": "trop tôt"
  },
- "elan-15|CRYPTOCURRENCIES": {
-  "trades": 32,
-  "groupes": 16,
-  "net_pct": -0.6115124999999999,
-  "brut_pct": -0.303825,
-  "ecart_pct": 0.30566875,
-  "gagnants": 0.09375,
-  "t": -4.778205381983253,
-  "verdict": "trop tôt"
- },
- "rattrapage|SHARES": {
-  "trades": 288,
-  "groupes": 60,
-  "net_pct": -0.4649729166666666,
-  "brut_pct": -0.08445069444444445,
-  "ecart_pct": 0.35344375,
-  "gagnants": 0.2777777777777778,
-  "t": -5.216655467937122,
-  "verdict": "à couper"
- },
- "retour-15|SHARES": {
-  "trades": 834,
-  "groupes": 103,
-  "net_pct": -0.3677431654676259,
-  "brut_pct": -0.03527793764988011,
-  "ecart_pct": 0.3286260191846523,
-  "gagnants": 0.3225419664268585,
-  "t": -5.608304206988255,
+ "retour-60|SHARES": {
+  "trades": 413,
+  "groupes": 51,
+  "net_pct": -0.29194527845036317,
+  "brut_pct": 0.04041791767554479,
+  "ecart_pct": 0.33686101694915255,
+  "gagnants": 0.34624697336561744,
+  "t": -4.93403407313263,
   "verdict": "à couper"
  },
  "retour-5|SHARES": {
-  "trades": 827,
-  "groupes": 121,
-  "net_pct": -0.3101332527206771,
-  "brut_pct": 0.03078899637243047,
-  "ecart_pct": 0.3130725513905683,
-  "gagnants": 0.37122128174123337,
-  "t": -5.800918943456461,
+  "trades": 943,
+  "groupes": 145,
+  "net_pct": -0.2742470837751856,
+  "brut_pct": 0.06471728525980915,
+  "ecart_pct": 0.3106148462354189,
+  "gagnants": 0.3870625662778367,
+  "t": -5.047960886956093,
+  "verdict": "à couper"
+ },
+ "elan-15|CRYPTOCURRENCIES": {
+  "trades": 39,
+  "groupes": 17,
+  "net_pct": -0.730176923076923,
+  "brut_pct": -0.40837435897435903,
+  "ecart_pct": 0.3208666666666667,
+  "gagnants": 0.07692307692307693,
+  "t": -5.177977725626634,
+  "verdict": "trop tôt"
+ },
+ "rattrapage|SHARES": {
+  "trades": 327,
+  "groupes": 69,
+  "net_pct": -0.4217284403669725,
+  "brut_pct": -0.0369269113149847,
+  "ecart_pct": 0.3563376146788991,
+  "gagnants": 0.28440366972477066,
+  "t": -5.291353167641328,
+  "verdict": "à couper"
+ },
+ "retour-15|SHARES": {
+  "trades": 911,
+  "groupes": 123,
+  "net_pct": -0.3551283205268935,
+  "brut_pct": -0.020720526893523612,
+  "ecart_pct": 0.3262899012074643,
+  "gagnants": 0.33040614709110866,
+  "t": -6.101711803694462,
   "verdict": "à couper"
  },
  "elan-5|SHARES": {
-  "trades": 827,
-  "groupes": 121,
-  "net_pct": -0.37163700120918985,
-  "brut_pct": -0.03078899637243047,
-  "ecart_pct": 0.3130725513905683,
-  "gagnants": 0.309552599758162,
-  "t": -6.876711681117779,
+  "trades": 943,
+  "groupes": 145,
+  "net_pct": -0.4036156945917285,
+  "brut_pct": -0.06471728525980915,
+  "ecart_pct": 0.3106148462354189,
+  "gagnants": 0.29056203605514314,
+  "t": -7.8359254704279255,
   "verdict": "à couper"
  },
  "meneurs|CRYPTOCURRENCIES": {
-  "trades": 212,
-  "groupes": 83,
-  "net_pct": -0.46939150943396224,
-  "brut_pct": -0.10422264150943396,
-  "ecart_pct": 0.3645028301886792,
-  "gagnants": 0.2641509433962264,
-  "t": -7.712579359700404,
+  "trades": 235,
+  "groupes": 90,
+  "net_pct": -0.49284297872340427,
+  "brut_pct": -0.12596978723404256,
+  "ecart_pct": 0.3660689361702128,
+  "gagnants": 0.251063829787234,
+  "t": -8.520816950602441,
   "verdict": "à couper"
  },
  "sillage-or|COMMODITIES": {
@@ -879,32 +899,12 @@
   "t": -11.214698596201488,
   "verdict": "trop tôt"
  },
- "lent-elan-60|COMMODITIES": {
-  "trades": 1,
-  "groupes": 1,
-  "net_pct": -0.2121,
-  "brut_pct": -0.0559,
-  "ecart_pct": 0.1564,
-  "gagnants": 0.0,
-  "t": null,
-  "verdict": "trop tôt"
- },
  "lent-elan-60|CURRENCIES": {
   "trades": 6,
   "groupes": 1,
   "net_pct": -0.11195,
   "brut_pct": -0.08741666666666668,
   "ecart_pct": 0.025599999999999998,
-  "gagnants": 0.0,
-  "t": null,
-  "verdict": "trop tôt"
- },
- "lent-retour-60|COMMODITIES": {
-  "trades": 1,
-  "groupes": 1,
-  "net_pct": -0.1006,
-  "brut_pct": 0.0559,
-  "ecart_pct": 0.1564,
   "gagnants": 0.0,
   "t": null,
   "verdict": "trop tôt"
@@ -960,93 +960,83 @@
   "verdict": "trop tôt"
  },
  "rare-retour-15|CRYPTOCURRENCIES|cher": {
-  "trades": 30,
-  "groupes": 30,
-  "net_pct": 2.6971100000000012,
-  "brut_pct": 4.68548,
-  "ecart_pct": 2.049863333333333,
-  "gagnants": 0.7666666666666667,
-  "t": 3.1251528214852424,
+  "trades": 36,
+  "groupes": 36,
+  "net_pct": 2.500513888888889,
+  "brut_pct": 4.62265,
+  "ecart_pct": 2.201675,
+  "gagnants": 0.7222222222222222,
+  "t": 2.9244845051187642,
   "verdict": "à confirmer"
  },
  "lent-retour-60|CRYPTOCURRENCIES|cher": {
-  "trades": 22,
-  "groupes": 22,
-  "net_pct": 2.6134454545454555,
-  "brut_pct": 4.797549999999999,
-  "ecart_pct": 2.266195454545455,
-  "gagnants": 0.7727272727272727,
-  "t": 1.991365982415513,
+  "trades": 29,
+  "groupes": 29,
+  "net_pct": 2.235775862068966,
+  "brut_pct": 4.6458551724137935,
+  "ecart_pct": 2.5037689655172417,
+  "gagnants": 0.7241379310344828,
+  "t": 2.0317104478958723,
   "verdict": "trop tôt"
  },
  "retour-60|CRYPTOCURRENCIES|cher": {
-  "trades": 97,
-  "groupes": 82,
-  "net_pct": 1.0864051546391753,
-  "brut_pct": 3.041844329896908,
-  "ecart_pct": 2.002863917525773,
-  "gagnants": 0.5670103092783505,
-  "t": 1.725796390792494,
+  "trades": 113,
+  "groupes": 91,
+  "net_pct": 1.0710309734513275,
+  "brut_pct": 3.0339681415929207,
+  "ecart_pct": 2.0184035398230087,
+  "gagnants": 0.5752212389380531,
+  "t": 1.9559121512976105,
   "verdict": "rien de net"
  },
- "fausse-cassure|CRYPTOCURRENCIES|cher": {
-  "trades": 27,
-  "groupes": 24,
-  "net_pct": 0.6637185185185186,
-  "brut_pct": 2.180911111111111,
-  "ecart_pct": 1.5024037037037037,
-  "gagnants": 0.48148148148148145,
-  "t": 1.377378048522641,
+ "rare-retour-15|SHARES|cher": {
+  "trades": 104,
+  "groupes": 25,
+  "net_pct": 0.07580865384615382,
+  "brut_pct": 0.9738374999999999,
+  "ecart_pct": 0.9585480769230769,
+  "gagnants": 0.4326923076923077,
+  "t": 1.1739450020888749,
   "verdict": "trop tôt"
  },
  "lent-retour-240|CRYPTOCURRENCIES|cher": {
-  "trades": 26,
-  "groupes": 20,
-  "net_pct": 0.3148576923076924,
-  "brut_pct": 2.4745923076923075,
-  "ecart_pct": 2.222776923076923,
-  "gagnants": 0.5769230769230769,
-  "t": 1.1975825635654485,
-  "verdict": "trop tôt"
- },
- "rare-retour-15|SHARES|cher": {
-  "trades": 99,
-  "groupes": 21,
-  "net_pct": 0.024816161616161597,
-  "brut_pct": 0.8699565656565658,
-  "ecart_pct": 0.9293323232323233,
-  "gagnants": 0.42424242424242425,
-  "t": 0.7716302849915725,
-  "verdict": "trop tôt"
- },
- "lent-retour-240|SHARES|cher": {
-  "trades": 38,
-  "groupes": 11,
-  "net_pct": 0.9923552631578947,
-  "brut_pct": 2.0589342105263158,
-  "ecart_pct": 0.8530763157894734,
-  "gagnants": 0.6052631578947368,
-  "t": 0.7135981646872908,
+  "trades": 33,
+  "groupes": 26,
+  "net_pct": 0.529869696969697,
+  "brut_pct": 2.6805424242424247,
+  "ecart_pct": 2.1949818181818186,
+  "gagnants": 0.5454545454545454,
+  "t": 1.1698523829050986,
   "verdict": "trop tôt"
  },
  "retour-15|CRYPTOCURRENCIES|cher": {
-  "trades": 140,
-  "groupes": 113,
-  "net_pct": 0.3109071428571429,
-  "brut_pct": 1.9105028571428575,
-  "ecart_pct": 1.5934899999999999,
-  "gagnants": 0.5214285714285715,
-  "t": 0.5812046500743828,
+  "trades": 160,
+  "groupes": 123,
+  "net_pct": 0.28993062500000005,
+  "brut_pct": 1.870425625,
+  "ecart_pct": 1.5823375,
+  "gagnants": 0.53125,
+  "t": 0.6440317714436615,
   "verdict": "rien de net"
  },
+ "lent-retour-240|SHARES|cher": {
+  "trades": 75,
+  "groupes": 19,
+  "net_pct": 0.02333199999999992,
+  "brut_pct": 1.083721333333333,
+  "ecart_pct": 0.853932,
+  "gagnants": 0.5066666666666667,
+  "t": 0.3283564733962227,
+  "verdict": "trop tôt"
+ },
  "lent-retour-60|SHARES|cher": {
-  "trades": 46,
-  "groupes": 11,
-  "net_pct": -0.11312173913043475,
-  "brut_pct": 0.8089478260869566,
-  "ecart_pct": 1.000358695652174,
-  "gagnants": 0.3695652173913043,
-  "t": 0.30036048088804973,
+  "trades": 74,
+  "groupes": 15,
+  "net_pct": -0.637018918918919,
+  "brut_pct": 0.3689540540540541,
+  "ecart_pct": 1.0772716216216216,
+  "gagnants": 0.33783783783783783,
+  "t": 0.22332756236601156,
   "verdict": "trop tôt"
  },
  "retour-15|INDICES|cher": {
@@ -1059,16 +1049,6 @@
   "t": 0.11520062481694819,
   "verdict": "trop tôt"
  },
- "rattrapage|INDICES|cher": {
-  "trades": 26,
-  "groupes": 26,
-  "net_pct": 0.026592307692307658,
-  "brut_pct": 0.645876923076923,
-  "ecart_pct": 0.6198923076923077,
-  "gagnants": 0.5384615384615384,
-  "t": 0.0793851347374017,
-  "verdict": "trop tôt"
- },
  "elan-5|INDICES|cher": {
   "trades": 3,
   "groupes": 3,
@@ -1078,6 +1058,26 @@
   "gagnants": 0.6666666666666666,
   "t": 0.07310782965455939,
   "verdict": "trop tôt"
+ },
+ "rattrapage|INDICES|cher": {
+  "trades": 28,
+  "groupes": 28,
+  "net_pct": -0.0024000000000000293,
+  "brut_pct": 0.61505,
+  "ecart_pct": 0.6179321428571428,
+  "gagnants": 0.5357142857142857,
+  "t": -0.0075456111938260175,
+  "verdict": "trop tôt"
+ },
+ "fausse-cassure|CRYPTOCURRENCIES|cher": {
+  "trades": 33,
+  "groupes": 30,
+  "net_pct": -0.035236363636363593,
+  "brut_pct": 1.7428363636363635,
+  "ecart_pct": 1.7708363636363635,
+  "gagnants": 0.45454545454545453,
+  "t": -0.04341406563227939,
+  "verdict": "rien de net"
  },
  "elan-15|INDICES|cher": {
   "trades": 2,
@@ -1089,14 +1089,14 @@
   "t": -0.3028811200432065,
   "verdict": "trop tôt"
  },
- "retour-5|CRYPTOCURRENCIES|cher": {
-  "trades": 119,
-  "groupes": 101,
-  "net_pct": -0.20529747899159673,
-  "brut_pct": 1.2466840336134455,
-  "ecart_pct": 1.4396285714285713,
-  "gagnants": 0.5042016806722689,
-  "t": -0.3287512314882987,
+ "retour-15|SHARES|cher": {
+  "trades": 618,
+  "groupes": 112,
+  "net_pct": -0.3716444983818771,
+  "brut_pct": 0.49974757281553406,
+  "ecart_pct": 0.8799417475728155,
+  "gagnants": 0.36893203883495146,
+  "t": -0.6338884170996445,
   "verdict": "rien de net"
  },
  "ecart-suivi|SHARES|cher": {
@@ -1109,14 +1109,14 @@
   "t": -0.7243223644709764,
   "verdict": "trop tôt"
  },
- "retour-15|SHARES|cher": {
-  "trades": 586,
-  "groupes": 98,
-  "net_pct": -0.3934677474402731,
-  "brut_pct": 0.4581564846416382,
-  "ecart_pct": 0.8674633105802048,
-  "gagnants": 0.363481228668942,
-  "t": -0.7304119547028963,
+ "retour-5|CRYPTOCURRENCIES|cher": {
+  "trades": 141,
+  "groupes": 114,
+  "net_pct": -0.6737737588652484,
+  "brut_pct": 0.818304255319149,
+  "ecart_pct": 1.4736468085106382,
+  "gagnants": 0.49645390070921985,
+  "t": -0.7653548603060435,
   "verdict": "rien de net"
  },
  "ecart-retour|SHARES|cher": {
@@ -1129,16 +1129,6 @@
   "t": -1.3441291052289677,
   "verdict": "trop tôt"
  },
- "retour-60|SHARES|cher": {
-  "trades": 276,
-  "groupes": 53,
-  "net_pct": -0.4881869565217392,
-  "brut_pct": 0.4083452898550725,
-  "ecart_pct": 0.9428800724637683,
-  "gagnants": 0.3695652173913043,
-  "t": -1.432762428534813,
-  "verdict": "rien de net"
- },
  "retour-5|INDICES|cher": {
   "trades": 3,
   "groupes": 3,
@@ -1149,234 +1139,244 @@
   "t": -1.4677481424817533,
   "verdict": "trop tôt"
  },
- "lent-elan-60|SHARES|cher": {
-  "trades": 46,
-  "groupes": 11,
-  "net_pct": -1.7278717391304352,
-  "brut_pct": -0.8089478260869566,
-  "ecart_pct": 1.000358695652174,
-  "gagnants": 0.2391304347826087,
-  "t": -1.5952389302645298,
-  "verdict": "trop tôt"
+ "retour-60|SHARES|cher": {
+  "trades": 344,
+  "groupes": 65,
+  "net_pct": -0.5971226744186046,
+  "brut_pct": 0.33674331395348833,
+  "ecart_pct": 0.9640366279069768,
+  "gagnants": 0.3430232558139535,
+  "t": -1.4733061504110192,
+  "verdict": "rien de net"
  },
- "rare-elan-15|SHARES|cher": {
-  "trades": 99,
-  "groupes": 21,
-  "net_pct": -1.7148969696969696,
-  "brut_pct": -0.8699565656565658,
-  "ecart_pct": 0.9293323232323233,
-  "gagnants": 0.2222222222222222,
-  "t": -2.4624021664231805,
+ "lent-elan-60|SHARES|cher": {
+  "trades": 74,
+  "groupes": 15,
+  "net_pct": -1.3676567567567566,
+  "brut_pct": -0.3689540540540541,
+  "ecart_pct": 1.0772716216216216,
+  "gagnants": 0.32432432432432434,
+  "t": -1.9980362015036819,
   "verdict": "trop tôt"
  },
  "lent-elan-240|SHARES|cher": {
-  "trades": 38,
-  "groupes": 11,
-  "net_pct": -3.1251894736842103,
-  "brut_pct": -2.0589342105263158,
-  "ecart_pct": 0.8530763157894734,
-  "gagnants": 0.13157894736842105,
-  "t": -2.755875783045744,
+  "trades": 75,
+  "groupes": 19,
+  "net_pct": -2.140490666666666,
+  "brut_pct": -1.083721333333333,
+  "ecart_pct": 0.853932,
+  "gagnants": 0.18666666666666668,
+  "t": -3.182184795878693,
+  "verdict": "trop tôt"
+ },
+ "rare-elan-15|SHARES|cher": {
+  "trades": 104,
+  "groupes": 25,
+  "net_pct": -1.8716384615384614,
+  "brut_pct": -0.9738374999999999,
+  "ecart_pct": 0.9585480769230769,
+  "gagnants": 0.21153846153846154,
+  "t": -3.202198971811587,
+  "verdict": "trop tôt"
+ },
+ "meneurs|INDICES|cher": {
+  "trades": 28,
+  "groupes": 28,
+  "net_pct": -1.2335964285714287,
+  "brut_pct": -0.61505,
+  "ecart_pct": 0.6179321428571428,
+  "gagnants": 0.25,
+  "t": -3.846775986700925,
   "verdict": "trop tôt"
  },
  "elan-60|SHARES|cher": {
-  "trades": 276,
-  "groupes": 53,
-  "net_pct": -1.3052753623188404,
-  "brut_pct": -0.4083452898550725,
-  "ecart_pct": 0.9428800724637683,
-  "gagnants": 0.2536231884057971,
-  "t": -3.00172839393682,
+  "trades": 344,
+  "groupes": 65,
+  "net_pct": -1.270265988372093,
+  "brut_pct": -0.33674331395348833,
+  "ecart_pct": 0.9640366279069768,
+  "gagnants": 0.26744186046511625,
+  "t": -3.854018554527194,
   "verdict": "à couper"
  },
  "cassure|SHARES|cher": {
-  "trades": 74,
-  "groupes": 41,
-  "net_pct": -1.5062472972972973,
-  "brut_pct": -0.3051418918918919,
-  "ecart_pct": 1.223227027027027,
-  "gagnants": 0.22972972972972974,
-  "t": -3.59989372306816,
+  "trades": 92,
+  "groupes": 55,
+  "net_pct": -1.5302108695652175,
+  "brut_pct": -0.2319858695652174,
+  "ecart_pct": 1.3295054347826085,
+  "gagnants": 0.21739130434782608,
+  "t": -4.170554386370952,
   "verdict": "à couper"
- },
- "elan-15|SHARES|cher": {
-  "trades": 586,
-  "groupes": 98,
-  "net_pct": -1.3085073378839591,
-  "brut_pct": -0.4552370307167235,
-  "ecart_pct": 0.8691909556313994,
-  "gagnants": 0.24744027303754265,
-  "t": -3.665163816474601,
-  "verdict": "à couper"
- },
- "meneurs|INDICES|cher": {
-  "trades": 26,
-  "groupes": 26,
-  "net_pct": -1.2666153846153847,
-  "brut_pct": -0.645876923076923,
-  "ecart_pct": 0.6198923076923077,
-  "gagnants": 0.23076923076923078,
-  "t": -3.750502981674145,
-  "verdict": "trop tôt"
  },
  "lent-elan-240|CRYPTOCURRENCIES|cher": {
-  "trades": 26,
-  "groupes": 20,
-  "net_pct": -4.579323076923076,
-  "brut_pct": -2.4745923076923075,
-  "ecart_pct": 2.222776923076923,
-  "gagnants": 0.19230769230769232,
-  "t": -3.8127416083905055,
+  "trades": 33,
+  "groupes": 26,
+  "net_pct": -4.787712121212122,
+  "brut_pct": -2.6805424242424247,
+  "ecart_pct": 2.1949818181818186,
+  "gagnants": 0.18181818181818182,
+  "t": -4.173389766692143,
   "verdict": "trop tôt"
  },
- "fausse-cassure|SHARES|cher": {
-  "trades": 74,
-  "groupes": 41,
-  "net_pct": -0.8860675675675674,
-  "brut_pct": 0.3051418918918919,
-  "ecart_pct": 1.223227027027027,
-  "gagnants": 0.25675675675675674,
-  "t": -4.380823993866472,
-  "verdict": "à couper"
- },
- "rattrapage|SHARES|cher": {
-  "trades": 260,
-  "groupes": 60,
-  "net_pct": -1.3578023076923076,
-  "brut_pct": 0.22753346153846146,
-  "ecart_pct": 1.615452307692308,
-  "gagnants": 0.19230769230769232,
-  "t": -4.388019149736961,
+ "elan-15|SHARES|cher": {
+  "trades": 618,
+  "groupes": 112,
+  "net_pct": -1.3695522653721681,
+  "brut_pct": -0.49697928802589,
+  "ecart_pct": 0.8815799352750808,
+  "gagnants": 0.24433656957928804,
+  "t": -4.307932254910181,
   "verdict": "à couper"
  },
  "cassure|CRYPTOCURRENCIES|cher": {
-  "trades": 27,
-  "groupes": 24,
-  "net_pct": -3.6964962962962966,
-  "brut_pct": -2.180911111111111,
-  "ecart_pct": 1.5024037037037037,
-  "gagnants": 0.037037037037037035,
-  "t": -4.512214576812584,
-  "verdict": "trop tôt"
+  "trades": 33,
+  "groupes": 30,
+  "net_pct": -3.512690909090909,
+  "brut_pct": -1.7428363636363635,
+  "ecart_pct": 1.7708363636363635,
+  "gagnants": 0.09090909090909091,
+  "t": -4.4470213034315975,
+  "verdict": "à couper"
  },
  "elan-5|SHARES|cher": {
-  "trades": 476,
-  "groupes": 101,
-  "net_pct": -1.1271726890756304,
-  "brut_pct": -0.21770945378151257,
-  "ecart_pct": 0.8795373949579832,
-  "gagnants": 0.2710084033613445,
-  "t": -4.698723568064555,
+  "trades": 502,
+  "groupes": 114,
+  "net_pct": -1.1243440239043825,
+  "brut_pct": -0.21511812749003983,
+  "ecart_pct": 0.8744358565737053,
+  "gagnants": 0.2729083665338645,
+  "t": -4.821309840940787,
   "verdict": "à couper"
  },
- "meneurs|SHARES|cher": {
-  "trades": 260,
-  "groupes": 60,
-  "net_pct": -1.8260673076923077,
-  "brut_pct": -0.22753346153846146,
-  "ecart_pct": 1.615452307692308,
-  "gagnants": 0.2076923076923077,
-  "t": -4.9683484948997725,
+ "rattrapage|SHARES|cher": {
+  "trades": 292,
+  "groupes": 68,
+  "net_pct": -1.4079753424657533,
+  "brut_pct": 0.24652363013698633,
+  "ecart_pct": 1.675224315068493,
+  "gagnants": 0.1952054794520548,
+  "t": -5.002209824026729,
   "verdict": "à couper"
  },
- "lent-elan-60|CRYPTOCURRENCIES|cher": {
-  "trades": 22,
-  "groupes": 22,
-  "net_pct": -6.924322727272727,
-  "brut_pct": -4.797549999999999,
-  "ecart_pct": 2.266195454545455,
-  "gagnants": 0.045454545454545456,
-  "t": -5.100734573887104,
-  "verdict": "trop tôt"
- },
- "rare-elan-15|CRYPTOCURRENCIES|cher": {
-  "trades": 30,
-  "groupes": 30,
-  "net_pct": -6.642626666666667,
-  "brut_pct": -4.68548,
-  "ecart_pct": 2.049863333333333,
-  "gagnants": 0.03333333333333333,
-  "t": -5.357275325977261,
+ "fausse-cassure|SHARES|cher": {
+  "trades": 92,
+  "groupes": 55,
+  "net_pct": -1.0632,
+  "brut_pct": 0.2319858695652174,
+  "ecart_pct": 1.3295054347826085,
+  "gagnants": 0.25,
+  "t": -5.294803001378879,
   "verdict": "à couper"
  },
  "retour-5|SHARES|cher": {
-  "trades": 476,
-  "groupes": 101,
-  "net_pct": -0.6950497899159664,
-  "brut_pct": 0.215819537815126,
-  "ecart_pct": 0.8795373949579832,
-  "gagnants": 0.3487394957983193,
-  "t": -5.4454740782115305,
+  "trades": 502,
+  "groupes": 114,
+  "net_pct": -0.697308764940239,
+  "brut_pct": 0.21332609561752985,
+  "ecart_pct": 0.8744358565737053,
+  "gagnants": 0.34462151394422313,
+  "t": -5.384510451433415,
+  "verdict": "à couper"
+ },
+ "rare-elan-15|CRYPTOCURRENCIES|cher": {
+  "trades": 36,
+  "groupes": 36,
+  "net_pct": -6.699677777777778,
+  "brut_pct": -4.62265,
+  "ecart_pct": 2.201675,
+  "gagnants": 0.05555555555555555,
+  "t": -5.6136468315516215,
+  "verdict": "à couper"
+ },
+ "meneurs|SHARES|cher": {
+  "trades": 292,
+  "groupes": 68,
+  "net_pct": -1.9149061643835616,
+  "brut_pct": -0.24652363013698633,
+  "ecart_pct": 1.675224315068493,
+  "gagnants": 0.2054794520547945,
+  "t": -5.753123034787732,
   "verdict": "à couper"
  },
  "rattrapage|COMMODITIES|cher": {
-  "trades": 21,
-  "groupes": 19,
-  "net_pct": -0.5850380952380951,
-  "brut_pct": 0.007399999999999994,
-  "ecart_pct": 0.5807952380952381,
-  "gagnants": 0.09523809523809523,
-  "t": -5.612620994323562,
+  "trades": 22,
+  "groupes": 20,
+  "net_pct": -0.5841954545454544,
+  "brut_pct": 0.01159545454545454,
+  "ecart_pct": 0.5815818181818182,
+  "gagnants": 0.09090909090909091,
+  "t": -5.91961649059606,
+  "verdict": "trop tôt"
+ },
+ "lent-elan-60|CRYPTOCURRENCIES|cher": {
+  "trades": 29,
+  "groupes": 29,
+  "net_pct": -6.997217241379311,
+  "brut_pct": -4.6458551724137935,
+  "ecart_pct": 2.5037689655172417,
+  "gagnants": 0.06896551724137931,
+  "t": -5.956836887191869,
   "verdict": "trop tôt"
  },
  "elan-5|CRYPTOCURRENCIES|cher": {
-  "trades": 119,
-  "groupes": 101,
-  "net_pct": -2.6817369747899162,
-  "brut_pct": -1.2466840336134455,
-  "ecart_pct": 1.4396285714285713,
-  "gagnants": 0.18487394957983194,
-  "t": -6.316542348365372,
+  "trades": 141,
+  "groupes": 114,
+  "net_pct": -2.2915007092198585,
+  "brut_pct": -0.818304255319149,
+  "ecart_pct": 1.4736468085106382,
+  "gagnants": 0.19858156028368795,
+  "t": -5.994739464488206,
   "verdict": "à couper"
  },
  "meneurs|COMMODITIES|cher": {
-  "trades": 21,
-  "groupes": 19,
-  "net_pct": -0.6018857142857142,
-  "brut_pct": -0.007399999999999994,
-  "ecart_pct": 0.5807952380952381,
-  "gagnants": 0.047619047619047616,
-  "t": -6.554778517968646,
+  "trades": 22,
+  "groupes": 20,
+  "net_pct": -0.6091590909090909,
+  "brut_pct": -0.01159545454545454,
+  "ecart_pct": 0.5815818181818182,
+  "gagnants": 0.045454545454545456,
+  "t": -6.970013063440771,
   "verdict": "trop tôt"
  },
  "elan-60|CRYPTOCURRENCIES|cher": {
-  "trades": 97,
-  "groupes": 82,
-  "net_pct": -4.94789381443299,
-  "brut_pct": -3.041844329896908,
-  "ecart_pct": 2.002863917525773,
-  "gagnants": 0.14432989690721648,
-  "t": -6.928969582895084,
+  "trades": 113,
+  "groupes": 91,
+  "net_pct": -4.948299115044248,
+  "brut_pct": -3.0339681415929207,
+  "ecart_pct": 2.0184035398230087,
+  "gagnants": 0.1415929203539823,
+  "t": -7.49496018655476,
   "verdict": "à couper"
  },
  "elan-15|CRYPTOCURRENCIES|cher": {
-  "trades": 140,
-  "groupes": 113,
-  "net_pct": -3.4837207142857136,
-  "brut_pct": -1.9105028571428575,
-  "ecart_pct": 1.5934899999999999,
-  "gagnants": 0.1357142857142857,
-  "t": -7.5124283220751655,
+  "trades": 160,
+  "groupes": 123,
+  "net_pct": -3.423230625000001,
+  "brut_pct": -1.870425625,
+  "ecart_pct": 1.5823375,
+  "gagnants": 0.1375,
+  "t": -7.849993146842698,
   "verdict": "à couper"
  },
  "rattrapage|CRYPTOCURRENCIES|cher": {
-  "trades": 415,
-  "groupes": 89,
-  "net_pct": -2.166945301204819,
-  "brut_pct": 0.6673913253012047,
-  "ecart_pct": 2.8311390361445783,
-  "gagnants": 0.23373493975903614,
-  "t": -9.204016532000198,
+  "trades": 449,
+  "groupes": 96,
+  "net_pct": -2.207942984409799,
+  "brut_pct": 0.7316721603563474,
+  "ecart_pct": 2.9379383073496657,
+  "gagnants": 0.23608017817371937,
+  "t": -8.596449311618212,
   "verdict": "à couper"
  },
  "meneurs|CRYPTOCURRENCIES|cher": {
-  "trades": 415,
-  "groupes": 89,
-  "net_pct": -3.4559238554216867,
-  "brut_pct": -0.6673913253012047,
-  "ecart_pct": 2.8311390361445783,
-  "gagnants": 0.13012048192771083,
-  "t": -12.1240350584004,
+  "trades": 449,
+  "groupes": 96,
+  "net_pct": -3.629765033407573,
+  "brut_pct": -0.7316721603563474,
+  "ecart_pct": 2.9379383073496657,
+  "gagnants": 0.1358574610244989,
+  "t": -12.378056726186108,
   "verdict": "à couper"
  },
  "cassure|INDICES|cher": {
@@ -1389,11 +1389,31 @@
   "t": null,
   "verdict": "trop tôt"
  },
+ "elan-60|INDICES|cher": {
+  "trades": 1,
+  "groupes": 1,
+  "net_pct": -1.2236,
+  "brut_pct": -0.6348,
+  "ecart_pct": 0.5925,
+  "gagnants": 0.0,
+  "t": null,
+  "verdict": "trop tôt"
+ },
  "fausse-cassure|INDICES|cher": {
   "trades": 1,
   "groupes": 1,
   "net_pct": 1.6553,
   "brut_pct": 2.2429,
+  "ecart_pct": 0.5925,
+  "gagnants": 1.0,
+  "t": null,
+  "verdict": "trop tôt"
+ },
+ "retour-60|INDICES|cher": {
+  "trades": 1,
+  "groupes": 1,
+  "net_pct": 0.0424,
+  "brut_pct": 0.6348,
   "ecart_pct": 0.5925,
   "gagnants": 1.0,
   "t": null,

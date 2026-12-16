@@ -165,6 +165,57 @@ def test_review_ranks_the_explorers_and_shows_the_signal_before_costs_and_the_ti
     assert "## Par explorateur" not in explore.to_markdown(explore.review(alone, cfg), alone, cfg)
 
 
+def test_review_says_how_trades_lose_and_in_which_context_an_idea_wins(tmp_path):
+    cfg = explore_config(ideas=[MOVE, MOVE | {"name": "retour-5", "side": "fade"}])
+    rows = []
+    for k in range(42):   # 42 quarts d'heure sur un marché cher (0,8 % d'écart), à partir de 9 h à Paris
+        opened = pd.Timestamp("2026-12-14 08:00", tz="UTC") + pd.Timedelta(minutes=15 * k)
+        wobble = 0.05 * (k % 3 - 1)
+        base = {"ouverture_utc": opened, "marche": "PETITE", "classe": "SHARES", "ecart_pct": 0.8, "reel": 0, "force": 9.0,
+                "habituel_pct": 0.5, "mouvement_pct": 4.5}
+        # Après une hausse un jour de hausse, le cours revient : le retour (vente, contre le jour) gagne 1,2 % avant frais,
+        # l'élan (achat, dans le sens du jour) part dans le mauvais sens.
+        rows.append(base | {"idee": "retour-5", "sens": "vente", "jour_pct": 3.0, "brut_pct": 1.2 + wobble, "resultat_pct": 0.4 + wobble})
+        rows.append(base | {"idee": "elan-5", "sens": "achat", "jour_pct": 3.0, "brut_pct": -1.2 - wobble, "resultat_pct": -2.0 - wobble})
+        # Un jour de baisse, la même hausse revient moins : le retour (vente, dans le sens du jour) voit juste, de 0,3 %,
+        # mais l'écart de 0,8 % mange le gain.
+        rows.append(base | {"idee": "retour-5", "sens": "vente", "jour_pct": -3.0, "brut_pct": 0.3 + wobble, "resultat_pct": -0.5 + wobble})
+    # Un marché presque sans frais, dix trades dans la même heure : trop peu pour un verdict, et aucun mouvement noté.
+    for j in range(10):
+        rows.append({"ouverture_utc": pd.Timestamp("2026-12-14 13:00", tz="UTC") + pd.Timedelta(minutes=j), "marche": "US100", "classe": "INDICES",
+                     "idee": "elan-5", "sens": "achat", "ecart_pct": 0.01, "brut_pct": 0.03, "resultat_pct": 0.02, "reel": 0})
+    trades = pd.DataFrame(rows)
+    found = explore.review(trades, cfg)["lessons"]
+    # Comment les trades perdent : 84 perdants sur le marché cher, dont 42 avaient vu juste (le retour un jour de baisse).
+    assert [(r["ecart"], r["trades"], r["perdants"], r["bon_sens"]) for r in found["why"]] == [("0,05 % au plus", 10, 0, 0), ("0,5 à 1 %", 126, 84, 42)]
+    assert found["why"][1]["ecart_pct"] == pytest.approx(0.8) and found["why"][1]["mouvement_pct"] == pytest.approx(1.2, abs=0.06)
+    cells = {(r["cout"], r["idee"], r["question"], r["contexte"]): r for r in found["cells"]}
+    won = cells[("cher", "retour-5", "jour", "contre le jour")]
+    assert won["trades"] == 42 and won["verdict"] == "à confirmer" and won["net_pct"] == pytest.approx(0.4)
+    assert cells[("cher", "retour-5", "jour", "dans le sens du jour")]["verdict"] == "à couper"
+    assert cells[("cher", "elan-5", "jour", "dans le sens du jour")]["verdict"] == "à couper"
+    assert [cells[("cher", "retour-5", "moment", name)]["trades"] for name in ("matin", "après-midi", "soir")] == [40, 32, 12]   # de 9 h à 19 h 30
+    assert cells[("cher", "retour-5", "ampleur", "5 à 20 écarts")]["trades"] == 84 and cells[("cher", "retour-5", "force", "6 à 12 fois l'habituel")]["trades"] == 84
+    assert cells[("courant", "elan-5", "ecart", "0,05 % au plus")]["verdict"] == "trop tôt"
+    assert {key[2] for key in cells if key[0] == "courant"} == {"ecart", "moment"}   # sans mouvement noté, pas de case pour ces questions
+    text = explore.to_markdown(explore.review(trades, cfg), trades, cfg)
+    assert "## Erreurs : ce que les trades perdants ont en commun" in text and "| 0,5 à 1 % | 126 | 84 (67 %) | 42 | 42 (50 % des perdants) | " in text
+    assert "| retour-5, marchés chers | sens du jour : contre le jour | 42 | 42 | +0,400 % | +1,200 % | 0,800 % |" in text and "pas dans le rejeu |" in text
+    assert "dans le sens du jour | 42" not in text    # seules les cases qui gagnent sont des pistes
+    # Ce que le rejeu sur l'historique dit de la même case : le premier fichier qui l'a l'emporte.
+    key = dict(zip(explore.LESSON_KEY, ("cher", "retour-5", "jour", "contre le jour")))
+    past = {"trades": 900, "net_pct": 0.21, "t": 3.4, "verdict": "à confirmer", "net_debut_pct": 0.3, "net_fin_pct": 0.1}
+    pd.DataFrame([key | past]).to_csv(tmp_path / "courants.csv", index=False)
+    pd.DataFrame([key | past | {"net_fin_pct": -0.1}, key | past | {"idee": "elan-5"}]).to_csv(tmp_path / "chers.csv", index=False)
+    history = explore.history_lessons((tmp_path / "absent.csv", tmp_path / "courants.csv", tmp_path / "chers.csv"))
+    assert len(history) == 2 and history[tuple(key.values())]["net_fin_pct"] == 0.1
+    held = explore.to_markdown(explore.review(trades, cfg, history=history), trades, cfg)
+    assert "| tient : +0,210 % sur 900 trades (t +3,4), +0,300 % puis +0,100 % |" in held
+    fell = explore.history_lessons((tmp_path / "chers.csv",))
+    assert "| ne tient pas : +0,210 % sur 900 trades" in explore.to_markdown(explore.review(trades, cfg, history=fell), trades, cfg)
+    assert explore.lesson_lines({"why": [], "cells": [], "history": {}}, cfg["review"]) == []
+
+
 def test_config_refuses_an_idea_it_cannot_run(tmp_path):
     base = yaml.safe_load(explore.CONFIG.read_text(encoding="utf-8"))
     lead = {"name": "meneur", "kind": "lead", "leader": "US500", "followers": ["US100"], "window": 5, "z": 3.0, "side": "follow", "hold": 15}

@@ -221,9 +221,12 @@ class CapitalClient:
         data = self._get("/api/v1/history/activity", {"lastPeriod": min(int(last_seconds), 86400), "detailed": "true"}) or {}
         return data.get("activities", [])
 
-    def transactions(self, last_seconds: int = 3600) -> list[dict]:
-        """Mouvements d'argent du compte (résultats, frais) sur les dernières secondes demandées."""
-        data = self._get("/api/v1/history/transactions", {"lastPeriod": min(int(last_seconds), 86400)}) or {}
+    def transactions(self, last_seconds: int = 3600, start=None, end=None) -> list[dict]:
+        """Mouvements d'argent du compte (résultats, frais) sur les dernières secondes demandées, ou entre deux instants.
+        Le serveur ne rend pas plus de 100 lignes par réponse."""
+        stamp = lambda moment: f"{pd.Timestamp(moment).tz_convert('UTC'):%Y-%m-%dT%H:%M:%S}"
+        span = {"lastPeriod": min(int(last_seconds), 86400)} if start is None else {"from": stamp(start), "to": stamp(end)}
+        data = self._get("/api/v1/history/transactions", span) or {}
         return data.get("transactions", [])
 
     def preferences(self) -> dict:

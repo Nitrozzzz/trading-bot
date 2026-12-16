@@ -1848,6 +1848,35 @@ def test_replay_runs_the_explorer_minute_by_minute_on_history(tmp_path):
     assert replay.run({}, cfg).empty
 
 
+def test_replay_picks_contexts_on_the_first_half_and_checks_them_on_the_second():
+    from fast import explore, replay
+
+    cfg = replay.config()
+    assert cfg["max_spread_pct"] == 0.5 and replay.config(dear=True)["max_spread_pct"] == float("inf")   # marchés chers : pas de plafond
+    rows = []
+    for k in range(84):   # 84 quarts d'heure sur deux jours : 42 par moitié de période
+        opened = pd.Timestamp("2026-12-08 08:00" if k < 42 else "2026-12-09 08:00", tz="UTC") + pd.Timedelta(minutes=15 * (k % 42))
+        wobble = 0.03 * (k % 3 - 1)
+        base = {"ouverture_utc": opened, "marche": "US100", "classe": "INDICES", "ecart_pct": 0.02, "reel": 0, "sens": "achat", "brut_pct": 0.0}
+        # elan-5 gagne contre le jour sur les deux moitiés ; elan-15 ne gagne dans le sens du jour que sur la première.
+        rows.append(base | {"idee": "elan-5", "jour_pct": -1.0, "resultat_pct": 0.10 + wobble})
+        rows.append(base | {"idee": "elan-15", "jour_pct": 1.0, "resultat_pct": (0.10 if k < 42 else -0.10) + wobble})
+    trades = pd.DataFrame(rows)
+    lessons = replay.lesson_table(trades, cfg)
+    cells = {(r["idee"], r["question"], r["contexte"]): r for r in lessons.to_dict("records")}
+    kept, lost = cells[("elan-5", "jour", "contre le jour")], cells[("elan-15", "jour", "dans le sens du jour")]
+    assert (kept["verdict_debut"], kept["verdict_fin"]) == ("à confirmer", "à confirmer") and kept["net_fin_pct"] == pytest.approx(0.10)
+    assert (lost["verdict_debut"], lost["verdict_fin"]) == ("à confirmer", "à couper") and lost["net_pct"] == pytest.approx(0.0)
+    assert lost["cout"] == "courant" and list(lessons.columns[:4]) == explore.LESSON_KEY
+    lines = "\n".join(replay.lesson_lines(trades, lessons, cfg))
+    # Chaque idée gagne aussi dans sa tranche d'écart ; ses moments de la journée n'ont pas 30 essais par moitié, ils ne sont pas jugés.
+    assert "## Erreurs : ce que les trades perdants ont en commun" in lines and "| 0,05 % au plus | 168 | 42 (25 %) | 42 | 0 (0 % des perdants) |" in lines
+    assert "Sur 4 cases jugées, 4 sont choisies, pour environ 0,1 attendues par hasard. 2 gagnent encore nettement" in lines
+    assert "| elan-5 | sens du jour : contre le jour | 84 | 0,020 % | +0,100 % |" in lines and lines.count("| tient |") == 2 and lines.count("| ne tient pas |") == 2
+    assert "## Erreurs" in replay.to_markdown(trades.assign(fermeture_utc=trades["ouverture_utc"]), replay.halves(trades, cfg), {"US100": {}}, cfg, lessons)
+    assert replay.lesson_lines(trades, lessons.iloc[0:0], cfg) == [] and replay.lesson_table(trades.iloc[0:0], cfg).empty
+
+
 def test_replay_fetch_keeps_minute_closes_and_asset_classes(tmp_path, capsys):
     from fast import replay
     from fast.capital import CapitalError
@@ -2447,9 +2476,12 @@ class GuardBroker:
         self.reads += 1
         return {"valeur": self.value, "latent": self.open_pnl}
 
-    def transactions(self, last_seconds):
-        self.asked = last_seconds
-        return [{"transactionType": kind, "size": amount} for kind, amount in self.cashed]
+    def transactions(self, start, end):
+        # Comme le courtier : les cent dernières lignes de la tranche demandée, pas une de plus.
+        self.asked = self.asked or (start, end)
+        day, span = self.asked[0], (self.asked[1] - self.asked[0]) / max(len(self.cashed), 1)   # étalées sur la première tranche demandée
+        rows = [{"transactionType": kind, "size": amount, "at": day + span * i} for i, (kind, amount) in enumerate(self.cashed)]
+        return [row for row in rows if start <= row["at"] <= end][-100:]
 
     def positions(self):
         return [{"position": {"direction": way, "size": size, "level": level, "currency": currency}, "market": {"epic": epic, "bid": level, "offer": level}}
@@ -2511,7 +2543,10 @@ def test_protections_stop_new_entries_after_the_daily_and_the_weekly_loss(tmp_pa
     broker = GuardBroker(value=9_800.0, open_pnl=-40.0, cashed=[("TRADE", -150.0), ("SWAP", -10.0), ("DEPOSIT", 5_000.0)])
     guard, watch, _ = protections(tmp_path, broker)
     assert watch.entry(order()) == "compte à -2.00 % sur la journée, limite de -2 %"
-    assert broker.asked == 11 * 3600 + 1                               # les résultats encaissés depuis minuit, heure de Paris
+    assert broker.asked == (QUIET.replace(hour=0), QUIET)              # les résultats encaissés depuis minuit, heure de Paris
+    # Un compte très actif : 250 trades fermés à -1 €. Le courtier n'en rend que 100 par réponse, tous doivent compter.
+    busy = GuardBroker(value=9_750.0, cashed=[("TRADE", -1.0)] * 250)
+    assert protections(tmp_path / "actif", busy)[1].entry(order()) == "compte à -2.50 % sur la journée, limite de -2 %"
     watch.entry(order())
     assert broker.reads == 1                                           # le compte n'est relu qu'une fois par minute
     text = (tmp_path / guard.LEDGER).read_text(encoding="utf-8")

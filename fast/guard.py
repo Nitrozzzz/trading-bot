@@ -45,6 +45,7 @@ MIN_READINGS = 5         # lectures d'un marché avant de juger son écart achat
 SPREAD_MEMORY = 30       # dernières lectures d'un marché : leur médiane est son écart habituel
 CALENDAR_GRACE_DAYS = 45  # après la dernière annonce connue, le calendrier est tenu pour périmé au bout de ce délai
 # Mouvements d'argent qui font le résultat du jour. Dépôts, retraits et virements n'en sont pas.
+PAGE = 100   # lignes au plus dans une réponse de l'historique des mouvements d'argent
 RESULT_TYPES = {"TRADE", "SWAP", "SWAP_REFUND", "TRADE_COMMISSION", "TRADE_COMMISSION_GSL", "FX_COMMISSION", "TRADE_CORRECTION",
                 "TRADE_SLIPPAGE_PROTECTION", "CORPORATE_ACTION"}
 
@@ -183,7 +184,7 @@ class Guard:
         if not value or value["valeur"] <= 0:
             raise CapitalError("valeur du compte illisible")
         midnight = datetime.combine(now.astimezone(PARIS).date(), clock_time(0), PARIS)
-        rows = [row for row in self.client.transactions(int((now - midnight).total_seconds()) + 1) if row.get("transactionType") in RESULT_TYPES]
+        rows = [row for row in self._moves(midnight, now) if row.get("transactionType") in RESULT_TYPES]
         cashed = sum(_amount(row) for row in rows)
         result = cashed + value["latent"]       # encaissé depuis minuit, plus ce que valent les positions ouvertes
         start = value["valeur"] - result
@@ -197,6 +198,19 @@ class Guard:
             positions.append({"epic": market.get("epic"), "direction": 1 if pos.get("direction") == "BUY" else -1,
                               "eur": float(pos["size"]) * price / self.rate(pos.get("currency"))})
         return {"valeur": value["valeur"], "jour_pct": result / start * 100, "positions": positions, "encaisses": len(rows)}
+
+    def _moves(self, start: datetime, end: datetime, depth: int = 0) -> list[dict]:
+        """Mouvements d'argent du compte entre deux instants. Le courtier ne rend pas plus de 100 lignes par réponse (le
+        11 décembre 2026, 100 résultats lus pour 221 ordres clos) : une réponse pleine est tenue pour tronquée et la
+        tranche est relue en deux moitiés."""
+        rows = self.client.transactions(start=start, end=end)
+        if len(rows) < PAGE:
+            return rows
+        if depth >= 7:   # 128 tranches dans la journée : au-delà, c'est le serveur qui ne suit pas les dates demandées
+            raise CapitalError("historique des mouvements d'argent illisible : réponse encore pleine après sept découpes")
+        middle = start + (end - start) / 2
+        first, second = self._moves(start, middle, depth + 1), self._moves(middle, end, depth + 1)
+        return first + [row for row in second if row not in first]   # une ligne à cheval sur les deux moitiés ne compte qu'une fois
 
     def _past_days(self, now: datetime) -> list[tuple[str, float]]:
         today = f"{now.astimezone(PARIS):%Y-%m-%d}"
