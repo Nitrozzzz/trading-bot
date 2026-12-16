@@ -345,3 +345,55 @@ def test_a_reference_close_is_known_from_four_pm_new_york(tmp_path):
     b = traders.bars_of(frame, "US500", "INDICES", 30)                   # fins de bougie : 15 h et 21 h UTC, soit 10 h et 16 h à New York
     seen = traders.reference("VIX", b, tmp_path)
     assert np.isnan(seen[0]) and list(seen[1:]) == [20.0, 20.0, 25.0]
+
+
+def test_a_fabricated_market_keeps_its_rise_and_its_bars_but_not_the_order_of_near_days():
+    rng = np.random.default_rng(3)
+    close = 100 * np.exp(np.cumsum(rng.normal(0.001, 0.02, 400)))
+    open_ = np.r_[100.0, close[:-1]] * np.exp(rng.normal(0, 0.003, 400))
+    rows = np.column_stack([open_, np.maximum(open_, close) * 1.004, np.minimum(open_, close) * 0.996, close])
+    real = {"X": bars(rows, start="2024-01-01", spread=0.05, kind="CRYPTOCURRENCIES"), "Y": bars(rows[50:] * 2, start="2024-02-20", spread=0.1)}
+    made = traders.shuffled(real, np.random.default_rng(0))
+    for epic, b in real.items():
+        m = made[epic]
+        assert len(m) == len(b) and (np.diff(m.tmin) > 0).all() and (m.tend - m.tmin == b.step).all()
+        assert np.isclose(m.c[-1], b.c[-1]) and np.allclose(np.sort(m.h / m.l), np.sort(b.h / b.l))   # la hausse et chaque bougie restent
+        assert (m.h >= np.maximum(m.o, m.c) - 1e-9).all() and (m.l <= np.minimum(m.o, m.c) + 1e-9).all()
+        assert not np.allclose(m.c, b.c)                                           # l'ordre des jours, lui, a changé
+        monday = int(real["X"].day[0]) - (int(real["X"].day[0]) + 3) % 7
+        move = dict(zip(np.round(b.h / b.l, 12), (b.day - monday) // traders.BLOCK))   # chaque bougie reste dans son bloc
+        assert all(move[shape] == block for shape, block in zip(np.round(m.h / m.l, 12), (m.day - monday) // traders.BLOCK))
+        week = dict(zip(np.round(b.h / b.l, 12), (b.day + 3) % 7 < 5))            # un jour ouvré le reste, un week-end aussi
+        assert all(week[shape] == open_day for shape, open_day in zip(np.round(m.h / m.l, 12), (m.day + 3) % 7 < 5))
+    # le même tirage pour tous les marchés : deux bougies du même jour restent le même jour
+    shape = lambda b: dict(zip(np.round(b.h / b.l, 12), b.day))
+    x, y, moved_x, moved_y = shape(real["X"]), shape(real["Y"]), shape(made["X"]), shape(made["Y"])
+    together = [k for k in y if k in x and x[k] == y[k]]
+    assert len(together) > 300 and all(moved_x[k] == moved_y[k] for k in together)
+
+
+def every_world_does_as_well(seed):
+    return np.ones((2, len(traders._JOB[4])), dtype=bool)
+
+
+def test_a_line_is_replayed_on_fabricated_markets_and_dropped_when_chance_does_as_well(monkeypatch):
+    """Un marché où chaque baisse est suivie d'une hausse : acheter après une baisse y gagne, et plus du tout une fois
+    l'ordre des jours tiré au sort."""
+    rng = np.random.default_rng(5)
+    step = np.abs(rng.normal(0.004, 0.002, 2400)) * np.where(np.arange(2400) % 2, 1, -1)
+    close = 100 * np.exp(np.cumsum(step))
+    open_ = np.r_[100.0, close[:-1]]
+    b = bars(np.column_stack([open_, np.maximum(open_, close), np.minimum(open_, close), close]), start="2016-01-04", kind="CURRENCIES")
+    rule = lambda m, **_: {"buy_close": np.r_[False, m.c[1:] < m.c[:-1]], "max_bars": 1}
+    technique = traders.Technique("t", "T", "", "", "", "", ("jour",), ("X",), rule, {"origine": {}, "autre": {}})
+    cut = pd.Timestamp(int(b.tmin[1600]) * 60, unit="s", tz="UTC")
+    table, _ = traders.run("jour", {"X": b}, [technique], cut, progress=lambda *_: None, worlds=8)
+    main = table[(table["portee"] == "principale") & (table["variante"] == "origine")].iloc[0]
+    assert main["fixe"] and main["retenue"] and main["confirmee"] and main["hasard"] == 0 and main["hasard_ctl"] == 0
+    assert traders.verdict(main.to_dict()) == "confirmée"
+    monkeypatch.setattr(traders, "_world", every_world_does_as_well)
+    table, _ = traders.run("jour", {"X": b}, [technique], cut, progress=lambda *_: None, worlds=8)
+    main = table[(table["portee"] == "principale") & (table["variante"] == "origine")].iloc[0]
+    assert main["fixe"] and not main["retenue"] and not main["confirmee"] and main["hasard"] == 1
+    assert traders.verdict(main.to_dict()) == "à la portée du hasard : 100,0 % des marchés fabriqués font aussi bien"
+    assert "Double barre passée" in traders.to_markdown(table, [technique], {"jour": {"markets": ["X"], "first": cut, "cut": cut, "last": cut}})
