@@ -158,6 +158,23 @@ def test_the_benchmark_is_the_ruleless_buyer_of_the_same_bars():
     assert abs(traders.bench(b, cut, half)[0] - 0.005) < 1e-3                                      # half the stake
 
 
+def test_the_edge_is_counted_before_costs_on_both_sides():
+    """Always in the market and paying the spread each day: no better and no worse than the ruleless buyer, who would
+    pay it too. The net is what the first bar judges."""
+    rows = [(100.0, 100.2, 99.9, 100.1)]
+    for _ in range(79):
+        o = rows[-1][3]
+        rows.append((o, o * 1.002, o * 0.999, o * 1.001))
+    frame = pd.DataFrame(rows, columns=["open", "high", "low", "close"], index=pd.date_range("2025-03-03", periods=80, freq="1D", tz="UTC")).assign(spread=0.05)
+    b = traders.bars_of(frame, "X", "INDICES", 1440)
+    every = np.arange(80)
+    book = traders.book_of(b, every, every, np.ones(80), b.o, b.c, b.tmin, b.tend)
+    cut = int(b.tmin[50])
+    book["bench"], book["years"] = traders.bench(b, cut, book), np.ones(80)
+    found = traders.measure(book, cut, 1)
+    assert found["sel_net"] < found["brut_pct"] and abs(found["sel_edge_net"]) < 1e-9 and abs(found["ctl_edge_net"]) < 1e-9
+
+
 def test_a_line_must_beat_the_ruleless_buyer_to_be_kept():
     row = {"sel_days": 40, "sel_net": 0.2, "sel_t": 4.0, "sel_edge_t": 1.0, "ctl_days": 20, "ctl_net": 0.2, "ctl_t": 3.0,
            "ctl_edge_t": 0.5, "edge_t": 1.0, "brut_pct": 0.3, "stop_bougie": 0.0}
@@ -178,13 +195,29 @@ def test_daily_candles_drop_what_is_not_a_real_price():
     crash = frame.copy()
     crash.iloc[60:, :4] = 55.21                        # a real crash stays
     assert len(traders.clean(crash, "SHARES")) == 120
-    holed = frame.drop(days[30:50])                    # twenty days missing: history starts after the hole
+    holed = frame.drop(days[10:50])                    # forty days missing: history starts after the hole
     assert traders.clean(holed, "INDICES").index[0] == days[50]
+    assert len(traders.clean(frame.drop(days[30:50]), "INDICES")) == 99   # twenty days missing: both sides are kept
     old = frame.set_axis(pd.date_range("2017-10-01", periods=120, freq="D", tz="UTC"))
     assert traders.clean(old, "CRYPTOCURRENCIES").index[0] == pd.Timestamp("2018-01-01", tz="UTC")
     penny = frame.copy()
-    penny.iloc[:70, :4] = 1.25                         # a cent is 0.8 % of the price: those years are dropped
-    assert traders.clean(penny, "SHARES").index[0] == days[70]
+    penny.iloc[:70, :4] = 1.25                         # a cent is 0.8 % of the price
+    assert traders.clean(penny, "SHARES", "NVDA").index[0] == days[70]   # a stock split since: rounded prices, dropped
+    assert len(traders.clean(penny, "SHARES", "AMD")) == 120             # never split: a real price to the cent, kept
+
+
+def test_a_trade_open_at_the_cut_is_counted_at_the_last_close_of_the_selection():
+    b = bars([(100, 101, 99, 100), (100, 103, 99, 102), (102, 105, 101, 104), (104, 111, 103, 110), (110, 121, 109, 120)])
+    cut = int(b.tend[2])                               # the selection ends with the third bar
+    book = traders.book_of(b, [0, 1, 3, 0], [4, 4, 4, 1], [1, 1, 1, 1], [100.0, 102.0, 110.0, 100.0], [120.0, 120.0, 120.0, 102.0],
+                           b.tend[[0, 1, 3, 0]], b.tend[[4, 4, 4, 1]], weight=[0.5, 0.5, 0.5, 1.0], first=[0, 0, 0, 0])
+    kept = traders.at_the_cut(b, cut, book)
+    # the two parts bought before the cut leave at 104, the part bought after is dropped, the closed trade is untouched
+    assert list(kept["exit"]) == [2, 2, 1] and list(kept["price_out"]) == [104.0, 104.0, 102.0] and list(kept["out"]) == [cut, cut, b.tend[1]]
+    assert np.allclose(kept["gross"], [0.5 * 0.04, 0.5 * (104 / 102 - 1), 0.02]) and list(kept["why"][:2]) == ["fin de la sélection"] * 2
+    assert list(book["exit"]) == [4, 4, 4, 1]          # the book given is left as it was
+    later = traders.book_of(b, [3], [4], [1], [110.0], [120.0], b.tend[[3]], b.tend[[4]])
+    assert traders.at_the_cut(b, cut, later) is later  # opened in the control: nothing to cut
 
 
 def test_weekend_bar_is_merged_into_monday():
@@ -312,3 +345,55 @@ def test_a_reference_close_is_known_from_four_pm_new_york(tmp_path):
     b = traders.bars_of(frame, "US500", "INDICES", 30)                   # fins de bougie : 15 h et 21 h UTC, soit 10 h et 16 h à New York
     seen = traders.reference("VIX", b, tmp_path)
     assert np.isnan(seen[0]) and list(seen[1:]) == [20.0, 20.0, 25.0]
+
+
+def test_a_fabricated_market_keeps_its_rise_and_its_bars_but_not_the_order_of_near_days():
+    rng = np.random.default_rng(3)
+    close = 100 * np.exp(np.cumsum(rng.normal(0.001, 0.02, 400)))
+    open_ = np.r_[100.0, close[:-1]] * np.exp(rng.normal(0, 0.003, 400))
+    rows = np.column_stack([open_, np.maximum(open_, close) * 1.004, np.minimum(open_, close) * 0.996, close])
+    real = {"X": bars(rows, start="2024-01-01", spread=0.05, kind="CRYPTOCURRENCIES"), "Y": bars(rows[50:] * 2, start="2024-02-20", spread=0.1)}
+    made = traders.shuffled(real, np.random.default_rng(0))
+    for epic, b in real.items():
+        m = made[epic]
+        assert len(m) == len(b) and (np.diff(m.tmin) > 0).all() and (m.tend - m.tmin == b.step).all()
+        assert np.isclose(m.c[-1], b.c[-1]) and np.allclose(np.sort(m.h / m.l), np.sort(b.h / b.l))   # la hausse et chaque bougie restent
+        assert (m.h >= np.maximum(m.o, m.c) - 1e-9).all() and (m.l <= np.minimum(m.o, m.c) + 1e-9).all()
+        assert not np.allclose(m.c, b.c)                                           # l'ordre des jours, lui, a changé
+        monday = int(real["X"].day[0]) - (int(real["X"].day[0]) + 3) % 7
+        move = dict(zip(np.round(b.h / b.l, 12), (b.day - monday) // traders.BLOCK))   # chaque bougie reste dans son bloc
+        assert all(move[shape] == block for shape, block in zip(np.round(m.h / m.l, 12), (m.day - monday) // traders.BLOCK))
+        week = dict(zip(np.round(b.h / b.l, 12), (b.day + 3) % 7 < 5))            # un jour ouvré le reste, un week-end aussi
+        assert all(week[shape] == open_day for shape, open_day in zip(np.round(m.h / m.l, 12), (m.day + 3) % 7 < 5))
+    # le même tirage pour tous les marchés : deux bougies du même jour restent le même jour
+    shape = lambda b: dict(zip(np.round(b.h / b.l, 12), b.day))
+    x, y, moved_x, moved_y = shape(real["X"]), shape(real["Y"]), shape(made["X"]), shape(made["Y"])
+    together = [k for k in y if k in x and x[k] == y[k]]
+    assert len(together) > 300 and all(moved_x[k] == moved_y[k] for k in together)
+
+
+def every_world_does_as_well(seed):
+    return np.ones((2, len(traders._JOB[4])), dtype=bool)
+
+
+def test_a_line_is_replayed_on_fabricated_markets_and_dropped_when_chance_does_as_well(monkeypatch):
+    """Un marché où chaque baisse est suivie d'une hausse : acheter après une baisse y gagne, et plus du tout une fois
+    l'ordre des jours tiré au sort."""
+    rng = np.random.default_rng(5)
+    step = np.abs(rng.normal(0.004, 0.002, 2400)) * np.where(np.arange(2400) % 2, 1, -1)
+    close = 100 * np.exp(np.cumsum(step))
+    open_ = np.r_[100.0, close[:-1]]
+    b = bars(np.column_stack([open_, np.maximum(open_, close), np.minimum(open_, close), close]), start="2016-01-04", kind="CURRENCIES")
+    rule = lambda m, **_: {"buy_close": np.r_[False, m.c[1:] < m.c[:-1]], "max_bars": 1}
+    technique = traders.Technique("t", "T", "", "", "", "", ("jour",), ("X",), rule, {"origine": {}, "autre": {}})
+    cut = pd.Timestamp(int(b.tmin[1600]) * 60, unit="s", tz="UTC")
+    table, _ = traders.run("jour", {"X": b}, [technique], cut, progress=lambda *_: None, worlds=8)
+    main = table[(table["portee"] == "principale") & (table["variante"] == "origine")].iloc[0]
+    assert main["fixe"] and main["retenue"] and main["confirmee"] and main["hasard"] == 0 and main["hasard_ctl"] == 0
+    assert traders.verdict(main.to_dict()) == "confirmée"
+    monkeypatch.setattr(traders, "_world", every_world_does_as_well)
+    table, _ = traders.run("jour", {"X": b}, [technique], cut, progress=lambda *_: None, worlds=8)
+    main = table[(table["portee"] == "principale") & (table["variante"] == "origine")].iloc[0]
+    assert main["fixe"] and not main["retenue"] and not main["confirmee"] and main["hasard"] == 1
+    assert traders.verdict(main.to_dict()) == "à la portée du hasard : 100,0 % des marchés fabriqués font aussi bien"
+    assert "Double barre passée" in traders.to_markdown(table, [technique], {"jour": {"markets": ["X"], "first": cut, "cut": cut, "last": cut}})
