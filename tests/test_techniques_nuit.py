@@ -46,7 +46,7 @@ def test_a_window_follows_local_time_across_the_clock_change():
     assert set(local(b, book["exit"], NY)) == {"Tue 03:00", "Wed 03:00", "Thu 03:00", "Fri 03:00"}
     assert (book["out"] - book["minute"] == 9 * 60).all() and (book["nights"] == 0).all()
     with_sunday = traders.play(b, nuit.window(b, NY, 1080, 180, days=(6, 0, 1, 2, 3)))
-    assert len(with_sunday["entry"]) == 15 and local(b, with_sunday["entry"][:1], NY) == ["Sun 18:00"]
+    assert len(with_sunday["entry"]) == 14 and local(b, with_sunday["entry"], NY).count("Sun 18:00") == 2
     fix = traders.play(b, nuit.window(b, LONDON, 900, 630))
     assert set(t[4:] for t in local(b, fix["entry"], LONDON)) == {"15:00"} and set(t[4:] for t in local(b, fix["exit"], LONDON)) == {"10:30"}
     assert local(b, fix["entry"][4:5], LONDON) + local(b, fix["exit"][4:5], LONDON) == ["Fri 15:00", "Mon 10:30"]   # le week-end est traversé
@@ -80,7 +80,7 @@ def test_the_night_drift_is_bought_at_half_past_one_and_only_after_a_falling_clo
     # lundi 2 en baisse : mardi ; mardi 3 en hausse, mercredi 4 plat : rien ; jeudi 5 et vendredi 6 en baisse : vendredi et lundi
     assert [f"{t:%m-%d}" for t in b.index[after["entry"]].tz_convert(NY)] == ["11-03", "11-06", "11-09", "11-11"]
     gone = np.ones(len(b), dtype=bool)
-    gone[at(b, "2026-11-09 16:00", NY)] = False                               # pas de fin de séance lundi 9 : le signal de vendredi a plus de trois jours mardi
+    gone[at(b, "2026-11-09 16:00", NY)] = False                               # sans fin de séance lundi 9, le signal de vendredi est trop vieux mardi
     stale = traders.play(only(b, gone), nuit.derive(only(b, gone), after="fin"))
     assert [f"{t:%m-%d}" for t in only(b, gone).index[stale["entry"]].tz_convert(NY)] == ["11-03", "11-06", "11-09", "11-11"]
     b = flat("US500", 15, "2026-11-02", "2026-11-07")
@@ -128,7 +128,7 @@ def test_carrying_longs_overnight_changes_nothing_but_the_exit_of_longs_still_op
     held = np.zeros(len(b))
     for i, j, way in zip(flat_book["entry"], flat_book["exit"], flat_book["way"]):
         held[i + 1:j + 1] = way
-    rule = rules.noise_area(b.frame().tz_convert(NY), 14).to_numpy()          # la règle du bot : décidée à une clôture, tenue jusqu'à la suivante
+    rule = rules.noise_area(b.frame().tz_convert(NY), 14).to_numpy()          # la règle du bot : décidée à une clôture, tenue une bougie
     assert (held[1:] == rule[:-1]).all()
     for book, way in ((carried, 1), (mirror, -1)):
         assert list(book["entry"]) == list(flat_book["entry"]) and list(book["way"]) == list(flat_book["way"])
@@ -174,7 +174,7 @@ def test_bitcoin_is_bought_at_the_close_of_a_trading_day_and_sold_when_the_excha
     out = [f"{t:%m-%d}" for t in b.index[book["exit"]].tz_convert(NY)]
     assert "11-26" not in days and "11-26" not in out
     assert out[days.index("11-25")] == "11-27" and out[days.index("11-27")] == "11-30"   # le férié puis le week-end sont traversés
-    assert set(local(b, traders.play(b, nuit.btc_night(b, always=True, sell=570))["exit"], NY)[0][4:] for _ in "x") == {"09:30"}
+    assert set(t[4:] for t in local(b, traders.play(b, nuit.btc_night(b, always=True, sell=570))["exit"], NY)) == {"09:30"}
     three = traders.play(b, nuit.btc_night(b, always=True, days=(4, 0, 1)))
     assert {t[:3] for t in local(b, three["entry"], NY)} == {"Fri", "Mon", "Tue"}
 
@@ -184,7 +184,7 @@ def test_bitcoin_is_bought_only_at_a_ten_day_high():
     fall = 100.0 - np.arange(len(b)) * 0.01                                   # un cours qui baisse sans arrêt : jamais au plus haut
     b = dataclasses.replace(b, **{k: fall.copy() for k in "ohlc"})
     assert traders.play(b, nuit.btc_night(b)) is None and traders.play(b, nuit.btc_night(b, high="hours")) is None
-    spike = at(b, "2026-11-24 16:00", NY)                                     # mardi 24 à 16 h : au-dessus des relevés de 16 h des neuf jours d'avant
+    spike = at(b, "2026-11-24 16:00", NY)                                     # mardi 24 : au-dessus des relevés de 16 h des neuf jours d'avant
     b.o[spike] = b.o[at(b, "2026-11-15 16:00", NY)] + 0.001
     book = traders.play(b, nuit.btc_night(b))
     assert list(book["entry"]) == [spike] and local(b, book["exit"], NY) == ["Wed 10:00"]
@@ -192,7 +192,7 @@ def test_bitcoin_is_bought_only_at_a_ten_day_high():
     b.o[spike] = b.o[spike - 479] + 0.001
     assert list(traders.play(b, nuit.btc_night(b, high="hours"))["entry"]) == [spike]
     daily = traders.day_bars(b)
-    closes = np.r_[np.arange(100.0, 112.0), 111.0, 113.0, 112.0]
+    closes = np.r_[np.arange(100.0, 112.0), 110.0, 113.0, 112.0]
     daily = dataclasses.replace(only(daily, np.arange(len(daily)) < len(closes)), **{k: closes for k in "ohlc"})
     book = traders.play(daily, nuit.btc_high(daily))
     assert list(book["entry"]) == [9, 13] and list(book["exit"]) == [12, 14]  # tenu tant que la clôture est la plus haute de 10
@@ -226,7 +226,7 @@ def test_night_losers_are_weighted_against_the_basket_average_and_closed_the_sam
 # --- Écart du week-end ----------------------------------------------------------------
 
 def weeks(epic="EURUSD", price=1.1):
-    b = flat(epic, 30, "2026-10-04", "2026-11-14", price=price, spread=0.0001)
+    b = flat(epic, 30, "2026-10-04", "2026-11-21", price=price, spread=0.0001)
     b.h[:], b.l[:] = price + 0.005, price - 0.005                             # chaque journée fait 100 pips : ATR de 100 pips
     week = (b.tmin - 3600) // 10080
     return b, np.flatnonzero(np.r_[False, week[1:] != week[:-1]]), np.flatnonzero(np.r_[week[1:] != week[:-1], True])
@@ -235,28 +235,32 @@ def weeks(epic="EURUSD", price=1.1):
 def test_the_weekend_gap_is_faded_until_friday_when_it_is_worth_five_spreads():
     b, start, end = weeks()
     assert set(local(b, start, NY)) == {"Sun 17:00"} and set(local(b, end, NY)) == {"Fri 16:30"}
-    b.o[start[1]], b.o[start[2]], b.o[start[3]] = 1.0980, 1.1004, 1.1030       # -20 pips, +4 pips (trop peu), +30 pips
-    b.c[end[2]], b.c[end[4]] = 1.1010, 1.0990
-    b.o[start[3]] = 1.1040                                                    # +30 pips au-dessus de la clôture du vendredi (1,1010)
+    b.c[end[2]], b.c[end[4]] = 1.1010, 1.0990                                 # clôtures des vendredis 23 octobre et 6 novembre
+    b.o[start[1]], b.o[start[2]], b.o[start[3]] = 1.0980, 1.1013, 1.1030       # -20 pips ; +3 pips, sous 5 écarts achat-vente ; +30 pips
     book = traders.play(b, nuit.weekend_gap(b))
-    assert list(book["entry"]) == [start[1], start[3]] and list(book["exit"]) == [end[2], end[4]]
-    assert list(book["way"]) == [1.0, -1.0]
-    assert np.allclose(book["gross"], [1.1000 / 1.0980 - 1, -(1.0990 / 1.1040 - 1)])
+    # le 8 novembre la reprise à 1,1000 est 10 pips au-dessus de la clôture du vendredi (1,0990) : vendue aussi
+    assert list(book["entry"]) == [start[1], start[3], start[4]] and list(book["exit"]) == [end[2], end[4], end[5]]
+    assert list(book["way"]) == [1.0, -1.0, -1.0] and list(book["nights"]) == [5, 5, 5]
+    assert np.allclose(book["gross"], [1.1010 / 1.0980 - 1, -(1.0990 / 1.1030 - 1), 0.0])
+    cut = only(b, np.arange(len(b)) <= start[4] + 100)                        # cours arrêtés un mardi : pas de vendredi pour sortir
+    assert local(cut, [len(cut) - 1], NY)[0][:3] == "Tue"
+    assert list(traders.play(cut, nuit.weekend_gap(cut))["entry"]) == [start[1], start[3]]   # la position du 8 novembre n'est pas comptée
 
 
 def test_the_fxnx_reading_waits_one_bar_and_aims_at_the_friday_close():
     b, start, end = weeks()
-    b.o[start[3]], b.o[start[3] + 1] = 1.0970, 1.0975                         # -30 pips, soit 0,3 ATR ; encore -25 pips une demi-heure après
-    b.o[start[4]] = 1.1070                                                    # +70 pips : 0,7 ATR, trop grand
-    b.o[start[5]], b.o[start[5] + 1] = 1.1030, 1.0995                         # +30 pips, mais comblé une demi-heure après
+    b.o[start[2]], b.o[start[2] + 1] = 1.0970, 1.0975                         # -30 pips, soit 0,3 ATR ; encore -25 pips une demi-heure après
+    b.o[start[3]] = 1.1070                                                    # +70 pips : 0,7 ATR, trop grand
+    b.o[start[4]], b.o[start[4] + 1] = 1.1030, 1.0995                         # +30 pips, mais comblé une demi-heure après
     plan = nuit.weekend_gap(b, rule="fxnx")
-    assert list(np.flatnonzero(plan["buy_open"])) == [start[3] + 1] and not plan["sell_open"].any()
-    assert np.isclose(plan["target_long"][start[3] + 1], 1.1) and np.isclose(plan["stop_dist"][start[3] + 1], 1.2 * 0.0025)
+    assert list(np.flatnonzero(plan["buy_open"])) == [start[2] + 1] and not plan["sell_open"].any()
+    assert np.isclose(plan["target_long"][start[2] + 1], 1.1) and np.isclose(plan["stop_dist"][start[2] + 1], 1.2 * 0.0025)
     book = traders.play(b, plan)
     assert list(book["price_in"]) == [1.0975] and np.allclose(book["price_out"], 1.1) and list(book["why"]) == ["objectif"]
-    b.h[start[3] + 1:] = 1.0990                                               # l'objectif n'est jamais touché : sortie à la fin de la journée
+    b.h[start[2] + 1:], b.o[start[2] + 2:], b.c[start[2] + 1:] = 1.0990, 1.0980, 1.0980   # l'objectif n'est jamais touché, le stop (1,0945) non plus
     book = traders.play(b, nuit.weekend_gap(b, rule="fxnx"))
-    assert list(book["exit"]) == [np.flatnonzero(b.last & (b.day == b.day[start[3]]))[0]] and local(b, book["exit"], NY) == ["Mon 16:30"]
+    assert book["exit"][0] == np.flatnonzero(b.last & (b.day == b.day[start[2]]))[0] and local(b, book["exit"][:1], NY) == ["Mon 16:30"]
+    assert book["why"][0] == "signal" and np.isclose(book["price_out"][0], 1.0980)   # sortie à la fin de la première journée
 
 
 def test_on_daily_bars_the_gap_is_the_monday_open_against_the_friday_close():
@@ -266,8 +270,9 @@ def test_on_daily_bars_the_gap_is_the_monday_open_against_the_friday_close():
     entries = np.flatnonzero(plan["buy_open"] | plan["sell_open"])
     assert len(entries) > 50 and (days[entries] == 0).all() and (days[entries - 1] == 4).all()
     assert (plan["buy_open"][entries] == (b.o[entries] < b.c[entries - 1])).all()
-    assert (np.abs(b.o[entries] - b.c[entries - 1]) >= 5 * b.sp[entries - 1] * 0.99).all()
-    assert (days[np.flatnonzero(plan["exit_long"])[:-1]] == 4).all()
+    big = np.abs(b.o - np.r_[np.nan, b.c[:-1]]) >= 5 * pd.Series(b.sp).rolling(5).mean().shift(1).to_numpy()
+    assert list(entries) == list(np.flatnonzero(big & (days == 0)))
+    assert days[-1] != 4 and (days[np.flatnonzero(plan["exit_long"])] == 4).all()   # la dernière bougie, un lundi, n'est pas une fin de semaine
 
 
 # --- Plage asiatique ------------------------------------------------------------------
@@ -284,9 +289,9 @@ def test_the_asian_range_is_faded_at_the_bands_inside_the_window_only():
     assert np.allclose(plan["sell_limit"][live], (mean + 2 * dev)[live]) and np.allclose(plan["buy_limit"][live], (mean - 2 * dev)[live])
     assert np.allclose(plan["stop_dist"], 0.14) and np.allclose(plan["target_dist"], 0.12)
     book = traders.play(b, plan)
-    assert live[book["entry"]].all() and (b.index[book["exit"]].hour * 60 + b.index[book["exit"]].minute <= 450).all() | True
-    inside_exit = live[book["exit"]] | (b.index[book["exit"]].hour == 7)      # fermé au plus tard par la bougie de 7 h 30 UTC
-    assert inside_exit.all()
+    assert live[book["entry"]].all() and live[book["exit"]].all()             # rien ne reste ouvert après la fenêtre
+    timed = book["why"] == "signal"
+    assert timed.any() and set(b.index[book["exit"][timed]].strftime("%H:%M")) == {"07:30"}
     usual = nuit.asia_fade(b, rule="usual")
     live = ~np.isnan(usual["sell_limit"])
     assert (live[20:] == (hour < 6)[20:]).all() and np.allclose(usual["stop_dist"], 0.25)

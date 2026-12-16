@@ -54,7 +54,8 @@ def stamps(epic, step, start, end):
 def market(epic, step, start, end, seed):
     kind, zone, *_ = INFO[epic]
     index = stamps(epic, step, start, end)
-    o, h, l, c, v = prices(len(index), seed, vol=0.012 * (step / 1440) ** 0.5)
+    daily = 0.03 if kind == "SHARES" else 0.012   # une action meneuse double en quelques mois : il faut des cours qui le font
+    o, h, l, c, v = prices(len(index), seed, vol=daily * (step / 1440) ** 0.5)
     frame = pd.DataFrame({"open": o, "high": h, "low": l, "close": c, "spread": c * 0.0002, "volume": v}, index=index)
     if step == 1440:
         return traders.bars_of(frame, epic, kind, step)

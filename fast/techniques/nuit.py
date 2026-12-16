@@ -21,6 +21,7 @@ BASKETS = (("US100", "US500", "US30", "RTY"), ("DE40", "FR40", "UK100", "EU50"),
 # Jours ouvrés où la bourse de New York est fermée. Calendrier 2024-2026 de NYSE Group (communiqué du 10 novembre 2023,
 # https://ir.theice.com/press/news-details/2023/NYSE-Group-Announces-2024-2025-and-2026-Holiday-and-Early-Closings-Calendar/default.aspx),
 # plus le 9 janvier 2025, jour de deuil national pour le président Carter (communiqué du 30 décembre 2024).
+# shortcut: le calendrier s'arrête fin 2026, à prolonger quand les cours de 30 minutes iront plus loin.
 NYSE_CLOSED = np.array(
     ["2024-01-01", "2024-01-15", "2024-02-19", "2024-03-29", "2024-05-27", "2024-06-19", "2024-07-04", "2024-09-02", "2024-11-28", "2024-12-25",
      "2025-01-01", "2025-01-09", "2025-01-20", "2025-02-17", "2025-04-18", "2025-05-26", "2025-06-19", "2025-07-04", "2025-09-01", "2025-11-27",
@@ -40,8 +41,8 @@ def opens_at(b: Bars, zone: str, minute: int, within: int = 0) -> np.ndarray:
 
 def window(b: Bars, zone: str = NY, buy: int = 0, sell: int = 0, days: tuple = (), side: int = 1) -> dict:
     """Une position prise à l'ouverture de la bougie de `buy` et rendue à l'ouverture de celle de `sell`. `days` :
-    jours d'entrée permis (0 = lundi), tous si vide. Si la bougie de sortie manque (cours troués, jour férié), la
-    première des trois heures suivantes, sinon le lendemain."""
+    jours d'entrée permis (0 = lundi), tous si vide. Pas d'entrée si la bougie de `buy` manque. Si celle de `sell`
+    manque (cours troués, fermeture avancée), la première des trois heures suivantes, sinon le lendemain."""
     enter = opens_at(b, zone, buy)
     if days:
         enter = enter & np.isin(b.local(zone)[0], days)
@@ -131,7 +132,8 @@ def night_losers(markets: dict[str, Bars], late: bool = False) -> dict:
         eve = [np.maximum(f - 1, 0) for f in first]             # dernière bougie de la séance précédente
         night = np.array([b.o[f] / b.c[e] - 1 for b, f, e in zip(bars, first, eve)])
         before = np.array([b.day[e] for b, e in zip(bars, eve)])
-        ok = (before == before[0]).all(axis=0) & (before[0] < days)   # la même veille pour tout le panier
+        opened = np.array([b.tmin[f] for b, f in zip(bars, first)])
+        ok = (before == before[0]).all(axis=0) & (before[0] < days) & (opened == opened[0]).all(axis=0)   # même veille, même minute d'ouverture
         ok &= np.all([l >= f + late for f, l in zip(first, last)], axis=0)
         gap = night.mean(axis=0) - night
         scale = np.abs(gap).sum(axis=0) / 2
@@ -146,7 +148,8 @@ def night_losers(markets: dict[str, Bars], late: bool = False) -> dict:
 def weekend_gap(b: Bars, rule: str = "semaine") -> dict:
     """Écart entre la dernière cotation du vendredi et la première de la reprise, pris à contre-pied."""
     week = (b.tmin - 3600) // 10080     # la semaine change le samedi à midi UTC, marchés fermés
-    start, end = np.r_[False, week[1:] != week[:-1]], np.r_[week[1:] != week[:-1], True]
+    # la dernière bougie des cours n'est pas une fin de semaine : la position encore ouverte n'est pas comptée
+    start, end = np.r_[False, week[1:] != week[:-1]], np.r_[week[1:] != week[:-1], False]
     friday = ind.shift(b.c)
     if rule == "semaine":   # EarnForex : ni stop ni objectif, tenu jusqu'à la fin de la semaine
         usual = ind.shift(ind.sma(b.sp, 5 * 1440 // b.step))    # écart achat-vente moyen des cinq derniers jours
@@ -194,8 +197,8 @@ TECHNIQUES = [
               "ventes en fin de séance, 1,8 puis 1,1. Les auteurs : sans condition, « pas rentable en pratique ». Bondarenko "
               "et Muravyev, 2004-2018 : de 23 h 30 à 3 h 30, 7,6 % par an, Sharpe 1,67.",
         rule="bougies de 15 minutes, heure de New York, sans stop : achat à l'ouverture de la bougie de 1 h 30, vente à "
-             "l'ouverture de celle de 3 h 30, toutes les nuits cotées. Autres fenêtres des sources : 2 h à 3 h, et 23 h 30 "
-             "à 3 h 30. Version conditionnelle : la source mesure le sens des ordres de 15 h 15 à 16 h 15, que nous n'avons "
+             "l'ouverture de celle de 3 h 30, toutes les nuits cotées (si la bougie de vente manque, la première des trois "
+             "heures suivantes). Autres fenêtres des sources : 2 h à 3 h, et 23 h 30 à 3 h 30. Version conditionnelle : la source mesure le sens des ordres de 15 h 15 à 16 h 15, que nous n'avons "
              "pas ; à la place (notre hypothèse) la nuit n'est jouée que si l'indice a baissé de 15 h 15 à 16 h 15 lors de "
              "la dernière séance, datant de trois jours au plus ; second remplaçant : la séance de 9 h 30 à 16 h a clôturé "
              "sous son ouverture. Le filtre de Bondarenko et Muravyev (hausse du VIX) n'est pas codable. L'US Tech 100 est "
@@ -245,7 +248,8 @@ TECHNIQUES = [
              "séance seule : 17 h 15 n'existe pas, l'achat se fait à la clôture de la séance (17 h 30) et la vente à "
              "l'ouverture de la séance suivante (9 h). Second réglage : achat à 17 h. L'US 500 et l'US Tech 100 servent de "
              "contrôle : achat à la clôture de 16 h (15 h 30 pour le second réglage), vente à l'ouverture de 9 h 30, heure "
-             "de New York. Un vendredi paie trois nuits. Les jours fériés ne sont pas retirés.",
+             "de New York. Un vendredi paie trois nuits. Les jours fériés ne sont pas retirés. La source compte 173 trades "
+             "en deux ans environ, bien moins qu'un par jour, sans donner de filtre : ici chaque jour coté.",
         checked="entrée à 17 h 15 et sortie à 9 h confirmées ; le gain moyen par trade d'Unger ne colle pas avec ses totaux et "
                 "sa phrase sur les frais se contredit.",
         variants={"achat à 17 h 15 (à 30 minutes : à la clôture de 17 h 30), vente à 9 h": {},
@@ -263,7 +267,10 @@ TECHNIQUES = [
              "New York, les lundi, mardi, mercredi et jeudi, vente à 3 h. Le même avec le dimanche soir. Fixings de Londres : "
              "achat à 15 h, vente à 10 h 30 le jour coté suivant, et le miroir de mining.com, vente à 10 h 30 rachetée à 15 h. "
              "Clôture à ouverture de la bourse : achat à 16 h, vente à 9 h 30, heure de New York. Contrôle : la journée, achat "
-             "à 3 h, vente à 16 h 30. Un vendredi gardé paie trois nuits. Nos cours commencent en 2024, dans la période où la "
+             "à 3 h, vente à 16 h 30. Si la bougie de vente manque (fermeture avancée, jour férié), la vente se fait à la "
+             "première bougie des trois heures suivantes : pour le contrôle, c'est parfois la reprise de 18 h. L'écart "
+             "achat-vente payé à 18 h est celui de la fin de cette bougie (18 h 30), le seul que nos bougies gardent : celui "
+             "de la reprise elle-même peut être plus large. Un vendredi gardé paie trois nuits. Nos cours commencent en 2024, dans la période où la "
              "source dit que la règle marche : ce n'est pas un contrôle indépendant. L'argent est une extension.",
         checked="chiffres conformes dans toutes les sources ; le résultat de MQL5 est un survivant parmi environ 49 000 essais, "
                 "avec des jours choisis après coup, nul pendant ses neuf premières années.",
@@ -293,8 +300,10 @@ TECHNIQUES = [
         sources=("demi-heure",), home=("BTCUSD",), markets=("BTCUSD", "ETHUSD"), build=btc_night,
         who="Quantpedia : Dujava (novembre 2024), d'après Padysak et Vojtko",
         url="https://quantpedia.com/how-to-profitably-trade-bitcoins-overnight-sessions/",
-        claim="Hors échantillon depuis octobre 2021 : « plus de 35 % » pour une pire baisse d'environ -12 %, sans frais. Les "
-              "trois nuits de la variante finale ont été choisies après avoir vu les résultats.",
+        claim="Hors échantillon depuis octobre 2021 : « plus de 35 % » pour une pire baisse d'environ -12 %, sans frais ; la "
+              "phrase ne dit pas pour quelle version, et semble parler de la règle de base (achat à 16 h, tenu un jour de "
+              "bourse entier). Les chiffres de la version de nuit sont dans des images. Les trois nuits de la variante "
+              "finale ont été choisies après avoir vu les résultats.",
         rule="un jour où la bourse de New York ouvre, à 16 h : achat si le cours du bitcoin à 16 h est le plus haut des dix "
              "derniers relevés de 16 h (un par jour, week-ends compris, celui du jour compris) ; vente à 10 h le jour de bourse "
              "suivant (la source compte la séance de 10 h à 16 h). Un vendredi est donc tenu jusqu'au lundi, et un jour férié "
@@ -325,7 +334,9 @@ TECHNIQUES = [
              "achetés, les gagnants vendus), le tout ramené à 100 % d'achats et 100 % de ventes ; tout est fermé à la clôture "
              "du jour. Sans stop ni filtre. Le signal lit l'ouverture qui sert aussi de prix d'entrée : la règle est rejouée "
              "avec une entrée à l'ouverture de la deuxième bougie de 30 minutes. Un jour n'est joué que si tout le panier "
-             "cote ce jour-là et la veille. Les actions sont une extension (c'est le résultat le plus fort de l'étude).",
+             "cote la veille et ouvre ce jour-là à la même minute. Les jours fériés où un indice cote sans que sa bourse "
+             "ouvre ne sont pas retirés (une vingtaine de jours sur 756 pour les indices américains). Les actions sont une "
+             "extension (c'est le résultat le plus fort de l'étude).",
         checked="règle, poids et périodes conformes ; l'étude elle-même n'a pas été ouverte, rien après frais.",
         variants={"entrée à l'ouverture": {},
                   "contrôle : entrée à l'ouverture de la deuxième bougie": {"late": True}}),
@@ -341,12 +352,15 @@ TECHNIQUES = [
              "EarnForex (ligne principale) : si l'écart vaut au moins 5 fois l'écart achat-vente moyen des cinq derniers "
              "jours, position contre l'écart à la reprise, ni stop ni objectif, fermée à la dernière clôture de la semaine. "
              "FXNX : écart entre 0,2 et 0,5 fois l'ATR(14) des journées, entrée contre l'écart, objectif à la clôture du "
-             "vendredi, stop à 1,2 fois la distance entre l'entrée et cet objectif ; la source attend 35 à 45 minutes après "
+             "vendredi, stop à 1,2 fois la distance entre l'entrée et cet objectif (la page se contredit : ailleurs elle "
+             "mesure cette distance à la reprise) ; la source attend 35 à 45 minutes après "
              "la reprise : ici l'ouverture de la deuxième bougie de 30 minutes, si l'écart n'est pas déjà comblé ; elle ne "
              "donne pas de sortie au temps : fin de la première journée (notre choix, c'est sa fenêtre de 24 heures). Sur les "
              "bougies journalières, la reprise du dimanche est l'ouverture de la bougie du lundi, l'entrée FXNX se fait à "
              "cette ouverture, et l'écart achat-vente compté est l'habituel, plus étroit que celui de la reprise : ces "
-             "lignes sont flattées. EarnForex recommande le GBP/JPY, que nous n'avons pas ; l'or est une extension.",
+             "lignes sont flattées ; à l'inverse, quand la bougie du lundi touche le stop et l'objectif de FXNX, le moteur "
+             "compte le stop, ce qui noircit cette ligne-là : pour FXNX, la mesure à 30 minutes fait foi. EarnForex "
+             "recommande le GBP/JPY, que nous n'avons pas ; l'or est une extension.",
         checked="règles lues en ligne le 15 décembre 2026 ; aucune des deux pages ne publie de test sérieux.",
         variants={"EarnForex : au moins 5 écarts achat-vente, tenu jusqu'au vendredi": {},
                   "FXNX : 0,2 à 0,5 ATR, objectif à la clôture du vendredi, fin de journée": {"rule": "fxnx"}}),
@@ -362,8 +376,9 @@ TECHNIQUES = [
              "UTC), tous les jours sauf le mardi ; vente quand le cours touche la bande haute, achat sur la bande basse, "
              "objectif à 12 pips, stop à 14 pips, tout est fermé à la fin de la fenêtre. Ce qui s'écarte : l'article "
              "déclenche au marché quand le cours acheteur dépasse la bande d'environ 0,1 pip, ici un ordre à cours limité sur "
-             "la bande ; son retournement sur signal inverse n'est pas repris ; le fuseau de son serveur n'est pas dit, "
-             "Moscou est supposé. Second réglage, les conventions usuelles de ce genre de robot (de mémoire, sans source "
+             "la bande ; son retournement sur signal inverse n'est pas repris ; l'article donne ses heures en heure de "
+             "Moscou, mais le robot lit l'heure du serveur du courtier, supposée ici égale à celle de Moscou (UTC+3 toute "
+             "l'année). Second réglage, les conventions usuelles de ce genre de robot (de mémoire, sans source "
              "fiable) : bandes de 20 bougies, de minuit à 6 h GMT, objectif à la moyenne mobile, stop à 25 pips ; ces "
              "conventions parlent de bougies de 5 ou 15 minutes, jouées ici à 30 minutes. L'article juge l'EUR/USD le plus "
              "adapté ; GBP/USD et USD/JPY sont des extensions.",

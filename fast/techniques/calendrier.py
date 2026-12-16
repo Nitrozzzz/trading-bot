@@ -23,8 +23,7 @@ def days(text: str) -> np.ndarray:
 
 # Jour de l'annonce (14 h, New York) de chaque réunion programmée de la Fed, 2014-2026. Source : federalreserve.gov,
 # fomccalendars.htm (2021-2026) et fomchistorical2014.htm à 2020.htm, lus le 15 décembre 2026. Hors liste : les réunions
-# non programmées (4 mars 2014, 4 octobre 2019, 2 et 15 mars 2020), les votes par écrit, et la réunion des 17 et
-# 18 mars 2020, annulée.
+# non programmées (dont celles de mars 2020), les votes par écrit, et la réunion des 17 et 18 mars 2020, annulée.
 FED = days(
     "2014-01-29 2014-03-19 2014-04-30 2014-06-18 2014-07-30 2014-09-17 2014-10-29 2014-12-17 "
     "2015-01-28 2015-03-18 2015-04-29 2015-06-17 2015-07-29 2015-09-17 2015-10-28 2015-12-16 "
@@ -65,7 +64,7 @@ HOLIDAYS = {name: days(text) for name, text in {
             "2023-12-25 2024-12-25 2025-12-25 2026-12-25"}.items()}
 MOURNING = days("2018-12-05 2025-01-09")   # deuils nationaux (George Bush père, Jimmy Carter) : bourse fermée, pas une fête
 NYSE = np.sort(np.concatenate([*HOLIDAYS.values(), MOURNING]))
-# Jour des élections : le mardi qui suit le premier lundi de novembre. La bourse n'y ferme plus depuis 1984.
+# Jour des élections : le mardi qui suit le premier lundi de novembre. La bourse n'y ferme plus.
 ELECTIONS = days("2014-11-04 2015-11-03 2016-11-08 2017-11-07 2018-11-06 2019-11-05 2020-11-03 2021-11-02 2022-11-08 "
                  "2023-11-07 2024-11-05 2025-11-04 2026-11-03")
 
@@ -130,7 +129,7 @@ LISTS = {"source": np.sort(np.concatenate([*(HOLIDAYS[k] for k in FEASTS), ELECT
 
 def sessions(b: Bars) -> tuple[np.ndarray, np.ndarray]:
     """Les jours de bourse d'un marché : la place de leur bougie et leur date (jours depuis 1970). Le courtier cote
-    aussi les jours où la bourse est fermée (bougie creuse, tirée des contrats à terme) : ces bougies ne comptent pas."""
+    aussi la plupart des jours où la bourse est fermée : ces bougies-là ne comptent pas."""
     date = (b.tend - 1) // 1440
     spots = np.flatnonzero(~np.isin(date, CLOSED[b.epic]))
     return spots, date[spots]
@@ -158,17 +157,20 @@ def fed_eve(b: Bars, control: bool = False, vol: int = 0) -> dict:
     return held(b, spots, np.where(inside, np.arange(len(date)), -1))
 
 
-def fed_window(b: Bars, start: str = "14h", before: int = 0) -> dict:
+def fed_window(b: Bars, start: str = "14h", before: int = 0, control: bool = False) -> dict:
     """Bougies de 30 ou de 15 minutes, heures de New York."""
     week, minute = b.local(NY)
     date = b.index.tz_convert(NY).tz_localize(None).normalize().to_numpy().astype("datetime64[D]").astype(np.int64)
-    open_days = np.unique(date[(week < 5) & ~np.isin(date, NYSE)])
-    place = np.searchsorted(open_days, FED)
-    known = (place > 0) & (place < len(open_days))
-    known[known] = open_days[place[known]] == FED[known]
-    eve, day = np.isin(date, open_days[place[known] - 1]), np.isin(date, FED[known])
+    open_day = (week < 5) & ~np.isin(date, NYSE)
+    fed = FED[np.isin(FED, date[open_day])]   # les annonces dont le jour est dans les cours
+    # La veille est le jour d'avant au calendrier (annonces le mercredi ou le jeudi, jamais après un jour fermé) : si
+    # elle manque dans les cours, pas de trade, plutôt qu'un achat l'avant-veille.
+    eve, day = np.isin(date, fed - 1), np.isin(date, fed)
     end, limit = minute + b.step, 14 * 60 - before
-    plan = {"exit_long": day & (end > limit - b.step)}   # la dernière bougie qui ferme à l'heure dite ou avant ; la suivante si elle manque
+    if control:   # tous les autres jours de bourse : de 14 h à 14 h le jour de bourse suivant
+        two = open_day & (end == 14 * 60)
+        return {"buy_close": two & ~eve, "exit_long": two}
+    plan = {"exit_long": day & (end > limit - b.step)}   # la bougie qui ferme à l'heure dite ou juste avant ; la suivante si elle manque
     if start == "open":
         plan["buy_open"] = eve & (minute == 9 * 60 + 30)
     else:
@@ -191,20 +193,18 @@ def turn_of_month(b: Bars, last: int = 1, control: bool = False) -> dict:
 
 
 def fed_cycle(b: Bars, weeks: tuple[int, ...] = (0, 2, 4, 6), single: bool = False) -> dict:
+    """Le compte de l'étude : en jours de semaine depuis l'annonce (jour 0), jours fériés compris (ils gardent leur
+    rang, on n'y traite pas). À six jours ou moins de l'annonce suivante, un jour compte pour elle (jours -6 à -1)."""
     spots, date = sessions(b)
-    n = np.arange(len(date))
-    fed = FED[(FED >= date[0]) & (FED <= date[-1])]
-    if not len(fed):
-        return {}
-    zero = np.searchsorted(date, fed)                    # jour 0 : celui de l'annonce
-    late = date[zero] != fed                             # place fermée ce jour-là : son premier jour de bourse ensuite est le jour 1
-    cycle = np.searchsorted(zero, n, side="right") - 1   # la dernière réunion passée, -1 avant la première
-    count = n - zero[cycle] + late[cycle]
-    eve = np.isin(n, zero - 1)                           # jour -1 : il compte déjà pour la réunion qui vient
-    cycle, count = np.where(eve, cycle + 1, cycle), np.where(eve, -1, count)
-    week = (count + 1) // 5                              # semaine 0 : jours -1 à 3, semaine 1 : jours 4 à 8...
+    day = lambda x: x.astype("datetime64[D]")
+    k = np.searchsorted(FED, date)                           # l'annonce qui vient, ou celle du jour
+    ahead = np.busday_count(day(date), day(FED[np.minimum(k, len(FED) - 1)]))
+    near = (k < len(FED)) & (ahead <= 6)
+    count = np.where(near, -ahead, np.busday_count(day(FED[np.maximum(k - 1, 0)]), day(date)))
+    cycle = np.where(near, k, k - 1)                         # -1 : avant la première annonce de la liste
+    week = (count + 1) // 5                                  # semaine -1 : jours -6 à -2, semaine 0 : jours -1 à 3...
     inside = (cycle >= 0) & np.isin(week, weeks)
-    return held(b, spots, np.where(inside, n if single else cycle * 8 + week, -1))
+    return held(b, spots, np.where(inside, np.arange(len(date)) if single else (cycle + 1) * 100 + week, -1))
 
 
 def holiday_eve(b: Bars, feasts: str = "source", hold: int = 1, control: bool = False) -> dict:
@@ -229,8 +229,13 @@ def expiry_week(b: Bars, after: int = 0, control: bool = False) -> dict:
     return held(b, spots, np.where(third != control, np.arange(len(date)) if control else friday.astype(np.int64), -1))
 
 
-CLOSES = ("Clôture : minuit UTC sur les bougies du courtier, clôture de la bourse sur les bougies de séance. Jours de bourse : les "
-          "bougies du marché, sauf celles datées d'un jour où sa bourse est fermée (le courtier cote quand même ces jours-là).")
+# Dans nos fichiers, les bougies journalières n'ont pas de volume jusqu'au 31 décembre 2018 (31 janvier 2019 pour RTY et
+# OIL_CRUDE, 29 décembre 2023 pour DE40) : ce sont des bougies de séance, avec un trou entre la clôture et l'ouverture
+# suivante (celle de l'US500 du 24 août 2015 donne l'ouverture, les extrêmes et la clôture du S&P 500). Ensuite elles
+# vont de minuit à minuit UTC et se touchent.
+CLOSES = ("Clôture sur les bougies journalières du courtier : celle de la bourse jusqu'à fin 2018 (janvier 2019 pour le RTY et le "
+          "pétrole, fin 2023 pour le DE40), puis minuit UTC ; sur les bougies de séance, la clôture de la bourse. Jours de bourse : "
+          "les bougies du marché, sauf celles datées d'un jour où sa bourse est fermée (le courtier cote quand même ces jours-là).")
 
 TECHNIQUES = [
     Technique(
@@ -239,16 +244,19 @@ TECHNIQUES = [
         who="David Lucca et Emanuel Moench (Fed de New York, Journal of Finance 2015) ; Kurov, Wolfe et Gilbert pour la suite",
         url="https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr512.html",
         claim="1994 à mars 2011, 131 réunions programmées : +0,49 % par annonce de 14 h la veille à 14 h (Sharpe 1,14), Sharpe 0,84 "
-              "de clôture à clôture ; 0,29 à 0,52 % sur le DAX, le FTSE 100 et le CAC 40. Kurov, Wolfe et Gilbert : +0,05 % "
-              "d'avril 2011 à 2019 (70 annonces), +0,09 % sur 2016-2019. Sans frais.",
+              "de clôture à clôture ; 0,29 à 0,52 % sur le DAX, le FTSE 100 et le CAC 40. Kurov, Wolfe et Gilbert (24 heures "
+              "finissant 15 minutes avant l'annonce) : +0,05 % d'avril 2011 à 2019 (70 annonces) ; +0,09 % sur 2016-2019 pour "
+              "les 20 annonces suivies d'une conférence de presse. Sans frais.",
         rule="achat à la clôture du jour de bourse qui précède chaque annonce programmée de la Fed (8 par an, liste de "
              "federalreserve.gov, sans les réunions d'urgence), vente à la clôture du jour de l'annonce : la version « clôture à "
-             "clôture » de l'étude. Sans stop ni filtre. Sur les bougies du courtier la clôture est à minuit UTC, après l'annonce "
-             "de 14 h (New York) : la tenue prend aussi la réaction à l'annonce, pour les indices européens comme pour les "
-             "américains. Sur les bougies de séance la clôture est celle de la bourse : deux heures après l'annonce pour les "
-             "indices américains (comme dans l'étude), avant l'annonce pour les européens, qui mesurent alors la seule attente. "
-             "Un jour où la bourse du marché est fermée ne compte pas (le courtier cote quand même). Contrôle : le même achat "
-             "d'un jour, tous les autres jours. Coupe de l'étude selon la volatilité : faute de VIX, la volatilité des 20 "
+             "clôture » de l'étude. Sans stop ni filtre. Quand la clôture est celle de la bourse (bougies de séance ; bougies "
+             "journalières du courtier jusqu'à fin 2018, fin 2023 pour le DE40), elle tombe deux heures après l'annonce de 14 h "
+             "(New York) pour les indices américains, comme dans l'étude, et avant l'annonce pour les européens, qui mesurent "
+             "alors la seule attente. Ensuite les bougies journalières du courtier ferment à minuit UTC, cinq à six heures après "
+             "l'annonce : la tenue prend aussi la réaction, pour les indices européens comme pour les américains. "
+             "Un jour où la bourse du marché est fermée ne compte pas (le courtier cote quand même) : les annonces du 1er mai "
+             "2019 et 2024 ne sont pas jouées à Paris, à Francfort ni sur l'Euro Stoxx 50. Contrôle : le même achat d'un jour, "
+             "tous les autres jours. Coupe de l'étude selon la volatilité : faute de VIX, la volatilité des 20 "
              "derniers jours est comparée à sa médiane des 250 derniers jours (seuil de notre choix).",
         checked="les deux études ont été lues (les 100 000 premiers caractères du rapport de la Fed) ; rien n'a été vérifié après 2019.",
         variants={"veille de chaque annonce, clôture à clôture": {},
@@ -261,17 +269,23 @@ TECHNIQUES = [
         who="David Lucca et Emanuel Moench (Fed de New York, Journal of Finance 2015) ; Kurov, Wolfe et Gilbert pour la suite",
         url="https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr512.html",
         claim="1994 à mars 2011 : +0,49 % par annonce de 14 h la veille à 14 h, t au-dessus de 4,5, Sharpe 1,14. Kurov, Wolfe et "
-              "Gilbert : +0,05 % d'avril 2011 à 2019, +0,09 % sur 2016-2019 (20 annonces). Sans frais.",
-        rule="heures de New York, indices américains. Achat à 14 h le jour de bourse qui précède une annonce programmée, vente à "
-             "14 h le jour de l'annonce : les heures de l'étude, écrites quand le communiqué sortait à 14 h 15. Il sort à 14 h "
-             "depuis 2013 : la vente se fait au dernier cours d'avant 14 h. Deuxième réglage (adaptation du collecteur, absente de "
-             "l'étude) : vente un quart d'heure avant l'annonce, à 13 h 45 sur les cours à la minute (bougies de 15 minutes), à "
-             "13 h 30 sur les bougies de 30 minutes, qui n'ont pas de clôture à 13 h 45. Troisième (fenêtre de Kurov, Wolfe et "
-             "Gilbert après 2011) : achat à l'ouverture de la bourse la veille (9 h 30), même vente. Sans stop ni filtre.",
+              "Gilbert (24 heures finissant 15 minutes avant l'annonce) : +0,05 % d'avril 2011 à 2019 (70 annonces) ; +0,09 % sur "
+              "2016-2019 pour les 20 annonces suivies d'une conférence de presse. Sans frais.",
+        rule="heures de New York, indices américains. Achat à 14 h la veille d'une annonce programmée (si ce jour manque dans les "
+             "cours, pas de trade), vente à 14 h le jour de l'annonce : les heures de l'étude, écrites quand le communiqué sortait "
+             "à 14 h 15. Il sort à 14 h depuis 2013 : la vente se fait au dernier cours d'avant 14 h, sans la marge d'un quart "
+             "d'heure que l'étude avait (sur nos bougies, la réaction ne commence qu'à la bougie de 14 h). Deuxième réglage "
+             "(adaptation du collecteur ; Kurov, Wolfe et Gilbert s'arrêtent eux aussi 15 minutes avant l'annonce) : vente un "
+             "quart d'heure avant l'annonce, à 13 h 45 sur les cours à la minute (bougies de 15 minutes), à 13 h 30 sur les "
+             "bougies de 30 minutes, qui n'ont pas de clôture à 13 h 45. Troisième (fenêtre de Kurov, Wolfe et Gilbert après "
+             "2011) : achat à l'ouverture de la bourse la veille (9 h 30), même vente. Sans stop ni filtre. Si la bougie de "
+             "vente manque, la vente se fait à la clôture de la suivante. Contrôle : tous les autres jours de bourse, de 14 h à "
+             "14 h le jour de bourse suivant.",
         checked="les deux études ont été lues (les 100 000 premiers caractères du rapport de la Fed) ; rien n'a été vérifié après 2019.",
         variants={"14 h la veille, 14 h le jour de l'annonce": {},
                   "14 h la veille, un quart d'heure avant l'annonce": {"before": 15},
-                  "ouverture de la veille, un quart d'heure avant l'annonce (Kurov)": {"start": "open", "before": 15}}),
+                  "ouverture de la veille, un quart d'heure avant l'annonce (Kurov)": {"start": "open", "before": 15},
+                  "contrôle : tous les autres jours, de 14 h à 14 h": {"control": True}}),
     Technique(
         key="tournant_mois", family="calendrier", name="Tournant du mois", sources=DAILY, home=INDICES, markets=INDICES,
         build=turn_of_month,
@@ -300,22 +314,30 @@ TECHNIQUES = [
         claim="1994-2013, rendement moyen sur 5 jours au-delà du taux sans risque : +0,57 % (semaine 0), +0,30 % (semaine 2), "
               "+0,42 % (semaine 4), +0,61 % (semaine 6) ; de 0 à -0,17 % les semaines impaires. Rester dehors les semaines "
               "impaires : Sharpe 0,8 contre 0,4 pour l'indice gardé. Sans frais.",
-        rule="jour 0 : le jour d'une annonce programmée de la Fed ; les jours se comptent en jours de bourse et le compte repart "
-             "à chaque réunion. Achat à la clôture des jours -2, 8, 18 et 28, vente à la clôture des jours 3, 13, 23 et 33 : "
-             "acheteur les semaines 0 (jours -1 à 3), 2 (9 à 13), 4 (19 à 23) et 6 (29 à 33), dehors le reste du temps. Dès "
-             "la clôture du jour -2 d'une réunion, c'est son compte qui joue. Sans stop ni filtre. Chaque semaine paire est "
-             "aussi jouée seule : la semaine 0 contient la veille de Fed, les semaines 2, 4 et 6 sont la part indépendante. "
-             "Contrôle : chaque jour des semaines impaires (1, 3, 5), acheté à la clôture précédente et vendu à sa clôture. "
-             "DE40, EU50 et UK100 sont une extension, hors de la source. " + CLOSES,
-        checked="définition des semaines, les huit moyennes et le Sharpe de 0,8 contre 0,4 confirmés ; le tableau de la stratégie "
-                "et les indices étrangers étaient dans la fin non lue du PDF ; aucune reprise après 2013.",
+        rule="jour 0 : le jour d'une annonce programmée de la Fed. Comme dans l'étude, les jours se comptent en jours de semaine, "
+             "jours fériés compris (dix jours font deux semaines de calendrier ; un jour férié garde son rang, on n'y traite "
+             "pas), et un jour à six jours ou moins de l'annonce suivante compte pour elle (jours -6 à -1). Acheteur les "
+             "semaines 0 (jours -1 à 3), 2 (9 à 13), 4 (19 à 23) et 6 (29 à 33) : achat à la clôture du dernier jour de bourse "
+             "d'avant la semaine (jours -2, 8, 18, 28), vente à la clôture de son dernier jour de bourse (jours 3, 13, 23, 33). "
+             "Dehors le reste du temps, semaine -1 comprise (jours -6 à -2). La semaine 6 n'existe donc que si deux annonces "
+             "sont à plus de sept semaines l'une de l'autre, une fois par an environ : elle compte peu de trades. Sans stop ni "
+             "filtre. Chaque semaine paire est aussi jouée seule : la semaine 0 contient la veille de Fed, les semaines 2, 4 "
+             "et 6 sont la part indépendante. Contrôle : chaque jour des semaines impaires (-1, 1, 3, 5), acheté à la clôture "
+             "précédente et vendu à sa clôture. Écarts : rendement brut de l'indice, pas l'excès sur le taux sans risque de "
+             "l'étude ; le tableau de sa stratégie n'a pas pu être lu, le classement des jours vient de son graphique 1 et de "
+             "sa note 5. DE40, EU50 et UK100 sont une extension, hors de la source. " + CLOSES,
+        checked="définition des semaines, les huit moyennes et le Sharpe de 0,8 contre 0,4 confirmés. Relu le 15 décembre 2026 "
+                "pour le compte des jours : le graphique 1 « omet les week-ends et met le rendement à zéro les jours fériés », "
+                "n'utilise pas depuis l'ancienne réunion un jour situé à six jours ou moins de la suivante, et seuls 3 jours en "
+                "20 ans tombent en semaine 7. Le tableau de la stratégie et les indices étrangers étaient dans la fin non lue "
+                "du PDF ; aucune reprise après 2013.",
         variants={"semaines 0, 2, 4 et 6": {},
                   "semaine 0 seule": {"weeks": (0,)},
                   "semaine 2 seule": {"weeks": (2,)},
                   "semaine 4 seule": {"weeks": (4,)},
                   "semaine 6 seule": {"weeks": (6,)},
                   "semaines 2, 4 et 6": {"weeks": (2, 4, 6)},
-                  "contrôle : les jours des semaines impaires": {"weeks": (1, 3, 5), "single": True}}),
+                  "contrôle : les jours des semaines impaires": {"weeks": (-1, 1, 3, 5), "single": True}}),
     Technique(
         key="veille_ferie", family="calendrier", name="Veille de jour férié", sources=DAILY, home=US, markets=US, build=holiday_eve,
         who="Hansen et Lunde (« Testing the significance of calendar effects »), résumés par Quantpedia",
@@ -325,7 +347,7 @@ TECHNIQUES = [
         rule="achat à la clôture de l'avant-veille, vente à la clôture du dernier jour de bourse avant chaque jour férié de la "
              "liste de la source : nouvel an, Martin Luther King, Presidents' Day, vendredi saint, Memorial Day, 4 juillet, fête "
              "du travail, jour des élections, Thanksgiving, Noël (jours de fermeture de la bourse de New York). Le jour des "
-             "élections n'est plus un jour de fermeture depuis 1984 et la source ne dit pas quelles années compter : il est joué "
+             "élections n'est plus un jour de fermeture de la bourse et la source ne dit pas quelles années compter : il est joué "
              "chaque année (le mardi qui suit le premier lundi de novembre), et la règle est rejouée sans lui. Juneteenth, "
              "fermé depuis 2022, n'est pas dans la liste de la source. Sans stop ni filtre. Contrôle : le même achat d'un jour, "
              "tous les autres jours. " + CLOSES,

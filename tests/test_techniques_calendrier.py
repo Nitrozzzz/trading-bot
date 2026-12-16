@@ -43,6 +43,7 @@ def test_fed_days_are_eight_a_year_on_wednesdays_but_for_known_exceptions():
     assert thursdays == ["2015-09-17", "2018-11-08", "2020-11-05", "2024-11-07"]
     assert all(d.weekday() in (2, 3) for d in days)
     assert not np.isin(cal.FED, cal.NYSE).any() and len(set(days)) == len(days)
+    assert not np.isin(cal.FED - 1, cal.NYSE).any()                        # la veille au calendrier est toujours un jour de bourse
     assert not {"2020-03-03", "2020-03-15", "2020-03-18"} & {str(d) for d in days}
 
 
@@ -129,6 +130,11 @@ def test_fed_window_runs_from_two_pm_to_two_pm_new_york():
     local = quarter.index.tz_convert(cal.NY)
     book = traders.play(quarter, cal.fed_window(quarter, before=15))
     assert clock(book, "entry") == ["01-28 13:45"] and clock(book, "exit") == ["01-29 13:30"]       # 14 h, puis 13 h 45
+    local = b.index.tz_convert(cal.NY)
+    book = traders.play(b, cal.fed_window(b, control=True))              # les autres jours : pas d'achat la veille de l'annonce
+    assert clock(book, "entry") == ["01-27 13:30", "01-29 13:30"] and clock(book, "exit") == ["01-28 13:30", "01-30 13:30"]
+    gap = half_hours(["2025-01-27", "2025-01-29", "2025-01-30"])         # la veille manque dans les cours : pas d'achat l'avant-veille
+    assert traders.play(gap, cal.fed_window(gap)) is None and traders.play(gap, cal.fed_window(gap, start="open", before=15)) is None
 
 
 def test_turn_of_month_counts_trading_days_from_the_bars_and_skips_closed_days():
@@ -147,20 +153,30 @@ def test_turn_of_month_counts_trading_days_from_the_bars_and_skips_closed_days()
     assert trades(london, cal.turn_of_month(london)) == [("2025-04-29", "2025-05-06")]
 
 
-def test_fed_cycle_is_long_on_even_weeks_counted_in_trading_days():
+def test_fed_cycle_counts_weekdays_as_the_study_does_and_hands_over_six_days_before_the_next_meeting():
     b = daily("2025-01-02", "2025-05-30")
-    # annonces des 29 janvier, 19 mars et 7 mai ; 17 février et 18 avril fermés
+    # annonces des 18 décembre, 29 janvier, 19 mars et 7 mai (un mercredi) : la semaine 0 va du mardi au lundi, les
+    # semaines 2 et 4 aussi, deux et quatre semaines de calendrier plus tard, jours fériés ou pas
     assert trades(b, cal.fed_cycle(b)) == [
+        ("2025-01-13", "2025-01-17"),      # semaine 4 du 18 décembre : 14 au 20 janvier, le lundi 20 est fermé
         ("2025-01-27", "2025-02-03"),      # semaine 0 : jours -1 à 3
-        ("2025-02-10", "2025-02-18"),      # semaine 2 : jours 9 à 13, par-dessus le 17 février
-        ("2025-02-25", "2025-03-04"),      # semaine 4 : jours 19 à 23
-        ("2025-03-11", "2025-03-17"),      # semaine 6 : jours 29 à 32, coupée par la réunion suivante
-        ("2025-03-17", "2025-03-24"),      # semaine 0 de la réunion du 19 mars, dès la clôture de son jour -2
-        ("2025-03-31", "2025-04-07"), ("2025-04-14", "2025-04-22"), ("2025-04-29", "2025-05-05"),
-        ("2025-05-05", "2025-05-12"), ("2025-05-19", "2025-05-27")]
-    assert trades(b, cal.fed_cycle(b, weeks=(2,))) == [("2025-02-10", "2025-02-18"), ("2025-03-31", "2025-04-07"), ("2025-05-19", "2025-05-27")]
-    odd = {d for _, d in trades(b, cal.fed_cycle(b, weeks=(1, 3, 5), single=True))}
-    assert {"2025-02-04", "2025-02-10", "2025-02-19", "2025-03-05"} <= odd and not {"2025-02-03", "2025-02-11", "2025-01-15"} & odd
+        ("2025-02-10", "2025-02-14"),      # semaine 2 : 11 au 17 février, le lundi 17 est fermé (il garde son rang)
+        ("2025-02-24", "2025-03-03"),      # semaine 4 : le 17 février n'a rien décalé
+        # pas de semaine 6 : du 11 au 17 mars, ce sont les jours -6 à -2 de l'annonce du 19 mars
+        ("2025-03-17", "2025-03-24"),
+        ("2025-03-31", "2025-04-07"), ("2025-04-14", "2025-04-21"),      # le vendredi saint 18 avril est dans la semaine 4
+        ("2025-05-05", "2025-05-12"), ("2025-05-19", "2025-05-23")]
+    assert trades(b, cal.fed_cycle(b, weeks=(2,))) == [("2025-02-10", "2025-02-14"), ("2025-03-31", "2025-04-07"), ("2025-05-19", "2025-05-23")]
+    assert trades(b, cal.fed_cycle(b, weeks=(6,))) == []                 # annonces à sept semaines l'une de l'autre
+    summer = daily("2023-07-17", "2023-09-29")                           # 26 juillet puis 20 septembre 2023 : huit semaines
+    assert trades(summer, cal.fed_cycle(summer, weeks=(6,))) == [("2023-09-01", "2023-09-11")]   # jours 29 à 33, achat avant Labor Day
+    autumn = daily("2024-09-02", "2024-11-29")                           # 18 septembre puis jeudi 7 novembre 2024 : 36 jours
+    assert trades(autumn, cal.fed_cycle(autumn, weeks=(6,))) == [("2024-10-28", "2024-10-29")]   # le jour 29 seul, le 30 est le jour -6
+    frankfurt = daily("2024-04-22", "2024-05-17", "DE40")                # annonce du 1er mai 2024, Francfort fermé ce jour-là
+    assert trades(frankfurt, cal.fed_cycle(frankfurt)) == [("2024-04-29", "2024-05-06")]
+    odd = {d for _, d in trades(b, cal.fed_cycle(b, weeks=(-1, 1, 3, 5), single=True))}
+    assert {"2025-02-04", "2025-02-10", "2025-03-05", "2025-03-12", "2025-03-17"} <= odd      # semaines 1, 5 et -1
+    assert not {"2025-02-03", "2025-02-11", "2025-01-15", "2025-03-18"} & odd
 
 
 def test_holiday_eve_buys_two_days_before_and_sells_the_day_before():

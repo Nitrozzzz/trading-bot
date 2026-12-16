@@ -482,8 +482,11 @@ def verdicts(table: pd.DataFrame) -> pd.DataFrame:
 # --- Cours -------------------------------------------------------------------------
 
 def load_daily(root: Path = universe.DATA_DIR, extra: bool = False) -> dict[str, Bars]:
-    """Bougies journalières du dépôt (minuit à minuit UTC, depuis décembre 2014). La courte bougie du dimanche soir
-    est fondue dans celle du lundi et la dernière bougie (journée en cours au téléchargement) est écartée. L'écart
+    """Bougies journalières du dépôt, depuis décembre 2014. Elles changent de nature en cours de route : bougies de
+    séance (avec un trou de nuit, sans volume) jusqu'à fin 2018 pour les indices américains et les actions, fin 2017
+    pour l'or, fin 2019 pour les devises, fin 2023 pour l'Allemagne 40 ; de minuit à minuit UTC ensuite. La courte
+    bougie du dimanche soir est fondue dans celle du lundi et la dernière bougie (journée en cours au téléchargement)
+    est écartée. L'écart
     achat-vente est celui d'aujourd'hui à la clôture de minuit (médiane des 250 dernières bougies), appliqué à toute
     la période comme dans lab.py : l'écart coté des vieilles bougies est absent ou aberrant (0,5 % sur l'EUR/USD en
     2018 et 2019), et la question est ce que la règle coûterait maintenant. `extra` : les marchés hors univers
@@ -657,7 +660,7 @@ def line(row: dict, head: str) -> str:
 
 HEAD = ["| {} | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|"]
-SOURCE_NAMES = {"jour": "Bougies journalières du courtier (minuit à minuit UTC)",
+SOURCE_NAMES = {"jour": "Bougies journalières du courtier (douze ans)",
                 "ailleurs": "Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point",
                 "seance": "Bougies du jour refaites sur la séance",
                 "demi-heure": "Bougies de 30 minutes", "minute": "Cours à la minute"}
@@ -677,6 +680,10 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
              "d'un trade sans aucuns frais. « Net » : après frais. « Par an » : somme des nets sur un an, par marché, sans levier. "
              "Sur les bougies journalières, l'écart compté est celui que le courtier cote aujourd'hui à minuit UTC, appliqué à "
              "toute la période : les premières années en sont un peu flattées.", "",
+             "Les bougies journalières du courtier ne sont pas les mêmes sur toute la période : jusqu'à fin 2018 pour la plupart "
+             "des marchés (fin 2023 pour l'Allemagne 40) ce sont des bougies de séance, ensuite elles vont de minuit à minuit UTC "
+             "et leur clôture tombe en soirée à New York. Une règle « à la clôture » ne mesure donc pas tout à fait la même chose "
+             "avant et après ; les bougies du jour refaites sur la séance (trois ans) servent de recoupement.", "",
              f"Une ligne est retenue si elle gagne sur la période de sélection avec un t d'au moins {fr(lab.SELECT_T, 0, False)} "
              f"({lab.MIN_DAYS[0]} jours de trades au moins), puis confirmée si elle gagne encore sur la période de contrôle, que la "
              f"sélection n'a pas vue, avec un t d'au moins {fr(lab.CONTROL_T, 0, False)} ({lab.MIN_DAYS[1]} jours au moins). "
