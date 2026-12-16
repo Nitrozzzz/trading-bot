@@ -148,6 +148,7 @@ jobs:
             git add "$file" || true   # un fichier absent ne doit pas empêcher d'enregistrer les autres
           done
           git diff --cached --quiet || git commit -m "Explorateur : rejeu sur l'historique du $(date -u +%F)"
+          git checkout -- .   # un fichier suivi réécrit mais non enregistré (le rapport des techniques, refait ailleurs) bloquerait le rebase
           for attempt in 1 2 3 4 5; do
             if git pull --rebase && git push; then break; fi
             sleep $((attempt * 7))
