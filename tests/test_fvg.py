@@ -155,7 +155,7 @@ def test_minute_files_need_highs_and_lows_and_resampling_keeps_the_extremes(tmp_
         def market(self, epic):
             return {"instrument": {"type": "INDICES"}}
 
-        def candles(self, epic, resolution, start, end):
+        def candles(self, epic, resolution, start, end, old):
             index = pd.date_range(end - pd.Timedelta(minutes=3), periods=3, freq="min")
             return pd.DataFrame({"open": 1.0, "high": 2.0, "low": 0.5, "close": 1.5, "volume": 0.0, "spread": 0.02}, index=index)
 
