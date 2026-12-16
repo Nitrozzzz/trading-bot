@@ -519,8 +519,8 @@ TECHNIQUES = [
              "de la clôture de la veille + 0,6 fois l'amplitude, vente à l'ouverture du lendemain, sans stop. Filtre du "
              "script, facultatif : seulement après une barre « étroite ou intérieure », lue ici NR7 ou jour intérieur (la page "
              "ne nomme pas le NR7). Le chapitre de Williams n'a pas été lu. Ouverture du "
-             "jour : celle de la bourse sur les bougies de séance et de 30 minutes ; minuit UTC sur les bougies du courtier, "
-             "ce qui n'est pas l'ouverture de la bourse (mesure grossière sur 12 ans) ; 18 h à New York (17 h pour l'euro) "
+             "jour : celle de la bourse sur les bougies de séance et de 30 minutes ; minuit UTC sur les bougies du courtier depuis 2019 environ "
+             "(avant, la bourse : voir « Comment lire »), ce qui n'est pas l'ouverture de la bourse (mesure grossière sur 12 ans) ; 18 h à New York (17 h pour l'euro) "
              "pour l'or, le pétrole et l'EUR/USD, notre choix, la source n'en dit rien. Quand les deux niveaux sont touchés le même "
              "jour, c'est une perte quel que soit l'ordre (le stop est le niveau opposé) : les bougies du jour suffisent.",
         checked="réglages conformes à chaque page ; aucune source ne montre de résultat lisible ; k et le prix de référence "
@@ -557,7 +557,7 @@ TECHNIQUES = [
              "celui de l'entrée compris (Oxfordstrat dit « n-ième jour », n = 10 : compter le jour d'entrée est notre "
              "lecture). Les deux niveaux touchés le même jour sur des bougies du jour : une perte, comme "
              "chez Oxfordstrat. Son stop de secours à 6 ATR(20) n'est pas codé : l'autre niveau est toujours plus près. "
-             "Ouverture du jour : minuit UTC sur les bougies du courtier, la bourse sur les autres.",
+             "Ouverture du jour : minuit UTC sur les bougies du courtier depuis 2019 environ, la bourse avant et sur les autres.",
         checked="Oxfordstrat teste l'amplitude étroite de N jours de Crabel, pas le NR7 lui-même ; chiffres dans des images.",
         variants={"NR7 : le jour le plus étroit de 7": {},
                   "4 jours les plus étroits de 20": {"n": 4, "look": 20}}),
@@ -714,7 +714,7 @@ TECHNIQUES = [
              "et n'est pas un jeudi : achat à l'ouverture ; sortie à la première ouverture où le trade gagne. La page ne "
              "donne pas le montant du stop en argent de Williams : 0,67 % du cours, soit les 80 points de DAX qu'Unger emploie "
              "pour l'Oops du même auteur, rapportés à un DAX à 12 000 (notre choix ; sans stop, une position perdante resterait ouverte jusqu'à redevenir gagnante). Seconde ligne, la règle retenue de mémoire : "
-             "achat à l'ouverture suivante, sans condition d'ouverture ni de jour. Sur les bougies du courtier, l'ouverture "
+             "achat à l'ouverture suivante, sans condition d'ouverture ni de jour. Sur les bougies du courtier d'après 2019 environ, l'ouverture "
              "de minuit UTC suit la clôture sans pause : la condition d'ouverture plus basse n'y veut presque rien dire, "
              "seule la mesure sur les bougies de séance compte pour la première ligne. Le livre n'a pas été ouvert.",
         checked="règle lue dans un résumé du livre, sans chiffre ; le pourcentage de gagnants annoncé par Williams n'a pas été retrouvé en ligne.",

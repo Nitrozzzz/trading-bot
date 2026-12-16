@@ -680,7 +680,9 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
              "est écrit par `python -m fast.traders`. Aucun ordre n'est passé.", "",
              "## Comment lire", "",
              "Tout est compté comme en direct : écart achat-vente payé à l'entrée et à la sortie, nuits financées, une position à "
-             "la fois par marché. Quand une bougie touche à la fois le stop et l'objectif, le stop passe. « Brut » : résultat moyen "
+             "la fois par marché. Quand une bougie touche à la fois le stop et l'objectif, le stop passe. Quand un achat et une "
+             "vente à égale distance de l'ouverture sont touchés dans la même bougie, l'ordre réel est inconnu : une bougie sur "
+             "deux pour chaque sens. « Brut » : résultat moyen "
              "d'un trade sans aucuns frais. « Net » : après frais. « Par an » : somme des nets sur un an, par marché, sans levier. "
              "Sur les bougies journalières, l'écart compté est celui que le courtier cote aujourd'hui à minuit UTC, appliqué à "
              "toute la période : les premières années en sont un peu flattées.", "",
