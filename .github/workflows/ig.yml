@@ -1,0 +1,33 @@
+name: IG, lecture seule (démo)
+
+# Vérifie la connexion à IG et relève les codes et les règles de taille des marchés du bot complet (fast/ig.py).
+# Lancé à la main seulement : aucun ordre, une connexion, une vingtaine de lectures espacées de 2 s.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ig-demo
+  cancel-in-progress: false
+
+jobs:
+  lecture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Lecture
+        shell: bash
+        env:
+          IG_API_KEY: ${{ secrets.IG_API_KEY }}
+          IG_IDENTIFIER: ${{ secrets.IG_IDENTIFIER }}
+          IG_PASSWORD: ${{ secrets.IG_PASSWORD }}
+        run: python -u -m fast.ig | tee -a "$GITHUB_STEP_SUMMARY"
