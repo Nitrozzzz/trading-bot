@@ -52,6 +52,8 @@ def chosen_account(path: Path | None = None) -> str | None:
 
 
 class CapitalClient:
+    demo_url = DEMO_URL   # seul serveur où les ordres partent
+
     def __init__(
         self,
         api_key: str,
@@ -264,7 +266,7 @@ class CapitalClient:
         """Ouvre une position au marché et rend la confirmation du serveur.
         Un compte français exige un stop garanti sur chaque position. Le stop se
         donne en distance au cours, ou en niveau de prix (stop_level)."""
-        if self.base_url != DEMO_URL:
+        if self.base_url != self.demo_url:
             raise CapitalError("Ordres réservés au serveur de démonstration")
         if direction not in ("BUY", "SELL"):
             raise ValueError(direction)
@@ -286,7 +288,7 @@ class CapitalClient:
         fermeture réglée quatre secondes plus tard et notée à son prix d'entrée, deux fermetures rejetées
         et notées comme faites. La fermeture n'est donc acquise que si la position a quitté le compte, et
         son prix est celui de l'historique des ordres (« source » dit d'où vient le prix rendu)."""
-        if self.base_url != DEMO_URL:
+        if self.base_url != self.demo_url:
             raise CapitalError("Ordres réservés au serveur de démonstration")
         before = self._held(deal_id)
         reference = self._write("DELETE", f"/api/v1/positions/{deal_id}")["dealReference"]
