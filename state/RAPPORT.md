@@ -1,6 +1,6 @@
 # Rapport du bot
 
-Dernier passage : 19/12/2026 19:15 UTC.
+Dernier passage : 20/12/2026 18:14 UTC.
 
 | | |
 | --- | --- |
@@ -22,9 +22,9 @@ Dernier passage : 19/12/2026 19:15 UTC.
 | Or (Xetra-Gold) | 0 | 0 % | 0/4 | -6,4 % | 27 % |
 | Actions États-Unis (S&P 500) | 0 | 0 % | 4/4 | +5,5 % | 20 % |
 | Actions monde (MSCI World) | 101,23 € | 98 % | 4/4 | +5,0 % | 18 % |
-| Bitcoin | 0 | 0 % | 0/4 | -32,1 % | 64 % |
-| Ether | 0 | 0 % | 0/4 | -23,9 % | 67 % |
-| Solana | 0 | 0 % | 0/4 | -30,6 % | 69 % |
+| Bitcoin | 0 | 0 % | 0/4 | -30,5 % | 65 % |
+| Ether | 0 | 0 % | 0/4 | -22,5 % | 68 % |
+| Solana | 0 | 0 % | 0/4 | -29,0 % | 70 % |
 
 ## Derniers ordres
 
