@@ -71,6 +71,22 @@ jobs:
           path: ${{ env.DATA }}
           key: ${{ env.CACHE }}-${{ github.run_id }}
           restore-keys: ${{ env.CACHE }}-
+      # Copie de secours des cours, sur cette branche seulement : le courtier est fermé, ils ne se retéléchargent plus.
+      # Chiffrée, parce que tout compte GitHub peut télécharger les artefacts d'un dépôt public. La clé privée est hors du dépôt.
+      - name: Chiffrer les cours
+        shell: bash   # avec pipefail : un dossier absent arrête le passage
+        run: |
+          test -s "$DATA/classes.json"
+          ls "$DATA" | wc -l
+          tar -c "$DATA" | gpg --batch --trust-model always --recipient-file .github/minutes.pub.asc --compress-algo none --encrypt -o minutes.tar.gpg
+          sha256sum minutes.tar.gpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minutes-${{ inputs.chers && 'chers-' || '' }}${{ inputs.months }}
+          path: minutes.tar.gpg
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
       - name: Cours à la minute
         if: ${{ inputs.fetch }}
         env:
