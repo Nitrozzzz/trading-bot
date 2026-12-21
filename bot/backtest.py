@@ -272,12 +272,6 @@ def write_results(out: Path, cfg: dict, prices: dict, capital: dict, start: pd.T
 
     text = "\n".join(lines)
     (out / "RESULTATS.md").write_text(text, encoding="utf-8")
-    pd.DataFrame(totals).round(2).to_csv(out / "equity.csv", index_label="date")
-    pd.DataFrame(
-        {**{f"resultat | {k}": v for k, v in windows["finals"].items()},
-         **{f"creux | {k}": v for k, v in windows["lows"].items()}},
-        index=windows["starts"],
-    ).round(4).to_csv(out / "periodes_12_mois.csv", index_label="depart")
     return text
 
 

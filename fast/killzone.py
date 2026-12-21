@@ -4,7 +4,7 @@
     python -m fast.killzone             # version approchée en bougies de 30 minutes du dépôt (2024-2026) : affiche, n'écrit rien
     python -m fast.killzone --minute    # ajoute les cours à la minute du rejeu (fast/data/replay) : bougies de 5, 10 et 15 minutes
 
-Avec --minute, écrit fast/RESULTATS-killzone.md et fast/data/killzone.csv. Aucune clé, aucun ordre.
+Avec --minute, écrit fast/RESULTATS-killzone.md. Aucune clé, aucun ordre.
 
 Ce que la vidéo montre sur l'or en bougies de 10 minutes, traduit en règle :
   1. Les niveaux. Un creux est le plus bas des 3 heures de chaque côté, un sommet le plus haut. Ils comptent 3 jours
@@ -39,7 +39,6 @@ from .fvg import dates, fr
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "RESULTATS-killzone.md"
-SUMMARY = ROOT / "data" / "killzone.csv"
 
 PIVOT_MIN = 180           # un niveau : le plus bas (ou le plus haut) des 3 heures de chaque côté
 LOOKBACK_MIN = 3 * 1440   # un niveau compte 3 jours de cotation
@@ -297,7 +296,7 @@ def main() -> int:
     half, minute = fvg.study(half_markets, [30], trades_of), fvg.study(minute_data, STEPS, trades_of)
     check, check_step = (video_check(minute_data, 10), 10) if minute_data else (video_check(half_markets, 30), 30)
     text = to_markdown(half, minute, check, check_step, review, {"half": len(half_markets), "minute": len(minute_data)})
-    return fvg.finish(OUT, text, SUMMARY, fvg.summary({"30 min": half, "minute": minute}, ["idee", "bougie", "classe"], review), minute_data)
+    return fvg.finish(OUT, text, minute_data)
 
 
 if __name__ == "__main__":

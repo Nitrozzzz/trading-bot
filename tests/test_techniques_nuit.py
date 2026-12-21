@@ -15,23 +15,23 @@ FIELDS = ("o", "h", "l", "c", "sp", "v", "day", "tmin", "tend")
 
 
 def flat(epic, step, start, end, price=100.0, spread=0.0):
-    """Des bougies plates aux vraies heures du marché : chaque test y pose ses cours."""
+    """Des bougies plates aux vraies heures du marché, volume de 1 : chaque test y pose ses cours."""
     b = market(epic, 1 if step < 30 else step, start, end, 0)
-    b = traders.resample(b, step) if step < 30 else b
+    b = traders.resample(b, step) if 1 < step < 30 else b
     n = len(b)
-    return dataclasses.replace(b, sp=np.full(n, spread), **{k: np.full(n, price) for k in "ohlc"})
+    return dataclasses.replace(b, sp=np.full(n, spread), v=np.ones(n), **{k: np.full(n, price) for k in "ohlc"})
 
 
 def only(b, keep):
     return dataclasses.replace(b, index=b.index[keep], **{k: getattr(b, k)[keep] for k in FIELDS})
 
 
-def at(b, when, zone):
+def at(b, when, zone=NY):
     """La bougie qui ouvre à cette heure locale."""
     return int(np.flatnonzero(b.index == pd.Timestamp(when, tz=zone))[0])
 
 
-def local(b, bars, zone):
+def local(b, bars, zone=NY):
     return [f"{t:%a %H:%M}" for t in b.index[np.asarray(bars)].tz_convert(zone)]
 
 

@@ -552,9 +552,8 @@ def main() -> int:
             print(f"{title} : aucun cours")
             continue
         table, info = run(markets, step, cut)
-        # Le tableau complet (des milliers de lignes) reste hors du dépôt ; les variantes retenues et le rapport y entrent.
+        # Le tableau complet (des milliers de lignes) reste hors du dépôt ; le rapport y entre, avec les variantes retenues.
         table.round(4).to_csv(TABLE_DIR / f"{source}.csv", index=False)
-        table[table["retenue"]].round(4).to_csv(TABLE_DIR / f"retenues-{source}.csv", index=False)
         (TABLE_DIR / f"{source}.md").write_text(to_markdown(table, info, title), encoding="utf-8")
     sections = [(TABLE_DIR / f"{source}.md").read_text(encoding="utf-8") for source in SOURCES if (TABLE_DIR / f"{source}.md").exists()]
     publish(REPORT, report(sections))

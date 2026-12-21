@@ -224,8 +224,8 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 | IBS : acheter une clôture dans le bas de la bougie, D : RSI(3) sous 10 et IBS sous 0,5, META | 58 | +2,166 % | 0,114 % | +1,665 % | +2,9 | +2,617 % | +2,2 | +8,5 % | +11,2 % | +3,6 | positive, sous la barre |
 | RSI(2) de Connors, RSI(2) sous 10, à la clôture, MU | 74 | +1,851 % | 0,071 % | +1,526 % | +2,8 | +1,897 % | +1,8 | +8,7 % | +13,4 % | +2,1 | positive, sous la barre |
 | ConnorsRSI avec achat à cours limité sous la clôture, Alvarez : ConnorsRSI sous 20, limite 1 % sous la clôture, marchés de la source | 386 | +1,390 % | 0,208 % | +1,371 % | +2,8 | +0,666 % | +1,2 | +5,2 % | +2,2 % | +2,6 | positive, sous la barre |
-| Variantes RSI de Connors, TPS, perte arrêtée à 15 % de la mise (garde-fou maison), AMZN | 227 | +0,207 % | 0,022 % | +0,250 % | +2,7 | +0,002 % | +0,0 | +4,4 % | +0,0 % | +1,5 | positive, sous la barre |
 | Variantes RSI de Connors, TPS, achat en quatre fois, AMZN | 227 | +0,230 % | 0,022 % | +0,250 % | +2,7 | +0,059 % | +0,3 | +4,4 % | +1,3 % | +1,5 | positive, sous la barre |
+| Variantes RSI de Connors, TPS, perte arrêtée à 15 % de la mise (garde-fou maison), AMZN | 227 | +0,207 % | 0,022 % | +0,250 % | +2,7 | +0,002 % | +0,0 | +4,4 % | +0,0 % | +1,5 | positive, sous la barre |
 | Multiple Days Down de Connors : quatre clôtures en baisse sur cinq, sous la moyenne 5 jours, achats seuls (Multiple Days Down), MU | 90 | +1,915 % | 0,071 % | +1,288 % | +2,7 | +2,388 % | +2,5 | +8,5 % | +22,3 % | +2,6 | positive, sous la barre |
 
 ### Adaptations : la même règle gardée dans un seul contexte
@@ -384,26 +384,26 @@ Aucune ligne ne passe la barre de sélection.
 
 ## Cours à la minute
 
-43 marchés. Sélection du 15/12/2024 au 16/04/2026, contrôle du 16/04/2026 au 16/12/2026. 14 techniques, 348 lignes mesurées, 199 avec assez de jours pour être jugées. Double barre passée : 0. Retenues une fois le hasard mesuré : 0. Confirmées : 0.
+43 marchés. Sélection du 12/12/2024 au 13/04/2026, contrôle du 13/04/2026 au 12/12/2026. 14 techniques, 348 lignes mesurées, 199 avec assez de jours pour être jugées. Double barre passée : 0. Retenues une fois le hasard mesuré : 0. Confirmées : 0.
 
 ### La ligne principale de chaque technique (réglages et marchés de la source)
 
 | Technique | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Plage de l'or avant Londres | 562 | +0,083 % | 0,010 % | +0,046 % | +1,2 | +0,147 % | +2,1 | +14,1 % | +33,6 % | +2,2 | positive, sous la barre |
+| Plage de l'or avant Londres | 563 | +0,085 % | 0,010 % | +0,052 % | +1,4 | +0,137 % | +2,0 | +15,9 % | +31,9 % | +2,3 | positive, sous la barre |
 | Veille d'annonce de la Fed, de 14 h à 14 h | 68 | +0,052 % | 0,009 % | +0,059 % | +0,6 | -0,049 % | -0,2 | +0,5 % | -0,4 % | +0,1 | trop peu de trades |
-| Indice américain de 1 h 30 à 3 h 30, heure de New York | 515 | +0,016 % | 0,008 % | +0,005 % | +0,4 | +0,013 % | +1,1 | +1,3 % | +3,4 % | +1,3 | positive, sous la barre |
-| Indice européen acheté en fin de séance, vendu à l'ouverture | 516 | +0,040 % | 0,007 % | +0,021 % | +0,4 | -0,035 % | -0,8 | +5,3 % | -9,2 % | +0,3 | ne tient pas |
-| RSI(2) de Connors en bougies de 30 minutes | 780 | +0,010 % | 0,008 % | +0,003 % | +0,3 | -0,001 % | -0,1 | +1,0 % | -0,6 % | +1,4 | ne tient pas |
-| Gotobi : USD/JPY autour du fixing de Tokyo les jours multiples de 5 | 124 | +0,013 % | 0,007 % | +0,004 % | +0,2 | -0,014 % | -0,6 | +0,3 % | -0,9 % | +0,9 | ne tient pas |
-| Turtle Soup : la fausse cassure du plus bas de 20 jours | 899 | -0,020 % | 0,044 % | -0,021 % | -0,3 | -0,176 % | -1,7 | -0,2 % | -2,1 % | +0,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| Trou de 9 h 30 : entrée au milieu du trou, objectif à 4 fois le risque (bougies d'une minute) | 415 | -0,012 % | 0,007 % | -0,005 % | -0,4 | -0,045 % | -3,2 | -1,1 % | -9,6 % | -1,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| Trou de 9 h 30 : entrée au milieu du trou, objectif à 4 fois le risque (bougies de 5 minutes) | 218 | -0,028 % | 0,007 % | -0,015 % | -0,6 | -0,068 % | -1,9 | -1,6 % | -8,5 % | -1,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| RSI(2) de Connors en bougies de 30 minutes | 780 | +0,010 % | 0,008 % | +0,003 % | +0,4 | -0,002 % | -0,2 | +1,2 % | -0,9 % | +1,3 | ne tient pas |
+| Indice américain de 1 h 30 à 3 h 30, heure de New York | 515 | +0,016 % | 0,008 % | +0,005 % | +0,4 | +0,013 % | +1,1 | +1,3 % | +3,5 % | +1,2 | positive, sous la barre |
+| Gotobi : USD/JPY autour du fixing de Tokyo les jours multiples de 5 | 124 | +0,016 % | 0,007 % | +0,009 % | +0,4 | -0,015 % | -0,6 | +0,5 % | -1,0 % | +1,1 | ne tient pas |
+| Indice européen acheté en fin de séance, vendu à l'ouverture | 516 | +0,041 % | 0,007 % | +0,017 % | +0,3 | -0,022 % | -0,5 | +4,3 % | -5,9 % | +0,3 | ne tient pas |
+| Turtle Soup : la fausse cassure du plus bas de 20 jours | 902 | -0,013 % | 0,044 % | -0,015 % | -0,2 | -0,168 % | -1,6 | -0,2 % | -2,1 % | +0,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| Trou de 9 h 30 : entrée au milieu du trou, objectif à 4 fois le risque (bougies d'une minute) | 415 | -0,012 % | 0,007 % | -0,005 % | -0,3 | -0,046 % | -3,4 | -1,0 % | -10,1 % | -1,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| Trou de 9 h 30 : entrée au milieu du trou, objectif à 4 fois le risque (bougies de 5 minutes) | 218 | -0,028 % | 0,007 % | -0,016 % | -0,6 | -0,066 % | -1,8 | -1,6 % | -8,2 % | -1,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | Nuit avant l'emploi, l'ISM et le PIB | 66 | +0,005 % | 0,007 % | -0,081 % | -0,7 | +0,054 % | +0,4 | -2,6 % | +1,9 % | -0,3 | ne tient pas |
-| Tendance VWAP de Zarattini et Aziz : acheteur au-dessus du VWAP de la séance, vendeur dessous | 8466 | +0,003 % | 0,008 % | -0,003 % | -1,0 | -0,006 % | -1,3 | -14,4 % | -28,0 % | +1,0 | perd, mangée par les frais |
-| Ether acheté à 11 h UTC, vendu en fin de journée | 729 | -0,054 % | 0,072 % | -0,157 % | -1,1 | -0,249 % | -1,6 | -57,4 % | -90,6 % | -0,1 | perd même sans frais |
-| Bandes VWAP à contre-pied : retour au VWAP depuis 2 écarts-types | 401 | -0,018 % | 0,007 % | -0,028 % | -1,8 | -0,016 % | -0,7 | -3,1 % | -1,3 % | -1,3 | perd même sans frais |
-| Faux franchissement du plus haut ou du plus bas de la veille (or, Allemagne 40) | 586 | -0,008 % | 0,009 % | -0,078 % | -1,9 | +0,096 % | +1,3 | -11,4 % | +14,1 % | +0,0 | ne tient pas |
+| Ether acheté à 11 h UTC, vendu en fin de journée | 730 | -0,046 % | 0,072 % | -0,173 % | -1,2 | -0,191 % | -1,2 | -63,2 % | -69,7 % | -0,1 | perd même sans frais |
+| Tendance VWAP de Zarattini et Aziz : acheteur au-dessus du VWAP de la séance, vendeur dessous | 8477 | +0,003 % | 0,008 % | -0,004 % | -1,2 | -0,006 % | -1,2 | -17,0 % | -26,1 % | +0,9 | perd, mangée par les frais |
+| Bandes VWAP à contre-pied : retour au VWAP depuis 2 écarts-types | 399 | -0,017 % | 0,007 % | -0,026 % | -1,6 | -0,017 % | -0,7 | -2,9 % | -1,4 % | -1,3 | perd même sans frais |
+| Faux franchissement du plus haut ou du plus bas de la veille (or, Allemagne 40) | 586 | -0,011 % | 0,009 % | -0,081 % | -1,9 | +0,092 % | +1,2 | -11,8 % | +13,6 % | -0,1 | ne tient pas |
 
 Aucune ligne ne passe la barre de sélection.
 
@@ -411,22 +411,22 @@ Aucune ligne ne passe la barre de sélection.
 
 | Technique, réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Gotobi : USD/JPY autour du fixing de Tokyo les jours multiples de 5, script : vente de 9 h 55 à 10 h 20, stop à 0,15 %, marchés de la source | 139 | +0,037 % | 0,007 % | +0,030 % | +2,9 | +0,029 % | +2,5 | +2,1 % | +2,1 % | +4,7 | positive, sous la barre |
-| Plage de l'or avant Londres, A, première cassure seulement (non confirmé), marchés de la source | 394 | +0,134 % | 0,010 % | +0,093 % | +1,7 | +0,205 % | +2,3 | +19,6 % | +34,4 % | +2,6 | positive, sous la barre |
-| Gotobi : USD/JPY autour du fixing de Tokyo les jours multiples de 5, vente de 9 h 55 à midi si l'achat gagnait à 9 h, marchés de la source | 62 | +0,031 % | 0,007 % | +0,030 % | +1,4 | +0,011 % | +0,4 | +0,9 % | +0,4 % | +1,9 | positive, sous la barre |
-| Plage de l'or avant Londres, A (Balke) : plage de 3 h 05 à 6 h 05, heure du serveur, marchés de la source | 562 | +0,083 % | 0,010 % | +0,046 % | +1,2 | +0,147 % | +2,1 | +14,1 % | +33,6 % | +2,2 | positive, sous la barre |
-| RSI(2) de Connors en bougies de 30 minutes, version 2 : trois RSI(2) sous 10, stop 0,15 %, marchés de la source | 329 | +0,026 % | 0,008 % | +0,021 % | +1,1 | +0,009 % | +0,6 | +3,5 % | +1,4 % | +1,6 | positive, sous la barre |
-| Indice américain de 1 h 30 à 3 h 30, heure de New York, 1 h 30 à 3 h 30, toutes les nuits, US100 | 516 | +0,025 % | 0,007 % | +0,015 % | +1,0 | +0,023 % | +1,1 | +3,9 % | +6,1 % | +1,7 | positive, sous la barre |
-| Plage de l'or avant Londres, B, marge d'un écart achat-vente, marchés de la source | 437 | +0,096 % | 0,010 % | +0,035 % | +0,8 | +0,182 % | +2,9 | +7,4 % | +41,8 % | +2,4 | positive, sous la barre |
-| Plage de l'or avant Londres, A, plage entre 0,15 et 0,85 % (non confirmé), marchés de la source | 490 | +0,058 % | 0,010 % | +0,026 % | +0,8 | +0,111 % | +1,6 | +7,2 % | +20,8 % | +1,5 | positive, sous la barre |
-| Indice américain de 1 h 30 à 3 h 30, heure de New York, 1 h 30 à 3 h 30 après une séance en baisse (hypothèse), US100 | 241 | +0,035 % | 0,007 % | +0,022 % | +0,7 | +0,037 % | +1,2 | +2,5 % | +4,8 % | +1,4 | positive, sous la barre |
-| Plage de l'or avant Londres, B (Pinjori) : plage de 3 h à 8 h, heure du serveur, marchés de la source | 438 | +0,093 % | 0,010 % | +0,030 % | +0,7 | +0,182 % | +2,9 | +6,4 % | +41,8 % | +2,3 | positive, sous la barre |
-| Indice américain de 1 h 30 à 3 h 30, heure de New York, 1 h 30 à 3 h 30, toutes les nuits, tous les marchés | 1031 | +0,021 % | 0,008 % | +0,010 % | +0,7 | +0,018 % | +1,1 | +2,6 % | +4,7 % | +1,5 | positive, sous la barre |
-| Plage de l'or avant Londres, A, plage entre 0,15 et 0,85 % (non confirmé), matières premières | 723 | +0,065 % | 0,030 % | +0,021 % | +0,7 | +0,097 % | +1,3 | +4,7 % | +9,9 % | +1,8 | positive, sous la barre |
+| Gotobi : USD/JPY autour du fixing de Tokyo les jours multiples de 5, script : vente de 9 h 55 à 10 h 20, stop à 0,15 %, marchés de la source | 139 | +0,037 % | 0,007 % | +0,031 % | +2,9 | +0,027 % | +2,2 | +2,1 % | +1,9 % | +4,6 | positive, sous la barre |
+| Plage de l'or avant Londres, A, première cassure seulement (non confirmé), marchés de la source | 395 | +0,136 % | 0,010 % | +0,097 % | +1,8 | +0,200 % | +2,2 | +20,5 % | +34,0 % | +2,6 | positive, sous la barre |
+| Gotobi : USD/JPY autour du fixing de Tokyo les jours multiples de 5, vente de 9 h 55 à midi si l'achat gagnait à 9 h, marchés de la source | 62 | +0,029 % | 0,007 % | +0,033 % | +1,5 | +0,000 % | +0,0 | +1,0 % | +0,0 % | +1,8 | positive, sous la barre |
+| Plage de l'or avant Londres, A (Balke) : plage de 3 h 05 à 6 h 05, heure du serveur, marchés de la source | 563 | +0,085 % | 0,010 % | +0,052 % | +1,4 | +0,137 % | +2,0 | +15,9 % | +31,9 % | +2,3 | positive, sous la barre |
+| RSI(2) de Connors en bougies de 30 minutes, version 2 : trois RSI(2) sous 10, stop 0,15 %, marchés de la source | 329 | +0,026 % | 0,008 % | +0,023 % | +1,2 | +0,007 % | +0,5 | +3,7 % | +1,2 % | +1,7 | positive, sous la barre |
+| Indice américain de 1 h 30 à 3 h 30, heure de New York, 1 h 30 à 3 h 30, toutes les nuits, US100 | 516 | +0,025 % | 0,007 % | +0,015 % | +0,9 | +0,024 % | +1,1 | +3,8 % | +6,2 % | +1,6 | positive, sous la barre |
+| Plage de l'or avant Londres, B, marge d'un écart achat-vente, marchés de la source | 437 | +0,101 % | 0,010 % | +0,038 % | +0,9 | +0,187 % | +2,9 | +8,1 % | +43,3 % | +2,5 | positive, sous la barre |
+| Plage de l'or avant Londres, A, plage entre 0,15 et 0,85 % (non confirmé), marchés de la source | 491 | +0,059 % | 0,010 % | +0,031 % | +0,9 | +0,098 % | +1,4 | +8,5 % | +19,0 % | +1,6 | positive, sous la barre |
+| Plage de l'or avant Londres, A, plage entre 0,15 et 0,85 % (non confirmé), matières premières | 727 | +0,070 % | 0,030 % | +0,029 % | +0,9 | +0,086 % | +1,2 | +6,3 % | +9,0 % | +2,0 | positive, sous la barre |
+| Indice américain de 1 h 30 à 3 h 30, heure de New York, 1 h 30 à 3 h 30 après une séance en baisse (hypothèse), US100 | 241 | +0,035 % | 0,007 % | +0,023 % | +0,8 | +0,037 % | +1,2 | +2,6 % | +4,8 % | +1,4 | positive, sous la barre |
+| Plage de l'or avant Londres, B (Pinjori) : plage de 3 h à 8 h, heure du serveur, marchés de la source | 438 | +0,096 % | 0,010 % | +0,030 % | +0,8 | +0,188 % | +3,0 | +6,5 % | +43,6 % | +2,4 | positive, sous la barre |
+| Plage de l'or avant Londres, A (Balke) : plage de 3 h 05 à 6 h 05, heure du serveur, matières premières | 851 | +0,071 % | 0,031 % | +0,024 % | +0,7 | +0,100 % | +1,5 | +6,0 % | +13,3 % | +2,1 | positive, sous la barre |
 
 ### Adaptations : la même règle gardée dans un seul contexte
 
-619 lignes de plus (lots réunis seulement, pas marché par marché), 447 avec assez de jours pour être jugées. Double barre passée : 0. Retenues une fois le hasard mesuré : 0. Confirmées : 0.
+619 lignes de plus (lots réunis seulement, pas marché par marché), 448 avec assez de jours pour être jugées. Double barre passée : 0. Retenues une fois le hasard mesuré : 0. Confirmées : 0.
 
 ## Contre-épreuve : les lignes confirmées, rejouées sur des marchés jamais regardés
 
@@ -1596,12 +1596,12 @@ Cours à la minute :
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | 14 h la veille, 14 h le jour de l'annonce, marchés de la source | 68 | +0,052 % | 0,009 % | +0,059 % | +0,6 | -0,049 % | -0,2 | +0,5 % | -0,4 % | +0,1 | trop peu de trades |
-| 14 h la veille, un quart d'heure avant l'annonce, marchés de la source | 68 | +0,012 % | 0,009 % | +0,052 % | +0,5 | -0,149 % | -0,7 | +0,4 % | -1,3 % | -0,2 | trop peu de trades |
-| ouverture de la veille, un quart d'heure avant l'annonce (Kurov), marchés de la source | 68 | -0,086 % | 0,009 % | -0,039 % | -0,4 | -0,263 % | -1,1 | -0,3 % | -2,4 % | -1,1 | trop peu de trades |
-| contrôle : tous les autres jours, de 14 h à 14 h, marchés de la source | 1926 | +0,029 % | 0,010 % | +0,005 % | +0,1 | -0,048 % | -0,6 | +1,1 % | -11,6 % | -0,1 | ne tient pas |
-| contrôle : tous les autres jours, de 14 h à 14 h, US100 (un des trois meilleurs marchés à la sélection) | 482 | +0,041 % | 0,007 % | +0,023 % | +0,3 | -0,042 % | -0,4 | +5,4 % | -10,4 % | -0,1 | ne tient pas |
-| contrôle : tous les autres jours, de 14 h à 14 h, US500 (un des trois meilleurs marchés à la sélection) | 481 | +0,033 % | 0,006 % | +0,013 % | +0,2 | -0,040 % | -0,5 | +3,0 % | -9,9 % | +0,0 | ne tient pas |
-| contrôle : tous les autres jours, de 14 h à 14 h, US30 (un des trois meilleurs marchés à la sélection) | 482 | +0,023 % | 0,004 % | -0,004 % | -0,1 | -0,033 % | -0,5 | -1,0 % | -8,1 % | +0,0 | perd, mangée par les frais |
+| 14 h la veille, un quart d'heure avant l'annonce, marchés de la source | 68 | +0,012 % | 0,009 % | +0,052 % | +0,4 | -0,149 % | -0,6 | +0,4 % | -1,3 % | -0,3 | trop peu de trades |
+| ouverture de la veille, un quart d'heure avant l'annonce (Kurov), marchés de la source | 68 | -0,086 % | 0,009 % | -0,039 % | -0,3 | -0,263 % | -1,0 | -0,3 % | -2,4 % | -1,1 | trop peu de trades |
+| contrôle : tous les autres jours, de 14 h à 14 h, marchés de la source | 1926 | +0,032 % | 0,010 % | -0,006 % | -0,1 | -0,019 % | -0,2 | -1,3 % | -4,6 % | -0,1 | perd, mangée par les frais |
+| contrôle : tous les autres jours, de 14 h à 14 h, US100 (un des trois meilleurs marchés à la sélection) | 482 | +0,046 % | 0,007 % | +0,012 % | +0,2 | -0,007 % | -0,1 | +2,9 % | -1,8 % | -0,1 | ne tient pas |
+| contrôle : tous les autres jours, de 14 h à 14 h, US500 (un des trois meilleurs marchés à la sélection) | 481 | +0,036 % | 0,006 % | +0,002 % | +0,0 | -0,010 % | -0,1 | +0,4 % | -2,5 % | -0,0 | ne tient pas |
+| contrôle : tous les autres jours, de 14 h à 14 h, US30 (un des trois meilleurs marchés à la sélection) | 482 | +0,027 % | 0,004 % | -0,011 % | -0,2 | -0,010 % | -0,1 | -2,5 % | -2,4 % | -0,0 | perd, mangée par les frais |
 
 ### Tournant du mois
 
@@ -1779,19 +1779,19 @@ Cours à la minute :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 1 h 30 à 3 h 30, toutes les nuits, marchés de la source | 515 | +0,016 % | 0,008 % | +0,005 % | +0,4 | +0,013 % | +1,1 | +1,3 % | +3,4 % | +1,3 | positive, sous la barre |
-| 1 h 30 à 3 h 30, toutes les nuits, tous les marchés | 1031 | +0,021 % | 0,008 % | +0,010 % | +0,7 | +0,018 % | +1,1 | +2,6 % | +4,7 % | +1,5 | positive, sous la barre |
-| 2 h à 3 h, toutes les nuits, marchés de la source | 516 | +0,007 % | 0,008 % | -0,003 % | -0,3 | +0,003 % | +0,3 | -0,7 % | +0,7 % | +0,9 | ne tient pas |
-| 2 h à 3 h, toutes les nuits, tous les marchés | 1032 | +0,009 % | 0,008 % | -0,000 % | -0,1 | +0,006 % | +0,5 | -0,1 % | +1,5 % | +1,1 | ne tient pas |
-| 23 h 30 à 3 h 30, toutes les nuits, marchés de la source | 516 | +0,008 % | 0,008 % | -0,003 % | -0,2 | +0,006 % | +0,3 | -0,9 % | +1,5 % | +0,8 | ne tient pas |
-| 23 h 30 à 3 h 30, toutes les nuits, tous les marchés | 1032 | +0,014 % | 0,008 % | +0,003 % | +0,2 | +0,011 % | +0,5 | +0,8 % | +2,9 % | +0,9 | positive, sous la barre |
-| 1 h 30 à 3 h 30 après une baisse de 15 h 15 à 16 h 15 (hypothèse), marchés de la source | 270 | +0,008 % | 0,008 % | -0,009 % | -0,5 | +0,015 % | +0,9 | -1,2 % | +2,1 % | +0,3 | ne tient pas |
-| 1 h 30 à 3 h 30 après une baisse de 15 h 15 à 16 h 15 (hypothèse), tous les marchés | 517 | +0,013 % | 0,008 % | +0,001 % | +0,0 | +0,015 % | +0,7 | +0,1 % | +2,0 % | +0,6 | positive, sous la barre |
-| 1 h 30 à 3 h 30 après une séance en baisse (hypothèse), marchés de la source | 244 | +0,032 % | 0,008 % | +0,013 % | +0,5 | +0,045 % | +2,4 | +1,5 % | +5,8 % | +1,6 | positive, sous la barre |
-| 1 h 30 à 3 h 30 après une séance en baisse (hypothèse), tous les marchés | 485 | +0,034 % | 0,008 % | +0,017 % | +0,6 | +0,041 % | +1,8 | +2,0 % | +5,3 % | +1,5 | positive, sous la barre |
-| 1 h 30 à 3 h 30, toutes les nuits, US100 (un des trois meilleurs marchés à la sélection) | 516 | +0,025 % | 0,007 % | +0,015 % | +1,0 | +0,023 % | +1,1 | +3,9 % | +6,1 % | +1,7 | positive, sous la barre |
-| 1 h 30 à 3 h 30 après une séance en baisse (hypothèse), US100 (un des trois meilleurs marchés à la sélection) | 241 | +0,035 % | 0,007 % | +0,022 % | +0,7 | +0,037 % | +1,2 | +2,5 % | +4,8 % | +1,4 | positive, sous la barre |
-| 23 h 30 à 3 h 30, toutes les nuits, US100 (un des trois meilleurs marchés à la sélection) | 516 | +0,019 % | 0,007 % | +0,010 % | +0,5 | +0,017 % | +0,5 | +2,5 % | +4,3 % | +1,0 | positive, sous la barre |
+| 1 h 30 à 3 h 30, toutes les nuits, marchés de la source | 515 | +0,016 % | 0,008 % | +0,005 % | +0,4 | +0,013 % | +1,1 | +1,3 % | +3,5 % | +1,2 | positive, sous la barre |
+| 1 h 30 à 3 h 30, toutes les nuits, tous les marchés | 1031 | +0,021 % | 0,008 % | +0,010 % | +0,7 | +0,018 % | +1,2 | +2,6 % | +4,8 % | +1,5 | positive, sous la barre |
+| 2 h à 3 h, toutes les nuits, marchés de la source | 516 | +0,007 % | 0,008 % | -0,003 % | -0,4 | +0,002 % | +0,2 | -0,8 % | +0,4 % | +0,8 | ne tient pas |
+| 2 h à 3 h, toutes les nuits, tous les marchés | 1032 | +0,009 % | 0,008 % | -0,001 % | -0,1 | +0,005 % | +0,4 | -0,3 % | +1,2 % | +1,0 | ne tient pas |
+| 23 h 30 à 3 h 30, toutes les nuits, marchés de la source | 516 | +0,008 % | 0,008 % | -0,003 % | -0,2 | +0,006 % | +0,4 | -0,8 % | +1,6 % | +0,8 | ne tient pas |
+| 23 h 30 à 3 h 30, toutes les nuits, tous les marchés | 1032 | +0,013 % | 0,008 % | +0,003 % | +0,2 | +0,010 % | +0,5 | +0,9 % | +2,7 % | +0,9 | positive, sous la barre |
+| 1 h 30 à 3 h 30 après une baisse de 15 h 15 à 16 h 15 (hypothèse), marchés de la source | 271 | +0,008 % | 0,008 % | -0,009 % | -0,5 | +0,015 % | +0,9 | -1,1 % | +2,2 % | +0,3 | ne tient pas |
+| 1 h 30 à 3 h 30 après une baisse de 15 h 15 à 16 h 15 (hypothèse), tous les marchés | 519 | +0,014 % | 0,008 % | +0,001 % | +0,1 | +0,015 % | +0,7 | +0,2 % | +2,0 % | +0,6 | positive, sous la barre |
+| 1 h 30 à 3 h 30 après une séance en baisse (hypothèse), marchés de la source | 245 | +0,033 % | 0,008 % | +0,013 % | +0,5 | +0,046 % | +2,4 | +1,6 % | +5,8 % | +1,6 | positive, sous la barre |
+| 1 h 30 à 3 h 30 après une séance en baisse (hypothèse), tous les marchés | 486 | +0,034 % | 0,008 % | +0,018 % | +0,7 | +0,041 % | +1,7 | +2,1 % | +5,3 % | +1,5 | positive, sous la barre |
+| 1 h 30 à 3 h 30, toutes les nuits, US100 (un des trois meilleurs marchés à la sélection) | 516 | +0,025 % | 0,007 % | +0,015 % | +0,9 | +0,024 % | +1,1 | +3,8 % | +6,2 % | +1,6 | positive, sous la barre |
+| 1 h 30 à 3 h 30 après une séance en baisse (hypothèse), US100 (un des trois meilleurs marchés à la sélection) | 241 | +0,035 % | 0,007 % | +0,023 % | +0,8 | +0,037 % | +1,2 | +2,6 % | +4,8 % | +1,4 | positive, sous la barre |
+| 23 h 30 à 3 h 30, toutes les nuits, US100 (un des trois meilleurs marchés à la sélection) | 516 | +0,019 % | 0,007 % | +0,010 % | +0,6 | +0,015 % | +0,5 | +2,5 % | +3,9 % | +0,9 | positive, sous la barre |
 
 ### Zone de bruit : garder la nuit les achats encore ouverts à la clôture
 
@@ -1843,13 +1843,13 @@ Cours à la minute :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| achat à 17 h 15 (à 30 minutes : à la clôture de 17 h 30), vente à 9 h, marchés de la source | 516 | +0,040 % | 0,007 % | +0,021 % | +0,4 | -0,035 % | -0,8 | +5,3 % | -9,2 % | +0,3 | ne tient pas |
-| achat à 17 h 15 (à 30 minutes : à la clôture de 17 h 30), vente à 9 h, tous les marchés | 2536 | +0,034 % | 0,013 % | -0,004 % | -0,1 | -0,022 % | -0,5 | -1,1 % | -5,6 % | +0,4 | perd, mangée par les frais |
-| achat à 17 h, vente à 9 h, marchés de la source | 516 | +0,041 % | 0,007 % | +0,032 % | +0,6 | -0,053 % | -1,2 | +8,2 % | -13,7 % | +0,4 | ne tient pas |
-| achat à 17 h, vente à 9 h, tous les marchés | 2565 | +0,035 % | 0,013 % | +0,002 % | +0,1 | -0,031 % | -0,8 | +0,6 % | -8,2 % | +0,4 | ne tient pas |
-| achat à 17 h, vente à 9 h, US100 (un des trois meilleurs marchés à la sélection) | 514 | +0,055 % | 0,008 % | +0,010 % | +0,2 | +0,027 % | +0,3 | +2,5 % | +7,2 % | +0,5 | positive, sous la barre |
-| achat à 17 h 15 (à 30 minutes : à la clôture de 17 h 30), vente à 9 h, US100 (un des trois meilleurs marchés à la sélection) | 500 | +0,051 % | 0,008 % | +0,005 % | +0,1 | +0,027 % | +0,3 | +1,3 % | +6,9 % | +0,5 | positive, sous la barre |
-| achat à 17 h, vente à 9 h, FR40 (un des trois meilleurs marchés à la sélection) | 506 | +0,015 % | 0,011 % | -0,003 % | -0,1 | -0,076 % | -1,9 | -0,7 % | -19,7 % | +0,3 | perd, mangée par les frais |
+| achat à 17 h 15 (à 30 minutes : à la clôture de 17 h 30), vente à 9 h, marchés de la source | 516 | +0,041 % | 0,007 % | +0,017 % | +0,3 | -0,022 % | -0,5 | +4,3 % | -5,9 % | +0,3 | ne tient pas |
+| achat à 17 h 15 (à 30 minutes : à la clôture de 17 h 30), vente à 9 h, tous les marchés | 2536 | +0,034 % | 0,013 % | -0,006 % | -0,2 | -0,017 % | -0,4 | -1,6 % | -4,5 % | +0,3 | perd, mangée par les frais |
+| achat à 17 h, vente à 9 h, marchés de la source | 516 | +0,043 % | 0,007 % | +0,029 % | +0,5 | -0,042 % | -0,9 | +7,3 % | -11,1 % | +0,3 | ne tient pas |
+| achat à 17 h, vente à 9 h, tous les marchés | 2565 | +0,035 % | 0,013 % | -0,000 % | -0,0 | -0,024 % | -0,6 | -0,1 % | -6,4 % | +0,3 | perd, mangée par les frais |
+| achat à 17 h, vente à 9 h, US100 (un des trois meilleurs marchés à la sélection) | 514 | +0,055 % | 0,008 % | +0,008 % | +0,1 | +0,034 % | +0,4 | +2,0 % | +8,9 % | +0,5 | positive, sous la barre |
+| achat à 17 h 15 (à 30 minutes : à la clôture de 17 h 30), vente à 9 h, US100 (un des trois meilleurs marchés à la sélection) | 500 | +0,049 % | 0,008 % | +0,005 % | +0,1 | +0,023 % | +0,3 | +1,2 % | +5,7 % | +0,4 | positive, sous la barre |
+| achat à 17 h, vente à 9 h, FR40 (un des trois meilleurs marchés à la sélection) | 506 | +0,014 % | 0,011 % | -0,005 % | -0,1 | -0,073 % | -1,8 | -1,3 % | -19,1 % | +0,2 | perd, mangée par les frais |
 
 ### Or acheté la nuit
 
@@ -2102,41 +2102,41 @@ Cours à la minute :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| A (Balke) : plage de 3 h 05 à 6 h 05, heure du serveur, marchés de la source | 562 | +0,083 % | 0,010 % | +0,046 % | +1,2 | +0,147 % | +2,1 | +14,1 % | +33,6 % | +2,2 | positive, sous la barre |
-| A (Balke) : plage de 3 h 05 à 6 h 05, heure du serveur, tous les marchés | 2513 | +0,022 % | 0,016 % | +0,000 % | +0,0 | +0,022 % | +1,2 | +0,0 % | +5,9 % | +1,6 | positive, sous la barre |
-| A (Balke) : plage de 3 h 05 à 6 h 05, heure du serveur, matières premières | 847 | +0,065 % | 0,031 % | +0,015 % | +0,5 | +0,111 % | +1,6 | +3,8 % | +14,2 % | +1,9 | positive, sous la barre |
-| A (Balke) : plage de 3 h 05 à 6 h 05, heure du serveur, devises | 1666 | -0,000 % | 0,008 % | -0,009 % | -1,1 | -0,006 % | -0,7 | -3,7 % | -2,5 % | -0,2 | perd même sans frais |
-| A, horloge UTC, marchés de la source | 727 | +0,020 % | 0,010 % | -0,004 % | -0,2 | +0,042 % | +0,8 | -1,7 % | +14,4 % | +0,5 | ne tient pas |
-| A, horloge UTC, tous les marchés | 2903 | +0,021 % | 0,018 % | -0,003 % | -0,2 | +0,015 % | +0,6 | -1,1 % | +4,8 % | +1,4 | ne tient pas |
-| A, horloge UTC, matières premières | 1173 | +0,044 % | 0,034 % | +0,000 % | +0,0 | +0,036 % | +0,6 | +0,1 % | +8,5 % | +1,3 | positive, sous la barre |
-| A, horloge UTC, devises | 1730 | +0,005 % | 0,008 % | -0,005 % | -0,6 | +0,003 % | +0,3 | -2,3 % | +1,1 % | +0,7 | ne tient pas |
-| A, première cassure seulement (non confirmé), marchés de la source | 394 | +0,134 % | 0,010 % | +0,093 % | +1,7 | +0,205 % | +2,3 | +19,6 % | +34,4 % | +2,6 | positive, sous la barre |
-| A, première cassure seulement (non confirmé), tous les marchés | 1608 | +0,028 % | 0,016 % | +0,006 % | +0,3 | +0,026 % | +0,9 | +1,3 % | +4,5 % | +1,1 | positive, sous la barre |
-| A, première cassure seulement (non confirmé), matières premières | 575 | +0,079 % | 0,030 % | +0,026 % | +0,5 | +0,136 % | +1,5 | +4,4 % | +12,6 % | +1,4 | positive, sous la barre |
-| A, première cassure seulement (non confirmé), devises | 1033 | -0,001 % | 0,008 % | -0,007 % | -0,4 | -0,014 % | -0,7 | -1,7 % | -3,5 % | -0,3 | perd même sans frais |
-| A, plage entre 0,15 et 0,85 % (non confirmé), marchés de la source | 490 | +0,058 % | 0,010 % | +0,026 % | +0,8 | +0,111 % | +1,6 | +7,2 % | +20,8 % | +1,5 | positive, sous la barre |
-| A, plage entre 0,15 et 0,85 % (non confirmé), tous les marchés | 1426 | +0,030 % | 0,019 % | +0,006 % | +0,4 | +0,034 % | +0,9 | +1,3 % | +3,4 % | +1,5 | positive, sous la barre |
-| A, plage entre 0,15 et 0,85 % (non confirmé), matières premières | 723 | +0,065 % | 0,030 % | +0,021 % | +0,7 | +0,097 % | +1,3 | +4,7 % | +9,9 % | +1,8 | positive, sous la barre |
-| A, plage entre 0,15 et 0,85 % (non confirmé), devises | 703 | -0,006 % | 0,008 % | -0,009 % | -0,7 | -0,030 % | -1,8 | -2,0 % | -3,0 % | -0,7 | perd même sans frais |
-| B (Pinjori) : plage de 3 h à 8 h, heure du serveur, marchés de la source | 438 | +0,093 % | 0,010 % | +0,030 % | +0,7 | +0,182 % | +2,9 | +6,4 % | +41,8 % | +2,3 | positive, sous la barre |
-| B (Pinjori) : plage de 3 h à 8 h, heure du serveur, tous les marchés | 821 | +0,059 % | 0,031 % | -0,008 % | -0,2 | +0,126 % | +2,2 | -0,9 % | +10,1 % | +1,6 | ne tient pas |
-| B (Pinjori) : plage de 3 h à 8 h, heure du serveur, matières premières | 704 | +0,074 % | 0,035 % | -0,000 % | -0,0 | +0,135 % | +2,3 | -0,1 % | +20,8 % | +1,9 | ne tient pas |
-| B (Pinjori) : plage de 3 h à 8 h, heure du serveur, devises | 117 | -0,035 % | 0,008 % | -0,041 % | -0,9 | -0,075 % | -0,6 | -1,7 % | -0,5 % | -1,0 | perd même sans frais |
-| B, horloge UTC, marchés de la source | 456 | +0,020 % | 0,010 % | -0,024 % | -0,6 | +0,068 % | +1,1 | -5,3 % | +16,9 % | +0,3 | ne tient pas |
-| B, horloge UTC, tous les marchés | 1006 | +0,006 % | 0,033 % | -0,053 % | -2,1 | +0,043 % | +0,8 | -7,3 % | +4,4 % | -0,2 | ne tient pas |
-| B, horloge UTC, matières premières | 776 | +0,011 % | 0,038 % | -0,063 % | -1,9 | +0,048 % | +0,8 | -12,4 % | +9,0 % | -0,0 | ne tient pas |
-| B, horloge UTC, devises | 230 | -0,012 % | 0,016 % | -0,030 % | -1,0 | -0,013 % | -0,2 | -2,3 % | -0,2 % | -0,6 | perd même sans frais |
-| B, marge d'un écart achat-vente, marchés de la source | 437 | +0,096 % | 0,010 % | +0,035 % | +0,8 | +0,182 % | +2,9 | +7,4 % | +41,8 % | +2,4 | positive, sous la barre |
-| B, marge d'un écart achat-vente, tous les marchés | 818 | +0,067 % | 0,031 % | -0,009 % | -0,3 | +0,161 % | +2,7 | -1,0 % | +12,9 % | +1,9 | ne tient pas |
-| B, marge d'un écart achat-vente, matières premières | 701 | +0,086 % | 0,035 % | +0,001 % | +0,0 | +0,171 % | +2,7 | +0,3 % | +26,3 % | +2,2 | positive, sous la barre |
-| B, marge d'un écart achat-vente, devises | 117 | -0,048 % | 0,008 % | -0,054 % | -1,2 | -0,083 % | -0,7 | -2,2 % | -0,6 % | -1,3 | perd même sans frais |
-| contrôle : acheté à la fin de la plage A, vendu à 18 h 55, marchés de la source | 516 | +0,015 % | 0,010 % | +0,038 % | +0,6 | -0,062 % | -0,7 | +9,8 % | -16,0 % | -0,1 | ne tient pas |
-| contrôle : acheté à la fin de la plage A, vendu à 18 h 55, tous les marchés | 2068 | +0,015 % | 0,027 % | +0,028 % | +0,6 | -0,091 % | -1,3 | +7,3 % | -23,5 % | -0,1 | ne tient pas |
-| contrôle : acheté à la fin de la plage A, vendu à 18 h 55, matières premières | 1032 | +0,026 % | 0,046 % | +0,045 % | +0,5 | -0,148 % | -1,2 | +11,5 % | -38,3 % | -0,0 | ne tient pas |
-| contrôle : acheté à la fin de la plage A, vendu à 18 h 55, devises | 1036 | +0,004 % | 0,008 % | +0,012 % | +0,6 | -0,034 % | -1,6 | +3,1 % | -8,8 % | -0,2 | ne tient pas |
-| contrôle : acheté à la fin de la plage A, vendu à 18 h 55, EURUSD (un des trois meilleurs marchés à la sélection) | 518 | +0,002 % | 0,006 % | +0,017 % | +0,8 | -0,045 % | -2,1 | +4,5 % | -11,8 % | -0,3 | ne tient pas |
-| contrôle : acheté à la fin de la plage A, vendu à 18 h 55, SILVER (un des trois meilleurs marchés à la sélection) | 516 | +0,037 % | 0,081 % | +0,051 % | +0,4 | -0,233 % | -1,3 | +13,2 % | -60,5 % | +0,0 | ne tient pas |
-| contrôle : acheté à la fin de la plage A, vendu à 18 h 55, GBPUSD (un des trois meilleurs marchés à la sélection) | 518 | +0,007 % | 0,010 % | +0,006 % | +0,3 | -0,022 % | -1,0 | +1,6 % | -5,8 % | -0,1 | ne tient pas |
+| A (Balke) : plage de 3 h 05 à 6 h 05, heure du serveur, marchés de la source | 563 | +0,085 % | 0,010 % | +0,052 % | +1,4 | +0,137 % | +2,0 | +15,9 % | +31,9 % | +2,3 | positive, sous la barre |
+| A (Balke) : plage de 3 h 05 à 6 h 05, heure du serveur, tous les marchés | 2517 | +0,024 % | 0,016 % | +0,003 % | +0,2 | +0,020 % | +1,1 | +1,1 % | +5,5 % | +1,8 | positive, sous la barre |
+| A (Balke) : plage de 3 h 05 à 6 h 05, heure du serveur, matières premières | 851 | +0,071 % | 0,031 % | +0,024 % | +0,7 | +0,100 % | +1,5 | +6,0 % | +13,3 % | +2,1 | positive, sous la barre |
+| A (Balke) : plage de 3 h 05 à 6 h 05, heure du serveur, devises | 1666 | -0,000 % | 0,008 % | -0,009 % | -1,2 | -0,006 % | -0,7 | -3,8 % | -2,4 % | -0,2 | perd même sans frais |
+| A, horloge UTC, marchés de la source | 726 | +0,023 % | 0,010 % | -0,002 % | -0,1 | +0,044 % | +0,8 | -0,6 % | +15,5 % | +0,6 | ne tient pas |
+| A, horloge UTC, tous les marchés | 2906 | +0,022 % | 0,018 % | -0,002 % | -0,2 | +0,016 % | +0,7 | -0,8 % | +5,4 % | +1,5 | ne tient pas |
+| A, horloge UTC, matières premières | 1174 | +0,048 % | 0,034 % | +0,003 % | +0,1 | +0,041 % | +0,6 | +1,0 % | +9,9 % | +1,4 | positive, sous la barre |
+| A, horloge UTC, devises | 1732 | +0,004 % | 0,008 % | -0,006 % | -0,8 | +0,002 % | +0,3 | -2,7 % | +0,9 % | +0,6 | ne tient pas |
+| A, première cassure seulement (non confirmé), marchés de la source | 395 | +0,136 % | 0,010 % | +0,097 % | +1,8 | +0,200 % | +2,2 | +20,5 % | +34,0 % | +2,6 | positive, sous la barre |
+| A, première cassure seulement (non confirmé), tous les marchés | 1611 | +0,029 % | 0,016 % | +0,009 % | +0,4 | +0,024 % | +0,8 | +1,8 % | +4,3 % | +1,2 | positive, sous la barre |
+| A, première cassure seulement (non confirmé), matières premières | 578 | +0,081 % | 0,030 % | +0,031 % | +0,6 | +0,123 % | +1,3 | +5,3 % | +11,5 % | +1,5 | positive, sous la barre |
+| A, première cassure seulement (non confirmé), devises | 1033 | -0,000 % | 0,008 % | -0,007 % | -0,4 | -0,011 % | -0,5 | -1,7 % | -2,9 % | -0,2 | perd même sans frais |
+| A, plage entre 0,15 et 0,85 % (non confirmé), marchés de la source | 491 | +0,059 % | 0,010 % | +0,031 % | +0,9 | +0,098 % | +1,4 | +8,5 % | +19,0 % | +1,6 | positive, sous la barre |
+| A, plage entre 0,15 et 0,85 % (non confirmé), tous les marchés | 1432 | +0,032 % | 0,019 % | +0,010 % | +0,6 | +0,026 % | +0,7 | +2,2 % | +2,8 % | +1,7 | positive, sous la barre |
+| A, plage entre 0,15 et 0,85 % (non confirmé), matières premières | 727 | +0,070 % | 0,030 % | +0,029 % | +0,9 | +0,086 % | +1,2 | +6,3 % | +9,0 % | +2,0 | positive, sous la barre |
+| A, plage entre 0,15 et 0,85 % (non confirmé), devises | 705 | -0,006 % | 0,008 % | -0,009 % | -0,7 | -0,033 % | -2,1 | -1,9 % | -3,5 % | -0,7 | perd même sans frais |
+| B (Pinjori) : plage de 3 h à 8 h, heure du serveur, marchés de la source | 438 | +0,096 % | 0,010 % | +0,030 % | +0,8 | +0,188 % | +3,0 | +6,5 % | +43,6 % | +2,4 | positive, sous la barre |
+| B (Pinjori) : plage de 3 h à 8 h, heure du serveur, tous les marchés | 823 | +0,062 % | 0,032 % | -0,004 % | -0,1 | +0,126 % | +2,2 | -0,5 % | +10,3 % | +1,8 | ne tient pas |
+| B (Pinjori) : plage de 3 h à 8 h, heure du serveur, matières premières | 706 | +0,078 % | 0,036 % | +0,003 % | +0,1 | +0,135 % | +2,3 | +0,6 % | +21,1 % | +2,0 | positive, sous la barre |
+| B (Pinjori) : plage de 3 h à 8 h, heure du serveur, devises | 117 | -0,035 % | 0,008 % | -0,041 % | -0,8 | -0,075 % | -0,6 | -1,7 % | -0,5 % | -0,9 | perd même sans frais |
+| B, horloge UTC, marchés de la source | 456 | +0,026 % | 0,010 % | -0,012 % | -0,3 | +0,063 % | +1,1 | -2,6 % | +16,0 % | +0,5 | ne tient pas |
+| B, horloge UTC, tous les marchés | 1008 | +0,010 % | 0,033 % | -0,048 % | -1,9 | +0,042 % | +0,8 | -6,6 % | +4,4 % | +0,0 | ne tient pas |
+| B, horloge UTC, matières premières | 777 | +0,016 % | 0,038 % | -0,055 % | -1,6 | +0,048 % | +0,8 | -10,7 % | +9,1 % | +0,2 | ne tient pas |
+| B, horloge UTC, devises | 231 | -0,014 % | 0,016 % | -0,032 % | -1,0 | -0,013 % | -0,3 | -2,4 % | -0,3 % | -0,6 | perd même sans frais |
+| B, marge d'un écart achat-vente, marchés de la source | 437 | +0,101 % | 0,010 % | +0,038 % | +0,9 | +0,187 % | +2,9 | +8,1 % | +43,3 % | +2,5 | positive, sous la barre |
+| B, marge d'un écart achat-vente, tous les marchés | 820 | +0,070 % | 0,031 % | -0,004 % | -0,1 | +0,156 % | +2,6 | -0,4 % | +12,7 % | +2,0 | ne tient pas |
+| B, marge d'un écart achat-vente, matières premières | 703 | +0,090 % | 0,035 % | +0,007 % | +0,2 | +0,166 % | +2,6 | +1,4 % | +26,1 % | +2,4 | positive, sous la barre |
+| B, marge d'un écart achat-vente, devises | 117 | -0,048 % | 0,008 % | -0,054 % | -1,2 | -0,083 % | -0,7 | -2,2 % | -0,6 % | -1,2 | perd même sans frais |
+| contrôle : acheté à la fin de la plage A, vendu à 18 h 55, marchés de la source | 516 | +0,013 % | 0,010 % | +0,033 % | +0,5 | -0,055 % | -0,6 | +8,4 % | -14,4 % | -0,1 | ne tient pas |
+| contrôle : acheté à la fin de la plage A, vendu à 18 h 55, tous les marchés | 2068 | +0,013 % | 0,027 % | +0,022 % | +0,5 | -0,084 % | -1,2 | +5,8 % | -21,9 % | -0,1 | ne tient pas |
+| contrôle : acheté à la fin de la plage A, vendu à 18 h 55, matières premières | 1032 | +0,022 % | 0,045 % | +0,034 % | +0,4 | -0,135 % | -1,1 | +8,8 % | -35,4 % | -0,0 | ne tient pas |
+| contrôle : acheté à la fin de la plage A, vendu à 18 h 55, devises | 1036 | +0,004 % | 0,008 % | +0,011 % | +0,6 | -0,032 % | -1,5 | +2,8 % | -8,3 % | -0,2 | ne tient pas |
+| contrôle : acheté à la fin de la plage A, vendu à 18 h 55, EURUSD (un des trois meilleurs marchés à la sélection) | 518 | +0,003 % | 0,006 % | +0,018 % | +0,9 | -0,044 % | -2,1 | +4,7 % | -11,6 % | -0,3 | ne tient pas |
+| A, plage entre 0,15 et 0,85 % (non confirmé), SILVER (un des trois meilleurs marchés à la sélection) | 236 | +0,093 % | 0,072 % | +0,024 % | +0,4 | -0,062 % | -0,1 | +4,1 % | -1,0 % | +1,5 | ne tient pas |
+| contrôle : acheté à la fin de la plage A, vendu à 18 h 55, SILVER (un des trois meilleurs marchés à la sélection) | 516 | +0,032 % | 0,081 % | +0,036 % | +0,3 | -0,216 % | -1,2 | +9,2 % | -56,5 % | -0,0 | ne tient pas |
 
 ### Faux franchissement du plus haut ou du plus bas de la veille (pétrole)
 
@@ -2173,9 +2173,9 @@ Cours à la minute :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| clôture au-dessus puis clôture dessous, sans stop, marchés de la source | 586 | -0,008 % | 0,009 % | -0,078 % | -1,9 | +0,096 % | +1,3 | -11,4 % | +14,1 % | +0,0 | ne tient pas |
-| clôture au-dessus puis clôture dessous, sans stop, matières premières | 320 | -0,001 % | 0,012 % | -0,092 % | -1,3 | +0,121 % | +1,0 | -14,3 % | +20,6 % | +0,3 | ne tient pas |
-| clôture au-dessus puis clôture dessous, sans stop, indices | 266 | -0,017 % | 0,007 % | -0,063 % | -1,5 | +0,062 % | +1,0 | -8,6 % | +7,7 % | -0,6 | ne tient pas |
+| clôture au-dessus puis clôture dessous, sans stop, marchés de la source | 586 | -0,011 % | 0,009 % | -0,081 % | -1,9 | +0,092 % | +1,2 | -11,8 % | +13,6 % | -0,1 | ne tient pas |
+| clôture au-dessus puis clôture dessous, sans stop, matières premières | 319 | -0,007 % | 0,012 % | -0,099 % | -1,4 | +0,114 % | +1,0 | -15,2 % | +19,4 % | +0,1 | ne tient pas |
+| clôture au-dessus puis clôture dessous, sans stop, indices | 267 | -0,016 % | 0,007 % | -0,061 % | -1,4 | +0,061 % | +1,0 | -8,4 % | +7,7 % | -0,6 | ne tient pas |
 
 ### 80-20 de Linda Raschke
 
@@ -2608,27 +2608,27 @@ Cours à la minute :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| sortie à la clôture du 4e jour, marchés de la source | 899 | -0,020 % | 0,044 % | -0,021 % | -0,3 | -0,176 % | -1,7 | -0,2 % | -2,1 % | +0,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| sortie à la clôture du 4e jour, tous les marchés | 986 | -0,027 % | 0,054 % | -0,042 % | -0,5 | -0,192 % | -1,9 | -0,5 % | -2,3 % | +0,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| sortie à la clôture du 4e jour, matières premières | 111 | -0,171 % | 0,057 % | -0,450 % | -2,4 | +0,083 % | +0,2 | -3,8 % | +0,9 % | -0,4 | ne tient pas |
+| sortie à la clôture du 4e jour, marchés de la source | 902 | -0,013 % | 0,044 % | -0,015 % | -0,2 | -0,168 % | -1,6 | -0,2 % | -2,1 % | +0,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| sortie à la clôture du 4e jour, tous les marchés | 989 | -0,020 % | 0,054 % | -0,036 % | -0,4 | -0,184 % | -1,8 | -0,4 % | -2,3 % | +0,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| sortie à la clôture du 4e jour, matières premières | 111 | -0,171 % | 0,057 % | -0,450 % | -2,4 | +0,083 % | +0,2 | -3,8 % | +0,9 % | -0,5 | ne tient pas |
 | sortie à la clôture du 4e jour, crypto | 87 | -0,102 % | 0,159 % | -0,255 % | -0,5 | -0,358 % | -0,9 | -2,7 % | -4,0 % | -0,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| sortie à la clôture du 4e jour, devises | 249 | -0,006 % | 0,018 % | -0,066 % | -2,2 | +0,032 % | +0,6 | -0,9 % | +0,4 % | +0,3 | ne tient pas |
-| sortie à la clôture du 4e jour, indices | 295 | -0,063 % | 0,016 % | -0,109 % | -2,2 | -0,047 % | -0,7 | -1,5 % | -0,8 % | -1,0 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| sortie à la clôture du 4e jour, actions | 244 | +0,086 % | 0,100 % | +0,290 % | +1,0 | -0,737 % | -2,3 | +3,1 % | -6,9 % | +0,6 | ne tient pas |
-| sortie à la clôture du 2e jour, marchés de la source | 906 | -0,012 % | 0,045 % | -0,007 % | -0,1 | -0,168 % | -2,0 | -0,1 % | -2,1 % | +0,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| sortie à la clôture du 2e jour, tous les marchés | 993 | -0,032 % | 0,055 % | -0,044 % | -0,6 | -0,189 % | -2,2 | -0,5 % | -2,3 % | -0,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| sortie à la clôture du 2e jour, matières premières | 112 | -0,020 % | 0,057 % | -0,225 % | -1,1 | +0,129 % | +0,4 | -1,9 % | +1,5 % | +0,2 | ne tient pas |
+| sortie à la clôture du 4e jour, devises | 249 | -0,004 % | 0,018 % | -0,062 % | -2,0 | +0,026 % | +0,5 | -0,8 % | +0,3 % | +0,3 | ne tient pas |
+| sortie à la clôture du 4e jour, indices | 296 | -0,057 % | 0,016 % | -0,102 % | -2,1 | -0,048 % | -0,7 | -1,4 % | -0,8 % | -0,8 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| sortie à la clôture du 4e jour, actions | 246 | +0,105 % | 0,100 % | +0,299 % | +1,1 | -0,693 % | -2,1 | +3,2 % | -6,6 % | +0,6 | ne tient pas |
+| sortie à la clôture du 2e jour, marchés de la source | 909 | -0,010 % | 0,045 % | -0,006 % | -0,1 | -0,165 % | -1,9 | -0,1 % | -2,1 % | +0,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| sortie à la clôture du 2e jour, tous les marchés | 996 | -0,030 % | 0,055 % | -0,043 % | -0,6 | -0,186 % | -2,2 | -0,5 % | -2,3 % | -0,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| sortie à la clôture du 2e jour, matières premières | 112 | -0,020 % | 0,057 % | -0,225 % | -1,0 | +0,129 % | +0,4 | -1,9 % | +1,5 % | +0,2 | ne tient pas |
 | sortie à la clôture du 2e jour, crypto | 87 | -0,241 % | 0,159 % | -0,425 % | -0,9 | -0,408 % | -1,1 | -4,5 % | -4,6 % | -0,6 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| sortie à la clôture du 2e jour, devises | 250 | -0,006 % | 0,018 % | -0,045 % | -2,0 | -0,001 % | -0,0 | -0,6 % | -0,0 % | +0,0 | perd même sans frais |
-| sortie à la clôture du 2e jour, indices | 295 | +0,023 % | 0,016 % | +0,005 % | +0,1 | +0,002 % | +0,0 | +0,1 % | +0,0 % | +0,8 | positive, sous la barre |
-| sortie à la clôture du 2e jour, actions | 249 | -0,056 % | 0,101 % | +0,101 % | +0,6 | -0,768 % | -3,2 | +1,1 % | -7,3 % | -0,2 | ne tient pas |
-| sortie à la clôture du 6e jour, marchés de la source | 896 | -0,064 % | 0,044 % | -0,069 % | -0,8 | -0,222 % | -2,0 | -0,8 % | -2,7 % | -0,5 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| sortie à la clôture du 6e jour, tous les marchés | 983 | -0,074 % | 0,054 % | -0,098 % | -1,0 | -0,230 % | -2,0 | -1,1 % | -2,8 % | -0,5 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| sortie à la clôture du 6e jour, matières premières | 111 | -0,229 % | 0,057 % | -0,566 % | -3,2 | +0,107 % | +0,3 | -4,7 % | +1,2 % | -0,7 | ne tient pas |
-| sortie à la clôture du 6e jour, crypto | 87 | -0,173 % | 0,159 % | -0,398 % | -0,8 | -0,313 % | -0,6 | -4,3 % | -3,5 % | -0,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| sortie à la clôture du 6e jour, devises | 246 | -0,016 % | 0,017 % | -0,085 % | -2,8 | +0,035 % | +0,6 | -1,1 % | +0,4 % | +0,1 | ne tient pas |
-| sortie à la clôture du 6e jour, indices | 295 | -0,135 % | 0,015 % | -0,174 % | -4,1 | -0,134 % | -2,3 | -2,4 % | -2,3 % | -3,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| sortie à la clôture du 6e jour, actions | 244 | +0,049 % | 0,100 % | +0,259 % | +0,8 | -0,803 % | -2,2 | +2,7 % | -7,5 % | +0,3 | ne tient pas |
+| sortie à la clôture du 2e jour, devises | 250 | -0,006 % | 0,018 % | -0,043 % | -1,9 | -0,006 % | -0,2 | -0,5 % | -0,1 % | +0,1 | perd même sans frais |
+| sortie à la clôture du 2e jour, indices | 296 | +0,027 % | 0,016 % | +0,008 % | +0,1 | +0,003 % | +0,0 | +0,1 % | +0,0 % | +0,9 | positive, sous la barre |
+| sortie à la clôture du 2e jour, actions | 251 | -0,053 % | 0,101 % | +0,099 % | +0,6 | -0,746 % | -3,0 | +1,1 % | -7,2 % | -0,2 | ne tient pas |
+| sortie à la clôture du 6e jour, marchés de la source | 899 | -0,050 % | 0,044 % | -0,054 % | -0,6 | -0,214 % | -1,9 | -0,6 % | -2,6 % | -0,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| sortie à la clôture du 6e jour, tous les marchés | 986 | -0,061 % | 0,054 % | -0,084 % | -0,9 | -0,222 % | -2,0 | -1,0 % | -2,7 % | -0,4 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| sortie à la clôture du 6e jour, matières premières | 111 | -0,229 % | 0,057 % | -0,566 % | -3,0 | +0,107 % | +0,3 | -4,7 % | +1,2 % | -0,8 | ne tient pas |
+| sortie à la clôture du 6e jour, crypto | 87 | -0,173 % | 0,159 % | -0,398 % | -0,8 | -0,313 % | -0,6 | -4,3 % | -3,5 % | -0,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| sortie à la clôture du 6e jour, devises | 246 | -0,014 % | 0,017 % | -0,081 % | -2,6 | +0,029 % | +0,5 | -1,0 % | +0,3 % | +0,2 | ne tient pas |
+| sortie à la clôture du 6e jour, indices | 296 | -0,129 % | 0,015 % | -0,167 % | -3,9 | -0,137 % | -2,3 | -2,3 % | -2,3 % | -2,8 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| sortie à la clôture du 6e jour, actions | 246 | +0,088 % | 0,101 % | +0,297 % | +1,0 | -0,759 % | -2,1 | +3,2 % | -7,2 % | +0,5 | ne tient pas |
 
 ### Turtle Soup Plus One
 
@@ -3047,13 +3047,13 @@ Cours à la minute :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| objectif à 4 fois le risque, marchés de la source | 415 | -0,012 % | 0,007 % | -0,005 % | -0,4 | -0,045 % | -3,2 | -1,1 % | -9,6 % | -1,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 4 fois le risque, tous les marchés | 1815 | -0,010 % | 0,017 % | -0,016 % | -1,6 | -0,049 % | -5,2 | -2,8 % | -9,0 % | -1,4 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 4 fois le risque, indices | 1588 | -0,003 % | 0,009 % | -0,007 % | -0,9 | -0,021 % | -2,7 | -1,3 % | -4,3 % | -0,6 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 4 fois le risque, actions | 227 | -0,063 % | 0,071 % | -0,077 % | -1,4 | -0,249 % | -4,5 | -8,7 % | -28,0 % | -1,4 | perd même sans frais |
-| objectif à 4 fois le risque, US30 (un des trois meilleurs marchés à la sélection) | 440 | +0,005 % | 0,004 % | +0,001 % | +0,1 | +0,001 % | +0,1 | +0,2 % | +0,2 % | +0,6 | positive, sous la barre |
-| objectif à 4 fois le risque, RTY (un des trois meilleurs marchés à la sélection) | 321 | +0,004 % | 0,020 % | -0,012 % | -0,6 | -0,025 % | -1,2 | -1,9 % | -4,3 % | +0,3 | perd, mangée par les frais |
-| objectif à 4 fois le risque, US500 (un des trois meilleurs marchés à la sélection) | 412 | -0,008 % | 0,006 % | -0,012 % | -1,4 | -0,016 % | -1,8 | -2,5 % | -3,4 % | -1,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 4 fois le risque, marchés de la source | 415 | -0,012 % | 0,007 % | -0,005 % | -0,3 | -0,046 % | -3,4 | -1,0 % | -10,1 % | -1,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 4 fois le risque, tous les marchés | 1815 | -0,010 % | 0,017 % | -0,014 % | -1,5 | -0,050 % | -5,2 | -2,6 % | -9,3 % | -1,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 4 fois le risque, indices | 1587 | -0,003 % | 0,009 % | -0,007 % | -1,0 | -0,021 % | -2,8 | -1,4 % | -4,4 % | -0,6 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 4 fois le risque, actions | 228 | -0,056 % | 0,071 % | -0,064 % | -1,1 | -0,253 % | -4,3 | -7,3 % | -29,0 % | -1,3 | perd même sans frais |
+| objectif à 4 fois le risque, US30 (un des trois meilleurs marchés à la sélection) | 440 | +0,005 % | 0,004 % | -0,001 % | -0,1 | +0,004 % | +0,3 | -0,1 % | +0,8 % | +0,6 | ne tient pas |
+| objectif à 4 fois le risque, RTY (un des trois meilleurs marchés à la sélection) | 321 | +0,003 % | 0,020 % | -0,013 % | -0,6 | -0,025 % | -1,2 | -2,0 % | -4,3 % | +0,2 | perd, mangée par les frais |
+| objectif à 4 fois le risque, US500 (un des trois meilleurs marchés à la sélection) | 411 | -0,008 % | 0,006 % | -0,012 % | -1,3 | -0,019 % | -2,2 | -2,3 % | -4,0 % | -1,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 
 ### Trou de 9 h 30 : entrée au milieu du trou, objectif à 4 fois le risque (bougies de 5 minutes)
 
@@ -3067,13 +3067,13 @@ Cours à la minute :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| objectif à 4 fois le risque, marchés de la source | 218 | -0,028 % | 0,007 % | -0,015 % | -0,6 | -0,068 % | -1,9 | -1,6 % | -8,5 % | -1,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 4 fois le risque, tous les marchés | 1061 | -0,020 % | 0,019 % | -0,034 % | -1,9 | -0,048 % | -1,9 | -3,6 % | -5,2 % | -1,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 4 fois le risque, indices | 907 | -0,014 % | 0,009 % | -0,019 % | -1,3 | -0,033 % | -1,6 | -2,1 % | -3,9 % | -1,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 4 fois le risque, actions | 154 | -0,054 % | 0,073 % | -0,112 % | -1,5 | -0,170 % | -1,3 | -9,5 % | -10,4 % | -0,7 | perd même sans frais |
-| objectif à 4 fois le risque, US30 (un des trois meilleurs marchés à la sélection) | 234 | -0,008 % | 0,004 % | -0,013 % | -0,7 | -0,011 % | -0,4 | -1,5 % | -1,2 % | -0,5 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 4 fois le risque, RTY (un des trois meilleurs marchés à la sélection) | 212 | -0,010 % | 0,020 % | -0,025 % | -0,7 | -0,039 % | -1,0 | -2,6 % | -4,5 % | -0,4 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 4 fois le risque, US500 (un des trois meilleurs marchés à la sélection) | 243 | -0,012 % | 0,006 % | -0,022 % | -1,2 | -0,011 % | -0,4 | -2,6 % | -1,3 % | -0,7 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 4 fois le risque, marchés de la source | 218 | -0,028 % | 0,007 % | -0,016 % | -0,6 | -0,066 % | -1,8 | -1,6 % | -8,2 % | -1,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 4 fois le risque, tous les marchés | 1062 | -0,019 % | 0,019 % | -0,033 % | -1,9 | -0,046 % | -1,8 | -3,5 % | -4,9 % | -1,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 4 fois le risque, indices | 908 | -0,013 % | 0,009 % | -0,018 % | -1,3 | -0,030 % | -1,5 | -2,0 % | -3,6 % | -1,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 4 fois le risque, actions | 154 | -0,054 % | 0,073 % | -0,112 % | -1,5 | -0,170 % | -1,3 | -9,5 % | -10,5 % | -0,8 | perd même sans frais |
+| objectif à 4 fois le risque, RTY (un des trois meilleurs marchés à la sélection) | 212 | -0,007 % | 0,020 % | -0,021 % | -0,6 | -0,037 % | -0,9 | -2,1 % | -4,2 % | -0,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 4 fois le risque, US30 (un des trois meilleurs marchés à la sélection) | 235 | -0,007 % | 0,004 % | -0,014 % | -0,7 | -0,004 % | -0,2 | -1,7 % | -0,5 % | -0,4 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 4 fois le risque, US500 (un des trois meilleurs marchés à la sélection) | 243 | -0,012 % | 0,006 % | -0,021 % | -1,2 | -0,011 % | -0,4 | -2,6 % | -1,4 % | -0,7 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 
 ### Tendance VWAP de Zarattini et Aziz : acheteur au-dessus du VWAP de la séance, vendeur dessous
 
@@ -3101,15 +3101,15 @@ Cours à la minute :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| VWAP pesé par le volume du courtier, marchés de la source | 8466 | +0,003 % | 0,008 % | -0,003 % | -1,0 | -0,006 % | -1,3 | -14,4 % | -28,0 % | +1,0 | perd, mangée par les frais |
-| VWAP pesé par le volume du courtier, tous les marchés | 27237 | +0,003 % | 0,007 % | -0,004 % | -1,9 | -0,004 % | -1,4 | -17,8 % | -18,5 % | +1,5 | perd, mangée par les frais |
-| sans pondération, marchés de la source | 8970 | +0,003 % | 0,008 % | -0,004 % | -1,2 | -0,006 % | -1,3 | -18,0 % | -29,2 % | +0,9 | perd, mangée par les frais |
-| sans pondération, tous les marchés | 28937 | +0,003 % | 0,007 % | -0,004 % | -2,1 | -0,004 % | -1,6 | -19,3 % | -21,9 % | +1,5 | perd, mangée par les frais |
-| bande morte de 0,1 % autour du VWAP (notre réglage), marchés de la source | 2239 | +0,008 % | 0,008 % | +0,003 % | +0,2 | -0,004 % | -0,2 | +3,5 % | -4,6 % | +0,7 | ne tient pas |
-| bande morte de 0,1 % autour du VWAP (notre réglage), tous les marchés | 5811 | +0,010 % | 0,007 % | +0,003 % | +0,3 | +0,003 % | +0,3 | +2,7 % | +3,4 % | +1,2 | positive, sous la barre |
-| bande morte de 0,1 % autour du VWAP (notre réglage), US500 (un des trois meilleurs marchés à la sélection) | 1661 | +0,016 % | 0,006 % | +0,008 % | +0,6 | +0,015 % | +0,8 | +6,6 % | +11,8 % | +1,5 | positive, sous la barre |
-| bande morte de 0,1 % autour du VWAP (notre réglage), DE40 (un des trois meilleurs marchés à la sélection) | 1911 | +0,006 % | 0,007 % | -0,002 % | -0,1 | +0,003 % | +0,2 | -1,8 % | +2,8 % | +0,5 | ne tient pas |
-| VWAP pesé par le volume du courtier, US500 (un des trois meilleurs marchés à la sélection) | 8234 | +0,003 % | 0,006 % | -0,004 % | -1,2 | -0,001 % | -0,3 | -14,6 % | -5,1 % | +1,4 | perd, mangée par les frais |
+| VWAP pesé par le volume du courtier, marchés de la source | 8477 | +0,003 % | 0,008 % | -0,004 % | -1,2 | -0,006 % | -1,2 | -17,0 % | -26,1 % | +0,9 | perd, mangée par les frais |
+| VWAP pesé par le volume du courtier, tous les marchés | 27304 | +0,003 % | 0,007 % | -0,004 % | -2,1 | -0,004 % | -1,4 | -19,1 % | -18,8 % | +1,4 | perd, mangée par les frais |
+| sans pondération, marchés de la source | 8977 | +0,002 % | 0,008 % | -0,005 % | -1,4 | -0,006 % | -1,3 | -20,3 % | -28,4 % | +0,8 | perd, mangée par les frais |
+| sans pondération, tous les marchés | 29006 | +0,002 % | 0,007 % | -0,004 % | -2,2 | -0,004 % | -1,6 | -20,5 % | -22,2 % | +1,3 | perd, mangée par les frais |
+| bande morte de 0,1 % autour du VWAP (notre réglage), marchés de la source | 2234 | +0,008 % | 0,008 % | +0,002 % | +0,1 | -0,003 % | -0,2 | +1,8 % | -3,8 % | +0,6 | ne tient pas |
+| bande morte de 0,1 % autour du VWAP (notre réglage), tous les marchés | 5804 | +0,009 % | 0,007 % | +0,002 % | +0,2 | +0,003 % | +0,2 | +1,8 % | +3,0 % | +1,1 | positive, sous la barre |
+| bande morte de 0,1 % autour du VWAP (notre réglage), US500 (un des trois meilleurs marchés à la sélection) | 1663 | +0,014 % | 0,006 % | +0,006 % | +0,4 | +0,013 % | +0,7 | +4,8 % | +10,1 % | +1,3 | positive, sous la barre |
+| bande morte de 0,1 % autour du VWAP (notre réglage), DE40 (un des trois meilleurs marchés à la sélection) | 1907 | +0,006 % | 0,007 % | -0,001 % | -0,1 | +0,003 % | +0,2 | -1,3 % | +2,6 % | +0,5 | ne tient pas |
+| VWAP pesé par le volume du courtier, US500 (un des trois meilleurs marchés à la sélection) | 8256 | +0,003 % | 0,006 % | -0,004 % | -1,4 | -0,001 % | -0,4 | -16,4 % | -5,6 % | +1,3 | perd, mangée par les frais |
 
 ### Supertrend (ATR 10, multiplicateur 3) : toujours en position, retournée à chaque signal
 
@@ -3399,11 +3399,11 @@ Cours à la minute :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| CrossTrade : bougie de rejet sur la bande, stop à 1 ATR, marchés de la source | 401 | -0,018 % | 0,007 % | -0,028 % | -1,8 | -0,016 % | -0,7 | -3,1 % | -1,3 % | -1,3 | perd même sans frais |
-| conventions usuelles : ordre sur la bande, stop à 3 écarts-types, marchés de la source | 6151 | -0,011 % | 0,007 % | -0,020 % | -3,8 | -0,012 % | -1,8 | -31,1 % | -17,9 % | -2,5 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| CrossTrade : bougie de rejet sur la bande, stop à 1 ATR, US500 (un des trois meilleurs marchés à la sélection) | 221 | -0,013 % | 0,006 % | -0,021 % | -1,3 | -0,015 % | -0,6 | -2,5 % | -1,4 % | -0,9 | perd même sans frais |
-| CrossTrade : bougie de rejet sur la bande, stop à 1 ATR, US100 (un des trois meilleurs marchés à la sélection) | 180 | -0,024 % | 0,008 % | -0,036 % | -1,5 | -0,019 % | -0,5 | -3,7 % | -1,2 % | -1,1 | perd même sans frais |
-| conventions usuelles : ordre sur la bande, stop à 3 écarts-types, US100 (un des trois meilleurs marchés à la sélection) | 2890 | -0,011 % | 0,007 % | -0,020 % | -3,1 | -0,013 % | -1,4 | -30,3 % | -18,3 % | -2,0 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| CrossTrade : bougie de rejet sur la bande, stop à 1 ATR, marchés de la source | 399 | -0,017 % | 0,007 % | -0,026 % | -1,6 | -0,017 % | -0,7 | -2,9 % | -1,4 % | -1,3 | perd même sans frais |
+| conventions usuelles : ordre sur la bande, stop à 3 écarts-types, marchés de la source | 6152 | -0,010 % | 0,007 % | -0,019 % | -3,6 | -0,013 % | -2,0 | -29,6 % | -19,5 % | -2,4 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| CrossTrade : bougie de rejet sur la bande, stop à 1 ATR, US500 (un des trois meilleurs marchés à la sélection) | 220 | -0,012 % | 0,006 % | -0,020 % | -1,2 | -0,012 % | -0,5 | -2,4 % | -1,2 % | -0,9 | perd même sans frais |
+| CrossTrade : bougie de rejet sur la bande, stop à 1 ATR, US100 (un des trois meilleurs marchés à la sélection) | 179 | -0,023 % | 0,007 % | -0,033 % | -1,4 | -0,024 % | -0,6 | -3,4 % | -1,6 % | -1,1 | perd même sans frais |
+| conventions usuelles : ordre sur la bande, stop à 3 écarts-types, US100 (un des trois meilleurs marchés à la sélection) | 2890 | -0,010 % | 0,007 % | -0,019 % | -2,9 | -0,015 % | -1,7 | -28,2 % | -21,3 % | -1,9 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 
 ### Bitcoin : quatre baisses de suite entre ses moyennes 50 et 100 jours, tenu 7 jours
 
@@ -3566,17 +3566,17 @@ Cours à la minute :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 11 h à 23 h 45 UTC, tous les jours, marchés de la source | 729 | -0,054 % | 0,072 % | -0,157 % | -1,1 | -0,249 % | -1,6 | -57,4 % | -90,6 % | -0,1 | perd même sans frais |
-| 11 h à 23 h 45 UTC, tous les jours, tous les marchés | 1459 | -0,048 % | 0,066 % | -0,144 % | -1,2 | -0,241 % | -1,9 | -52,6 % | -87,6 % | -0,0 | perd même sans frais |
-| seulement si le plus haut du jour dépasse de 0,75 % celui de la veille, marchés de la source | 126 | -0,036 % | 0,070 % | -0,079 % | -0,3 | -0,441 % | -1,1 | -5,6 % | -20,5 % | -0,1 | perd même sans frais |
-| seulement si le plus haut du jour dépasse de 0,75 % celui de la veille, tous les marchés | 210 | +0,045 % | 0,066 % | -0,066 % | -0,3 | -0,128 % | -0,4 | -3,8 % | -5,7 % | +0,4 | perd, mangée par les frais |
-| contrôle : vente à découvert de 0 h à 11 h UTC (version de 2021), marchés de la source | 729 | +0,017 % | 0,072 % | -0,074 % | -0,8 | -0,017 % | -0,2 | -27,1 % | -6,3 % | -0,2 | perd, mangée par les frais |
-| contrôle : vente à découvert de 0 h à 11 h UTC (version de 2021), tous les marchés | 1458 | +0,026 % | 0,066 % | -0,058 % | -0,8 | -0,004 % | -0,0 | -21,1 % | -1,4 % | -0,1 | perd, mangée par les frais |
-| 11 h à 21 h 30 UTC, avant la nuit financée (notre réglage), marchés de la source | 729 | -0,052 % | 0,072 % | -0,163 % | -1,1 | -0,045 % | -0,3 | -59,7 % | -16,6 % | -0,2 | perd même sans frais |
-| 11 h à 21 h 30 UTC, avant la nuit financée (notre réglage), tous les marchés | 1459 | -0,043 % | 0,066 % | -0,128 % | -1,1 | -0,070 % | -0,6 | -46,7 % | -25,4 % | -0,1 | perd même sans frais |
-| seulement si le plus haut du jour dépasse de 0,75 % celui de la veille, BTCUSD (un des trois meilleurs marchés à la sélection) | 84 | +0,166 % | 0,061 % | -0,045 % | -0,2 | +0,218 % | +0,7 | -1,9 % | +9,1 % | +1,3 | ne tient pas |
-| contrôle : vente à découvert de 0 h à 11 h UTC (version de 2021), BTCUSD (un des trois meilleurs marchés à la sélection) | 729 | +0,035 % | 0,060 % | -0,041 % | -0,7 | +0,010 % | +0,1 | -15,1 % | +3,5 % | +0,0 | ne tient pas |
-| 11 h à 21 h 30 UTC, avant la nuit financée (notre réglage), BTCUSD (un des trois meilleurs marchés à la sélection) | 730 | -0,033 % | 0,060 % | -0,093 % | -1,0 | -0,094 % | -0,9 | -33,8 % | -34,3 % | +0,0 | perd même sans frais |
+| 11 h à 23 h 45 UTC, tous les jours, marchés de la source | 730 | -0,046 % | 0,072 % | -0,173 % | -1,2 | -0,191 % | -1,2 | -63,2 % | -69,7 % | -0,1 | perd même sans frais |
+| 11 h à 23 h 45 UTC, tous les jours, tous les marchés | 1460 | -0,042 % | 0,066 % | -0,158 % | -1,4 | -0,192 % | -1,5 | -57,8 % | -70,0 % | -0,0 | perd même sans frais |
+| seulement si le plus haut du jour dépasse de 0,75 % celui de la veille, marchés de la source | 126 | -0,026 % | 0,070 % | -0,068 % | -0,2 | -0,446 % | -1,0 | -4,9 % | -20,0 % | -0,1 | perd même sans frais |
+| seulement si le plus haut du jour dépasse de 0,75 % celui de la veille, tous les marchés | 210 | +0,054 % | 0,066 % | -0,060 % | -0,3 | -0,111 % | -0,3 | -3,5 % | -4,7 % | +0,4 | perd, mangée par les frais |
+| contrôle : vente à découvert de 0 h à 11 h UTC (version de 2021), marchés de la source | 729 | +0,015 % | 0,072 % | -0,082 % | -0,8 | -0,005 % | -0,0 | -29,9 % | -1,8 % | -0,2 | perd, mangée par les frais |
+| contrôle : vente à découvert de 0 h à 11 h UTC (version de 2021), tous les marchés | 1458 | +0,024 % | 0,066 % | -0,063 % | -0,8 | +0,000 % | +0,0 | -22,8 % | +0,1 % | -0,1 | ne tient pas |
+| 11 h à 21 h 30 UTC, avant la nuit financée (notre réglage), marchés de la source | 730 | -0,055 % | 0,072 % | -0,173 % | -1,2 | -0,033 % | -0,2 | -63,1 % | -12,0 % | -0,2 | perd même sans frais |
+| 11 h à 21 h 30 UTC, avant la nuit financée (notre réglage), tous les marchés | 1460 | -0,044 % | 0,066 % | -0,137 % | -1,2 | -0,054 % | -0,4 | -50,1 % | -19,5 % | -0,2 | perd même sans frais |
+| seulement si le plus haut du jour dépasse de 0,75 % celui de la veille, BTCUSD (un des trois meilleurs marchés à la sélection) | 84 | +0,174 % | 0,060 % | -0,048 % | -0,2 | +0,262 % | +0,8 | -2,1 % | +10,6 % | +1,3 | ne tient pas |
+| contrôle : vente à découvert de 0 h à 11 h UTC (version de 2021), BTCUSD (un des trois meilleurs marchés à la sélection) | 729 | +0,032 % | 0,059 % | -0,043 % | -0,7 | +0,005 % | +0,1 | -15,7 % | +2,0 % | +0,0 | ne tient pas |
+| 11 h à 21 h 30 UTC, avant la nuit financée (notre réglage), BTCUSD (un des trois meilleurs marchés à la sélection) | 730 | -0,033 % | 0,059 % | -0,101 % | -1,1 | -0,074 % | -0,7 | -37,0 % | -27,0 % | -0,0 | perd même sans frais |
 
 ### Neuf canaux de clôtures sur les cryptos, stop suiveur au milieu du canal
 
@@ -4245,15 +4245,15 @@ Cours à la minute :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| version 1 : RSI(2) sous 5, moyenne 200, stop 0,15 %, marchés de la source | 780 | +0,010 % | 0,008 % | +0,003 % | +0,3 | -0,001 % | -0,1 | +1,0 % | -0,6 % | +1,4 | ne tient pas |
-| version 1 : RSI(2) sous 5, moyenne 200, stop 0,15 %, tous les marchés | 7645 | +0,003 % | 0,016 % | -0,014 % | -3,4 | -0,011 % | -2,1 | -5,2 % | -4,6 % | +0,8 | perd, mangée par les frais |
-| version 2 : trois RSI(2) sous 10, stop 0,15 %, marchés de la source | 329 | +0,026 % | 0,008 % | +0,021 % | +1,1 | +0,009 % | +0,6 | +3,5 % | +1,4 % | +1,6 | positive, sous la barre |
-| version 2 : trois RSI(2) sous 10, stop 0,15 %, tous les marchés | 3214 | +0,007 % | 0,016 % | -0,005 % | -0,7 | -0,017 % | -2,2 | -0,8 % | -3,0 % | +1,1 | perd, mangée par les frais |
-| version 3 : RSI(2) sous 5, moyenne 50, stop 1 %, marchés de la source | 340 | +0,006 % | 0,008 % | +0,006 % | +0,3 | -0,027 % | -1,0 | +1,1 % | -4,3 % | +0,3 | ne tient pas |
-| version 3 : RSI(2) sous 5, moyenne 50, stop 1 %, tous les marchés | 3501 | +0,001 % | 0,021 % | -0,025 % | -2,0 | -0,016 % | -1,1 | -4,2 % | -3,0 % | +0,1 | perd, mangée par les frais |
-| version 2 : trois RSI(2) sous 10, stop 0,15 %, US100 (un des trois meilleurs marchés à la sélection) | 369 | +0,021 % | 0,008 % | +0,027 % | +1,4 | -0,013 % | -0,7 | +4,8 % | -2,7 % | +1,2 | ne tient pas |
-| version 2 : trois RSI(2) sous 10, stop 0,15 %, US30 (un des trois meilleurs marchés à la sélection) | 351 | +0,002 % | 0,005 % | +0,011 % | +0,7 | -0,027 % | -2,2 | +1,8 % | -5,4 % | +0,0 | ne tient pas |
-| version 2 : trois RSI(2) sous 10, stop 0,15 %, UK100 (un des trois meilleurs marchés à la sélection) | 282 | +0,010 % | 0,020 % | +0,010 % | +0,6 | -0,037 % | -2,8 | +1,2 % | -6,5 % | +0,9 | ne tient pas |
+| version 1 : RSI(2) sous 5, moyenne 200, stop 0,15 %, marchés de la source | 780 | +0,010 % | 0,008 % | +0,003 % | +0,4 | -0,002 % | -0,2 | +1,2 % | -0,9 % | +1,3 | ne tient pas |
+| version 1 : RSI(2) sous 5, moyenne 200, stop 0,15 %, tous les marchés | 7643 | +0,003 % | 0,016 % | -0,014 % | -3,4 | -0,012 % | -2,2 | -5,3 % | -4,8 % | +0,7 | perd, mangée par les frais |
+| version 2 : trois RSI(2) sous 10, stop 0,15 %, marchés de la source | 329 | +0,026 % | 0,008 % | +0,023 % | +1,2 | +0,007 % | +0,5 | +3,7 % | +1,2 % | +1,7 | positive, sous la barre |
+| version 2 : trois RSI(2) sous 10, stop 0,15 %, tous les marchés | 3214 | +0,007 % | 0,016 % | -0,005 % | -0,6 | -0,017 % | -2,3 | -0,7 % | -3,1 % | +1,1 | perd, mangée par les frais |
+| version 3 : RSI(2) sous 5, moyenne 50, stop 1 %, marchés de la source | 343 | +0,005 % | 0,008 % | +0,005 % | +0,3 | -0,028 % | -1,0 | +0,9 % | -4,5 % | +0,2 | ne tient pas |
+| version 3 : RSI(2) sous 5, moyenne 50, stop 1 %, tous les marchés | 3504 | +0,001 % | 0,021 % | -0,025 % | -2,0 | -0,019 % | -1,4 | -4,2 % | -3,7 % | -0,0 | perd, mangée par les frais |
+| version 2 : trois RSI(2) sous 10, stop 0,15 %, US100 (un des trois meilleurs marchés à la sélection) | 369 | +0,021 % | 0,008 % | +0,028 % | +1,4 | -0,015 % | -0,7 | +5,0 % | -3,0 % | +1,3 | ne tient pas |
+| version 2 : trois RSI(2) sous 10, stop 0,15 %, US30 (un des trois meilleurs marchés à la sélection) | 351 | +0,003 % | 0,005 % | +0,012 % | +0,8 | -0,027 % | -2,1 | +2,0 % | -5,4 % | +0,1 | ne tient pas |
+| version 2 : trois RSI(2) sous 10, stop 0,15 %, UK100 (un des trois meilleurs marchés à la sélection) | 283 | +0,011 % | 0,020 % | +0,010 % | +0,7 | -0,037 % | -2,7 | +1,2 % | -6,6 % | +0,9 | ne tient pas |
 
 ### VIX Fix de Larry Williams : un VIX refait à partir des cours
 
@@ -4571,19 +4571,19 @@ Cours à la minute :
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | emploi, ISM et PIB, marchés de la source | 66 | +0,005 % | 0,007 % | -0,081 % | -0,7 | +0,054 % | +0,4 | -2,6 % | +1,9 % | -0,3 | ne tient pas |
-| emploi, ISM et PIB, tous les marchés | 132 | +0,015 % | 0,007 % | -0,065 % | -0,5 | +0,053 % | +0,3 | -2,1 % | +1,9 % | -0,1 | ne tient pas |
+| emploi, ISM et PIB, tous les marchés | 132 | +0,015 % | 0,007 % | -0,065 % | -0,5 | +0,053 % | +0,3 | -2,0 % | +1,9 % | -0,1 | ne tient pas |
 | emploi seul, marchés de la source | 22 | -0,064 % | 0,007 % | -0,177 % | -0,7 | +0,051 % | +0,4 | -1,9 % | +0,6 % | -0,5 | trop peu de trades |
-| emploi seul, tous les marchés | 44 | -0,046 % | 0,007 % | -0,176 % | -0,6 | +0,099 % | +0,4 | -1,9 % | +1,2 % | -0,3 | trop peu de trades |
-| ISM seul, marchés de la source | 22 | -0,051 % | 0,006 % | -0,276 % | -1,5 | +0,201 % | +1,1 | -2,9 % | +2,4 % | -0,6 | trop peu de trades |
-| ISM seul, tous les marchés | 44 | -0,063 % | 0,007 % | -0,257 % | -1,3 | +0,133 % | +0,6 | -2,7 % | +1,6 % | -0,7 | trop peu de trades |
+| emploi seul, tous les marchés | 44 | -0,046 % | 0,007 % | -0,176 % | -0,6 | +0,099 % | +0,4 | -1,8 % | +1,2 % | -0,3 | trop peu de trades |
+| ISM seul, marchés de la source | 22 | -0,051 % | 0,006 % | -0,276 % | -1,4 | +0,201 % | +1,0 | -2,9 % | +2,4 % | -0,7 | trop peu de trades |
+| ISM seul, tous les marchés | 44 | -0,063 % | 0,007 % | -0,257 % | -1,2 | +0,133 % | +0,5 | -2,7 % | +1,6 % | -0,7 | trop peu de trades |
 | PIB seul, marchés de la source | 23 | +0,088 % | 0,007 % | +0,138 % | +1,2 | -0,091 % | -0,3 | +1,6 % | -1,1 % | +0,5 | trop peu de trades |
-| PIB seul, tous les marchés | 46 | +0,109 % | 0,007 % | +0,161 % | +1,2 | -0,072 % | -0,2 | +1,8 % | -0,9 % | +0,5 | trop peu de trades |
+| PIB seul, tous les marchés | 46 | +0,109 % | 0,007 % | +0,161 % | +1,1 | -0,072 % | -0,2 | +1,8 % | -0,9 % | +0,5 | trop peu de trades |
 | emploi, ISM et PIB après une montée du VIX sur six jours, marchés de la source | 15 | -0,061 % | 0,007 % | -0,116 % | -0,3 | -0,048 % | -0,1 | -0,9 % | -0,4 % | -0,1 | trop peu de trades |
-| emploi, ISM et PIB après une montée du VIX sur six jours, tous les marchés | 30 | +0,041 % | 0,007 % | -0,105 % | -0,3 | +0,236 % | +0,4 | -0,8 % | +1,8 % | +0,2 | trop peu de trades |
-| contrôle : les nuits sans annonce, marchés de la source | 393 | +0,046 % | 0,007 % | -0,019 % | -0,5 | +0,055 % | +1,1 | -3,8 % | +10,7 % | +0,8 | ne tient pas |
-| contrôle : les nuits sans annonce, tous les marchés | 786 | +0,048 % | 0,007 % | -0,012 % | -0,3 | +0,046 % | +0,7 | -2,4 % | +9,0 % | +0,6 | ne tient pas |
-| contrôle : les nuits sans annonce, US100 (un des trois meilleurs marchés à la sélection) | 393 | +0,050 % | 0,007 % | -0,005 % | -0,1 | +0,037 % | +0,4 | -1,0 % | +7,3 % | +0,4 | ne tient pas |
-| emploi, ISM et PIB, US100 (un des trois meilleurs marchés à la sélection) | 66 | +0,026 % | 0,007 % | -0,049 % | -0,4 | +0,053 % | +0,2 | -1,5 % | +1,9 % | -0,0 | ne tient pas |
+| emploi, ISM et PIB après une montée du VIX sur six jours, tous les marchés | 30 | +0,041 % | 0,007 % | -0,105 % | -0,3 | +0,236 % | +0,3 | -0,8 % | +1,8 % | +0,2 | trop peu de trades |
+| contrôle : les nuits sans annonce, marchés de la source | 393 | +0,045 % | 0,007 % | -0,018 % | -0,4 | +0,048 % | +1,0 | -3,5 % | +9,6 % | +0,7 | ne tient pas |
+| contrôle : les nuits sans annonce, tous les marchés | 786 | +0,047 % | 0,007 % | -0,010 % | -0,2 | +0,038 % | +0,6 | -2,0 % | +7,6 % | +0,5 | ne tient pas |
+| contrôle : les nuits sans annonce, US100 (un des trois meilleurs marchés à la sélection) | 393 | +0,048 % | 0,007 % | -0,003 % | -0,1 | +0,028 % | +0,3 | -0,6 % | +5,6 % | +0,3 | ne tient pas |
+| emploi, ISM et PIB, US100 (un des trois meilleurs marchés à la sélection) | 66 | +0,026 % | 0,007 % | -0,049 % | -0,4 | +0,053 % | +0,2 | -1,5 % | +1,9 % | +0,0 | ne tient pas |
 
 ### Veille de BCE sur les indices européens
 
@@ -4652,7 +4652,7 @@ Cours à la minute :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| achat de 3 h à 9 h 55, marchés de la source | 124 | +0,013 % | 0,007 % | +0,004 % | +0,2 | -0,014 % | -0,6 | +0,3 % | -0,9 % | +0,9 | ne tient pas |
-| vente de 9 h 55 à midi si l'achat gagnait à 9 h, marchés de la source | 62 | +0,031 % | 0,007 % | +0,030 % | +1,4 | +0,011 % | +0,4 | +0,9 % | +0,4 % | +1,9 | positive, sous la barre |
-| script : vente de 9 h 55 à 10 h 20, stop à 0,15 %, marchés de la source | 139 | +0,037 % | 0,007 % | +0,030 % | +2,9 | +0,029 % | +2,5 | +2,1 % | +2,1 % | +4,7 | positive, sous la barre |
-| contrôle : achat de 3 h à 9 h 55 les autres jours, marchés de la source | 271 | +0,014 % | 0,007 % | -0,011 % | -0,5 | +0,016 % | +0,9 | -1,4 % | +2,2 % | +1,1 | ne tient pas |
+| achat de 3 h à 9 h 55, marchés de la source | 124 | +0,016 % | 0,007 % | +0,009 % | +0,4 | -0,015 % | -0,6 | +0,5 % | -1,0 % | +1,1 | ne tient pas |
+| vente de 9 h 55 à midi si l'achat gagnait à 9 h, marchés de la source | 62 | +0,029 % | 0,007 % | +0,033 % | +1,5 | +0,000 % | +0,0 | +1,0 % | +0,0 % | +1,8 | positive, sous la barre |
+| script : vente de 9 h 55 à 10 h 20, stop à 0,15 %, marchés de la source | 139 | +0,037 % | 0,007 % | +0,031 % | +2,9 | +0,027 % | +2,2 | +2,1 % | +1,9 % | +4,6 | positive, sous la barre |
+| contrôle : achat de 3 h à 9 h 55 les autres jours, marchés de la source | 270 | +0,013 % | 0,007 % | -0,008 % | -0,4 | +0,012 % | +0,6 | -1,1 % | +1,6 % | +1,1 | ne tient pas |

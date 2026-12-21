@@ -57,7 +57,7 @@ Le workflow « Audit du compte démo », case « protections » cochée, montre 
 
 ## Limites connues
 
-- La perte du jour compte en entier le résultat latent des positions ouvertes. Une position gardée plusieurs jours pèserait donc chaque jour de tout son résultat depuis l'ouverture. Les bots ferment tout chaque soir : le cas ne se présente pas aujourd'hui.
+- La perte du jour compte en entier le résultat latent des positions ouvertes. Une position gardée plusieurs jours pèserait donc chaque jour de tout son résultat depuis l'ouverture. Le bot complet ferme tout chaque soir ; l'explorateur, lui, garde des positions la nuit depuis le 12 décembre.
 - Le cours figé se juge sur les lectures du bot : chaque minute pour l'explorateur, à chaque décision (30 minutes) pour le bot complet.
 - La règle de zone de bruit de l'US Tech 100 gagne surtout les jours d'annonce (`fast/RESULTATS-idees.md`, section 4). La protection ne coupe que la fenêtre autour de l'annonce, pas la journée : inflation et emploi tombent à 14 h 30, avant l'ouverture de New York.
 - Les tests couvrent chaque règle avec un faux compte. La lecture du vrai compte démo a été vérifiée le 11 décembre à 10 h sur les deux comptes (31 positions et 17 résultats lus sur celui de l'explorateur). Le mode « on » n'a jamais tourné.

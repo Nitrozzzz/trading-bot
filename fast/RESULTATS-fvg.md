@@ -1,6 +1,6 @@
 # La façon d'acheter de la vidéo @luxalgo, mise en règle et mesurée
 
-Vidéo envoyée par Ben le 12 décembre 2026 : sur l'or en bougies d'une minute, l'assistant trace des niveaux puis un achat. Ce fichier est écrit par `python -m fast.fvg`. Aucun ordre n'est passé.
+Vidéo envoyée par Ben le 12 décembre 2026 : sur l'or en bougies d'une minute, l'assistant trace des niveaux puis un achat. Ce fichier est écrit par `python -m fast.fvg --minute`. Aucun ordre n'est passé.
 
 ## La règle
 
@@ -61,94 +61,94 @@ Par classe d'actifs :
 
 ## Bougies de 1, 5 et 15 minutes, cours à la minute du rejeu
 
-43 marchés, du 12/09/2026 au 12/12/2026, jour, nuit et week-end : 132891 trades. Périodes : première et deuxième moitié.
+43 marchés, du 12/12/2024 au 12/12/2026, jour, nuit et week-end : 1116379 trades. Périodes : première et deuxième moitié.
 
 | Version | Bougie | Trades | Essais | Net moyen | Avant frais | Écart payé | Gagnants | Gain en risques | t | 1re moitié | 2e moitié | Verdict |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| balayage, trou, objectif au sommet | 15 min | 3690 | 2309 | -0,033 % | +0,023 % | 0,056 % | 35 % | -0,07 | -0,8 | -0,040 % | -0,027 % | rien de net |
-| trou seul, objectif 2 fois le risque | 15 min | 5204 | 2927 | -0,022 % | +0,053 % | 0,075 % | 40 % | -0,05 | -1,2 | -0,052 % | +0,007 % | rien de net |
-| balayage, trou, objectif 2 fois le risque | 15 min | 4388 | 2605 | -0,025 % | +0,040 % | 0,065 % | 38 % | -0,06 | -1,3 | -0,047 % | -0,004 % | rien de net |
-| balayage, trou, objectif 2 fois le risque | 5 min | 9938 | 4364 | -0,018 % | +0,031 % | 0,050 % | 37 % | -0,08 | -3,0 | -0,014 % | -0,022 % | à couper |
-| trou seul, objectif 2 fois le risque | 5 min | 11762 | 4734 | -0,036 % | +0,019 % | 0,055 % | 38 % | -0,08 | -4,1 | -0,037 % | -0,036 % | à couper |
-| balayage, trou, objectif au sommet | 5 min | 8262 | 4033 | -0,036 % | +0,004 % | 0,040 % | 33 % | -0,11 | -4,3 | -0,033 % | -0,039 % | à couper |
-| trou seul, objectif 2 fois le risque | 1 min | 36694 | 6281 | -0,026 % | +0,010 % | 0,036 % | 38 % | -0,12 | -7,2 | -0,024 % | -0,028 % | à couper |
-| balayage, trou, objectif 2 fois le risque | 1 min | 29741 | 6009 | -0,025 % | +0,007 % | 0,032 % | 36 % | -0,12 | -7,3 | -0,021 % | -0,029 % | à couper |
-| balayage, trou, objectif au sommet | 1 min | 23212 | 5747 | -0,024 % | +0,002 % | 0,026 % | 33 % | -0,15 | -8,5 | -0,019 % | -0,027 % | à couper |
+| balayage, trou, objectif au sommet | 15 min | 30042 | 19106 | -0,003 % | +0,046 % | 0,049 % | 36 % | -0,05 | -0,0 | +0,002 % | -0,008 % | rien de net |
+| balayage, trou, objectif 2 fois le risque | 15 min | 35536 | 21346 | +0,000 % | +0,055 % | 0,055 % | 39 % | -0,04 | -1,0 | +0,002 % | -0,002 % | rien de net |
+| trou seul, objectif 2 fois le risque | 15 min | 42213 | 23748 | +0,003 % | +0,064 % | 0,061 % | 40 % | -0,03 | -1,0 | +0,005 % | +0,002 % | rien de net |
+| balayage, trou, objectif 2 fois le risque | 5 min | 80874 | 35635 | -0,018 % | +0,025 % | 0,043 % | 37 % | -0,08 | -6,7 | -0,022 % | -0,014 % | à couper |
+| trou seul, objectif 2 fois le risque | 5 min | 95126 | 38322 | -0,015 % | +0,032 % | 0,048 % | 39 % | -0,07 | -7,3 | -0,013 % | -0,018 % | à couper |
+| balayage, trou, objectif au sommet | 5 min | 68339 | 33160 | -0,024 % | +0,014 % | 0,038 % | 34 % | -0,10 | -8,7 | -0,022 % | -0,026 % | à couper |
+| balayage, trou, objectif 2 fois le risque | 1 min | 253550 | 49424 | -0,022 % | +0,010 % | 0,032 % | 36 % | -0,13 | -23,0 | -0,019 % | -0,024 % | à couper |
+| balayage, trou, objectif au sommet | 1 min | 198669 | 47184 | -0,021 % | +0,006 % | 0,028 % | 33 % | -0,14 | -23,8 | -0,020 % | -0,023 % | à couper |
+| trou seul, objectif 2 fois le risque | 1 min | 312030 | 51667 | -0,024 % | +0,011 % | 0,035 % | 38 % | -0,13 | -24,8 | -0,024 % | -0,025 % | à couper |
 
 Par classe d'actifs :
 
 | Version | Bougie | Classe | Trades | Essais | Net moyen | Avant frais | Écart payé | Gagnants | Gain en risques | t | 1re moitié | 2e moitié | Verdict |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| balayage, trou, objectif 2 fois le risque | 5 min | Indices | 3514 | 2178 | +0,010 % | +0,024 % | 0,014 % | 38 % | -0,02 | +1,5 | +0,009 % | +0,011 % | rien de net |
-| trou seul, objectif 2 fois le risque | 5 min | Indices | 3814 | 2369 | +0,014 % | +0,028 % | 0,014 % | 41 % | +0,00 | +1,5 | -0,001 % | +0,028 % | rien de net |
-| balayage, trou, objectif au sommet | 15 min | Indices | 1200 | 847 | +0,010 % | +0,025 % | 0,015 % | 34 % | -0,06 | +0,9 | -0,019 % | +0,039 % | rien de net |
-| trou seul, objectif 2 fois le risque | 15 min | Indices | 1461 | 1035 | +0,019 % | +0,034 % | 0,015 % | 42 % | -0,02 | +0,4 | -0,008 % | +0,046 % | rien de net |
-| balayage, trou, objectif 2 fois le risque | 15 min | Indices | 1339 | 946 | +0,013 % | +0,027 % | 0,015 % | 38 % | -0,05 | +0,4 | -0,021 % | +0,047 % | rien de net |
-| trou seul, objectif 2 fois le risque | 15 min | Matières premières | 866 | 754 | +0,032 % | +0,105 % | 0,073 % | 43 % | +0,04 | +0,3 | -0,027 % | +0,090 % | rien de net |
-| balayage, trou, objectif au sommet | 15 min | Matières premières | 637 | 539 | +0,024 % | +0,081 % | 0,057 % | 38 % | +0,01 | +0,3 | +0,068 % | -0,015 % | rien de net |
-| balayage, trou, objectif 2 fois le risque | 15 min | Matières premières | 748 | 653 | +0,031 % | +0,099 % | 0,068 % | 40 % | +0,01 | +0,2 | +0,030 % | +0,032 % | rien de net |
-| trou seul, objectif 2 fois le risque | 15 min | Actions | 1080 | 816 | -0,073 % | +0,110 % | 0,183 % | 39 % | -0,10 | -0,6 | -0,139 % | -0,014 % | rien de net |
-| balayage, trou, objectif au sommet | 5 min | Indices | 3183 | 2005 | -0,006 % | +0,008 % | 0,013 % | 34 % | -0,06 | -0,6 | -0,004 % | -0,007 % | rien de net |
-| balayage, trou, objectif 2 fois le risque | 5 min | Matières premières | 1789 | 1432 | -0,002 % | +0,054 % | 0,056 % | 38 % | -0,03 | -0,7 | +0,017 % | -0,019 % | rien de net |
-| balayage, trou, objectif au sommet | 15 min | Crypto | 314 | 266 | -0,071 % | +0,052 % | 0,123 % | 37 % | -0,08 | -0,8 | -0,201 % | +0,057 % | rien de net |
-| trou seul, objectif 2 fois le risque | 15 min | Crypto | 493 | 409 | -0,115 % | +0,069 % | 0,184 % | 40 % | -0,08 | -0,8 | -0,132 % | -0,101 % | rien de net |
-| trou seul, objectif 2 fois le risque | 1 min | Indices | 15337 | 5067 | -0,004 % | +0,008 % | 0,013 % | 40 % | -0,07 | -0,9 | -0,007 % | -0,002 % | rien de net |
-| balayage, trou, objectif 2 fois le risque | 15 min | Crypto | 382 | 329 | -0,107 % | +0,046 % | 0,153 % | 37 % | -0,08 | -0,9 | -0,188 % | -0,032 % | rien de net |
-| balayage, trou, objectif au sommet | 15 min | Devises | 961 | 790 | -0,010 % | +0,003 % | 0,012 % | 33 % | -0,09 | -1,1 | -0,013 % | -0,007 % | rien de net |
-| balayage, trou, objectif 2 fois le risque | 1 min | Indices | 13792 | 4840 | -0,007 % | +0,006 % | 0,012 % | 36 % | -0,08 | -1,2 | -0,005 % | -0,008 % | rien de net |
-| trou seul, objectif 2 fois le risque | 5 min | Matières premières | 2112 | 1643 | -0,034 % | +0,025 % | 0,059 % | 40 % | -0,07 | -1,4 | -0,039 % | -0,028 % | rien de net |
-| balayage, trou, objectif au sommet | 5 min | Matières premières | 1571 | 1267 | -0,025 % | +0,024 % | 0,049 % | 35 % | -0,07 | -1,5 | +0,004 % | -0,051 % | rien de net |
-| balayage, trou, objectif 2 fois le risque | 15 min | Actions | 815 | 651 | -0,115 % | +0,060 % | 0,175 % | 36 % | -0,12 | -1,7 | -0,122 % | -0,109 % | rien de net |
-| balayage, trou, objectif au sommet | 15 min | Actions | 578 | 501 | -0,204 % | -0,030 % | 0,175 % | 35 % | -0,14 | -2,0 | -0,165 % | -0,235 % | à couper |
-| balayage, trou, objectif 2 fois le risque | 5 min | Crypto | 825 | 709 | -0,091 % | +0,019 % | 0,111 % | 34 % | -0,16 | -2,2 | -0,048 % | -0,131 % | à couper |
-| trou seul, objectif 2 fois le risque | 5 min | Crypto | 1028 | 872 | -0,097 % | +0,027 % | 0,123 % | 36 % | -0,13 | -2,6 | -0,085 % | -0,108 % | à couper |
-| balayage, trou, objectif 2 fois le risque | 5 min | Actions | 1307 | 962 | -0,086 % | +0,085 % | 0,172 % | 36 % | -0,13 | -2,8 | -0,118 % | -0,062 % | à couper |
-| balayage, trou, objectif 2 fois le risque | 15 min | Devises | 1104 | 887 | -0,015 % | -0,003 % | 0,013 % | 36 % | -0,07 | -2,8 | -0,032 % | +0,000 % | à couper |
-| balayage, trou, objectif au sommet | 5 min | Crypto | 650 | 571 | -0,102 % | -0,010 % | 0,092 % | 32 % | -0,20 | -3,0 | -0,130 % | -0,077 % | à couper |
-| balayage, trou, objectif au sommet | 1 min | Indices | 12072 | 4680 | -0,009 % | +0,003 % | 0,011 % | 32 % | -0,12 | -3,1 | -0,007 % | -0,010 % | à couper |
-| trou seul, objectif 2 fois le risque | 5 min | Devises | 3043 | 2057 | -0,009 % | +0,003 % | 0,012 % | 37 % | -0,12 | -3,2 | -0,013 % | -0,006 % | à couper |
-| balayage, trou, objectif 2 fois le risque | 5 min | Devises | 2503 | 1776 | -0,010 % | +0,002 % | 0,012 % | 35 % | -0,14 | -3,2 | -0,009 % | -0,011 % | à couper |
-| trou seul, objectif 2 fois le risque | 15 min | Devises | 1304 | 1026 | -0,025 % | -0,011 % | 0,013 % | 37 % | -0,11 | -3,3 | -0,021 % | -0,028 % | à couper |
-| balayage, trou, objectif au sommet | 5 min | Devises | 2066 | 1559 | -0,010 % | +0,001 % | 0,011 % | 33 % | -0,16 | -3,8 | -0,009 % | -0,012 % | à couper |
-| trou seul, objectif 2 fois le risque | 1 min | Matières premières | 7326 | 4042 | -0,023 % | +0,022 % | 0,045 % | 40 % | -0,07 | -4,0 | -0,022 % | -0,025 % | à couper |
-| balayage, trou, objectif au sommet | 5 min | Actions | 792 | 647 | -0,191 % | -0,029 % | 0,163 % | 31 % | -0,22 | -4,0 | -0,236 % | -0,162 % | à couper |
-| trou seul, objectif 2 fois le risque | 5 min | Actions | 1765 | 1256 | -0,159 % | +0,016 % | 0,175 % | 35 % | -0,17 | -4,2 | -0,131 % | -0,181 % | à couper |
-| balayage, trou, objectif 2 fois le risque | 1 min | Matières premières | 5943 | 3564 | -0,023 % | +0,019 % | 0,042 % | 37 % | -0,09 | -4,7 | -0,025 % | -0,021 % | à couper |
-| balayage, trou, objectif au sommet | 1 min | Actions | 1141 | 800 | -0,137 % | -0,006 % | 0,131 % | 33 % | -0,25 | -4,9 | -0,118 % | -0,150 % | à couper |
-| balayage, trou, objectif au sommet | 1 min | Crypto | 1096 | 907 | -0,104 % | -0,020 % | 0,084 % | 32 % | -0,26 | -5,1 | -0,070 % | -0,128 % | à couper |
-| balayage, trou, objectif 2 fois le risque | 1 min | Crypto | 1755 | 1416 | -0,089 % | -0,002 % | 0,087 % | 34 % | -0,22 | -5,4 | -0,065 % | -0,106 % | à couper |
-| trou seul, objectif 2 fois le risque | 1 min | Crypto | 2598 | 1967 | -0,076 % | +0,012 % | 0,088 % | 35 % | -0,19 | -5,6 | -0,077 % | -0,074 % | à couper |
-| balayage, trou, objectif au sommet | 1 min | Matières premières | 4700 | 3105 | -0,028 % | +0,009 % | 0,037 % | 34 % | -0,14 | -6,0 | -0,029 % | -0,027 % | à couper |
-| balayage, trou, objectif 2 fois le risque | 1 min | Actions | 2141 | 1210 | -0,144 % | +0,008 % | 0,152 % | 34 % | -0,20 | -6,2 | -0,126 % | -0,158 % | à couper |
-| balayage, trou, objectif au sommet | 1 min | Devises | 4203 | 2659 | -0,009 % | +0,001 % | 0,009 % | 33 % | -0,19 | -7,5 | -0,008 % | -0,010 % | à couper |
-| balayage, trou, objectif 2 fois le risque | 1 min | Devises | 6110 | 3322 | -0,009 % | +0,001 % | 0,010 % | 34 % | -0,18 | -8,4 | -0,007 % | -0,011 % | à couper |
-| trou seul, objectif 2 fois le risque | 1 min | Actions | 3148 | 1681 | -0,140 % | +0,014 % | 0,154 % | 36 % | -0,19 | -8,5 | -0,115 % | -0,159 % | à couper |
-| trou seul, objectif 2 fois le risque | 1 min | Devises | 8285 | 4006 | -0,010 % | -0,000 % | 0,010 % | 36 % | -0,19 | -10,0 | -0,008 % | -0,012 % | à couper |
+| balayage, trou, objectif au sommet | 15 min | Indices | 9097 | 6691 | +0,021 % | +0,037 % | 0,016 % | 36 % | -0,01 | +2,9 | +0,019 % | +0,023 % | tient sur les deux périodes |
+| trou seul, objectif 2 fois le risque | 5 min | Indices | 29560 | 18328 | +0,006 % | +0,021 % | 0,015 % | 41 % | -0,02 | +2,1 | +0,004 % | +0,008 % | tient sur les deux périodes |
+| balayage, trou, objectif 2 fois le risque | 5 min | Indices | 26564 | 16869 | +0,003 % | +0,018 % | 0,015 % | 38 % | -0,03 | +1,7 | +0,002 % | +0,004 % | rien de net |
+| balayage, trou, objectif 2 fois le risque | 15 min | Indices | 10197 | 7459 | +0,015 % | +0,030 % | 0,016 % | 39 % | -0,02 | +0,9 | +0,009 % | +0,020 % | rien de net |
+| trou seul, objectif 2 fois le risque | 15 min | Matières premières | 6740 | 5754 | +0,021 % | +0,096 % | 0,075 % | 42 % | +0,01 | +0,6 | +0,020 % | +0,022 % | rien de net |
+| trou seul, objectif 2 fois le risque | 15 min | Indices | 11453 | 8251 | +0,011 % | +0,027 % | 0,016 % | 40 % | -0,02 | +0,4 | +0,011 % | +0,011 % | rien de net |
+| balayage, trou, objectif 2 fois le risque | 15 min | Matières premières | 5836 | 5035 | +0,021 % | +0,091 % | 0,070 % | 40 % | +0,00 | +0,4 | +0,018 % | +0,023 % | rien de net |
+| trou seul, objectif 2 fois le risque | 15 min | Actions | 9479 | 6940 | +0,022 % | +0,129 % | 0,107 % | 42 % | -0,04 | +0,2 | +0,031 % | +0,012 % | rien de net |
+| balayage, trou, objectif au sommet | 15 min | Crypto | 2860 | 2547 | +0,005 % | +0,123 % | 0,119 % | 37 % | -0,05 | +0,1 | +0,032 % | -0,032 % | rien de net |
+| balayage, trou, objectif au sommet | 5 min | Indices | 23672 | 15258 | -0,002 % | +0,013 % | 0,014 % | 35 % | -0,05 | -0,7 | -0,003 % | -0,000 % | rien de net |
+| balayage, trou, objectif au sommet | 15 min | Matières premières | 4965 | 4255 | -0,011 % | +0,053 % | 0,064 % | 36 % | -0,04 | -0,8 | -0,035 % | +0,011 % | rien de net |
+| balayage, trou, objectif 2 fois le risque | 15 min | Actions | 7181 | 5578 | +0,008 % | +0,111 % | 0,103 % | 42 % | -0,05 | -0,9 | +0,025 % | -0,010 % | rien de net |
+| trou seul, objectif 2 fois le risque | 15 min | Crypto | 4139 | 3617 | -0,062 % | +0,111 % | 0,173 % | 40 % | -0,04 | -1,5 | -0,060 % | -0,064 % | rien de net |
+| balayage, trou, objectif 2 fois le risque | 15 min | Crypto | 3410 | 3016 | -0,062 % | +0,087 % | 0,149 % | 38 % | -0,05 | -1,8 | -0,047 % | -0,080 % | rien de net |
+| balayage, trou, objectif au sommet | 15 min | Actions | 5541 | 4558 | -0,034 % | +0,069 % | 0,102 % | 39 % | -0,09 | -1,9 | +0,004 % | -0,072 % | rien de net |
+| balayage, trou, objectif au sommet | 15 min | Devises | 7579 | 6186 | -0,008 % | +0,006 % | 0,014 % | 34 % | -0,08 | -2,6 | -0,009 % | -0,007 % | à couper |
+| trou seul, objectif 2 fois le risque | 15 min | Devises | 10402 | 8011 | -0,008 % | +0,007 % | 0,014 % | 38 % | -0,07 | -2,8 | -0,006 % | -0,009 % | à couper |
+| balayage, trou, objectif au sommet | 5 min | Crypto | 6301 | 5665 | -0,037 % | +0,042 % | 0,079 % | 35 % | -0,10 | -2,9 | -0,025 % | -0,056 % | à couper |
+| trou seul, objectif 2 fois le risque | 5 min | Matières premières | 15891 | 12362 | -0,022 % | +0,041 % | 0,063 % | 39 % | -0,06 | -3,0 | -0,030 % | -0,016 % | à couper |
+| balayage, trou, objectif 2 fois le risque | 5 min | Matières premières | 13529 | 10821 | -0,022 % | +0,037 % | 0,059 % | 37 % | -0,08 | -3,6 | -0,045 % | -0,003 % | à couper |
+| trou seul, objectif 2 fois le risque | 5 min | Crypto | 9139 | 7918 | -0,050 % | +0,064 % | 0,114 % | 38 % | -0,09 | -3,6 | -0,028 % | -0,079 % | à couper |
+| balayage, trou, objectif 2 fois le risque | 5 min | Actions | 12518 | 8714 | -0,039 % | +0,062 % | 0,102 % | 38 % | -0,10 | -4,0 | -0,046 % | -0,032 % | à couper |
+| balayage, trou, objectif 2 fois le risque | 15 min | Devises | 8912 | 7124 | -0,011 % | +0,002 % | 0,014 % | 37 % | -0,08 | -4,2 | -0,012 % | -0,011 % | à couper |
+| trou seul, objectif 2 fois le risque | 5 min | Actions | 16026 | 10559 | -0,038 % | +0,069 % | 0,106 % | 39 % | -0,09 | -4,3 | -0,022 % | -0,054 % | à couper |
+| balayage, trou, objectif 2 fois le risque | 5 min | Crypto | 7580 | 6694 | -0,069 % | +0,028 % | 0,097 % | 36 % | -0,11 | -4,3 | -0,054 % | -0,089 % | à couper |
+| balayage, trou, objectif au sommet | 5 min | Matières premières | 11494 | 9383 | -0,032 % | +0,022 % | 0,054 % | 35 % | -0,10 | -4,7 | -0,044 % | -0,022 % | à couper |
+| balayage, trou, objectif au sommet | 5 min | Actions | 9803 | 7470 | -0,082 % | +0,012 % | 0,094 % | 35 % | -0,14 | -6,2 | -0,057 % | -0,110 % | à couper |
+| balayage, trou, objectif 2 fois le risque | 1 min | Indices | 101733 | 37753 | -0,006 % | +0,007 % | 0,013 % | 36 % | -0,10 | -6,3 | -0,005 % | -0,006 % | à couper |
+| trou seul, objectif 2 fois le risque | 1 min | Indices | 115746 | 39836 | -0,005 % | +0,009 % | 0,014 % | 39 % | -0,08 | -6,7 | -0,006 % | -0,004 % | à couper |
+| balayage, trou, objectif 2 fois le risque | 5 min | Devises | 20683 | 14619 | -0,010 % | +0,003 % | 0,013 % | 35 % | -0,13 | -8,6 | -0,009 % | -0,011 % | à couper |
+| trou seul, objectif 2 fois le risque | 5 min | Devises | 24510 | 16521 | -0,009 % | +0,004 % | 0,013 % | 38 % | -0,11 | -8,7 | -0,009 % | -0,009 % | à couper |
+| balayage, trou, objectif au sommet | 5 min | Devises | 17069 | 12616 | -0,011 % | +0,001 % | 0,012 % | 33 % | -0,14 | -8,9 | -0,010 % | -0,012 % | à couper |
+| balayage, trou, objectif au sommet | 1 min | Indices | 87135 | 35758 | -0,008 % | +0,005 % | 0,012 % | 33 % | -0,12 | -10,6 | -0,008 % | -0,007 % | à couper |
+| balayage, trou, objectif 2 fois le risque | 1 min | Crypto | 18347 | 14968 | -0,053 % | +0,016 % | 0,069 % | 35 % | -0,17 | -11,5 | -0,030 % | -0,089 % | à couper |
+| balayage, trou, objectif au sommet | 1 min | Crypto | 13223 | 11209 | -0,053 % | +0,011 % | 0,064 % | 34 % | -0,18 | -11,8 | -0,036 % | -0,083 % | à couper |
+| balayage, trou, objectif au sommet | 1 min | Matières premières | 32005 | 21973 | -0,033 % | +0,007 % | 0,040 % | 33 % | -0,14 | -13,9 | -0,036 % | -0,032 % | à couper |
+| balayage, trou, objectif au sommet | 1 min | Actions | 24433 | 12532 | -0,060 % | +0,019 % | 0,079 % | 34 % | -0,17 | -14,4 | -0,049 % | -0,073 % | à couper |
+| trou seul, objectif 2 fois le risque | 1 min | Crypto | 25106 | 19593 | -0,065 % | +0,008 % | 0,073 % | 36 % | -0,17 | -14,8 | -0,056 % | -0,079 % | à couper |
+| balayage, trou, objectif 2 fois le risque | 1 min | Matières premières | 41858 | 26102 | -0,035 % | +0,011 % | 0,046 % | 36 % | -0,14 | -15,2 | -0,039 % | -0,032 % | à couper |
+| trou seul, objectif 2 fois le risque | 1 min | Matières premières | 52040 | 29927 | -0,035 % | +0,015 % | 0,050 % | 38 % | -0,12 | -15,3 | -0,041 % | -0,031 % | à couper |
+| balayage, trou, objectif 2 fois le risque | 1 min | Actions | 34807 | 15173 | -0,057 % | +0,030 % | 0,087 % | 35 % | -0,16 | -15,8 | -0,046 % | -0,071 % | à couper |
+| trou seul, objectif 2 fois le risque | 1 min | Actions | 46738 | 18546 | -0,061 % | +0,029 % | 0,091 % | 37 % | -0,15 | -19,2 | -0,052 % | -0,073 % | à couper |
+| balayage, trou, objectif au sommet | 1 min | Devises | 41873 | 24757 | -0,009 % | +0,001 % | 0,010 % | 33 % | -0,18 | -21,1 | -0,009 % | -0,008 % | à couper |
+| balayage, trou, objectif 2 fois le risque | 1 min | Devises | 56805 | 29376 | -0,009 % | +0,002 % | 0,010 % | 35 % | -0,17 | -21,7 | -0,009 % | -0,008 % | à couper |
+| trou seul, objectif 2 fois le risque | 1 min | Devises | 72400 | 33541 | -0,010 % | +0,001 % | 0,011 % | 37 % | -0,16 | -25,4 | -0,010 % | -0,009 % | à couper |
 
 Comment les trades se terminent :
 
 | Version | Bougie | Trades | Au stop | À l'objectif | À la durée |
 |---|---|---:|---:|---:|---:|
-| balayage, trou, objectif au sommet | 1 min | 23212 | 60 % | 18 % | 22 % |
-| balayage, trou, objectif 2 fois le risque | 1 min | 29741 | 53 % | 16 % | 32 % |
-| trou seul, objectif 2 fois le risque | 1 min | 36694 | 45 % | 12 % | 43 % |
-| balayage, trou, objectif au sommet | 5 min | 8262 | 60 % | 19 % | 21 % |
-| balayage, trou, objectif 2 fois le risque | 5 min | 9938 | 51 % | 17 % | 31 % |
-| trou seul, objectif 2 fois le risque | 5 min | 11762 | 46 % | 14 % | 40 % |
-| balayage, trou, objectif au sommet | 15 min | 3690 | 58 % | 19 % | 24 % |
-| balayage, trou, objectif 2 fois le risque | 15 min | 4388 | 50 % | 18 % | 33 % |
-| trou seul, objectif 2 fois le risque | 15 min | 5204 | 44 % | 15 % | 41 % |
+| balayage, trou, objectif au sommet | 1 min | 198669 | 60 % | 18 % | 23 % |
+| balayage, trou, objectif 2 fois le risque | 1 min | 253550 | 53 % | 15 % | 32 % |
+| trou seul, objectif 2 fois le risque | 1 min | 312030 | 46 % | 12 % | 42 % |
+| balayage, trou, objectif au sommet | 5 min | 68339 | 58 % | 18 % | 23 % |
+| balayage, trou, objectif 2 fois le risque | 5 min | 80874 | 51 % | 17 % | 31 % |
+| trou seul, objectif 2 fois le risque | 5 min | 95126 | 45 % | 14 % | 40 % |
+| balayage, trou, objectif au sommet | 15 min | 30042 | 54 % | 18 % | 28 % |
+| balayage, trou, objectif 2 fois le risque | 15 min | 35536 | 47 % | 17 % | 36 % |
+| trou seul, objectif 2 fois le risque | 15 min | 42213 | 42 % | 15 % | 42 % |
 
 L'or seul (le marché de la vidéo) :
 
 | Version | Bougie | Trades | Essais | Net moyen | Avant frais | Écart payé | Gagnants | Gain en risques | t | 1re moitié | 2e moitié | Verdict |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| trou seul, objectif 2 fois le risque | 1 min | 1834 | 1761 | +0,003 % | +0,016 % | 0,014 % | 41 % | -0,03 | +1,0 | -0,002 % | +0,007 % | rien de net |
-| balayage, trou, objectif au sommet | 15 min | 120 | 120 | +0,037 % | +0,051 % | 0,014 % | 38 % | +0,23 | +0,5 | +0,051 % | +0,024 % | rien de net |
-| trou seul, objectif 2 fois le risque | 5 min | 425 | 423 | +0,003 % | +0,017 % | 0,014 % | 39 % | -0,04 | +0,1 | -0,041 % | +0,050 % | rien de net |
-| trou seul, objectif 2 fois le risque | 15 min | 143 | 143 | -0,000 % | +0,013 % | 0,013 % | 46 % | +0,05 | -0,0 | -0,065 % | +0,067 % | rien de net |
-| balayage, trou, objectif 2 fois le risque | 15 min | 135 | 135 | -0,010 % | +0,003 % | 0,014 % | 39 % | +0,01 | -0,2 | -0,073 % | +0,056 % | rien de net |
-| balayage, trou, objectif au sommet | 5 min | 372 | 371 | -0,002 % | +0,011 % | 0,013 % | 34 % | -0,06 | -0,2 | -0,006 % | +0,001 % | rien de net |
-| balayage, trou, objectif 2 fois le risque | 1 min | 1596 | 1541 | -0,003 % | +0,010 % | 0,014 % | 37 % | -0,07 | -0,5 | -0,009 % | +0,002 % | rien de net |
-| balayage, trou, objectif 2 fois le risque | 5 min | 395 | 394 | -0,012 % | +0,001 % | 0,014 % | 35 % | -0,09 | -0,7 | -0,039 % | +0,014 % | rien de net |
-| balayage, trou, objectif au sommet | 1 min | 1441 | 1405 | -0,015 % | -0,001 % | 0,014 % | 33 % | -0,14 | -2,7 | -0,019 % | -0,011 % | à couper |
+| trou seul, objectif 2 fois le risque | 15 min | 1162 | 1162 | +0,079 % | +0,090 % | 0,010 % | 44 % | +0,08 | +3,4 | +0,054 % | +0,106 % | tient sur les deux périodes |
+| balayage, trou, objectif 2 fois le risque | 15 min | 1085 | 1085 | +0,056 % | +0,066 % | 0,010 % | 42 % | +0,10 | +2,6 | +0,032 % | +0,081 % | tient sur les deux périodes |
+| balayage, trou, objectif 2 fois le risque | 5 min | 3125 | 3119 | +0,020 % | +0,030 % | 0,010 % | 38 % | -0,01 | +2,6 | +0,011 % | +0,028 % | tient sur les deux périodes |
+| trou seul, objectif 2 fois le risque | 5 min | 3328 | 3317 | +0,018 % | +0,028 % | 0,010 % | 41 % | -0,00 | +2,2 | +0,011 % | +0,026 % | tient sur les deux périodes |
+| balayage, trou, objectif au sommet | 15 min | 988 | 988 | +0,039 % | +0,049 % | 0,010 % | 38 % | +0,08 | +1,8 | +0,017 % | +0,061 % | rien de net |
+| balayage, trou, objectif au sommet | 5 min | 2909 | 2907 | +0,013 % | +0,023 % | 0,010 % | 36 % | -0,03 | +1,7 | +0,000 % | +0,025 % | rien de net |
+| trou seul, objectif 2 fois le risque | 1 min | 14891 | 14154 | -0,000 % | +0,010 % | 0,010 % | 40 % | -0,05 | +0,7 | -0,001 % | +0,000 % | rien de net |
+| balayage, trou, objectif 2 fois le risque | 1 min | 13583 | 12996 | -0,003 % | +0,007 % | 0,010 % | 37 % | -0,07 | -0,9 | -0,002 % | -0,004 % | rien de net |
+| balayage, trou, objectif au sommet | 1 min | 12510 | 12134 | -0,005 % | +0,005 % | 0,010 % | 34 % | -0,08 | -2,4 | -0,003 % | -0,007 % | à couper |

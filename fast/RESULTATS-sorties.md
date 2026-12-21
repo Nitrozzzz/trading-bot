@@ -1,6 +1,6 @@
 # Sorties comparées et limite par groupe, sur les trades du rejeu
 
-Rejeu du 12/12/2024 au 11/12/2026 : 290906 trades, dont 288930 comparables (il faut quatre heures de cours avant l'entrée). Chaque trade est noté au prix coté, écart payé. Ce sont des comparaisons après coup : rien n'est imposé au bot.
+Rejeu du 12/12/2024 au 11/12/2026 : 289770 trades, dont 287794 comparables (il faut quatre heures de cours avant l'entrée). Chaque trade est noté au prix coté, écart payé. Ce sont des comparaisons après coup : rien n'est imposé au bot.
 
 ## Sorties comparées sur les mêmes entrées
 
@@ -10,7 +10,7 @@ Net moyen par trade :
 
 | Idée | Trades | Heure fixe | Stop fixe | Stop suiveur | Objectif | Moitié à l'objectif | Objectif 2, stop 1 | Durée doublée |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| cassure | 13072 | -0,026 % | -0,026 % | -0,033 % | -0,036 % | -0,031 % | -0,034 % | -0,018 % |
+| cassure | 12504 | -0,028 % | -0,027 % | -0,031 % | -0,040 % | -0,034 % | -0,035 % | -0,019 % |
 | contre-btc | 366 | -0,307 % | -0,294 % | -0,319 % | -0,297 % | -0,302 % | -0,291 % | -0,401 % |
 | contre-dax | 842 | -0,010 % | -0,016 % | -0,020 % | -0,016 % | -0,013 % | -0,018 % | -0,012 % |
 | contre-euro | 728 | -0,011 % | -0,012 % | -0,019 % | -0,012 % | -0,012 % | -0,015 % | -0,013 % |
@@ -23,7 +23,7 @@ Net moyen par trade :
 | elan-60 | 4607 | -0,028 % | -0,014 % | -0,025 % | -0,050 % | -0,039 % | -0,014 % | +0,011 % |
 | europe-9h05-achat | 2060 | -0,017 % | -0,016 % | -0,021 % | -0,026 % | -0,022 % | -0,017 % | -0,019 % |
 | europe-9h05-vente | 2060 | -0,013 % | -0,005 % | -0,010 % | -0,014 % | -0,014 % | -0,005 % | -0,012 % |
-| fausse-cassure | 13072 | -0,059 % | -0,049 % | -0,049 % | -0,060 % | -0,059 % | -0,051 % | -0,067 % |
+| fausse-cassure | 12504 | -0,060 % | -0,048 % | -0,049 % | -0,062 % | -0,061 % | -0,052 % | -0,068 % |
 | lent-elan-240 | 782 | +0,033 % | -0,002 % | -0,054 % | +0,024 % | +0,029 % | -0,020 % | +0,019 % |
 | lent-elan-60 | 550 | +0,076 % | +0,119 % | +0,042 % | +0,060 % | +0,068 % | +0,114 % | +0,022 % |
 | lent-retour-240 | 782 | -0,187 % | -0,175 % | -0,166 % | -0,151 % | -0,169 % | -0,170 % | -0,177 % |
@@ -42,13 +42,13 @@ Net moyen par trade :
 | sillage-us500 | 8585 | -0,045 % | -0,051 % | -0,054 % | -0,051 % | -0,048 % | -0,052 % | -0,049 % |
 | us-15h35-achat | 6068 | -0,032 % | -0,029 % | -0,032 % | -0,039 % | -0,036 % | -0,028 % | -0,038 % |
 | us-15h35-vente | 6068 | -0,067 % | -0,061 % | -0,056 % | -0,071 % | -0,069 % | -0,070 % | -0,059 % |
-| toutes les idées | 288930 | -0,087 % | -0,084 % | -0,086 % | -0,090 % | -0,088 % | -0,086 % | -0,087 % |
+| toutes les idées | 287794 | -0,087 % | -0,085 % | -0,087 % | -0,090 % | -0,089 % | -0,086 % | -0,087 % |
 
 Écart avec la sortie à heure fixe, en t (les trades du même quart d'heure comptent pour un essai). Au-delà de 2 ou en dessous de -2, l'écart ne s'explique plus bien par le hasard ; avec autant de cases, quelques-unes le passent quand même par chance :
 
 | Idée | Stop fixe | Stop suiveur | Objectif | Moitié à l'objectif | Objectif 2, stop 1 | Durée doublée |
 |---|---:|---:|---:|---:|---:|---:|
-| cassure | +0,4 | +0,0 | -0,5 | -0,5 | -0,5 | +1,4 |
+| cassure | +1,4 | +1,0 | -1,4 | -1,4 | +0,2 | +1,0 |
 | contre-btc | +1,0 | +0,2 | +0,6 | +0,6 | +1,0 | -0,6 |
 | contre-dax | -0,5 | -0,7 | -1,7 | -1,7 | -1,0 | -0,7 |
 | contre-euro | +0,3 | -0,5 | +0,2 | +0,2 | -0,3 | -0,1 |
@@ -61,7 +61,7 @@ Net moyen par trade :
 | elan-60 | +0,3 | -0,3 | -2,4 | -2,4 | +0,1 | +1,2 |
 | europe-9h05-achat | +0,2 | -0,4 | -1,8 | -1,8 | -0,0 | -0,2 |
 | europe-9h05-vente | +1,8 | +0,4 | -0,2 | -0,2 | +1,4 | +0,2 |
-| fausse-cassure | +0,4 | +0,3 | -0,6 | -0,6 | -0,3 | -1,5 |
+| fausse-cassure | +1,2 | +0,3 | -1,6 | -1,6 | +0,0 | -1,0 |
 | lent-elan-240 | -1,5 | -3,0 | +0,0 | +0,0 | -2,4 | -0,5 |
 | lent-elan-60 | +0,7 | -0,3 | -0,4 | -0,4 | +0,7 | -0,4 |
 | lent-retour-240 | +0,1 | +0,2 | +1,6 | +1,6 | +0,1 | +0,3 |
@@ -80,9 +80,9 @@ Net moyen par trade :
 | sillage-us500 | -0,7 | -0,9 | -1,2 | -1,2 | -0,4 | -0,4 |
 | us-15h35-achat | +0,3 | +0,1 | -0,5 | -0,5 | +0,3 | -0,3 |
 | us-15h35-vente | +0,4 | +0,5 | -0,4 | -0,4 | -0,2 | +0,4 |
-| toutes les idées | -0,7 | -1,7 | +0,2 | +0,2 | -0,8 | +0,2 |
+| toutes les idées | -0,4 | -1,3 | -0,1 | -0,1 | -0,6 | +0,6 |
 
-Toutes idées confondues, la meilleure sortie est « stop fixe » (-0,084 % par trade, contre -0,087 % à heure fixe). Aucune sortie ne rend le net positif : l'écart payé reste plus gros que ce que la sortie fait gagner.
+Toutes idées confondues, la meilleure sortie est « stop fixe » (-0,085 % par trade, contre -0,087 % à heure fixe). Aucune sortie ne rend le net positif : l'écart payé reste plus gros que ce que la sortie fait gagner.
 
 ## Limite par groupe de marchés liés
 
@@ -90,15 +90,15 @@ Un trade est refusé quand son groupe (indices américains, indices européens, 
 
 | Carnet | Limite par groupe | Trades | Net moyen par trade | Gain moyen par jour | Écart type par jour | Pire jour | t |
 |---|---|---:|---:|---:|---:|---:|---:|
-| idées de suivi | aucune | 123530 | -0,079 % | -18,66 % | 40,71 % | -227,47 % | -10,5 |
-| idées de suivi | 3 | 99336 | -0,087 % | -16,60 % | 18,84 % | -91,09 % | -20,1 |
-| idées de suivi | 2 | 86646 | -0,088 % | -14,65 % | 16,00 % | -77,47 % | -20,9 |
-| idées de suivi | 1 | 62206 | -0,085 % | -10,18 % | 11,19 % | -60,61 % | -20,8 |
-| idées de retour | aucune | 167376 | -0,094 % | -30,08 % | 44,05 % | -637,95 % | -15,6 |
-| idées de retour | 3 | 134717 | -0,088 % | -22,83 % | 20,71 % | -185,72 % | -25,2 |
-| idées de retour | 2 | 117920 | -0,087 % | -19,75 % | 17,43 % | -139,89 % | -25,9 |
-| idées de retour | 1 | 85641 | -0,089 % | -14,65 % | 12,19 % | -67,34 % | -27,5 |
+| idées de suivi | aucune | 144885 | -0,073 % | -20,35 % | 48,03 % | -231,12 % | -9,7 |
+| idées de suivi | 3 | 106818 | -0,084 % | -17,09 % | 19,42 % | -88,63 % | -20,1 |
+| idées de suivi | 2 | 91793 | -0,085 % | -14,88 % | 16,10 % | -81,64 % | -21,1 |
+| idées de suivi | 1 | 64903 | -0,082 % | -10,23 % | 11,18 % | -62,25 % | -20,9 |
+| idées de retour | aucune | 144885 | -0,102 % | -28,36 % | 51,07 % | -725,92 % | -12,7 |
+| idées de retour | 3 | 106818 | -0,095 % | -19,47 % | 20,62 % | -177,95 % | -21,6 |
+| idées de retour | 2 | 91793 | -0,094 % | -16,52 % | 16,97 % | -128,04 % | -22,2 |
+| idées de retour | 1 | 64903 | -0,096 % | -11,88 % | 11,62 % | -58,68 % | -23,4 |
 
-Idées de suivi : avec une position nette par groupe, 62206 trades au lieu de 123530, net moyen -0,085 % contre -0,079 %, pire jour -60,61 % contre -227,47 %.
+Idées de suivi : avec une position nette par groupe, 64903 trades au lieu de 144885, net moyen -0,082 % contre -0,073 %, pire jour -62,25 % contre -231,12 %.
 
-Idées de retour : avec une position nette par groupe, 85641 trades au lieu de 167376, net moyen -0,089 % contre -0,094 %, pire jour -67,34 % contre -637,95 %.
+Idées de retour : avec une position nette par groupe, 64903 trades au lieu de 144885, net moyen -0,096 % contre -0,102 %, pire jour -58,68 % contre -725,92 %.

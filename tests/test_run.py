@@ -122,9 +122,8 @@ def test_a_missing_sleeve_does_not_look_like_a_loss(cfg, tmp_path):
 
 def test_kill_switch_sells_everything_and_stays_halted(cfg, tmp_path):
     run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory())
-    crash = {a["id"]: 0.5 for s in cfg["sleeves"].values() for a in s["assets"]}
     later = MONDAY + dt.timedelta(days=1)
-    code = run(cfg, tmp_path, later, {}, price_loader=loader_factory(end="2026-12-07", crash=crash))
+    code = run(cfg, tmp_path, later, {}, price_loader=loader_factory(end="2026-12-07", crash=crash_all(cfg, 0.5)))
     assert code == 1
     state = json.loads((tmp_path / "state.json").read_text())
     assert state["halted"] and "coupe-circuit" in state["halt_reason"]
@@ -342,9 +341,6 @@ def test_buys_wait_when_a_sell_is_not_settled(cfg, tmp_path, status):
     cfg["sleeves"]["etf"]["variant"] = "trend_all"
     flaky = FlakyBroker(status)
 
-    def factory(cfg_, broker, sleeve, prices, state_dir, env):
-        return flaky if broker == "t212" else build_broker(cfg_, broker, sleeve, prices, state_dir, env)
-
     # EM baisse (donc sortie), le reste monte (donc achats).
     def loader(sleeve, today, source="live"):
         prices = loader_factory()(sleeve, today)
@@ -352,7 +348,7 @@ def test_buys_wait_when_a_sell_is_not_settled(cfg, tmp_path, status):
             prices["EM"] = make_series(prices.index[0], len(prices), -0.002, 0.006, seed=3).values
         return prices
 
-    code = run(cfg, tmp_path, MONDAY, {}, price_loader=loader, broker_factory=factory)
+    code = run(cfg, tmp_path, MONDAY, {}, price_loader=loader, broker_factory=broker_for_t212(lambda prices: flaky))
     assert code == 1
     assert [o.side for o in flaky.orders] == ["sell"]
     state = json.loads((tmp_path / "state.json").read_text())
@@ -381,11 +377,7 @@ def test_an_unlisted_asset_is_left_out_without_blocking_the_rest(cfg, tmp_path):
     cfg["mode"]["t212"] = "demo"
     cfg["sleeves"]["etf"]["variant"] = "trend_all"
     partial = PartialBroker(cfg)
-
-    def factory(cfg_, broker, sleeve, prices, state_dir, env):
-        return partial if broker == "t212" else build_broker(cfg_, broker, sleeve, prices, state_dir, env)
-
-    code = run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory(), broker_factory=factory)
+    code = run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory(), broker_factory=broker_for_t212(lambda prices: partial))
     assert code == 0
     bought = {o.asset_id for o in partial.orders}
     assert bought and "GOLD" not in bought
