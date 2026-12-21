@@ -13,7 +13,8 @@ import numpy as np
 import pandas as pd
 
 from .. import universe
-from ..traders import Bars, Technique, book_of, day_bars, join, play
+from ..lab import join
+from ..traders import Bars, Technique, book_of, day_bars, play
 from . import indicators as ind
 
 NY = "America/New_York"

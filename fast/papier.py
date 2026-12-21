@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import explore, traders, universe
+from . import explore, lab, traders, universe
 from .capital import client_from_env
 from .files import publish
 from .techniques import CATALOGUE
@@ -34,7 +34,7 @@ def positions(markets: dict[str, traders.Bars], start: pd.Timestamp = START) -> 
     rows = []
     for epic, book in traders.books_of(technique, markets, PARAMS).items():
         b = markets[epic]
-        parts = pd.DataFrame({"first": book["first"], "exit": book["exit"], "weight": book["weight"], "price": book["price_in"], "net": traders.net(book)})
+        parts = pd.DataFrame({"first": book["first"], "exit": book["exit"], "weight": book["weight"], "price": book["price_in"], "net": lab.net(book)})
         for first, g in parts.groupby("first"):
             last = int(g["exit"].iloc[0])
             if b.index[first] >= start:

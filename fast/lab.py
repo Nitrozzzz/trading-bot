@@ -37,7 +37,7 @@ import numpy as np
 import pandas as pd
 
 from . import explore, scan, universe
-from .files import minute_files, minutes_of, read_bars, read_json
+from .files import minute_files, minutes_of, publish, read_bars, read_json
 
 PARIS = explore.PARIS
 ROOT = explore.ROOT
@@ -203,19 +203,17 @@ def trades(board: Board, epic: str, at: np.ndarray, way: np.ndarray, hold: int) 
     mid, spread = board.mid[epic], board.spread[epic]
     return {"minute": board.minute[at], "gross": way * (mid[out] / mid[at] - 1), "way": way,
             "cost": (spread[at] + spread[out] * mid[out] / mid[at]) / 2,
-            "nights": nights(board.minute[at], board.minute[out]), "kind": board.kinds[epic], "epic": epic}
+            "nights": nights(board.minute[at], board.minute[out]), "kind": np.full(len(at), board.kinds[epic])}
 
 
 def join(parts: list[dict]) -> dict | None:
     parts = [p for p in parts if p is not None and len(p["minute"])]
     if not parts:
         return None
-    out = {k: np.concatenate([p[k] for p in parts]) for k in ("minute", "gross", "way", "cost", "nights")}
-    out["kind"] = np.concatenate([np.full(len(p["minute"]), p["kind"]) for p in parts])
-    return out
+    return {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
 
 
-def net(book: dict, side: int) -> np.ndarray:
+def net(book: dict, side: int = 1) -> np.ndarray:
     """Résultat net de chaque trade pour un sens de l'idée : +1 suit le signal, -1 le prend à contre-pied."""
     actual = side * book["way"]
     rate = np.zeros(len(actual))
@@ -231,27 +229,26 @@ def block(hold_minutes: int) -> int:
     return 1440 if hold_minutes < 1440 else 10080 * max(1, math.ceil(hold_minutes / 7200))
 
 
-def measure(minute: np.ndarray, result: np.ndarray, control_from: int, width: int = 1440) -> dict:
-    """Bilan sur la sélection puis sur le contrôle : net moyen par trade et son t. Les trades d'un même bloc de temps
-    (un jour, ou plus quand ils durent) montent et descendent ensemble : l'incertitude est comptée par bloc, pas par
-    trade, sinon un jour à quarante trades vaudrait quarante preuves."""
-    out = {}
+def tally(minute: np.ndarray, values: np.ndarray, width: int) -> dict:
+    """Net moyen par trade d'une période, et son t. Les trades d'un même bloc de temps (un jour, ou plus quand ils
+    durent) montent et descendent ensemble : l'incertitude est comptée par bloc, pas par trade, sinon un jour à
+    quarante trades vaudrait quarante preuves."""
+    if not len(values):
+        return {"trades": 0, "days": 0, "net": float("nan"), "t": float("nan")}
+    mean, t = float(values.mean()), float("nan")
     group = minute // width
-    for label, keep in (("sel", minute < control_from), ("ctl", minute >= control_from)):
-        values = result[keep]
-        mean = float(values.mean()) if len(values) else float("nan")
-        blocks, t = 0, float("nan")
-        if len(values):
-            _, where = np.unique(group[keep], return_inverse=True)
-            drift = np.bincount(where, weights=values - mean)
-            blocks = len(drift)
-            if blocks > 2 and drift.any():
-                t = mean * len(values) / math.sqrt(float(drift @ drift) * blocks / (blocks - 1))
-        out[f"{label}_trades"] = int(len(values))
-        out[f"{label}_days"] = int(blocks)
-        out[f"{label}_net"] = mean * 100
-        out[f"{label}_t"] = float(t)
-    return out
+    group = group - group.min()
+    drift = np.bincount(group, weights=values - mean)[np.bincount(group) > 0]
+    blocks = len(drift)
+    if blocks > 2 and drift.any():
+        t = mean * len(values) / math.sqrt(float(drift @ drift) * blocks / (blocks - 1))
+    return {"trades": len(values), "days": blocks, "net": mean * 100, "t": t}
+
+
+def measure(minute: np.ndarray, result: np.ndarray, control_from: int, width: int = 1440) -> dict:
+    """Bilan sur la sélection puis sur le contrôle (tally)."""
+    return {f"{label}_{key}": value for label, keep in (("sel", minute < control_from), ("ctl", minute >= control_from))
+            for key, value in tally(minute[keep], result[keep], width).items()}
 
 
 def rows(angle: str, name: str, book: dict | None, control_from: int, hold: int, sides=(1, -1), **params) -> list[dict]:
@@ -578,8 +575,7 @@ def main() -> int:
         table[table["retenue"]].round(4).to_csv(TABLE_DIR / f"retenues-{source}.csv", index=False)
         (TABLE_DIR / f"{source}.md").write_text(to_markdown(table, info, title), encoding="utf-8")
     sections = [(TABLE_DIR / f"{source}.md").read_text(encoding="utf-8") for source in SOURCES if (TABLE_DIR / f"{source}.md").exists()]
-    REPORT.write_text(report(sections), encoding="utf-8")
-    print(REPORT.read_text(encoding="utf-8"))
+    publish(REPORT, report(sections))
     return 0
 
 

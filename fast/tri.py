@@ -37,7 +37,7 @@ import pandas as pd
 
 from . import explore, lab
 from .capital import client_from_env, shared
-from .files import read_bars, read_json, write_json
+from .files import publish, read_bars, read_json, write_json
 
 ROOT = explore.ROOT
 DATA_DIR = ROOT / "data" / "tri"                 # bougies : hors du dépôt
@@ -350,11 +350,7 @@ def main() -> int:
         return 1
     days = table(stocks)
     result, info = study(days)
-    text = to_markdown(result, info, days)
-    REPORT.write_text(text, encoding="utf-8")
-    TABLE.parent.mkdir(parents=True, exist_ok=True)
-    result.round(4).to_csv(TABLE, index=False)
-    print(text)
+    publish(REPORT, to_markdown(result, info, days), TABLE, result)
     return 0
 
 

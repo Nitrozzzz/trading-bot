@@ -28,15 +28,13 @@ import numpy as np
 import pandas as pd
 
 from . import explore
-from .guard import GROUP_OF, GROUPS  # noqa: F401
+from .guard import GROUP_OF   # groupes de marchés liés, partagés avec la protection par groupe
 
 PARIS = explore.PARIS
 LOOKBACK_MINUTES = 240      # le mouvement habituel se mesure sur les quatre heures d'avant l'entrée
 MIN_BARS = 30               # en dessous, pas de mesure : le trade sort de la comparaison
 VARIANTS = ["heure fixe", "stop fixe", "stop suiveur", "objectif", "moitié à l'objectif", "objectif 2, stop 1", "durée doublée"]
 FOLLOW = {"elan-5", "elan-15", "elan-60", "cassure", "ecart-suivi", "meneurs"}
-
-# Groupes de marchés liés : la liste est dans fast/guard.py, qui s'en sert aussi pour la protection par groupe.
 
 
 def _minute(stamp) -> int:
@@ -111,9 +109,7 @@ def compare_exits(trades: pd.DataFrame, markets: dict, cfg: dict) -> pd.DataFram
 
 def _bucket_t(values: pd.Series, stamps: pd.Series, minutes: int) -> float:
     """t d'une série de résultats, les trades ouverts dans le même quart d'heure comptant pour un seul essai."""
-    buckets = values.groupby(stamps.dt.floor(f"{minutes}min")).mean()
-    spread = buckets.std(ddof=1) if len(buckets) > 1 else float("nan")
-    return float(buckets.mean() / (spread / math.sqrt(len(buckets)))) if spread == spread and spread > 0 else float("nan")
+    return explore.t_stat(values.groupby(stamps.dt.floor(f"{minutes}min")).mean())
 
 
 def exits_table(compared: pd.DataFrame, bucket_minutes: int = 15) -> list[dict]:
@@ -154,13 +150,10 @@ def group_caps(trades: pd.DataFrame, caps=(None, 3, 2, 1)) -> list[dict]:
                     continue
                 live.append((trade.ferme, group, signed))
                 kept.append((trade.ouvre, trade.resultat_pct))
-            results = pd.Series([r for _, r in kept], index=pd.DatetimeIndex([o for o, _ in kept])) if kept else pd.Series(dtype=float)
-            daily = results.groupby(results.index.tz_convert(PARIS).date).sum() if len(results) else results
-            spread = daily.std(ddof=1) if len(daily) > 1 else float("nan")
-            rows.append({"carnet": label, "limite": cap, "trades": int(len(results)), "net_pct": float(results.mean()) if len(results) else float("nan"),
-                         "jour_moyen": float(daily.mean()) if len(daily) else float("nan"), "jour_ecart": float(spread),
-                         "pire_jour": float(daily.min()) if len(daily) else float("nan"),
-                         "t": float(daily.mean() / (spread / math.sqrt(len(daily)))) if spread == spread and spread > 0 else float("nan")})
+            results = pd.Series([r for _, r in kept], index=pd.DatetimeIndex([o for o, _ in kept], tz="UTC"), dtype=float)
+            daily = results.groupby(results.index.tz_convert(PARIS).date).sum()
+            rows.append({"carnet": label, "limite": cap, "trades": len(results), "net_pct": results.mean(), "jour_moyen": daily.mean(),
+                         "jour_ecart": daily.std(ddof=1), "pire_jour": daily.min(), "t": explore.t_stat(daily)})
     return rows
 
 

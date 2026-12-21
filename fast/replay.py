@@ -34,7 +34,7 @@ import pandas as pd
 
 from . import exits, explore, lab
 from .capital import client_from_env, shared
-from .files import minute_files, read_bars, read_json, write_json
+from .files import minute_files, publish, read_bars, read_json, write_json
 
 PARIS = explore.PARIS
 DATA_DIR = explore.ROOT / "data" / "replay"          # cours à la minute : hors du dépôt
@@ -293,18 +293,13 @@ def main() -> int:
     named = lambda path: path.with_name(path.name.replace("historique", "historique-chers")) if args.dear else path
     trades = run(markets, cfg)
     table, lessons = halves(trades, cfg), lesson_table(trades, cfg) if len(trades) else pd.DataFrame()
-    text = to_markdown(trades, table, markets, cfg, lessons)
-    named(REPORT).write_text(text, encoding="utf-8")
+    publish(named(REPORT), to_markdown(trades, table, markets, cfg, lessons), named(SUMMARY), table)
     if not lessons.empty:
         SUMMARY.parent.mkdir(parents=True, exist_ok=True)
         lessons.round(4).to_csv(explore.LESSONS_SUMMARIES[int(args.dear)], index=False)
         trades.to_csv(data / "trades.csv.gz", index=False, compression="gzip")
-    if not table.empty:
-        table.round(4).to_csv(named(SUMMARY), index=False)
-        if not args.dear:
-            # Mêmes trades, autres sorties, puis limite par groupe de marchés liés : comparaisons après coup.
-            EXITS_REPORT.write_text(exits.report(trades, markets, cfg), encoding="utf-8")
-    print(text)
+    if not table.empty and not args.dear:   # mêmes trades, autres sorties, puis limite par groupe de marchés liés : comparaisons après coup
+        EXITS_REPORT.write_text(exits.report(trades, markets, cfg), encoding="utf-8")
     return 0
 
 

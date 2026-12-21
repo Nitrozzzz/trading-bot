@@ -1004,6 +1004,12 @@ def load_trades(state_dir: Path = STATE_DIR) -> pd.DataFrame:
     return trades
 
 
+def t_stat(values: pd.Series) -> float:
+    """t d'une moyenne, NaN quand elle ne se juge pas (moins de deux valeurs, ou toutes égales)."""
+    spread = values.std(ddof=1)
+    return float(values.mean() / (spread / math.sqrt(len(values)))) if spread > 0 else float("nan")
+
+
 def measure(trades: pd.DataFrame, review: dict, column: str = "resultat_pct", tries: pd.Series | None = None) -> dict:
     """Bilan d'un groupe de trades. Des trades ouverts dans le même quart d'heure
     se ressemblent (un même mouvement de marché en déclenche des dizaines) : ils
@@ -1012,8 +1018,7 @@ def measure(trades: pd.DataFrame, review: dict, column: str = "resultat_pct", tr
     essais, quand ce ne sont pas ces quarts d'heure."""
     if tries is None:
         tries = trades.groupby(trades["ouverture_utc"].dt.floor(f"{review['bucket_minutes']}min"))[column].mean()
-    spread = tries.std(ddof=1)
-    t = tries.mean() / (spread / math.sqrt(len(tries))) if spread > 0 else float("nan")
+    t = t_stat(tries)
     if len(tries) < review["min_groups"] or t != t:
         verdict = "trop tôt"
     elif t <= review["cut_t"]:
@@ -1024,7 +1029,7 @@ def measure(trades: pd.DataFrame, review: dict, column: str = "resultat_pct", tr
         verdict = "rien de net"
     return {"trades": int(len(trades)), "groupes": int(len(tries)), "net_pct": float(trades["resultat_pct"].mean()),
             "brut_pct": float(trades["brut_pct"].mean()), "ecart_pct": float(trades["ecart_pct"].mean()),
-            "gagnants": float((trades["resultat_pct"] > 0).mean()), "t": float(t), "verdict": verdict}
+            "gagnants": float((trades["resultat_pct"] > 0).mean()), "t": t, "verdict": verdict}
 
 
 def session_of(hour: int) -> str:
