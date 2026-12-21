@@ -1,0 +1,50 @@
+name: Études à la minute (provisoire)
+
+# Rejoue les études sur les cours à la minute gardés dans le cache de la branche visée par cette demande de fusion : le
+# compte Capital.com est fermé, ces cours ne se téléchargent plus. À retirer une fois les tableaux enregistrés.
+
+on:
+  pull_request:
+    types: [opened]
+    branches: [claude/project-thread-t96714]
+
+permissions:
+  contents: write
+
+jobs:
+  etude:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {nom: rejeu, cache: rejeu-24, data: fast/data/replay, commande: "fast.replay --mode run --data fast/data/replay"}
+          - {nom: chers, cache: rejeu-chers-3, data: fast/data/replay-chers, commande: "fast.replay --mode run --data fast/data/replay-chers --dear"}
+          - {nom: lab, cache: rejeu-24, data: fast/data/replay, commande: "fast.lab --source minute"}
+          - {nom: fvg, cache: rejeu-24, data: fast/data/replay, commande: "fast.fvg --minute"}
+          - {nom: orb, cache: rejeu-24, data: fast/data/replay, commande: "fast.orb --minute"}
+          - {nom: killzone, cache: rejeu-24, data: fast/data/replay, commande: "fast.killzone --minute"}
+          - {nom: traders, cache: rejeu-24, data: fast/data/replay, commande: "fast.traders --source minute"}
+    name: ${{ matrix.nom }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.head_ref }}
+      - uses: ./.github/actions/python
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ matrix.data }}
+          key: ${{ matrix.cache }}-aucune
+          restore-keys: ${{ matrix.cache }}-
+          fail-on-cache-miss: true
+      - run: python -u -m ${{ matrix.commande }} > /dev/null
+      - run: >-
+          bash .github/enregistrer.sh "Étude à la minute refaite (${{ matrix.nom }})"
+          fast/RESULTATS-exploration-historique.md fast/RESULTATS-sorties.md fast/data/exploration-historique.csv
+          fast/data/exploration-historique-contextes.csv fast/RESULTATS-exploration-historique-chers.md
+          fast/data/exploration-historique-chers.csv fast/data/exploration-historique-chers-contextes.csv
+          fast/RESULTATS-labo.md fast/data/labo fast/RESULTATS-fvg.md fast/data/fvg.csv fast/RESULTATS-orb.md fast/data/orb.csv
+          fast/RESULTATS-killzone.md fast/data/killzone.csv fast/RESULTATS-traders.md fast/data/traders/minute.csv.gz fast/data/traders/minute.json
+        env:
+          PAUSE: 20
