@@ -168,3 +168,64 @@ Chaque idée est recoupée selon ce qui était noté à l'entrée du trade : éc
 | Idée | Contexte | Trades | Écart moyen | 1re moitié | t | 2e moitié | t | Verdict |
 |---|---|---:|---:|---:|---:|---:|---:|---|
 | lent-elan-240 | moment de la journée : après-midi | 342 | 0,082 % | +0,339 % | +2,0 | -0,068 % | -0,4 | ne tient pas |
+
+## Parcours : ce que les trades ont valu en route
+
+« Jamais gagnant » : le trade n'a à aucun moment couvert son écart, l'entrée était mauvaise. « Gain rendu » : il a été gagnant puis a fini perdant, la sortie est en cause. Même au hasard une partie des trades rend son gain, et le miroir d'une idée a le rapport inverse. Le rapport entre le meilleur et le pire moment dit de quel côté penchent les entrées : 1 si elles ne disent rien. Il se lit avant frais et ne suffit pas : seul le net tranche.
+
+| Idée | Trades | Perdants | dont jamais gagnants | dont gain rendu | Gardé par les gagnants | Meilleur moment | Pire moment | Rapport |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| cassure | 13072 | 55 % | 17 % | 39 % | 71 % | +0,441 % | -0,404 % | 1,09 |
+| contre-btc | 366 | 64 % | 36 % | 28 % | 74 % | +0,759 % | -0,696 % | 1,09 |
+| contre-dax | 843 | 54 % | 15 % | 39 % | 71 % | +0,158 % | -0,151 % | 1,04 |
+| contre-euro | 728 | 55 % | 16 % | 39 % | 75 % | +0,102 % | -0,098 % | 1,05 |
+| contre-or | 630 | 65 % | 33 % | 32 % | 77 % | +0,515 % | -0,539 % | 0,96 |
+| contre-us500 | 8616 | 56 % | 19 % | 37 % | 72 % | +0,415 % | -0,437 % | 0,95 |
+| ecart-retour | 141 | 65 % | 33 % | 33 % | 63 % | +0,794 % | -0,902 % | 0,88 |
+| ecart-suivi | 141 | 57 % | 23 % | 35 % | 71 % | +0,902 % | -0,794 % | 1,14 |
+| elan-15 | 15652 | 56 % | 20 % | 36 % | 71 % | +0,598 % | -0,551 % | 1,09 |
+| elan-5 | 28208 | 58 % | 24 % | 33 % | 74 % | +0,410 % | -0,376 % | 1,09 |
+| elan-60 | 4607 | 54 % | 16 % | 37 % | 70 % | +0,849 % | -0,735 % | 1,15 |
+| europe-9h05-achat | 2060 | 51 % | 15 % | 36 % | 74 % | +0,195 % | -0,209 % | 0,93 |
+| europe-9h05-vente | 2060 | 54 % | 14 % | 40 % | 72 % | +0,209 % | -0,195 % | 1,07 |
+| fausse-cassure | 13072 | 52 % | 14 % | 38 % | 72 % | +0,404 % | -0,441 % | 0,92 |
+| lent-elan-240 | 782 | 53 % | 12 % | 41 % | 69 % | +1,019 % | -0,912 % | 1,12 |
+| lent-elan-60 | 550 | 51 % | 16 % | 35 % | 73 % | +1,136 % | -0,938 % | 1,21 |
+| lent-retour-240 | 782 | 52 % | 14 % | 38 % | 63 % | +0,912 % | -1,019 % | 0,90 |
+| lent-retour-60 | 550 | 54 % | 16 % | 38 % | 72 % | +0,938 % | -1,136 % | 0,83 |
+| meneurs | 61850 | 61 % | 27 % | 34 % | 73 % | +0,452 % | -0,435 % | 1,04 |
+| rare-elan-15 | 1280 | 52 % | 18 % | 35 % | 70 % | +0,989 % | -0,814 % | 1,21 |
+| rare-retour-15 | 1280 | 53 % | 16 % | 37 % | 74 % | +0,814 % | -0,989 % | 0,82 |
+| rattrapage | 61850 | 60 % | 27 % | 33 % | 73 % | +0,435 % | -0,452 % | 0,96 |
+| retour-15 | 15652 | 52 % | 16 % | 36 % | 73 % | +0,551 % | -0,598 % | 0,92 |
+| retour-5 | 28208 | 53 % | 19 % | 33 % | 76 % | +0,376 % | -0,410 % | 0,92 |
+| retour-60 | 4607 | 52 % | 15 % | 38 % | 72 % | +0,735 % | -0,849 % | 0,87 |
+| sillage-btc | 366 | 69 % | 42 % | 27 % | 74 % | +0,696 % | -0,759 % | 0,92 |
+| sillage-dax | 843 | 55 % | 17 % | 38 % | 70 % | +0,151 % | -0,158 % | 0,96 |
+| sillage-euro | 728 | 56 % | 20 % | 37 % | 74 % | +0,098 % | -0,102 % | 0,95 |
+| sillage-or | 630 | 67 % | 36 % | 31 % | 77 % | +0,539 % | -0,515 % | 1,05 |
+| sillage-us500 | 8616 | 56 % | 19 % | 37 % | 73 % | +0,437 % | -0,415 % | 1,05 |
+| us-15h35-achat | 6068 | 51 % | 13 % | 38 % | 71 % | +0,620 % | -0,600 % | 1,03 |
+| us-15h35-vente | 6068 | 54 % | 14 % | 40 % | 72 % | +0,600 % | -0,620 % | 0,97 |
+| toutes les idées | 290906 | 57 % | 22 % | 35 % | 73 % | +0,466 % | -0,466 % | 1,00 |
+
+## Adaptation : ce qu'apprendre des trades passés aurait donné
+
+Chaque jour est joué avec ce qu'on savait le matin même, d'après les seuls trades déjà clos. « Leçons » prévoit le gain de chaque trade d'après son idée, sa classe et son contexte, et ne garde que ceux dont le gain prévu dépasse l'écart. Chaque idée ayant son miroir, choisir au hasard donne un brut nul : un brut nettement positif veut dire que les leçons devinent le sens, un net qui remonte avec un brut nul qu'elles évitent seulement les marchés chers. Le t compte un essai par jour.
+
+| Choix | Trades | Net moyen | t | Brut moyen | t du brut | Écart moyen | Gagnants | Net, 1re moitié | Net, 2e moitié |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Tout prendre | 290420 | -0,087 % | -91,9 | -0,000 % | -1,5 | 0,089 % | 43 % | -0,082 % | -0,092 % |
+| Sauter les cases « à couper » | 92315 | -0,044 % | -13,0 | +0,002 % | +0,4 | 0,048 % | 46 % | -0,049 % | -0,036 % |
+| Seulement les cases « à confirmer » | 102 | -0,028 % | -0,6 | +0,011 % | -0,4 | 0,040 % | 54 % | -0,028 % | n. d. % |
+| Leçons : gain prévu au-dessus de l'écart | 26227 | -0,031 % | -3,7 | -0,011 % | -0,5 | 0,019 % | 48 % | -0,035 % | -0,026 % |
+
+Les mêmes trades rangés du pire au meilleur gain net prévu, en cinq parts égales. Si la prévision sait classer, le net réel monte de haut en bas.
+
+| Net prévu | Net réel | Brut prévu | Brut réel | Écart moyen | Trades |
+|---:|---:|---:|---:|---:|---:|
+| -0,271 % | -0,241 % | -0,013 % | +0,009 % | 0,257 % | 58084 |
+| -0,100 % | -0,090 % | -0,011 % | -0,002 % | 0,089 % | 58084 |
+| -0,053 % | -0,051 % | +0,001 % | +0,003 % | 0,054 % | 58084 |
+| -0,023 % | -0,028 % | +0,003 % | -0,002 % | 0,025 % | 58084 |
+| +0,003 % | -0,027 % | +0,021 % | -0,008 % | 0,018 % | 58084 |
