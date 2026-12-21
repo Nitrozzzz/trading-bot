@@ -37,6 +37,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}   # la branche telle que le passage d'avant l'a laissée
       - uses: ./.github/actions/python
       - name: Passage du bot
         shell: bash
