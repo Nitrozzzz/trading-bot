@@ -105,6 +105,6 @@ jobs:
           fast/RESULTATS-exploration-historique.md fast/RESULTATS-sorties.md fast/data/exploration-historique.csv
           fast/data/exploration-historique-contextes.csv fast/RESULTATS-exploration-historique-chers.md
           fast/data/exploration-historique-chers.csv fast/data/exploration-historique-chers-contextes.csv
-          fast/RESULTATS-labo.md fast/data/labo/minute.md fast/data/labo/retenues-minute.csv
-          fast/RESULTATS-fvg.md fast/data/fvg.csv fast/RESULTATS-orb.md fast/data/orb.csv
-          fast/RESULTATS-killzone.md fast/data/killzone.csv fast/data/traders/minute.csv.gz fast/data/traders/minute.json
+          fast/RESULTATS-labo.md fast/data/labo/minute.md
+          fast/RESULTATS-fvg.md fast/RESULTATS-orb.md fast/RESULTATS-killzone.md
+          fast/data/traders/minute.csv.gz fast/data/traders/minute.json

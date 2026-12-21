@@ -3,7 +3,7 @@
     python -m fast.fvg             # cours à 30 minutes du dépôt (2024-2026) : affiche le rapport, n'écrit rien
     python -m fast.fvg --minute    # ajoute les cours à la minute du rejeu (fast/data/replay) : bougies de 1, 5 et 15 minutes
 
-Avec --minute, écrit fast/RESULTATS-fvg.md et fast/data/fvg.csv. Aucune clé, aucun ordre.
+Avec --minute, écrit fast/RESULTATS-fvg.md. Aucune clé, aucun ordre.
 
 Ce que l'assistant de la vidéo trace avant d'acheter, traduit en règle :
   1. Les niveaux. Un creux est le plus bas de 7 bougies (3 de chaque côté), un sommet le plus haut. Les stops des
@@ -32,7 +32,6 @@ from .files import minute_files, minutes_of, publish, read_json
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "RESULTATS-fvg.md"
-SUMMARY = ROOT / "data" / "fvg.csv"
 MINUTE_DIR = ROOT / "data" / "replay"
 
 PIVOT = 3         # un creux est le plus bas de 7 bougies : 3 avant, 3 après
@@ -239,12 +238,6 @@ def table(trades: pd.DataFrame, by: list[str], review: dict, split: pd.Timestamp
     return [{**dict(zip(by, key)), **measure(group, review, split)} for key, group in trades.groupby(by, sort=False)]
 
 
-def summary(parts: dict[str, pd.DataFrame], by: list[str], review: dict, measure=cell) -> pd.DataFrame:
-    """Les bilans des trades de chaque jeu de cours (« 30 min », « minute »), en un tableau."""
-    return pd.DataFrame([{"cours": name, **row} for name, trades in parts.items() if len(trades)
-                         for row in table(trades, by, review, (YEARS if name == "30 min" else halves(trades))[0], measure)])
-
-
 def study(markets: dict[str, tuple[str, pd.DataFrame]], steps: list[int], rule=trades_of, progress=print) -> pd.DataFrame:
     parts = []
     for epic, (kind, bars) in markets.items():
@@ -407,11 +400,11 @@ def load_markets(doc: str) -> tuple[dict, dict]:
     return half_hour_markets(), minute
 
 
-def finish(report: Path, text: str, table_path: Path, table: pd.DataFrame, minute: dict) -> int:
+def finish(report: Path, text: str, minute: dict) -> int:
     """Le rapport publié réunit les deux jeux de cours : sans les cours à la minute il est affiché, pas enregistré, sinon
     il perdrait sa moitié (ces cours ne sont pas dans le dépôt)."""
     if minute:
-        publish(report, text, table_path, table)
+        publish(report, text)
     else:
         print(text)
     return 0
@@ -422,7 +415,7 @@ def main() -> int:
     review = explore.load_config()["review"]
     half, minute = study(half_markets, [30]), study(minute_data, [1, 5, 15])
     text = to_markdown(half, minute, video_check(minute_data), review, {"half": len(half_markets), "minute": len(minute_data)}, video_order(minute_data))
-    return finish(OUT, text, SUMMARY, summary({"30 min": half, "minute": minute}, ["idee", "bougie", "classe"], review), minute_data)
+    return finish(OUT, text, minute_data)
 
 
 if __name__ == "__main__":

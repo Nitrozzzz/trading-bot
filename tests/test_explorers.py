@@ -8,6 +8,7 @@ import yaml
 
 from fast import explore, killzone as kz, replay
 from tests.test_fast import EXPLORE_START, explore_config, explore_desk, market_row
+from tests.conftest import Clock
 from tests.test_fvg import BARS, SPREAD, frame
 
 MOVE = {"name": "elan-5", "kind": "move", "window": 5, "z": 4.0, "side": "follow", "hold": 30}
@@ -306,13 +307,9 @@ def test_session_keeps_and_resumes_recent_prices_only_when_given_a_folder(tmp_pa
     from tests.test_fast import ExploreBroker
 
     def run(start, minutes, tape_dir):
-        current = [start]
-
-        def sleep(seconds):
-            current[0] += timedelta(seconds=seconds)
-
+        current = Clock(start)
         explore.run_session(ExploreBroker(), explore_config(ideas=[MOVE]), tmp_path / "etat", start + timedelta(minutes=minutes),
-                            clock=lambda: current[0], sleep=sleep, tape_dir=tape_dir)
+                            clock=current, sleep=current.sleep, tape_dir=tape_dir)
         return capsys.readouterr().out
 
     assert "cours récents repris pour 0 marchés" in run(EXPLORE_START, 10, None) and not (tmp_path / "cours").exists()

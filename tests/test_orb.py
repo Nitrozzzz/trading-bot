@@ -164,7 +164,7 @@ def test_report_tells_the_rule_and_reads_trades_by_day():
     review = {"bucket_minutes": 15, "min_groups": 30, "cut_t": -2.0, "keep_t": 2.0}
     text = orb.to_markdown(pd.DataFrame(), trades, None, review, {"minute": 1, "ecartes_minute": 0})
     assert "plage d'ouverture" in text and "Action par action" in text and "| TEST | 40 | 40 |" in text
-    table = fvg.summary({"minute": trades}, ["idee", "sens", "classe"], review, orb.measure)
+    table = pd.DataFrame(fvg.table(trades, ["idee", "sens", "classe"], review, fvg.halves(trades)[0], orb.measure))
     row = table[(table["idee"] == orb.VIDEO_RULE) & (table["sens"] == "achat")].iloc[0]
     assert row["trades"] == 40 and row["groupes"] == 40 and row["gagnants"] == pytest.approx(0.5)
 

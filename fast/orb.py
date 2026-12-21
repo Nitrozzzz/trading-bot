@@ -4,7 +4,7 @@ mise en règle et mesurée.
     python -m fast.orb             # version approchée en bougies de 30 minutes du dépôt (2024-2026) : affiche, n'écrit rien
     python -m fast.orb --minute    # ajoute la règle exacte sur les cours à la minute du rejeu (fast/data/replay)
 
-Avec --minute, écrit fast/RESULTATS-orb.md et fast/data/orb.csv. Aucune clé, aucun ordre.
+Avec --minute, écrit fast/RESULTATS-orb.md. Aucune clé, aucun ordre.
 
 La règle, telle que la vidéo et la page github.com/Jakeschincariol/day-trader-skill la donnent sur Tesla le 19 octobre 2026 :
   1. La plage d'ouverture : le plus haut et le plus bas des 15 premières minutes de la séance.
@@ -32,7 +32,6 @@ from .universe import LONDON, NY, PARIS, minutes
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "RESULTATS-orb.md"
-SUMMARY = ROOT / "data" / "orb.csv"
 
 RANGE_MIN = 15     # la plage d'ouverture : les 15 premières minutes de la séance
 STEP = 5           # le déclenchement se lit à la clôture d'une bougie de 5 minutes
@@ -293,7 +292,7 @@ def main() -> int:
     minute, minute_skipped = study(minute_data, minute=True)
     counts = {"half": len(half_markets), "ecartes_half": half_skipped, "minute": len(minute_data), "ecartes_minute": minute_skipped}
     text = to_markdown(half, minute, video_check(minute_data), review, counts)
-    return fvg.finish(OUT, text, SUMMARY, fvg.summary({"minute": minute, "30 min": half}, ["idee", "sens", "classe"], review, measure), minute_data)
+    return fvg.finish(OUT, text, minute_data)
 
 
 if __name__ == "__main__":

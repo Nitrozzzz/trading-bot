@@ -6,7 +6,7 @@ __pycache__/
 data_cache/
 # cours à la minute : trop lourds pour le dépôt
 fast/data/replay/
-# tableaux complets du banc d'essai (des milliers de lignes) : seuls le rapport et les variantes retenues sont gardés
+# tableaux complets du banc d'essai (des milliers de lignes) : seul le rapport est gardé
 fast/data/labo/minute.csv
 fast/data/labo/demi-heure.csv
 fast/data/labo/jour.csv

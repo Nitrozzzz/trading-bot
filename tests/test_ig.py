@@ -4,13 +4,7 @@ import pytest
 from fast.capital import AccessRefused, CapitalError
 from fast.ig import DEMO_URL, LIVE_URL, IGClient
 
-
-class Response:
-    def __init__(self, payload, status=200, headers=None):
-        self.payload, self.status_code, self.headers = payload, status, headers or {}
-
-    def json(self):
-        return self.payload
+from .conftest import Reply
 
 
 class Session:
@@ -29,11 +23,11 @@ class Session:
         return answer.pop(0) if isinstance(answer, list) else answer
 
 
-LOGIN = Response({"accounts": [{}]}, headers={"CST": "c", "X-SECURITY-TOKEN": "x"})
+LOGIN = Reply(200, {"accounts": [{}]}, headers={"CST": "c", "X-SECURITY-TOKEN": "x"})
 
 
 def client(routes, **kw):
-    return IGClient("k", "id", "pw", session=Session({("POST", "/session"): LOGIN, **routes}), gap=0, account=None, **kw)
+    return IGClient("k", "id", "pw", session=Session({("POST", "/session"): LOGIN, **routes}), gap=0, pause=0, account=None, **kw)
 
 
 def bar(ts, close):
@@ -47,10 +41,10 @@ def test_login_headers_and_refusal():
     sent = c.http.calls[0]
     assert sent["headers"]["X-IG-API-KEY"] == "k" and sent["headers"]["Version"] == "2"
     assert sent["json"] == {"identifier": "id", "password": "pw"}
-    refused = IGClient("k", "i", "p", session=Session({("POST", "/session"): Response({"errorCode": "error.security.invalid-details"}, 401)}), gap=0, account=None)
+    refused = IGClient("k", "i", "p", session=Session({("POST", "/session"): Reply(401, {"errorCode": "error.security.invalid-details"})}), gap=0, account=None)
     with pytest.raises(AccessRefused):
         refused.login()
-    quota = IGClient("k", "i", "p", session=Session({("POST", "/session"): Response({"errorCode": "error.public-api.exceeded-api-key-allowance"}, 403)}), gap=0, account=None)
+    quota = IGClient("k", "i", "p", session=Session({("POST", "/session"): Reply(403, {"errorCode": "error.public-api.exceeded-api-key-allowance"})}), gap=0, account=None)
     with pytest.raises(CapitalError):
         quota.login()
 
@@ -60,8 +54,8 @@ def test_candles_reuse_kept_bars():
     t = [end - pd.Timedelta(minutes=30 * i) for i in (3, 2, 1)]
     iso = lambda ts: f"{ts:%Y-%m-%dT%H:%M:%S}"
     c = client({("GET", "/prices/E"): [
-        Response({"prices": [bar(iso(t[0]), 10), bar(iso(t[1]), 11)], "metadata": {"allowance": {"remainingAllowance": 9998}}}),
-        Response({"prices": [bar(iso(t[1]), 12), bar(iso(t[2]), 13)]}),
+        Reply(200, {"prices": [bar(iso(t[0]), 10), bar(iso(t[1]), 11)], "metadata": {"allowance": {"remainingAllowance": 9998}}}),
+        Reply(200, {"prices": [bar(iso(t[1]), 12), bar(iso(t[2]), 13)]}),
     ]})
     first = c.candles("E", "MINUTE_30", t[0], t[1])
     assert list(first["close"]) == [10, 11] and c.allowance == {"remainingAllowance": 9998}
@@ -85,10 +79,10 @@ def test_candles_do_not_eat_the_weekly_allowance(tmp_path):
                 return LOGIN
             if self.refused:
                 self.refused -= 1
-                return Response({"errorCode": "error.price-history.not-found"}, 404)
+                return Reply(404, {"errorCode": "error.price-history.not-found"})
             start, end = pd.Timestamp(params["from"], tz="UTC"), pd.Timestamp(params["to"], tz="UTC")
             asked.append(start)
-            return Response({"prices": [bar(f"{x:%Y-%m-%dT%H:%M:%S}", 10 + i) for i, x in enumerate(t) if start <= x <= end]})
+            return Reply(payload={"prices": [bar(f"{x:%Y-%m-%dT%H:%M:%S}", 10 + i) for i, x in enumerate(t) if start <= x <= end]})
 
     server, night = Server({}), t[0] - pd.Timedelta(hours=9)               # le marché ouvre neuf heures après le début demandé
     new = lambda: IGClient("k", "i", "p", session=server, gap=0, account=None, pause=0, folder=tmp_path)
@@ -104,11 +98,11 @@ def test_candles_do_not_eat_the_weekly_allowance(tmp_path):
 
 def test_names_the_bots_read_and_a_quota_shared_by_two_bots():
     c = client({
-        ("GET", "/markets/E"): Response({"instrument": {"currencies": [{"code": "USD"}, {"code": "JPY", "isDefault": True}]}}),
-        ("GET", "/positions"): [Response({"errorCode": "error.public-api.exceeded-account-allowance"}, 403), Response({"positions": []})],
-        ("GET", "/history/transactions"): Response({"transactions": [{"transactionType": "DEAL", "profitAndLoss": "E-1,250.50", "size": "+1"},
+        ("GET", "/markets/E"): Reply(payload={"instrument": {"currencies": [{"code": "USD"}, {"code": "JPY", "isDefault": True}]}}),
+        ("GET", "/positions"): [Reply(403, {"errorCode": "error.public-api.exceeded-account-allowance"}), Reply(payload={"positions": []})],
+        ("GET", "/history/transactions"): Reply(payload={"transactions": [{"transactionType": "DEAL", "profitAndLoss": "E-1,250.50", "size": "+1"},
                                                                      {"transactionType": "WITH", "profitAndLoss": "E-20.00", "size": "-"}]}),
-        ("GET", "/prices/E"): Response({"errorCode": "error.public-api.exceeded-account-historical-data-allowance"}, 403),
+        ("GET", "/prices/E"): Reply(403, {"errorCode": "error.public-api.exceeded-account-historical-data-allowance"}),
     })
     c.retry_waits = (0,)
     assert c.market("E")["instrument"]["currency"] == "JPY" and c.positions() == []
@@ -121,12 +115,12 @@ def test_names_the_bots_read_and_a_quota_shared_by_two_bots():
 def test_open_and_close_in_demo_only():
     position = {"position": {"dealId": "D1", "direction": "BUY", "size": 2, "createdDateUTC": "2026-12-19T09:00:00"}, "market": {"epic": "E"}}
     c = client({
-        ("GET", "/markets/E"): Response({"instrument": {"currencies": [{"code": "EUR"}]}}),
-        ("POST", "/positions/otc"): [Response({"dealReference": "R1"}), Response({"dealReference": "R2"})],
-        ("GET", "/confirms/R1"): Response({"dealStatus": "ACCEPTED", "dealId": "D1", "level": 100}),
-        ("GET", "/confirms/R2"): Response({"dealStatus": "ACCEPTED", "dealId": "D1", "level": 101}),
-        ("GET", "/positions"): [Response({"positions": [position]}), Response({"positions": [position]}), Response({"positions": []})],
-        ("GET", "/history/activity"): Response({"activities": [{"date": "2026-12-19T09:30:00", "epic": "E", "type": "POSITION", "status": "ACCEPTED",
+        ("GET", "/markets/E"): Reply(200, {"instrument": {"currencies": [{"code": "EUR"}]}}),
+        ("POST", "/positions/otc"): [Reply(200, {"dealReference": "R1"}), Reply(200, {"dealReference": "R2"})],
+        ("GET", "/confirms/R1"): Reply(200, {"dealStatus": "ACCEPTED", "dealId": "D1", "level": 100}),
+        ("GET", "/confirms/R2"): Reply(200, {"dealStatus": "ACCEPTED", "dealId": "D1", "level": 101}),
+        ("GET", "/positions"): [Reply(200, {"positions": [position]}), Reply(200, {"positions": [position]}), Reply(200, {"positions": []})],
+        ("GET", "/history/activity"): Reply(200, {"activities": [{"date": "2026-12-19T09:30:00", "epic": "E", "type": "POSITION", "status": "ACCEPTED",
                                                                 "details": {"direction": "SELL", "size": 2, "level": 101.5}}]}),
     })
     c.settle_waits = (0,)

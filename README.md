@@ -68,7 +68,7 @@ Désactiver le workflow « Bot » dans l'onglet Actions suffit : plus aucun pass
 
 ## Trading rapide (en test)
 
-Le dossier `fast/` sert à tester des règles d'achat-revente rapide sur des cours intraday réels. Il ne passe aucun ordre.
+Le dossier `fast/` sert à tester des règles d'achat-revente rapide : des bancs d'essai sur des cours réels, sans aucun ordre, et trois bots (`fast/engine.py`, `fast/news.py`, `fast/explore.py`) qui passent des ordres sur un compte de démonstration. Ces bots sont à l'arrêt depuis la fermeture du compte Capital.com, le 16 décembre 2026.
 
 - `python -m fast.fetch` télécharge les cours (Yahoo Finance pour SPY et QQQ, Bitvavo pour BTC et ETH) dans `fast/data/`.
 - `python -m fast.backtest` rejoue les règles avec spread et frais, et écrit `fast/RESULTATS.md`.

@@ -8,7 +8,7 @@ from .conftest import make_series
 START = pd.Timestamp("2022-06-01")
 
 
-def synthetic(cfg, etf_drift=0.0006, crypto_drift=0.002, days=1500, noise=1.0):
+def synthetic(cfg, etf_drift=0.0006, crypto_drift=0.002, days=1000, noise=1.0):
     out = {}
     for name, sleeve in cfg["sleeves"].items():
         crypto = sleeve["broker"] == "bitvavo"
@@ -39,7 +39,7 @@ def test_flat_prices_leave_capital_untouched(cfg):
 
 def test_rising_markets_get_invested_and_costs_are_counted(cfg):
     result = simulate(cfg, synthetic(cfg), CAPITAL, START, variants=TREND)
-    assert result["trades"] > 0 and result["costs"] > 0
+    assert result["trades"] > 50 and result["costs"] > 0   # réglé chaque semaine, pas seulement la première
     assert result["equity"]["total"].iloc[0] == pytest.approx(150.0, abs=1.0)
     assert result["equity"]["total"].iloc[-1] > 150.0
 

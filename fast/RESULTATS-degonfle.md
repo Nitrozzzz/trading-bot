@@ -26,11 +26,11 @@
 
 ## minute : 40 lignes, t attendu du hasard 3.20
 - au-dessus du hasard : 0 ; win rate > 60 % mais net <= 0 : 0
-- Gotobi : USD/JPY autour du fixing de Tokyo les jours multiples de 5 / script : vente de 9 h 55 à 10 h 20, stop à 0,15 % : t 2.90, dégonflé -0.30, 91 trades
-- Plage de l'or avant Londres / A, première cassure seulement (non confirmé) : t 1.72, dégonflé -1.49, 282 trades
-- Gotobi : USD/JPY autour du fixing de Tokyo les jours multiples de 5 / vente de 9 h 55 à midi si l'achat gagnait à 9 h : t 1.40, dégonflé -1.80, 41 trades
-- Plage de l'or avant Londres / A (Balke) : plage de 3 h 05 à 6 h 05, heure du serveur : t 1.23, dégonflé -1.97, 410 trades
-- RSI(2) de Connors en bougies de 30 minutes / version 2 : trois RSI(2) sous 10, stop 0,15 % : t 1.09, dégonflé -2.11, 218 trades
+- Gotobi : USD/JPY autour du fixing de Tokyo les jours multiples de 5 / script : vente de 9 h 55 à 10 h 20, stop à 0,15 % : t 2.93, dégonflé -0.27, 91 trades
+- Plage de l'or avant Londres / A, première cassure seulement (non confirmé) : t 1.80, dégonflé -1.41, 282 trades
+- Gotobi : USD/JPY autour du fixing de Tokyo les jours multiples de 5 / vente de 9 h 55 à midi si l'achat gagnait à 9 h : t 1.53, dégonflé -1.67, 41 trades
+- Plage de l'or avant Londres / A (Balke) : plage de 3 h 05 à 6 h 05, heure du serveur : t 1.38, dégonflé -1.82, 408 trades
+- RSI(2) de Connors en bougies de 30 minutes / version 2 : trois RSI(2) sous 10, stop 0,15 % : t 1.16, dégonflé -2.04, 219 trades
 
 ## seance : 71 lignes, t attendu du hasard 3.43
 - au-dessus du hasard : 0 ; win rate > 60 % mais net <= 0 : 11

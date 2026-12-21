@@ -165,7 +165,7 @@ def test_minute_files_need_highs_and_lows_and_resampling_keeps_the_extremes(tmp_
 
 
 def test_the_published_report_survives_a_run_without_minute_quotes(tmp_path, capsys):
-    report, table = tmp_path / "report.md", tmp_path / "table.csv"
-    fvg.finish(report, "complet", table, pd.DataFrame({"a": [1.0]}), {"GOLD": ()})
-    fvg.finish(report, "à moitié", table, pd.DataFrame(), {})
+    report = tmp_path / "report.md"
+    fvg.finish(report, "complet", {"GOLD": ()})
+    fvg.finish(report, "à moitié", {})
     assert report.read_text(encoding="utf-8") == "complet" and "à moitié" in capsys.readouterr().out

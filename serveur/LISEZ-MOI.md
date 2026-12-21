@@ -1,7 +1,7 @@
 # Faire tourner les bots sur notre propre machine
 
-Préparé le 12 décembre 2026, à la demande de Ben (« prépare-le au cas où »). Rien n'est branché : les bots tournent
-toujours sur les machines de GitHub. Ce dossier sert le jour où on loue un serveur, ou si GitHub coupe Actions.
+Préparé le 12 décembre 2026, à la demande de Ben (« prépare-le au cas où »). Rien n'est branché : le bot ETF et
+crypto tourne sur les machines de GitHub, les bots de `fast/` sont à l'arrêt depuis le 16 décembre. Ce dossier sert le jour où on loue un serveur, ou si GitHub coupe Actions.
 
 ## Pourquoi
 

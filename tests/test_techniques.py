@@ -128,18 +128,19 @@ def test_no_rule_reads_the_future(technique, source):
     assert feed, "aucun marché fabriqué pour cette technique"
     rng = np.random.default_rng(11)
     for label, params in technique.variants.items():
+        true = technique.build(feed, **params) or {} if technique.joint else {epic: technique.build(b, **params) for epic, b in feed.items()}
         for _ in range(3):
             if technique.joint:
                 clock = next(iter(feed.values())).tmin
                 limit = int(clock[rng.integers(len(clock) // 2, len(clock) - 2)])
                 other = {e: changed(b, int(np.searchsorted(b.tmin, limit)), 1000 + i) for i, (e, b) in enumerate(feed.items())}
-                first, second = technique.build(feed, **params) or {}, technique.build(other, **params) or {}
+                second = technique.build(other, **params) or {}
                 for epic in feed:
-                    assert settled(first.get(epic), limit) == settled(second.get(epic), limit), f"{label}, {epic}"
+                    assert settled(true.get(epic), limit) == settled(second.get(epic), limit), f"{label}, {epic}"
                 continue
             for epic, b in feed.items():
                 cut = int(rng.integers(len(b) // 2, len(b) - 2))
-                first, second = technique.build(b, **params), technique.build(changed(b, cut, 1000 + cut), **params)
+                first, second = true[epic], technique.build(changed(b, cut, 1000 + cut), **params)
                 if first is None or "gross" in first:      # trades calculés à la main
                     assert second is None or "gross" in second
                     assert settled(first, int(b.tmin[cut])) == settled(second, int(b.tmin[cut])), f"{label}, {epic}"

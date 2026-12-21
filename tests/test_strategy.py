@@ -22,9 +22,10 @@ def test_signals_need_a_full_year_of_history():
 
 
 def test_uptrend_has_full_strength_and_downtrend_none():
-    up = asset_signals(make_series("2023-01-01", 500, 0.002), [30, 91, 182, 365], 60, 365)
+    rising = make_series("2023-01-01", 500, 0.002)
+    up = asset_signals(rising, [30, 91, 182, 365], 60, 365)
     down = asset_signals(make_series("2023-01-01", 500, -0.002), [30, 91, 182, 365], 60, 365)
-    assert up["strength"] == 1.0 and up["score"] > 0
+    assert up["strength"] == 1.0 and up["score"] > 0 and up["last"] == rising.iloc[-1]
     assert down["strength"] == 0.0 and down["score"] < 0
 
 
@@ -61,17 +62,6 @@ def test_top_n_picks_the_strongest(cfg):
     held = [a for a, w in weights.items() if w > 0]
     assert len(held) == 3 and "GOLD" in held
     assert all(w == pytest.approx(1 / 3) for a, w in weights.items() if w > 0)
-
-
-def test_weights_ignore_anything_after_the_last_row(cfg):
-    trend(cfg)
-    prices = etf_prices(down=("EM",))
-    cut = prices.iloc[:500]
-    before, _ = target_weights(cut, cfg["sleeves"]["etf"], cfg["strategy"], 0.02)
-    tampered = prices.copy()
-    tampered.iloc[500:] *= 3.0  # le futur change, le passé non
-    after, _ = target_weights(tampered.iloc[:500], cfg["sleeves"]["etf"], cfg["strategy"], 0.02)
-    assert before == after
 
 
 def test_asset_without_history_gets_no_weight(cfg):

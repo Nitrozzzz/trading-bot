@@ -6,6 +6,8 @@ import requests
 from fast import backtest, rules
 from fast.fetch import bitvavo_candles
 
+from .conftest import Clock, Reply
+
 
 def session_bars(days=40, drift=0.0, seed=0, bars_per_day=7):
     """Séances de 7 bougies d'une heure, heure de New York."""
@@ -80,6 +82,8 @@ def test_first_to_last_trades_only_the_last_bar():
     assert per_day.iloc[0] == [False] * 7  # pas de veille pour le premier jour
     for flags in per_day.iloc[1:]:
         assert flags[:5] == [False] * 5 and flags[6] is False
+    close, held = bars["close"].to_numpy().reshape(5, 7), position.to_numpy().reshape(5, 7)
+    assert list(held[1:, 5]) == list(np.sign(close[1:, 0] / close[:-1, 6] - 1)) and held[1:, 5].any()   # le sens de la première bougie, mesuré depuis la veille
 
 
 def test_donchian_and_ema_are_long_only():
@@ -107,24 +111,13 @@ def test_resample_builds_thirty_minute_bars():
     assert out["open"].tolist() == [0.0, 6.0] and out["close"].tolist() == [6.0, 12.0]
 
 
-class FakeResponse:
-    def __init__(self, payload):
-        self.payload = payload
-
-    def raise_for_status(self):
-        pass
-
-    def json(self):
-        return self.payload
-
-
 class FakeSession:
     def __init__(self, pages):
         self.pages, self.calls = pages, []
 
     def get(self, url, params, timeout):
         self.calls.append(params)
-        return FakeResponse(self.pages.pop(0) if self.pages else [])
+        return Reply(payload=self.pages.pop(0) if self.pages else [])
 
 
 def test_bitvavo_candles_pages_backwards_and_sorts():
@@ -141,14 +134,6 @@ def test_bitvavo_candles_pages_backwards_and_sorts():
     assert frame["close"].iloc[0] == 1.5
 
 
-class CapitalResponse:
-    def __init__(self, status, payload=None, headers=None):
-        self.status_code, self.payload, self.headers = status, payload or {}, headers or {}
-
-    def json(self):
-        return self.payload
-
-
 class CapitalSession:
     """Faux serveur Capital.com : une session, puis des prix par fenêtre."""
 
@@ -158,7 +143,7 @@ class CapitalSession:
     def post(self, url, headers, json, timeout):
         assert headers["X-CAP-API-KEY"] == "key" and json["encryptedPassword"] is False
         self.logins += 1
-        return CapitalResponse(200, headers={"CST": f"cst{self.logins}", "X-SECURITY-TOKEN": "tok"})
+        return Reply(200, headers={"CST": f"cst{self.logins}", "X-SECURITY-TOKEN": "tok"})
 
     def request(self, method, url, headers=None, params=None, json=None, timeout=None):
         assert method == "GET"
@@ -168,13 +153,13 @@ class CapitalSession:
         self.gets.append((url, dict(params or {}), dict(headers)))
         if self.expire:
             self.expire = False
-            return CapitalResponse(401)
+            return Reply(401)
         if url.endswith("/markets"):
-            return CapitalResponse(200, {"markets": [{"epic": "US500X"}, {"epic": "US500"}]})
+            return Reply(200, {"markets": [{"epic": "US500X"}, {"epic": "US500"}]})
         if params["from"].startswith("2026-01-01"):
-            return CapitalResponse(404, {"errorCode": "error.prices.not-found"})
+            return Reply(404, {"errorCode": "error.prices.not-found"})
         price = {"bid": 99.0, "ask": 101.0}
-        return CapitalResponse(
+        return Reply(
             200,
             {"prices": [{"snapshotTimeUTC": params["from"], "openPrice": price, "highPrice": price, "lowPrice": price,
                          "closePrice": {"bid": 99.5, "ask": 100.5}, "lastTradedVolume": 7}]},
@@ -203,7 +188,7 @@ def test_capital_client_accepts_one_sided_old_quotes():
         def get(self, url, headers, params, timeout):
             self.gets.append((url, dict(params or {}), dict(headers)))
             bid_only = {"bid": 50.0}
-            return CapitalResponse(200, {"prices": [
+            return Reply(200, {"prices": [
                 {"snapshotTimeUTC": "2015-01-02T00:00:00", "openPrice": bid_only, "highPrice": bid_only, "lowPrice": bid_only, "closePrice": bid_only},
                 {"snapshotTimeUTC": "2015-01-03T00:00:00", "openPrice": {}, "highPrice": bid_only, "lowPrice": bid_only, "closePrice": bid_only},
             ]})
@@ -227,7 +212,7 @@ def test_capital_client_retries_reads_when_the_server_is_busy():
             if self.failures:
                 self.failures -= 1
                 self.gets.append((url, {}, {}))
-                return CapitalResponse(503)
+                return Reply(503)
             return super().get(url, headers, params, timeout)
 
     session = Busy(failures=2)
@@ -257,7 +242,7 @@ def test_capital_client_shrinks_a_window_the_server_refuses():
             span = pd.Timestamp(params["to"]) - pd.Timestamp(params["from"])
             if span > pd.Timedelta(minutes=30 * 600):
                 self.gets.append((url, dict(params), dict(headers)))
-                return CapitalResponse(400, {"errorCode": "error.invalid.max.daterange"})
+                return Reply(400, {"errorCode": "error.invalid.max.daterange"})
             return super().get(url, headers, params, timeout)
 
     session = Picky()
@@ -288,7 +273,7 @@ def test_capital_client_rereads_candles_whose_two_price_sides_are_shifted():
         def get(self, url, headers, params, timeout):
             self.gets.append((url, dict(params), dict(headers)))
             self.bad -= 1
-            return CapitalResponse(200, answer(1 if self.bad >= 0 else 0))
+            return Reply(200, answer(1 if self.bad >= 0 else 0))
 
     client = CapitalClient("key", "me", "pw", session=Shifty(bad=2), pause=0)
     client.shift_waits = (0, 0, 0)
@@ -315,7 +300,7 @@ def test_capital_client_rereads_candles_whose_two_price_sides_are_shifted():
 
     class Glitch(CapitalSession):
         def get(self, url, headers, params, timeout):
-            return CapitalResponse(200, one)
+            return Reply(200, one)
 
     calm = CapitalClient("key", "me", "pw", session=Glitch(), pause=0)
     assert len(calm.candles("DE40", "MINUTE_30", start, start + pd.Timedelta(minutes=30 * 40))) == 40 and calm.shifted == 0
@@ -673,26 +658,21 @@ def test_engine_reads_again_when_bars_are_missing_and_keeps_its_position(tmp_pat
 
     def run(holes, folder):
         broker = Flaky(holes, bars=bars, price=float(bars["close"].iloc[-1]))
-        current = {"now": moment + timedelta(seconds=5), "naps": 0}
-
-        def sleep(seconds):
-            current["now"] += timedelta(seconds=seconds)
-            current["naps"] += 1
-
-        engine.step(broker, drive, folder, moment, lambda: current["now"], sleep)
+        current = Clock(moment + timedelta(seconds=5))
+        engine.step(broker, drive, folder, moment, current, current.sleep)
         return broker, current, pd.read_csv(folder / "journal.csv").fillna("")
 
     steady, _, clean = run(0, tmp_path / "net")
     assert clean["action"].iloc[-1] in ("achat", "vente") and len(steady.held) == 1
     capsys.readouterr()
     broker, current, journal = run(1, tmp_path / "relu")                  # trou passager : la deuxième lecture est la bonne
-    assert current["naps"] == 1 and broker.reads == 2
+    assert current.naps == 1 and broker.reads == 2
     assert list(journal["action"]) == list(clean["action"]) and list(journal["cible"]) == list(clean["cible"])
     assert "bougies reçues : 25 séances, aujourd'hui 09:00 à 11:00 (5 bougies" in capsys.readouterr().out
 
     folder = tmp_path / "tenu"
     broker, current, journal = run(99, folder)                             # trou qui dure : aucun ordre
-    assert current["naps"] == 8 and broker.held == {} and list(journal["action"]) == ["attente"]
+    assert current.naps == 8 and broker.held == {} and list(journal["action"]) == ["attente"]
     assert journal["note"].iloc[0] == "bougies manquantes aujourd'hui : 09:00, 09:30, 10:00 (3 sur 5)"
     assert "bougies manquantes aujourd'hui" in capsys.readouterr().out
 
@@ -709,10 +689,9 @@ def test_engine_reads_again_when_bars_are_missing_and_keeps_its_position(tmp_pat
             return super().candles(epic, resolution, start, end)
 
     refusing = Refusing(bars=bars, price=float(bars["close"].iloc[-1]))
-    clock = {"now": moment + timedelta(seconds=5), "naps": 0}
-    engine.step(refusing, drive, tmp_path / "refus", moment, lambda: clock["now"],
-                lambda seconds: clock.update(now=clock["now"] + timedelta(seconds=seconds), naps=clock["naps"] + 1))
-    assert clock["naps"] == 1 and refusing.reads == 2                      # lecture refaite, décision prise sur la seconde
+    clock = Clock(moment + timedelta(seconds=5))
+    engine.step(refusing, drive, tmp_path / "refus", moment, clock, clock.sleep)
+    assert clock.naps == 1 and refusing.reads == 2                      # lecture refaite, décision prise sur la seconde
     assert list(pd.read_csv(tmp_path / "refus" / "journal.csv")["action"]) == list(clean["action"])
     assert "réponses vides : {'HTTP 400 error.invalid.daterange': 1}" in capsys.readouterr().out
 
@@ -721,14 +700,14 @@ def test_engine_reads_again_when_bars_are_missing_and_keeps_its_position(tmp_pat
     assert len(state["deals"]) == 1
     held.bars = bars[bars.index.date < day.date()]                         # … et le courtier ne rend plus aucune bougie du jour
     later = (today[5] + pd.Timedelta(minutes=30)).to_pydatetime()
-    clock = {"now": later + timedelta(seconds=5)}
-    engine.step(held, drive, tmp_path / "position", later, lambda: clock["now"], lambda seconds: clock.update(now=clock["now"] + timedelta(seconds=seconds)))
+    clock = Clock(later + timedelta(seconds=5))
+    engine.step(held, drive, tmp_path / "position", later, clock, clock.sleep)
     journal = pd.read_csv(tmp_path / "position" / "journal.csv").fillna("")
     assert journal["action"].iloc[-1] == "attente" and journal["note"].iloc[-1] == "cours du jour illisibles, position gardée"
     assert len(held.held) == 1                                             # position gardée, pas fermée sur un historique vide
     close = datetime.combine(day.date(), datetime(2026, 1, 1, 17, 30).time(), tzinfo=paris)
-    clock = {"now": close + timedelta(seconds=5)}
-    engine.step(held, drive, tmp_path / "position", close, lambda: clock["now"], lambda seconds: clock.update(now=clock["now"] + timedelta(seconds=seconds)))
+    clock = Clock(close + timedelta(seconds=5))
+    engine.step(held, drive, tmp_path / "position", close, clock, clock.sleep)
     assert held.held == {}                                                 # la clôture de la séance ferme quand même tout
 
 
@@ -739,17 +718,13 @@ def test_engine_session_follows_the_clock_and_ends_flat(tmp_path):
     day = bars.index[-1]
     broker = FakeBroker(bars=bars, price=float(bars["close"].iloc[-1]))
     paris = ZoneInfo("Europe/Paris")
-    current = {"now": datetime(day.year, day.month, day.day, 8, 50, tzinfo=paris)}
-
-    def sleep(seconds):
-        current["now"] += timedelta(seconds=seconds)
-
-    engine.run_session(broker, [DE40], tmp_path, clock=lambda: current["now"], sleep=sleep)
+    current = Clock(datetime(day.year, day.month, day.day, 8, 50, tzinfo=paris))
+    engine.run_session(broker, [DE40], tmp_path, clock=current, sleep=current.sleep)
     journal = pd.read_csv(tmp_path / "DE40" / "journal.csv")
     assert len(journal) >= 17 and broker.held == {}
     assert set(journal["marche"]) == {"DE40"}
     assert demo.load_state(tmp_path / "DE40")["deals"] == {}
-    assert current["now"].astimezone(paris).strftime("%H:%M") >= "17:30"
+    assert current.now.astimezone(paris).strftime("%H:%M") >= "17:30"
     assert not (tmp_path / "journal.csv").exists()  # rien dans le journal du test de base
 
 
@@ -807,18 +782,9 @@ def test_engine_stops_at_the_until_time(tmp_path):
     day = bars.index[-1]
     broker = FakeBroker(bars=bars, price=float(bars["close"].iloc[-1]))
     paris = ZoneInfo("Europe/Paris")
-    current = {"now": datetime(day.year, day.month, day.day, 8, 50, tzinfo=paris)}
-
-    def sleep(seconds):
-        current["now"] += timedelta(seconds=seconds)
-
-    engine.run_session(broker, [DE40], tmp_path, until=datetime(2026, 1, 1, 13, 0).time(), clock=lambda: current["now"], sleep=sleep)
-    assert current["now"].astimezone(paris).strftime("%H:%M") < "13:30"
-
-
-class FakeFeed:
-    def __init__(self, status=200, content=b"", headers=None):
-        self.status_code, self.content, self.headers = status, content, headers or {}
+    current = Clock(datetime(day.year, day.month, day.day, 8, 50, tzinfo=paris))
+    engine.run_session(broker, [DE40], tmp_path, until=datetime(2026, 1, 1, 13, 0).time(), clock=current, sleep=current.sleep)
+    assert current.now.astimezone(paris).strftime("%H:%M") < "13:30"
 
 
 NEWS = {"epic": "US500", "feed": "u", "poll_seconds": 30, "burst_minutes": 15, "min_text": 20, "entry_after_seconds": 120,
@@ -839,7 +805,7 @@ class NewsBroker(FakeBroker):
         self.current, self.moves = current, moves
 
     def quote(self):
-        clock = self.current["now"].strftime("%H:%M")
+        clock = self.current.now.strftime("%H:%M")
         return next((price for start, end, price in self.moves if start <= clock < end), 100.0)
 
     def market(self, epic):
@@ -861,12 +827,12 @@ class NewsBroker(FakeBroker):
 def news_feed(current, posts, lag=40):
     """Source factice : un post y apparaît `lag` secondes après sa publication."""
     def get(url, timeout, headers):
-        now = pd.Timestamp(current["now"]).tz_convert("UTC")
+        now = pd.Timestamp(current.now).tz_convert("UTC")
         items = "".join(
             f"<item><guid>https://truthsocial.com/@realDonaldTrump/{key}</guid><description>{text}</description>"
             f"<pubDate>{pd.Timestamp(when, tz='America/New_York').tz_convert('UTC'):%a, %d %b %Y %H:%M:%S} +0000</pubDate></item>"
             for key, when, text, wait in posts if now >= pd.Timestamp(when, tz="America/New_York") + pd.Timedelta(seconds=lag if wait is None else wait))
-        return FakeFeed(content=f"<rss><channel>{items}</channel></rss>".encode())
+        return Reply(content=f"<rss><channel>{items}</channel></rss>".encode())
     return get
 
 
@@ -874,13 +840,9 @@ def news_run(tmp_path, posts, moves, start="10:00", until=None):
     from fast import news
 
     hour, minute = map(int, start.split(":"))
-    current = {"now": datetime(2026, 12, 8, hour, minute, tzinfo=NY)}
+    current = Clock(datetime(2026, 12, 8, hour, minute, tzinfo=NY))
     broker = NewsBroker(current, moves)
-
-    def sleep(seconds):
-        current["now"] += timedelta(seconds=seconds)
-
-    news.run_session(broker, NEWS, tmp_path, until=until, clock=lambda: current["now"], sleep=sleep, get=news_feed(current, posts))
+    news.run_session(broker, NEWS, tmp_path, until=until, clock=current, sleep=current.sleep, get=news_feed(current, posts))
     seen = pd.read_csv(tmp_path / "posts.csv") if (tmp_path / "posts.csv").exists() else pd.DataFrame(columns=["decision"])
     return broker, current, seen
 
@@ -945,7 +907,7 @@ def test_news_session_follows_a_reaction_for_an_hour_and_ends_flat(tmp_path):
     assert journal["heure_utc"].iloc[0].endswith("15:11:00") and journal["heure_utc"].iloc[1][11:16] == "16:11"
     assert journal["resultat"].iloc[1] == pytest.approx(0.94, abs=0.011)  # 1,87 contrat (150 € sans levier), de 100,1 à 100,6
     assert broker.held == {} and demo.load_state(tmp_path)["deals"] == {}
-    assert current["now"].strftime("%H:%M") == "16:00"
+    assert current.now.strftime("%H:%M") == "16:00"
     assert not (tmp_path / "v2").exists()
 
 
@@ -955,14 +917,11 @@ def test_news_session_sells_a_fall_and_hands_the_position_to_the_next_run(tmp_pa
     posts = [("9", "2026-12-08 12:20:10", NEWS_TEXT, None)]
     broker, current, seen = news_run(tmp_path, posts, moves=[("12:20", "16:00", 99.9)], start="12:00", until=datetime(2026, 1, 1, 12, 45).time())
     assert list(seen["decision"]) == ["vente"] and len(broker.held) == 1   # la position reste ouverte au passage de relais
-    assert current["now"].strftime("%H:%M") == "12:45"
+    assert current.now.strftime("%H:%M") == "12:45"
     memo = news.load_memo(tmp_path)
     assert memo["exit_at"].startswith("2026-12-08T13:22") and memo["seen"] == ["9"]
 
-    def sleep(seconds):
-        current["now"] += timedelta(seconds=seconds)
-
-    news.run_session(broker, NEWS, tmp_path, clock=lambda: current["now"], sleep=sleep, get=news_feed(current, posts))
+    news.run_session(broker, NEWS, tmp_path, clock=current, sleep=current.sleep, get=news_feed(current, posts))
     journal = pd.read_csv(tmp_path / "journal.csv")
     assert list(journal["action"]) == ["vente", "fermeture"] and journal["heure_utc"].iloc[1][11:16] == "18:22"
     assert broker.held == {} and news.load_memo(tmp_path)["exit_at"] is None
@@ -972,23 +931,19 @@ def test_news_session_sells_a_fall_and_hands_the_position_to_the_next_run(tmp_pa
 def test_news_session_survives_a_source_that_fails_and_closes_at_the_bell(tmp_path):
     from fast import news
 
-    current = {"now": datetime(2026, 12, 8, 14, 50, tzinfo=NY)}
+    current = Clock(datetime(2026, 12, 8, 14, 50, tzinfo=NY))
     broker = NewsBroker(current, moves=[("14:55", "16:00", 100.2)])
     feed = news_feed(current, [("10", "2026-12-08 14:58:10", NEWS_TEXT, None)])   # entrée à 15:00, sortie prévue à la cloche
 
     def get(url, timeout, headers):
-        if current["now"].strftime("%H:%M") in ("14:51", "14:52"):
-            return FakeFeed(status=503)
+        if current.now.strftime("%H:%M") in ("14:51", "14:52"):
+            return Reply(status=503)
         return feed(url, timeout, headers)
-
-    def sleep(seconds):
-        current["now"] += timedelta(seconds=seconds)
-
-    news.run_session(broker, NEWS, tmp_path, clock=lambda: current["now"], sleep=sleep, get=get)
+    news.run_session(broker, NEWS, tmp_path, clock=current, sleep=current.sleep, get=get)
     journal = pd.read_csv(tmp_path / "journal.csv")
     assert list(journal["action"]) == ["achat", "fermeture"] and journal["heure_utc"].iloc[1][11:16] == "21:00"
     assert broker.held == {} and news.load_memo(tmp_path)["exit_at"] is None
-    news.run_session(broker, NEWS, tmp_path, clock=lambda: datetime(2026, 12, 12, 10, 0, tzinfo=NY), sleep=sleep, get=get)  # samedi
+    news.run_session(broker, NEWS, tmp_path, clock=lambda: datetime(2026, 12, 12, 10, 0, tzinfo=NY), sleep=current.sleep, get=get)  # samedi
     assert len(pd.read_csv(tmp_path / "journal.csv")) == 2
 
 
@@ -1014,7 +969,7 @@ def test_news_reads_again_a_feed_it_could_not_parse():
 
     cache = {}
     with pytest.raises(Exception):
-        news.read_feed(NEWS, cache, lambda *a, **k: FakeFeed(content=b"<rss><chan", headers={"ETag": "x"}))
+        news.read_feed(NEWS, cache, lambda *a, **k: Reply(content=b"<rss><chan", headers={"ETag": "x"}))
     assert cache == {}
 
 
@@ -1023,8 +978,8 @@ def test_sessions_started_hours_too_early_stop_at_once(tmp_path):
 
     slept = []
     midnight_ny = datetime(2026, 12, 10, 0, 3, tzinfo=NY)   # ce que le planificateur de GitHub a fait le 10 décembre 2026
-    news.run_session(NewsBroker({"now": midnight_ny}, []), NEWS, tmp_path, clock=lambda: midnight_ny, sleep=slept.append,
-                     get=lambda *a, **k: FakeFeed(status=500))
+    news.run_session(NewsBroker(Clock(midnight_ny), []), NEWS, tmp_path, clock=lambda: midnight_ny, sleep=slept.append,
+                     get=lambda *a, **k: Reply(status=500))
     midnight_paris = datetime(2026, 12, 10, 0, 21, tzinfo=ZoneInfo("Europe/Paris"))
     engine.run_session(FakeBroker(bars=paris_bars()), [DE40], tmp_path, clock=lambda: midnight_paris, sleep=slept.append)
     assert slept == [] and not any(tmp_path.iterdir())
@@ -1157,21 +1112,21 @@ class AccountSession:
 
     def post(self, url, headers, json, timeout):
         self.active = "A"
-        return CapitalResponse(200, {"currentAccountId": "A"}, {"CST": "cst", "X-SECURITY-TOKEN": "tok"})
+        return Reply(200, {"currentAccountId": "A"}, {"CST": "cst", "X-SECURITY-TOKEN": "tok"})
 
     def request(self, method, url, headers=None, params=None, json=None, timeout=None):
         path = url.split("/api/v1")[1]
         self.calls.append((method, path))
         if (method, path) == ("GET", "/accounts"):
-            return CapitalResponse(200, {"accounts": [{"accountId": "A", "preferred": True, "currency": "EUR", "accountType": "CFD", "status": "ENABLED"},
+            return Reply(200, {"accounts": [{"accountId": "A", "preferred": True, "currency": "EUR", "accountType": "CFD", "status": "ENABLED"},
                                                       {"accountId": "B", "preferred": False, "currency": "EUR", "accountType": "CFD", "status": "ENABLED"}]})
         if (method, path) == ("PUT", "/session"):
             assert json["accountId"] != self.active   # pas de bascule inutile
             if not self.sticky:
                 self.active = json["accountId"]
-            return CapitalResponse(200, {"dealingEnabled": True})
+            return Reply(200, {"dealingEnabled": True})
         if (method, path) == ("GET", "/session"):
-            return CapitalResponse(200, {"accountId": self.active})
+            return Reply(200, {"accountId": self.active})
         raise AssertionError((method, path))
 
 
@@ -1183,8 +1138,8 @@ def test_capital_client_moves_to_the_chosen_account_and_checks_it():
     client.login()
     assert server.active == "B" and ("PUT", "/session") in server.calls
     assert client.active_account() == account_tag("B")
-    assert [row["par_defaut"] for row in client.account_tags()] == [True, False]
-    assert "A" not in str(client.account_tags()) or "accountId" not in str(client.account_tags())  # ni identifiant ni solde
+    assert client.account_tags() == [{"empreinte": account_tag(name), "par_defaut": name == "A", "devise": "EUR", "type": "CFD", "etat": "ENABLED"}
+                                     for name in "AB"]  # rien d'autre : ni identifiant ni solde
 
     # Le compte par défaut est déjà le bon : pas de bascule.
     same = AccountSession()
@@ -1402,13 +1357,9 @@ def explore_run(tmp_path, broker, start, until=None, **changes):
     from fast import explore
 
     cfg = explore_config(ideas=[{"name": "elan-5", "kind": "move", "window": 5, "z": 4.0, "side": "follow", "hold": 30}], **changes)
-    current = [start]
-
-    def sleep(seconds):
-        current[0] += timedelta(seconds=seconds)
-
-    explore.run_session(broker, cfg, tmp_path, until, clock=lambda: current[0], sleep=sleep)
-    return current[0]
+    current = Clock(start)
+    explore.run_session(broker, cfg, tmp_path, until, clock=current, sleep=current.sleep)
+    return current.now
 
 
 def test_explore_session_hands_open_trades_to_the_next_run_and_never_closes_for_the_night(tmp_path, capsys):
@@ -1526,8 +1477,8 @@ def test_capital_client_retries_a_login_refused_for_pace(monkeypatch):
         def post(self, url, headers, json, timeout):
             self.posts += 1
             if self.posts <= self.refusals:
-                return CapitalResponse(429)
-            return CapitalResponse(200, headers={"CST": "cst", "X-SECURITY-TOKEN": "tok"})
+                return Reply(429)
+            return Reply(200, headers={"CST": "cst", "X-SECURITY-TOKEN": "tok"})
 
     waits = []
     monkeypatch.setattr(capital.time, "sleep", waits.append)
@@ -1540,7 +1491,7 @@ def test_capital_client_retries_a_login_refused_for_pace(monkeypatch):
 
     class Refused:
         def post(self, url, headers, json, timeout):
-            return CapitalResponse(403, {"errorCode": "error.motif-du-courtier"})
+            return Reply(403, {"errorCode": "error.motif-du-courtier"})
 
     # Un refus définitif arrête le programme : il traverse les `except Exception` des boucles, personne n'insiste.
     with pytest.raises(capital.AccessRefused, match=r"HTTP 403 error\.motif-du-courtier"):
@@ -1561,7 +1512,7 @@ def test_a_login_that_keeps_failing_is_left_alone_for_a_while(monkeypatch):
     class Busy:
         def post(self, *args, **kwargs):
             posts.append(clock["t"])
-            return CapitalResponse(429)
+            return Reply(429)
 
     client = capital.CapitalClient("key", "id", "pw", session=Busy(), account=None)
     while clock["t"] < 1600:   # dix minutes d'un bot qui insiste toutes les dix secondes
@@ -1582,7 +1533,7 @@ def test_shared_work_stops_the_program_when_the_broker_refuses_the_account():
 
     class Closed:
         def post(self, *args, **kwargs):
-            return CapitalResponse(401)
+            return Reply(401)
 
     clients = [capital.CapitalClient("key", "id", "pw", session=Closed(), account=None) for _ in range(2)]
     with pytest.raises(capital.AccessRefused):   # et non « rien ne reste à faire »
@@ -2140,21 +2091,21 @@ class ClosingServer:
         self.gone_after, self.history, self.reads, self.deleted = gone_after, history, 0, False
 
     def post(self, url, headers, json, timeout):
-        return CapitalResponse(200, headers={"CST": "cst", "X-SECURITY-TOKEN": "tok"})
+        return Reply(200, headers={"CST": "cst", "X-SECURITY-TOKEN": "tok"})
 
     def request(self, method, url, headers=None, params=None, json=None, timeout=None):
         held = {"position": {"dealId": "d1", "direction": "SELL", "size": 0.077, "level": 25794.6, "createdDateUTC": "2026-12-10T12:30:08.484"},
                 "market": {"epic": "DE40"}}
         if method == "DELETE":
             self.deleted = True
-            return CapitalResponse(200, {"dealReference": "p_d1"})
+            return Reply(200, {"dealReference": "p_d1"})
         if "/confirms/" in url:
-            return CapitalResponse(200, {"dealStatus": "ACCEPTED", "status": "OPEN", "level": 25794.6})
+            return Reply(200, {"dealStatus": "ACCEPTED", "status": "OPEN", "level": 25794.6})
         if url.endswith("/positions"):
             if self.deleted:
                 self.reads += 1
             gone = self.deleted and self.gone_after is not None and self.reads > self.gone_after
-            return CapitalResponse(200, {"positions": [] if gone else [held]})
+            return Reply(200, {"positions": [] if gone else [held]})
         if url.endswith("/history/activity"):
             rows = [{"dateUTC": "2026-12-10T12:30:08.484", "epic": "DE40", "type": "POSITION", "status": "ACCEPTED",
                      "details": {"direction": "SELL", "size": 0.077, "level": 25794.6}},
@@ -2165,7 +2116,7 @@ class ClosingServer:
             if self.history:
                 rows.append({"dateUTC": "2026-12-10T13:30:09.568", "epic": "DE40", "type": "POSITION", "status": "ACCEPTED",
                              "details": {"direction": "BUY", "size": 0.077, "level": 25841.1}})
-            return CapitalResponse(200, {"activities": rows})
+            return Reply(200, {"activities": rows})
         raise AssertionError(url)
 
 
@@ -2686,18 +2637,14 @@ def test_engine_with_protections_opens_nothing_they_refuse_and_keeps_what_is_hel
     bars = paris_bars()
     day = bars.index[-1]
     live = Broker(bars=bars, price=float(bars["close"].iloc[-1]))
-    current = {"now": datetime(day.year, day.month, day.day, 8, 50, tzinfo=ZoneInfo("Europe/Paris"))}
-
-    def sleep(seconds):
-        current["now"] += timedelta(seconds=seconds)
-
-    start = current["now"]
-    engine.run_session(live, [DE40], tmp_path / "refus", clock=lambda: current["now"], sleep=sleep, watch=Watch("perte du jour"))
+    current = Clock(datetime(day.year, day.month, day.day, 8, 50, tzinfo=ZoneInfo("Europe/Paris")))
+    start = current.now
+    engine.run_session(live, [DE40], tmp_path / "refus", clock=current, sleep=current.sleep, watch=Watch("perte du jour"))
     notes = pd.read_csv(tmp_path / "refus" / "DE40" / "journal.csv")["note"].astype(str)
     assert live.count == 0 and notes.str.contains("protections : perte du jour").any()
     # Les mêmes protections qui laissent passer : les ordres partent, et chacun leur est signalé avec son prix décidé et son prix servi.
-    current["now"], free, lenient = start, Broker(bars=bars, price=live.price), Watch("")
-    engine.run_session(free, [DE40], tmp_path / "libre", clock=lambda: current["now"], sleep=sleep, watch=lenient)
+    current.now, free, lenient = start, Broker(bars=bars, price=live.price), Watch("")
+    engine.run_session(free, [DE40], tmp_path / "libre", clock=current, sleep=current.sleep, watch=lenient)
     journal = pd.read_csv(tmp_path / "libre" / "DE40" / "journal.csv")
     opened = journal[journal["action"].isin(["achat", "vente"])]
     assert free.count == len(opened) == len(lenient.fills) > 0 and free.held == {}

@@ -11,21 +11,9 @@ from fast import traders
 from fast.techniques import indicators as ind
 from fast.techniques import reseaux
 from tests.test_techniques import changed, market, prices, settled
+from tests.test_techniques_nuit import at, flat, local, only
 
 NY = reseaux.NY
-
-
-def flat(epic, step, start, end, price=100.0, spread=0.0):
-    """Des bougies plates aux vraies heures du marché, volume de 1 : chaque test y pose ses cours."""
-    b = market(epic, 1 if step < 30 else step, start, end, 0)
-    b = traders.resample(b, step) if 1 < step < 30 else b
-    n = len(b)
-    return dataclasses.replace(b, sp=np.full(n, spread), v=np.ones(n), **{k: np.full(n, price) for k in "ohlc"})
-
-
-def at(b, when, zone=NY):
-    """La bougie qui ouvre à cette heure locale."""
-    return int(np.flatnonzero(b.index == pd.Timestamp(when, tz=zone))[0])
 
 
 def put(b, when, rows, zone=NY):
@@ -34,10 +22,6 @@ def put(b, when, rows, zone=NY):
     for k, row in enumerate(rows):
         b.o[i + k], b.h[i + k], b.l[i + k], b.c[i + k] = row
     return i
-
-
-def local(b, bars, zone=NY):
-    return [f"{t:%a %H:%M}" for t in b.index[np.asarray(bars)].tz_convert(zone)]
 
 
 def daily(rows, epic="NVDA", kind="SHARES"):
@@ -205,7 +189,7 @@ def test_the_open_gap_needs_the_first_half_hour_the_direction_of_the_open_and_un
     b, i = gap_day()
     keep = np.ones(len(b), dtype=bool)
     keep[i + 1] = False                                                       # une minute manque entre les trois bougies
-    cut = dataclasses.replace(b, index=b.index[keep], **{k: getattr(b, k)[keep] for k in reseaux.FIELDS})
+    cut = only(b, keep)
     assert np.isnan(reseaux.open_gap(cut)["buy_limit"]).all()
     down, i = gap_day()
     for k in "ohlc":
@@ -348,7 +332,7 @@ def test_on_half_hour_bars_the_breakout_waits_for_the_first_hour_and_stops_at_th
     for k, row in enumerate(day):
         b.o[i + k], b.h[i + k], b.l[i + k], b.c[i + k] = row
     keep = b.day <= b.day[first[len(rows) - 1]]
-    b = dataclasses.replace(b, index=b.index[keep], **{k: getattr(b, k)[keep] for k in reseaux.FIELDS})
+    b = only(b, keep)
     book = reseaux.leader(b)
     # sommet à 141, mais la première heure monte à 142 : achat à 142 dans la bougie de 10 h 30 ; stop au bas du jour, 139,5
     assert local(b, book["entry"][:1]) == [local(b, [i + 2])[0]] and local(b, [i + 2])[0].endswith("10:30") and list(book["price_in"]) == [142, 142]
