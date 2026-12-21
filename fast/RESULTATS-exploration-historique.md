@@ -1,6 +1,6 @@
 # Exploration : les idées rejouées sur l'historique
 
-Du 12/12/2024 au 11/12/2026, cours à la minute de 43 marchés (AAPL, AMD, AMZN, AUDUSD, BTCUSD, COIN, COPPER, DE40, ETHUSD, EU50, EURGBP, EURJPY, EURUSD, FR40, GBPJPY, GBPUSD, GOLD, GOOGL, HK50, J225, META, MSFT, MSTR, NATURALGAS, NFLX, NVDA, NZDUSD, OIL_BRENT, OIL_CRUDE, PLATINUM, PLTR, RTY, SILVER, SOLUSD, TSLA, UK100, US100, US30, US500, USDCAD, USDCHF, USDJPY, XRPUSD) : 290906 trades.
+Du 12/12/2024 au 11/12/2026, cours à la minute de 43 marchés (AAPL, AMD, AMZN, AUDUSD, BTCUSD, COIN, COPPER, DE40, ETHUSD, EU50, EURGBP, EURJPY, EURUSD, FR40, GBPJPY, GBPUSD, GOLD, GOOGL, HK50, J225, META, MSFT, MSTR, NATURALGAS, NFLX, NVDA, NZDUSD, OIL_BRENT, OIL_CRUDE, PLATINUM, PLTR, RTY, SILVER, SOLUSD, TSLA, UK100, US100, US30, US500, USDCAD, USDCHF, USDJPY, XRPUSD) : 289770 trades.
 
 Même code que l'explorateur en direct : mêmes idées, mêmes seuils, achat au prix vendeur et vente au prix acheteur (écart payé), journée de 8 h à 22 h 10 à Paris, tout fermé le soir. Pas de trade quand l'écart achat-vente dépasse 0,5 %. Ce n'est pas un ordre passé : l'écart entre prix noté et prix servi n'y est pas.
 
@@ -47,41 +47,41 @@ Le t compte comme un seul essai les trades d'une idée ouverts dans le même qua
 | rare-elan-15, devises | 278 | 102 | -0,009 % | +0,006 % | 0,017 % | 41 % | -1,2 | +0,019 % | -0,030 % | rien de net |
 | europe-9h05-achat, indices | 2060 | 517 | -0,017 % | -0,002 % | 0,015 % | 49 % | -1,4 | -0,020 % | -0,015 % | rien de net |
 | lent-elan-240, matières premières | 98 | 79 | -0,418 % | -0,344 % | 0,074 % | 37 % | -1,4 | -0,808 % | -0,150 % | rien de net |
-| fausse-cassure, indices | 4583 | 3176 | -0,020 % | -0,008 % | 0,011 % | 50 % | -1,4 | -0,040 % | -0,001 % | rien de net |
+| fausse-cassure, indices | 4288 | 3039 | -0,025 % | -0,014 % | 0,011 % | 50 % | -1,4 | -0,045 % | -0,007 % | rien de net |
 | us-15h35-achat, actions | 4006 | 501 | -0,047 % | +0,023 % | 0,076 % | 48 % | -1,5 | -0,023 % | -0,072 % | rien de net |
+| fausse-cassure, matières premières | 1902 | 1598 | -0,050 % | +0,004 % | 0,055 % | 48 % | -1,5 | -0,060 % | -0,043 % | rien de net |
 | contre-dax, indices | 843 | 556 | -0,009 % | +0,006 % | 0,016 % | 46 % | -1,5 | -0,015 % | -0,004 % | rien de net |
 | sillage-dax, indices | 843 | 556 | -0,021 % | -0,006 % | 0,016 % | 45 % | -1,6 | -0,019 % | -0,024 % | rien de net |
 | retour-5, indices | 7482 | 2959 | -0,019 % | -0,005 % | 0,014 % | 49 % | -1,7 | -0,021 % | -0,018 % | rien de net |
 | elan-60, matières premières | 501 | 371 | -0,078 % | +0,008 % | 0,087 % | 43 % | -1,8 | -0,252 % | +0,070 % | rien de net |
-| cassure, crypto | 857 | 768 | -0,044 % | +0,031 % | 0,075 % | 43 % | -1,8 | -0,021 % | -0,076 % | rien de net |
 | retour-60, indices | 964 | 559 | -0,087 % | -0,070 % | 0,015 % | 46 % | -1,8 | -0,082 % | -0,093 % | rien de net |
+| cassure, indices | 4288 | 3039 | +0,002 % | +0,014 % | 0,011 % | 47 % | -1,8 | +0,021 % | -0,014 % | rien de net |
+| cassure, crypto | 788 | 708 | -0,052 % | +0,027 % | 0,079 % | 44 % | -1,9 | -0,060 % | -0,041 % | rien de net |
 | contre-euro, devises | 728 | 419 | -0,011 % | +0,004 % | 0,016 % | 45 % | -1,9 | -0,005 % | -0,021 % | rien de net |
 | rattrapage, devises | 1295 | 685 | -0,016 % | +0,000 % | 0,016 % | 42 % | -1,9 | -0,014 % | -0,018 % | rien de net |
 | retour-60, devises | 774 | 380 | -0,037 % | -0,023 % | 0,015 % | 50 % | -1,9 | -0,047 % | -0,029 % | rien de net |
 | lent-retour-240, crypto | 59 | 44 | -0,662 % | -0,397 % | 0,264 % | 36 % | -1,9 | -1,056 % | -0,411 % | rien de net |
+| fausse-cassure, crypto | 788 | 708 | -0,106 % | -0,027 % | 0,079 % | 48 % | -2,0 | -0,091 % | -0,125 % | rien de net |
 | lent-retour-60, actions | 243 | 197 | -0,429 % | -0,305 % | 0,152 % | 42 % | -2,0 | -0,567 % | -0,316 % | à couper |
 | retour-15, matières premières | 1901 | 1315 | -0,085 % | -0,000 % | 0,084 % | 49 % | -2,1 | -0,112 % | -0,061 % | à couper |
-| cassure, devises | 2195 | 1702 | -0,001 % | +0,010 % | 0,011 % | 44 % | -2,1 | +0,002 % | -0,005 % | à couper |
-| cassure, indices | 4583 | 3176 | -0,004 % | +0,008 % | 0,011 % | 46 % | -2,1 | +0,015 % | -0,021 % | à couper |
-| fausse-cassure, crypto | 857 | 768 | -0,107 % | -0,031 % | 0,075 % | 48 % | -2,2 | -0,124 % | -0,082 % | à couper |
 | sillage-euro, devises | 728 | 419 | -0,020 % | -0,004 % | 0,016 % | 44 % | -2,2 | -0,028 % | -0,009 % | à couper |
 | retour-5, devises | 5455 | 2347 | -0,011 % | +0,003 % | 0,015 % | 48 % | -2,2 | -0,013 % | -0,010 % | à couper |
-| fausse-cassure, matières premières | 2069 | 1743 | -0,055 % | -0,002 % | 0,053 % | 47 % | -2,2 | -0,050 % | -0,059 % | à couper |
 | rare-retour-15, actions | 667 | 431 | -0,258 % | -0,144 % | 0,135 % | 44 % | -2,4 | -0,241 % | -0,272 % | à couper |
+| cassure, devises | 2108 | 1652 | -0,002 % | +0,008 % | 0,011 % | 45 % | -2,5 | +0,002 % | -0,007 % | à couper |
 | sillage-us500, actions | 5681 | 1338 | -0,058 % | +0,028 % | 0,090 % | 44 % | -2,5 | -0,052 % | -0,063 % | à couper |
-| cassure, matières premières | 2069 | 1743 | -0,052 % | +0,002 % | 0,053 % | 45 % | -2,7 | -0,060 % | -0,045 % | à couper |
 | contre-us500, indices | 2935 | 970 | -0,013 % | +0,002 % | 0,015 % | 47 % | -2,8 | -0,027 % | +0,003 % | à couper |
 | us-15h35-vente, actions | 4006 | 501 | -0,093 % | -0,023 % | 0,076 % | 46 % | -2,8 | -0,107 % | -0,078 % | à couper |
 | elan-60, crypto | 395 | 256 | -0,221 % | +0,017 % | 0,237 % | 42 % | -2,9 | -0,329 % | -0,129 % | à couper |
-| cassure, actions | 3368 | 2269 | -0,052 % | +0,038 % | 0,094 % | 44 % | -3,0 | -0,054 % | -0,050 % | à couper |
+| fausse-cassure, devises | 2108 | 1652 | -0,019 % | -0,008 % | 0,011 % | 47 % | -3,0 | -0,023 % | -0,015 % | à couper |
 | lent-retour-240, actions | 208 | 175 | -0,456 % | -0,313 % | 0,142 % | 44 % | -3,1 | -0,687 % | -0,250 % | à couper |
+| cassure, matières premières | 1902 | 1598 | -0,059 % | -0,004 % | 0,055 % | 45 % | -3,1 | -0,052 % | -0,065 % | à couper |
+| cassure, actions | 3418 | 2287 | -0,057 % | +0,033 % | 0,093 % | 44 % | -3,2 | -0,054 % | -0,061 % | à couper |
 | elan-15, indices | 3877 | 1873 | -0,007 % | +0,008 % | 0,015 % | 46 % | -3,3 | +0,005 % | -0,019 % | à couper |
 | ecart-retour, actions | 138 | 83 | -0,372 % | -0,141 % | 0,247 % | 34 % | -3,4 | -0,239 % | -0,598 % | à couper |
-| fausse-cassure, devises | 2195 | 1702 | -0,021 % | -0,010 % | 0,011 % | 47 % | -3,4 | -0,024 % | -0,017 % | à couper |
 | meneurs, devises | 1295 | 685 | -0,016 % | -0,000 % | 0,016 % | 42 % | -3,4 | -0,017 % | -0,014 % | à couper |
+| fausse-cassure, actions | 3418 | 2287 | -0,123 % | -0,033 % | 0,093 % | 47 % | -3,5 | -0,116 % | -0,131 % | à couper |
 | elan-15, crypto | 1193 | 744 | -0,123 % | +0,076 % | 0,199 % | 43 % | -3,6 | -0,171 % | -0,074 % | à couper |
 | retour-60, actions | 1973 | 1100 | -0,176 % | -0,072 % | 0,115 % | 47 % | -3,7 | -0,167 % | -0,184 % | à couper |
-| fausse-cassure, actions | 3368 | 2269 | -0,128 % | -0,038 % | 0,094 % | 47 % | -3,8 | -0,118 % | -0,139 % | à couper |
 | retour-15, actions | 5973 | 2036 | -0,127 % | -0,021 % | 0,116 % | 47 % | -3,9 | -0,148 % | -0,106 % | à couper |
 | elan-5, indices | 7482 | 2959 | -0,010 % | +0,005 % | 0,014 % | 45 % | -3,9 | -0,011 % | -0,009 % | à couper |
 | elan-15, matières premières | 1901 | 1315 | -0,085 % | +0,000 % | 0,084 % | 42 % | -4,0 | -0,041 % | -0,124 % | à couper |
@@ -136,7 +136,7 @@ Le t compte comme un seul essai les trades d'une idée ouverts dans le même qua
 | lent-retour-240 | 782 | 463 | -0,187 % | -0,110 % | 0,076 % | 48 % | -2,2 |
 | us-15h35-vente | 6068 | 516 | -0,067 % | -0,017 % | 0,053 % | 46 % | -2,4 |
 | elan-60 | 4607 | 2125 | -0,028 % | +0,052 % | 0,085 % | 46 % | -2,5 |
-| fausse-cassure | 13072 | 7288 | -0,059 % | -0,016 % | 0,043 % | 48 % | -3,3 |
+| fausse-cassure | 12504 | 7131 | -0,060 % | -0,016 % | 0,044 % | 48 % | -2,8 |
 | retour-60 | 4607 | 2125 | -0,132 % | -0,052 % | 0,085 % | 48 % | -3,4 |
 | ecart-retour | 141 | 85 | -0,374 % | -0,144 % | 0,244 % | 35 % | -3,5 |
 | retour-15 | 15652 | 5068 | -0,089 % | -0,016 % | 0,076 % | 48 % | -4,8 |
@@ -145,7 +145,7 @@ Le t compte comme un seul essai les trades d'une idée ouverts dans le même qua
 | sillage-or | 630 | 528 | -0,242 % | +0,003 % | 0,237 % | 33 % | -5,4 |
 | sillage-btc | 366 | 259 | -0,421 % | -0,057 % | 0,363 % | 31 % | -5,7 |
 | contre-or | 630 | 528 | -0,247 % | -0,003 % | 0,237 % | 35 % | -6,4 |
-| cassure | 13072 | 7288 | -0,026 % | +0,016 % | 0,043 % | 45 % | -6,5 |
+| cassure | 12504 | 7131 | -0,028 % | +0,016 % | 0,044 % | 45 % | -6,6 |
 | elan-15 | 15652 | 5068 | -0,056 % | +0,016 % | 0,076 % | 44 % | -7,5 |
 | retour-5 | 28208 | 8268 | -0,074 % | -0,013 % | 0,064 % | 47 % | -8,5 |
 | elan-5 | 28208 | 8268 | -0,049 % | +0,013 % | 0,064 % | 42 % | -11,5 |
@@ -158,15 +158,16 @@ Un trade perd de deux façons : le cours part dans le mauvais sens, ou dans le b
 
 | Écart du marché | Trades | Perdants | Partis dans le mauvais sens | Bon sens, gain mangé par l'écart | Mouvement médian attrapé | Écart médian payé |
 |---|---:|---:|---:|---:|---:|---:|
-| 0,05 % au plus | 137638 | 74313 (54 %) | 69180 | 5133 (7 % des perdants) | 0,164 % | 0,017 % |
-| 0,05 à 0,5 % | 153268 | 91702 (60 %) | 76995 | 14707 (16 % des perdants) | 0,437 % | 0,101 % |
+| 0,05 % au plus | 136634 | 73744 (54 %) | 68673 | 5071 (7 % des perdants) | 0,164 % | 0,017 % |
+| 0,05 à 0,5 % | 153136 | 91614 (60 %) | 76929 | 14685 (16 % des perdants) | 0,438 % | 0,101 % |
 
 ### Contextes où une idée gagne
 
-Chaque idée est recoupée selon ce qui était noté à l'entrée du trade : écart achat-vente, moment de la journée, mouvement face à l'écart, mouvement face à l'habituel, sens du jour. Les cases sont choisies sur la première moitié de la période (net positif, t de 2,0 ou plus), puis vérifiées sur la seconde, que le choix n'a pas vue. Sur 290 cases jugées, 1 sont choisies, pour environ 7,2 attendues par hasard. 0 gagnent encore nettement sur la seconde moitié, pour environ 0,0 attendues par hasard.
+Chaque idée est recoupée selon ce qui était noté à l'entrée du trade : écart achat-vente, moment de la journée, mouvement face à l'écart, mouvement face à l'habituel, sens du jour. Les cases sont choisies sur la première moitié de la période (net positif, t de 2,0 ou plus), puis vérifiées sur la seconde, que le choix n'a pas vue. Sur 290 cases jugées, 2 sont choisies, pour environ 7,2 attendues par hasard. 0 gagnent encore nettement sur la seconde moitié, pour environ 0,1 attendues par hasard.
 
 | Idée | Contexte | Trades | Écart moyen | 1re moitié | t | 2e moitié | t | Verdict |
 |---|---|---:|---:|---:|---:|---:|---:|---|
+| cassure | mouvement face à l'écart : plus de 20 écarts | 270 | 0,016 % | +0,256 % | +2,0 | +0,006 % | -0,9 | ne tient pas |
 | lent-elan-240 | moment de la journée : après-midi | 342 | 0,082 % | +0,339 % | +2,0 | -0,068 % | -0,4 | ne tient pas |
 
 ## Parcours : ce que les trades ont valu en route
@@ -175,7 +176,7 @@ Chaque idée est recoupée selon ce qui était noté à l'entrée du trade : éc
 
 | Idée | Trades | Perdants | dont jamais gagnants | dont gain rendu | Gardé par les gagnants | Meilleur moment | Pire moment | Rapport |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| cassure | 13072 | 55 % | 17 % | 39 % | 71 % | +0,441 % | -0,404 % | 1,09 |
+| cassure | 12504 | 55 % | 17 % | 38 % | 71 % | +0,454 % | -0,416 % | 1,09 |
 | contre-btc | 366 | 64 % | 36 % | 28 % | 74 % | +0,759 % | -0,696 % | 1,09 |
 | contre-dax | 843 | 54 % | 15 % | 39 % | 71 % | +0,158 % | -0,151 % | 1,04 |
 | contre-euro | 728 | 55 % | 16 % | 39 % | 75 % | +0,102 % | -0,098 % | 1,05 |
@@ -188,7 +189,7 @@ Chaque idée est recoupée selon ce qui était noté à l'entrée du trade : éc
 | elan-60 | 4607 | 54 % | 16 % | 37 % | 70 % | +0,849 % | -0,735 % | 1,15 |
 | europe-9h05-achat | 2060 | 51 % | 15 % | 36 % | 74 % | +0,195 % | -0,209 % | 0,93 |
 | europe-9h05-vente | 2060 | 54 % | 14 % | 40 % | 72 % | +0,209 % | -0,195 % | 1,07 |
-| fausse-cassure | 13072 | 52 % | 14 % | 38 % | 72 % | +0,404 % | -0,441 % | 0,92 |
+| fausse-cassure | 12504 | 52 % | 14 % | 37 % | 73 % | +0,416 % | -0,454 % | 0,92 |
 | lent-elan-240 | 782 | 53 % | 12 % | 41 % | 69 % | +1,019 % | -0,912 % | 1,12 |
 | lent-elan-60 | 550 | 51 % | 16 % | 35 % | 73 % | +1,136 % | -0,938 % | 1,21 |
 | lent-retour-240 | 782 | 52 % | 14 % | 38 % | 63 % | +0,912 % | -1,019 % | 0,90 |
@@ -207,7 +208,7 @@ Chaque idée est recoupée selon ce qui était noté à l'entrée du trade : éc
 | sillage-us500 | 8616 | 56 % | 19 % | 37 % | 73 % | +0,437 % | -0,415 % | 1,05 |
 | us-15h35-achat | 6068 | 51 % | 13 % | 38 % | 71 % | +0,620 % | -0,600 % | 1,03 |
 | us-15h35-vente | 6068 | 54 % | 14 % | 40 % | 72 % | +0,600 % | -0,620 % | 0,97 |
-| toutes les idées | 290906 | 57 % | 22 % | 35 % | 73 % | +0,466 % | -0,466 % | 1,00 |
+| toutes les idées | 289770 | 57 % | 22 % | 35 % | 73 % | +0,468 % | -0,468 % | 1,00 |
 
 ## Adaptation : ce qu'apprendre des trades passés aurait donné
 
@@ -215,17 +216,17 @@ Chaque jour est joué avec ce qu'on savait le matin même, d'après les seuls tr
 
 | Choix | Trades | Net moyen | t | Brut moyen | t du brut | Écart moyen | Gagnants | Net, 1re moitié | Net, 2e moitié |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Tout prendre | 290420 | -0,087 % | -91,9 | -0,000 % | -1,5 | 0,089 % | 43 % | -0,082 % | -0,092 % |
-| Sauter les cases « à couper » | 92315 | -0,044 % | -13,0 | +0,002 % | +0,4 | 0,048 % | 46 % | -0,049 % | -0,036 % |
-| Seulement les cases « à confirmer » | 102 | -0,028 % | -0,6 | +0,011 % | -0,4 | 0,040 % | 54 % | -0,028 % | n. d. % |
-| Leçons : gain prévu au-dessus de l'écart | 26227 | -0,031 % | -3,7 | -0,011 % | -0,5 | 0,019 % | 48 % | -0,035 % | -0,026 % |
+| Tout prendre | 289286 | -0,088 % | -89,6 | +0,000 % | +1,6 | 0,089 % | 43 % | -0,083 % | -0,093 % |
+| Sauter les cases « à couper » | 92655 | -0,046 % | -13,7 | +0,001 % | +0,4 | 0,049 % | 46 % | -0,053 % | -0,036 % |
+| Seulement les cases « à confirmer » | 115 | -0,040 % | -0,6 | +0,002 % | -0,3 | 0,043 % | 54 % | -0,040 % | n. d. % |
+| Leçons : gain prévu au-dessus de l'écart | 25616 | -0,031 % | -4,0 | -0,011 % | -0,7 | 0,019 % | 48 % | -0,032 % | -0,030 % |
 
 Les mêmes trades rangés du pire au meilleur gain net prévu, en cinq parts égales. Si la prévision sait classer, le net réel monte de haut en bas.
 
 | Net prévu | Net réel | Brut prévu | Brut réel | Écart moyen | Trades |
 |---:|---:|---:|---:|---:|---:|
-| -0,271 % | -0,241 % | -0,013 % | +0,009 % | 0,257 % | 58084 |
-| -0,100 % | -0,090 % | -0,011 % | -0,002 % | 0,089 % | 58084 |
-| -0,053 % | -0,051 % | +0,001 % | +0,003 % | 0,054 % | 58084 |
-| -0,023 % | -0,028 % | +0,003 % | -0,002 % | 0,025 % | 58084 |
-| +0,003 % | -0,027 % | +0,021 % | -0,008 % | 0,018 % | 58084 |
+| -0,271 % | -0,243 % | -0,013 % | +0,007 % | 0,258 % | 57858 |
+| -0,100 % | -0,090 % | -0,011 % | -0,002 % | 0,089 % | 57857 |
+| -0,053 % | -0,051 % | +0,001 % | +0,004 % | 0,054 % | 57857 |
+| -0,022 % | -0,026 % | +0,003 % | -0,000 % | 0,025 % | 57857 |
+| +0,003 % | -0,029 % | +0,020 % | -0,010 % | 0,018 % | 57857 |
