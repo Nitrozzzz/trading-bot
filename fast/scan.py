@@ -44,108 +44,20 @@ EXTRA = {  # séances ajoutées à celle du marché, pour les marchés cotés jo
 }
 
 
-# --- Règles propres à cette étude (les autres viennent de rules.py) ---
-
-def _day_slices(index: pd.DatetimeIndex) -> list[tuple[int, int]]:
-    dates = index.date
-    cuts = [0, *(np.flatnonzero(dates[1:] != dates[:-1]) + 1), len(dates)]
-    return list(zip(cuts[:-1], cuts[1:]))
-
-
-def range_breakout(bars: pd.DataFrame, range_bars: int = 1, flat_last: bool = True) -> pd.Series:
-    """Cassure de la plage des `range_bars` premières bougies du jour : un seul
-    trade par jour, dans le sens de la première sortie, coupé si le prix repasse
-    de l'autre côté. Avec une seule bougie, c'est rules.opening_range.
-    `flat_last=False` sert au bot en séance, qui coupe lui-même à la clôture."""
-    high, low, close = (bars[c].to_numpy() for c in ("high", "low", "close"))
-    out = np.zeros(len(bars))
-    for a, b in _day_slices(bars.index):
-        end = b - 1 if flat_last else b
-        if end - a < range_bars + 1:
-            continue
-        top, bottom = high[a:a + range_bars].max(), low[a:a + range_bars].min()
-        side, done = 0.0, False
-        for i in range(a + range_bars, end):
-            if side == 0.0 and not done:
-                side = 1.0 if close[i] > top else -1.0 if close[i] < bottom else 0.0
-            elif (side > 0 and close[i] < bottom) or (side < 0 and close[i] > top):
-                side, done = 0.0, True
-            out[i] = side
-    return pd.Series(out, index=bars.index)
-
-
-def open_drive(bars: pd.DataFrame, flat_last: bool = True) -> pd.Series:
-    """Le sens pris depuis la clôture de la séance précédente jusqu'à la fin de la
-    première bougie est gardé toute la séance, à plat sur la dernière bougie.
-    `flat_last=False` sert au bot en séance, qui coupe lui-même à la clôture."""
-    close = bars["close"].to_numpy()
-    out = np.zeros(len(bars))
-    previous = None
-    for a, b in _day_slices(bars.index):
-        if previous is not None and (b - a >= 3 or not flat_last):
-            out[a:b - 1 if flat_last else b] = np.sign(close[a] / previous - 1)
-        previous = close[b - 1]
-    return pd.Series(out, index=bars.index)
-
-
-def channel(bars: pd.DataFrame, entry: int = 48, exit_: int = 24) -> pd.Series:
-    """Cassure de canal dans les deux sens : entrée au-delà de l'extrême des
-    `entry` bougies précédentes, sortie au-delà de l'extrême opposé des `exit_` précédentes."""
-    close = bars["close"].to_numpy()
-    top = bars["high"].rolling(entry).max().shift(1).to_numpy()
-    bottom = bars["low"].rolling(entry).min().shift(1).to_numpy()
-    leave_long = bars["low"].rolling(exit_).min().shift(1).to_numpy()
-    leave_short = bars["high"].rolling(exit_).max().shift(1).to_numpy()
-    out = np.zeros(len(bars))
-    held = 0.0
-    for i in range(len(bars)):
-        if (held > 0 and close[i] < leave_long[i]) or (held < 0 and close[i] > leave_short[i]):
-            held = 0.0
-        if held == 0.0:
-            held = 1.0 if close[i] > top[i] else -1.0 if close[i] < bottom[i] else 0.0
-        out[i] = held
-    return pd.Series(out, index=bars.index)
-
-
-def ema_cross(bars: pd.DataFrame, fast: int = 12, slow: int = 48) -> pd.Series:
-    """Acheteur quand la moyenne courte est au-dessus de la longue, vendeur sinon."""
-    close = bars["close"]
-    position = np.sign(close.ewm(span=fast, adjust=False).mean() - close.ewm(span=slow, adjust=False).mean())
-    position.iloc[:slow] = 0.0
-    return position
-
-
-def band_fade(bars: pd.DataFrame, window: int = 48, width: float = 2.0) -> pd.Series:
-    """Retour à la moyenne : contre le mouvement quand le cours sort de la bande à
-    `width` écarts-types autour de la moyenne de `window` bougies, sortie à la moyenne."""
-    close = bars["close"]
-    mean = close.rolling(window).mean()
-    deviation = close.rolling(window).std()
-    c, m = close.to_numpy(), mean.to_numpy()
-    hi, lo = (mean + width * deviation).to_numpy(), (mean - width * deviation).to_numpy()
-    out = np.zeros(len(bars))
-    held = 0.0
-    for i in range(len(bars)):
-        if (held > 0 and c[i] >= m[i]) or (held < 0 and c[i] <= m[i]):
-            held = 0.0
-        if held == 0.0:
-            held = 1.0 if c[i] < lo[i] else -1.0 if c[i] > hi[i] else 0.0
-        out[i] = held
-    return pd.Series(out, index=bars.index)
-
+# --- Règles essayées ---
 
 SESSION_RULES = {  # à plat à la fin de la séance
     "Momentum (sortie de la zone de bruit)": rules.noise_area,
     "Contre la sortie de la zone de bruit": lambda b: -rules.noise_area(b),
-    "Cassure de la première demi-heure": range_breakout,
-    "Sens de l'ouverture gardé toute la séance": open_drive,
-    "Contre le sens de l'ouverture": lambda b: -open_drive(b),
+    "Cassure de la première demi-heure": rules.range_breakout,
+    "Sens de l'ouverture gardé toute la séance": rules.open_drive,
+    "Contre le sens de l'ouverture": lambda b: -rules.open_drive(b),
     "Première demi-heure reprise sur la dernière": rules.first_to_last,
 }
 SWING_RULES = {  # tenues la nuit ; fenêtres en bougies par journée de cotation du marché
-    "Cassure de canal, un jour / un demi-jour": lambda b, day: channel(b, day, max(day // 2, 2)),
-    "Moyennes mobiles, un quart de jour / un jour": lambda b, day: ema_cross(b, max(day // 4, 2), day),
-    "Retour à la moyenne, bande de 2 écarts-types sur un jour": lambda b, day: band_fade(b, day),
+    "Cassure de canal, un jour / un demi-jour": lambda b, day: rules.channel(b, day, max(day // 2, 2)),
+    "Moyennes mobiles, un quart de jour / un jour": lambda b, day: rules.ema_cross(b, max(day // 4, 2), day),
+    "Retour à la moyenne, bande de 2 écarts-types sur un jour": lambda b, day: rules.band_fade(b, day),
 }
 
 

@@ -27,8 +27,8 @@ INDICES = ["US500", "US100", "US30", "RTY", "DE40", "FR40", "EU50", "UK100"]
 HELD = [  # les quatre règles du compte Règles : marché, séance, règle
     ("US100", "New York", "zone de bruit", rules.noise_area),
     ("DE40", "Europe", "zone de bruit", rules.noise_area),
-    ("GOLD", "New York", "sens de l'ouverture", scan.open_drive),
-    ("USDJPY", "Londres", "cassure de la première demi-heure", scan.range_breakout),
+    ("GOLD", "New York", "sens de l'ouverture", rules.open_drive),
+    ("USDJPY", "Londres", "cassure de la première demi-heure", rules.range_breakout),
 ]
 
 

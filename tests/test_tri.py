@@ -47,7 +47,6 @@ def test_sessions_know_only_what_the_first_half_hour_shows():
 
 def test_breakouts_follow_the_range_with_stop_and_target():
     top, bottom = np.array([102.0] * 6), np.array([100.0] * 6)           # milieu 101 : risque 1, objectif à 103 (ou 99 à la baisse)
-    nan = np.nan
     highs = np.array([[101.5, 102.5, 103.2, 103.0], [101.5, 102.5, 102.6, 102.4], [102.5, 102.4, 103.5, 103.0],
                       [101.0, 101.5, 101.8, 101.9], [102.5, 101.0, 100.5, 100.2], [101.0, 100.5, 99.5, 98.5]])
     lows = np.array([[100.5, 101.2, 102.1, 102.5], [100.5, 101.5, 100.8, 101.5], [101.5, 101.8, 100.9, 102.0],

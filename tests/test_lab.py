@@ -1,7 +1,6 @@
 """Banc d'essai sur l'historique (fast/lab.py) : cours fabriqués, résultats connus d'avance."""
 
 import numpy as np
-import pandas as pd
 
 from fast import lab
 

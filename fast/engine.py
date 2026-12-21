@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from . import demo, guard as protections, rules, scan
+from . import demo, guard as protections, rules
 from .capital import CapitalError, client_from_env
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -42,8 +42,8 @@ EXITS = {
 RULES = {
     "noise_area": lambda bars, market: rules.noise_area_exit(bars, market["lookback_days"], flat_overnight=False,
                                                              **EXITS[market.get("exit") or "zone"]),
-    "open_drive": lambda bars, market: scan.open_drive(bars, flat_last=False),
-    "range_breakout": lambda bars, market: scan.range_breakout(bars, market.get("range_bars", 1), flat_last=False),
+    "open_drive": lambda bars, market: rules.open_drive(bars, flat_last=False),
+    "range_breakout": lambda bars, market: rules.range_breakout(bars, market.get("range_bars", 1), flat_last=False),
 }
 
 
@@ -176,7 +176,7 @@ def last_sessions(bars: pd.DataFrame, count: int = 3) -> list[dict]:
     """Lecture seule : les dernières séances telles que la règle les voit (première et dernière bougie, clôtures).
     Sert à vérifier les repères d'une règle : clôture de la veille, première bougie du jour."""
     rows = []
-    for a, b in scan._day_slices(bars.index)[-count:]:
+    for a, b in rules.day_slices(bars.index)[-count:]:
         rows.append({"jour": f"{bars.index[a]:%Y-%m-%d}", "bougies": b - a, "premiere": f"{bars.index[a]:%H:%M}", "derniere": f"{bars.index[b - 1]:%H:%M}",
                      "cloture_premiere": round(float(bars["close"].iloc[a]), 4), "cloture_derniere": round(float(bars["close"].iloc[b - 1]), 4)})
     return rows

@@ -22,12 +22,12 @@ CRYPTO_COSTS = {"sans frais": 0.0, "frais 0,20 %": 0.002, "frais 0,50 %": 0.005}
 INDEX_RULES = {
     "Momentum intraday (zone de bruit)": lambda b: rules.noise_area(b),
     "Première bougie reprise sur la dernière": rules.first_to_last,
-    "Cassure de la première bougie": rules.opening_range,
+    "Cassure de la première bougie": rules.range_breakout,
 }
 CRYPTO_RULES = {
     "Momentum intraday (zone de bruit), achat seul": lambda b: rules.noise_area(b, allow_short=False),
-    "Cassure de canal 24/12 bougies": rules.donchian,
-    "Moyennes mobiles 12/48 bougies": rules.ema_trend,
+    "Cassure de canal 24/12 bougies": lambda b: rules.channel(b, 24, 12).clip(lower=0.0),
+    "Moyennes mobiles 12/48 bougies": lambda b: rules.ema_cross(b).clip(lower=0.0),
 }
 DATASETS = [  # (fichier, libellé, règles, coûts)
     ("SPY_1h", "S&P 500 (SPY), bougies d'une heure", INDEX_RULES, INDEX_COSTS),

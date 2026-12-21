@@ -1,4 +1,3 @@
-import pandas as pd
 import pytest
 
 from fast import fvg, killzone as kz

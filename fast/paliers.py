@@ -37,8 +37,8 @@ LOOKBACK = 14
 SCALES = [0.2, 1 / 3, 0.5]
 HELD = [   # les trois règles du bot complet (fast/markets.yaml) : marché, séance, nom, règle
     ("DE40", "Europe", "zone de bruit, gardée jusqu'à la fin de séance", lambda bars: rules.noise_area_exit(bars, hold=True)),
-    ("GOLD", "New York", "sens de l'ouverture", scan.open_drive),
-    ("USDJPY", "Londres", "cassure de la première demi-heure", scan.range_breakout),
+    ("GOLD", "New York", "sens de l'ouverture", rules.open_drive),
+    ("USDJPY", "Londres", "cassure de la première demi-heure", rules.range_breakout),
 ]
 
 

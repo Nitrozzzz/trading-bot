@@ -34,7 +34,7 @@ def test_rules_never_hold_overnight_on_sessions():
     bars = session_bars()
     last_of_day = pd.Series(bars.index.date, index=bars.index)
     last_of_day = last_of_day != last_of_day.shift(-1)
-    for rule in (rules.noise_area, rules.first_to_last, rules.opening_range):
+    for rule in (rules.noise_area, rules.first_to_last, rules.range_breakout):
         position = rule(bars)
         assert (position[last_of_day] == 0).all(), rule.__name__
         assert set(position.unique()) <= {-1.0, 0.0, 1.0}
@@ -57,7 +57,7 @@ def test_rules_do_not_look_ahead():
     cut = len(bars) - 7 * 5
     changed = bars.copy()
     changed.iloc[cut:, :4] *= 1.5
-    for rule in (rules.noise_area, rules.first_to_last, rules.opening_range, rules.donchian, rules.ema_trend):
+    for rule in (rules.noise_area, rules.first_to_last, rules.range_breakout, *backtest.CRYPTO_RULES.values()):
         before = rule(bars).iloc[: cut - 1]
         after = rule(changed).iloc[: cut - 1]
         pd.testing.assert_series_equal(before, after, check_names=False)
@@ -74,7 +74,7 @@ def test_first_to_last_trades_only_the_last_bar():
 
 def test_donchian_and_ema_are_long_only():
     bars = session_bars(days=60, drift=0.0005)
-    for rule in (rules.donchian, rules.ema_trend):
+    for rule in backtest.CRYPTO_RULES.values():
         position = rule(bars)
         assert set(position.unique()) <= {0.0, 1.0}
         assert position.sum() > 0
@@ -82,7 +82,7 @@ def test_donchian_and_ema_are_long_only():
 
 def test_summary_net_falls_as_costs_rise():
     bars = session_bars(days=60, seed=5)
-    row = backtest.summarize(bars, rules.opening_range(bars), {"a": 0.0, "b": 0.001})
+    row = backtest.summarize(bars, rules.range_breakout(bars), {"a": 0.0, "b": 0.001})
     assert row["trades"] > 0
     assert row["net"]["b"] < row["net"]["a"]
 
@@ -529,11 +529,11 @@ def test_engine_decision_matches_the_backtest_rule_on_a_european_session():
 
 
 def test_engine_other_rules_match_their_backtest_bar_by_bar(tmp_path):
-    from fast import engine, scan
+    from fast import engine
 
     bars = paris_bars()
     day = bars.index[-1].date()
-    for name, expected in (("open_drive", scan.open_drive(bars)), ("range_breakout", scan.range_breakout(bars))):
+    for name, expected in (("open_drive", rules.open_drive(bars)), ("range_breakout", rules.range_breakout(bars))):
         market = {**DE40, "rule": name}
         targets = []
         for bar in bars.index[bars.index.date == day][:-1]:
@@ -551,7 +551,7 @@ def test_engine_other_rules_match_their_backtest_bar_by_bar(tmp_path):
 
 def test_engine_refuses_to_decide_on_a_history_with_holes():
     """Le 11 décembre 2026, l'or s'est retourné quatre fois : la règle ne recevait pas les repères que le courtier rend après coup."""
-    from fast import engine, scan
+    from fast import engine
 
     bars = paris_bars()
     day = bars.index[-1].date()
@@ -563,7 +563,7 @@ def test_engine_refuses_to_decide_on_a_history_with_holes():
     bars.loc[first, "close"], bars.loc[today[1], "close"] = previous * 0.999, previous * 1.002   # ouverture en baisse, deuxième bougie au-dessus de la veille
     assert engine.decide(bars, now, drive, expected_bar=bar)["target"] == -1.0
     holed = bars.drop(first)
-    assert scan.open_drive(holed[holed.index <= bar], flat_last=False).iloc[-1] == 1.0     # sans la première bougie, la règle dit l'inverse
+    assert rules.open_drive(holed[holed.index <= bar], flat_last=False).iloc[-1] == 1.0     # sans la première bougie, la règle dit l'inverse
     info = engine.decide(holed, now, drive, expected_bar=bar)
     assert info["target"] is None and info["reason"] == "bougies manquantes aujourd'hui : 09:00 (1 sur 7)"
     assert "aujourd'hui 09:30 à 12:00 (6 bougies" in info["vu"]
@@ -584,7 +584,7 @@ def test_engine_refuses_to_decide_on_a_history_with_holes():
     assert engine.decide(holed, now, {**DE40, "rule": "range_breakout"}, expected_bar=bar)["target"] is not None   # cette règle ne dépend pas de la veille
     assert engine.decide(holed, now, DE40, expected_bar=bar)["target"] is not None
     early = bars.drop(eve[-4:])                                                              # veille écourtée (jour de fête) : repère valable, comme dans le backtest
-    assert engine.decide(early, now, drive, expected_bar=bar)["target"] == scan.open_drive(early[early.index <= bar], flat_last=False).iloc[-1]
+    assert engine.decide(early, now, drive, expected_bar=bar)["target"] == rules.open_drive(early[early.index <= bar], flat_last=False).iloc[-1]
     old = bars[~np.isin(bars.index.date, days[-5:-1])]                                       # quatre séances de suite absentes : la « veille » a une semaine
     assert engine.decide(old, now, drive, expected_bar=bar)["reason"].startswith("séance précédente trop ancienne (")
     assert engine.missing(bars[bars.index <= bar], now, drive) == ""
@@ -1076,14 +1076,13 @@ def test_scan_session_rules_are_flat_when_the_session_ends():
     from fast import scan
 
     bars = all_hours_bars().tz_convert("America/New_York").between_time("09:30", "15:30")
-    assert scan.range_breakout(bars).equals(rules.opening_range(bars))
     last = pd.Series(bars.index.date, index=bars.index)
     last = last != last.shift(-1)
     for label, rule in scan.SESSION_RULES.items():
         position = rule(bars)
         assert set(position.unique()) <= {-1.0, 0.0, 1.0} and (position[last] == 0).all(), label
         assert rule(bars.iloc[:400]).iloc[:380].equals(position.iloc[:380]), label     # rien ne dépend de la suite
-    drive = scan.open_drive(bars)
+    drive = rules.open_drive(bars)
     first_day = bars.index.date == bars.index.date[0]
     assert (drive[first_day] == 0).all()                                   # pas de clôture précédente le premier jour
     second = bars[bars.index.date == sorted(set(bars.index.date))[1]]
@@ -1095,13 +1094,13 @@ def test_scan_two_way_rules_take_both_sides_without_looking_ahead():
     from fast import scan
 
     bars = scan.clock(all_hours_bars())
-    for rule in (scan.channel, scan.ema_cross, scan.band_fade):
+    for rule in (rules.channel, rules.ema_cross, rules.band_fade):
         position = rule(bars)
         assert set(position.unique()) <= {-1.0, 0.0, 1.0} and (position > 0).any() and (position < 0).any()
         assert rule(bars.iloc[:1500]).equals(position.iloc[:1500])
     rising = scan.clock(all_hours_bars(drift=0.001))
-    assert scan.channel(rising).iloc[-1] == 1.0 and scan.ema_cross(rising).iloc[-1] == 1.0
-    assert (scan.band_fade(rising) <= 0).all()                             # contre une hausse continue : jamais acheteur
+    assert rules.channel(rising).iloc[-1] == 1.0 and rules.ema_cross(rising).iloc[-1] == 1.0
+    assert (rules.band_fade(rising) <= 0).all()                             # contre une hausse continue : jamais acheteur
 
 
 def test_scan_simulation_pays_the_quoted_spread_and_the_nights():
@@ -2259,7 +2258,6 @@ def test_review_report_has_the_promotion_section(tmp_path):
 # --- Zone de bruit : sorties plus larges (demande de Ben du 10 décembre) ---
 
 def test_noise_area_exit_defaults_to_the_rule_in_place_and_wider_exits_hold_longer():
-    from fast import ideas
     bars = half_hour_bars()
     base = rules.noise_area(bars)
     assert (rules.noise_area_exit(bars) == base).all()
@@ -2331,7 +2329,6 @@ def test_exit_table_and_group_cap(tmp_path):
     from fast import exits, explore
     cfg = explore.load_config()
     market = exit_market()
-    stamp = lambda minute: pd.Timestamp(minute * 60, unit="s", tz="UTC")
     trades = pd.DataFrame([exit_trade(), exit_trade("vente", "retour-5")])
     compared = exits.compare_exits(trades, {"US500": market}, cfg)
     assert list(compared["idee"]) == ["elan-5", "retour-5"] and set(exits.VARIANTS) <= set(compared.columns)
