@@ -13,16 +13,12 @@ import numpy as np
 import pandas as pd
 
 from .. import universe
+from ..files import days_of
 from ..lab import join
-from ..traders import Bars, Technique, book_of, day_bars, play
+from ..traders import DAILY, Bars, Technique, book_of, day_bars, play
+from ..universe import CLASSES, INDICES, NY, SHARES
 from . import indicators as ind
 
-NY = "America/New_York"
-DAILY = ("jour", "seance")
-US = ("US100", "US500", "US30", "RTY")
-INDICES = (*US, "DE40", "FR40", "EU50", "UK100")
-SHARES = ("TSLA", "NVDA", "AMD", "PLTR", "COIN", "MSTR", "SMCI", "SHOP")
-ALL = ("INDICES", "COMMODITIES", "CURRENCIES", "CRYPTOCURRENCIES", "SHARES")
 TICK = 1e-4     # un « tick » de Street Smarts (1995) rapporté au cours : 0,05 point du contrat S&P 500 vers 500 points. Notre conversion.
 DAX = 12_000    # niveau moyen du DAX de 2010 à 2025 : sert à rapporter au cours les 15 et 80 points d'Unger. Notre conversion.
 
@@ -46,8 +42,7 @@ def futures_day(b: Bars) -> Bars:
     soir à part : elle est recoupée de 18 h à 18 h, heure de New York, comme celle des marchés cotés jour et nuit."""
     if b.step >= 30 or b.kind not in ("INDICES", "SHARES"):
         return b
-    local = (b.index.tz_convert(NY) + pd.Timedelta(hours=6)).tz_localize(None).normalize()
-    return dataclasses.replace(b, day=local.to_numpy().astype("datetime64[D]").astype(np.int64))
+    return dataclasses.replace(b, day=days_of(b.index + pd.Timedelta(hours=6), NY))
 
 
 def so_far(b: Bars, x: np.ndarray, top: bool) -> np.ndarray:
@@ -67,10 +62,9 @@ def in_session(b: Bars) -> np.ndarray:
     qui cotent aussi la nuit) ; partout pour un marché coté jour et nuit."""
     if b.kind not in ("INDICES", "SHARES"):
         return np.ones(len(b), dtype=bool)
-    _, _, _, zone, opens, last = universe.BY_EPIC[b.epic]
-    lo, hi = (int(x[:2]) * 60 + int(x[3:]) for x in (opens, last))
+    zone, opens, last = universe.BY_EPIC[b.epic][3:]
     clock = b.local(zone)[1]
-    return (clock >= lo) & (clock < hi + 30)
+    return (clock >= universe.minutes(opens)) & (clock < universe.minutes(last) + 30)
 
 
 def eve(b: Bars, keep: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -377,7 +371,7 @@ WIDE = ("INDICES", "GOLD", "OIL_CRUDE", "EURUSD")   # indices à l'ouverture de 
 
 TECHNIQUES = [
     Technique(
-        key="oops", family="cassures", name="Oops de Larry Williams : l'écart d'ouverture qui échoue", sources=("demi-heure",),
+        key="oops", name="Oops de Larry Williams : l'écart d'ouverture qui échoue", sources=("demi-heure",),
         home=("DE40",), markets=(*INDICES, *SHARES), build=oops,
         who="Larry Williams ; rejoué par Andrea Unger (Unger Academy, 4 juin 2025) et par Oxfordstrat",
         url="https://ungeracademy.com/?p=7737",
@@ -412,7 +406,7 @@ TECHNIQUES = [
                   "Oxfordstrat : clôture du jour d'entrée, stop à 6 ATR(20)": {"exit": 1, "stop": "atr"},
                   "Oxfordstrat : clôture du cinquième jour, stop à 6 ATR(20)": {"exit": 5, "stop": "atr"}}),
     Technique(
-        key="or_londres", family="cassures", name="Plage de l'or avant Londres", sources=("demi-heure", "minute"), step=5,
+        key="or_londres", name="Plage de l'or avant Londres", sources=("demi-heure", "minute"), step=5,
         home=("GOLD",), markets=("GOLD", "SILVER", "EURUSD", "GBPUSD"), build=gold_range,
         who="Rene Balke (YouTube, 5 août 2025), rejoué par Trader's Second Brain ; Shanawaz Pinjori (blog MQL5, 13 octobre "
             "2026, vendeur du robot « Gold London Range Breakout »)",
@@ -448,7 +442,7 @@ TECHNIQUES = [
                   "B, marge d'un écart achat-vente": {"rule": "B", "buffer": 1.0},
                   "contrôle : acheté à la fin de la plage A, vendu à 18 h 55": {"rule": "bench"}}),
     Technique(
-        key="faux_veille_petrole", family="cassures", name="Faux franchissement du plus haut ou du plus bas de la veille (pétrole)",
+        key="faux_veille_petrole", name="Faux franchissement du plus haut ou du plus bas de la veille (pétrole)",
         sources=("demi-heure",), home=("OIL_CRUDE",), markets=("OIL_CRUDE",), build=false_break,
         who="Andrea Unger (Unger Academy, article repris par Benzinga le 5 mai 2025)", url="https://benzinga.com/z/45202553",
         claim="Contrat pétrole, bougies de 30 minutes, 2010-2024, frais non précisés : règle de base 2 989 trades, 33 dollars par trade "
@@ -466,7 +460,7 @@ TECHNIQUES = [
         variants={"règle de base, stop à 1,50 dollar": {"stop": 1.5},
                   "stop à 1,40 dollar et objectif à 1,80 (optimisés par la source)": {"stop": 1.4, "target": 1.8}}),
     Technique(
-        key="faux_veille", family="cassures", name="Faux franchissement du plus haut ou du plus bas de la veille (or, Allemagne 40)",
+        key="faux_veille", name="Faux franchissement du plus haut ou du plus bas de la veille (or, Allemagne 40)",
         sources=("demi-heure", "minute"), step=15, home=("GOLD", "DE40"), markets=("GOLD", "DE40"), build=false_break,
         who="Andrea Unger (Unger Academy, stratégies à contre-tendance sur l'or et le DAX)",
         url="https://ungeracademy.com/blog/intraday-strategies-on-gold-that-trade-against-the-trend-or-or-rules-performance",
@@ -484,7 +478,7 @@ TECHNIQUES = [
                 "objectif et fenêtre non publiés, aucun tableau : des affirmations non vérifiées.",
         variants={"clôture au-dessus puis clôture dessous, sans stop": {"rule": "B"}}),
     Technique(
-        key="raschke_80_20", family="cassures", name="80-20 de Linda Raschke", sources=("demi-heure",),
+        key="raschke_80_20", name="80-20 de Linda Raschke", sources=("demi-heure",),
         home=("INDICES", "GOLD", "OIL_CRUDE"), markets=("INDICES", "GOLD", "OIL_CRUDE"), build=eighty_twenty,
         who="Linda Raschke et Laurence Connors (Street Smarts, 1995)",
         url="https://thechartist.com.au/wp-content/uploads/2024/12/504/StreetSmarts(LaurenceConnors).pdf",
@@ -505,7 +499,7 @@ TECHNIQUES = [
         checked="règles conformes au livre.",
         variants={"réglages du livre, 5 ticks": {}}),
     Technique(
-        key="cassure_volatilite", family="cassures", name="Cassure de volatilité de Larry Williams", sources=("jour", "seance", "demi-heure"),
+        key="cassure_volatilite", name="Cassure de volatilité de Larry Williams", sources=("jour", "seance", "demi-heure"),
         home=("INDICES",), markets=WIDE, build=vol_breakout,
         who="Larry Williams (Long-Term Secrets to Short-Term Trading, chapitre 4) ; script TradingView de Jayadev Rana ; "
             "article de Michael Wang",
@@ -530,7 +524,7 @@ TECHNIQUES = [
                   "k = 0,6 depuis la clôture de la veille, achat seul, vendu à l'ouverture suivante (Wang)": {"k": 0.6, "exit": "open"},
                   "k = 0,5, seulement après un NR7 ou un jour intérieur": {"after": True}}),
     Technique(
-        key="cassure_volatilite_seance", family="cassures", name="Cassure de volatilité, version WH SelfInvest dans la séance",
+        key="cassure_volatilite_seance", name="Cassure de volatilité, version WH SelfInvest dans la séance",
         sources=("demi-heure",), home=("DE40", "US30", "US100", "US500", "FR40"), markets=WIDE, build=vol_breakout,
         who="WH SelfInvest (stratégie gratuite « Volatility Break-out Larry Williams »)",
         url="https://www.whselfinvest.de/en-de/trading-platform/free-trading-strategies/tradingsystem/56-volatility-break-out-larry-williams-free",
@@ -545,7 +539,7 @@ TECHNIQUES = [
         checked="réglages conformes à la page ; aucun chiffre lisible.",
         variants={"k = 0,25, objectif et stop à 2 fois la distance, fin de séance": {"k": 0.25, "exit": "session"}}),
     Technique(
-        key="nr7_stretch", family="cassures", name="NR7 et « stretch » de Crabel", sources=("jour", "seance", "demi-heure"),
+        key="nr7_stretch", name="NR7 et « stretch » de Crabel", sources=("jour", "seance", "demi-heure"),
         home=FUTURES, build=stretch,
         who="Toby Crabel (Day Trading with Short Term Price Patterns and Opening Range Breakout), rejoué par Oxfordstrat",
         url="https://oxfordstrat.com/trading-strategies/narrow-range/",
@@ -563,7 +557,7 @@ TECHNIQUES = [
         variants={"NR7 : le jour le plus étroit de 7": {},
                   "4 jours les plus étroits de 20": {"n": 4, "look": 20}}),
     Technique(
-        key="nr7_cloture", family="cassures", name="NR7 acheté à la clôture", sources=DAILY, home=("US500",), markets=("INDICES",),
+        key="nr7_cloture", name="NR7 acheté à la clôture", sources=DAILY, home=("US500",), markets=("INDICES",),
         build=nr7_close,
         who="Quantified Strategies", url="https://quantifiedstrategies.substack.com/p/nr7-trading-strategy-the-narrow-range-b35",
         claim="Règle donnée pour le SPY depuis 1993, sans aucun chiffre dans le texte ; sur le GLD (règles payantes) : 445 "
@@ -573,7 +567,7 @@ TECHNIQUES = [
         checked="règle lue sur la page ; aucun chiffre pour le SPY.",
         variants={"NR7, vente au-dessus du plus haut de la veille": {}}),
     Technique(
-        key="nr7_figure", family="cassures", name="NR7 de Bulkowski : sortie de la figure de 7 jours", sources=DAILY,
+        key="nr7_figure", name="NR7 de Bulkowski : sortie de la figure de 7 jours", sources=DAILY,
         home=("SHARES",), markets=("SHARES", "INDICES"), build=nr7_figure,
         who="Thomas Bulkowski (ThePatternSite)", url="https://thepatternsite.com/nr7.html",
         claim="1 201 actions, 1990-2013, 29 021 trades de 10 000 dollars : sortie par le haut en marché haussier +78,79 dollars "
@@ -592,7 +586,7 @@ TECHNIQUES = [
         variants={"clôture hors de la figure, entrée à l'ouverture suivante": {},
                   "ordre stop au-dessus de la figure, achats seuls (tableaux 4 à 6)": {"entry": "stop"}}),
     Technique(
-        key="ecart_ouverture", family="cassures", name="Écart d'ouverture comblé sur les indices", sources=("seance",),
+        key="ecart_ouverture", name="Écart d'ouverture comblé sur les indices", sources=("seance",),
         home=("US500", "US100"), markets=("US100", "US500", "RTY", "DE40", "FR40", "UK100"), build=gap_fade,
         who="Dicton de particuliers ; test de MyPivots (contrat S&P 500, 2002-2004) ; statistiques de TradingStats réunies par "
             "le blog Thor (24 novembre 2026)",
@@ -616,7 +610,7 @@ TECHNIQUES = [
                   "C : écart de moins de 0,3 ATR(14)": {"small": 0.3},
                   "C : ouverture dans l'amplitude de la veille": {"inside": True}}),
     Technique(
-        key="ttm_squeeze", family="cassures", name="TTM Squeeze de John Carter", sources=DAILY, home=ALL, build=squeeze,
+        key="ttm_squeeze", name="TTM Squeeze de John Carter", sources=DAILY, home=CLASSES, build=squeeze,
         who="John Carter (Mastering the Trade), décrit par StockCharts ChartSchool et TrendSpider",
         url="https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-indicators/ttm-squeeze",
         claim="Aucun chiffre : « une des façons les plus fiables » de prendre une cassure tôt.",
@@ -630,7 +624,7 @@ TECHNIQUES = [
         checked="description conforme sur les deux pages ; le livre de Carter n'a pas été ouvert ; aucune statistique.",
         variants={"réglages de Carter d'après StockCharts": {}}),
     Technique(
-        key="ttm_squeeze_30", family="cassures", name="TTM Squeeze en bougies de 30 minutes", sources=("demi-heure",),
+        key="ttm_squeeze_30", name="TTM Squeeze en bougies de 30 minutes", sources=("demi-heure",),
         home=("INDICES", "GOLD", "CURRENCIES"), markets=("INDICES", "GOLD", "CURRENCIES"), build=squeeze,
         who="John Carter (Mastering the Trade), décrit par StockCharts ChartSchool et TrendSpider",
         url="https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-indicators/ttm-squeeze",
@@ -641,7 +635,7 @@ TECHNIQUES = [
         checked="description conforme sur les deux pages ; aucune statistique.",
         variants={"réglages de Carter d'après StockCharts": {}}),
     Technique(
-        key="turtle_soup", family="cassures", name="Turtle Soup : la fausse cassure du plus bas de 20 jours", sources=("demi-heure", "minute"), step=5,
+        key="turtle_soup", name="Turtle Soup : la fausse cassure du plus bas de 20 jours", sources=("demi-heure", "minute"), step=5,
         home=("INDICES", "COMMODITIES", "CURRENCIES", "SHARES"), build=turtle_soup,
         who="Linda Raschke et Laurence Connors (Street Smarts, 1995)",
         url="https://thechartist.com.au/wp-content/uploads/2024/12/504/StreetSmarts(LaurenceConnors).pdf",
@@ -666,7 +660,7 @@ TECHNIQUES = [
                   "sortie à la clôture du 2e jour": {"days": 2},
                   "sortie à la clôture du 6e jour": {"days": 6}}),
     Technique(
-        key="turtle_soup_plus", family="cassures", name="Turtle Soup Plus One", sources=("jour", "seance", "demi-heure"),
+        key="turtle_soup_plus", name="Turtle Soup Plus One", sources=("jour", "seance", "demi-heure"),
         home=("INDICES", "COMMODITIES", "CURRENCIES", "SHARES"), build=turtle_plus,
         who="Linda Raschke et Laurence Connors (Street Smarts, 1995), rejoué par Oxfordstrat",
         url="https://oxfordstrat.com/?p=5614",
@@ -686,7 +680,7 @@ TECHNIQUES = [
                   "stop à 6 ATR(20), clôture du 6e jour": {"days": 6},
                   "stop du livre, clôture du 4e jour (30 minutes seulement)": {"stop": "book"}}),
     Technique(
-        key="pivots", family="cassures", name="Points pivots", sources=("demi-heure",), home=("CURRENCIES", "INDICES"), build=pivots,
+        key="pivots", name="Points pivots", sources=("demi-heure",), home=("CURRENCIES", "INDICES"), build=pivots,
         who="BabyPips (School of Pipsology) ; formules de StockCharts ChartSchool",
         url="https://www.babypips.com/learn/forex/range-trading-with-pivot-points",
         claim="Aucun test dans les sources : des niveaux « qui peuvent servir » de support et de résistance.",
@@ -706,7 +700,7 @@ TECHNIQUES = [
         variants={"plage : vente sur R1, achat sur S1, objectif au pivot": {},
                   "cassure : clôture au-delà de R1 ou de S1, objectif à R2 ou S2": {"rule": "break"}}),
     Technique(
-        key="jour_exterieur", family="cassures", name="Jour extérieur de Larry Williams", sources=DAILY, home=("INDICES",), build=outside_day,
+        key="jour_exterieur", name="Jour extérieur de Larry Williams", sources=DAILY, home=("INDICES",), build=outside_day,
         who="Larry Williams (Long-Term Secrets to Short-Term Trading), résumé par Options Trading IQ",
         url="https://optionstradingiq.com/long-term-secrets-to-short-term-trading/",
         claim="Williams tient pour haussière cette figure que les manuels disent baissière ; la page ne donne aucun chiffre.",
@@ -722,7 +716,7 @@ TECHNIQUES = [
         variants={"ouverture sous la clôture, sauf le jeudi": {},
                   "sans condition d'ouverture ni de jour": {"lower_open": False, "skip": None}}),
     Technique(
-        key="jour_interieur", family="cassures", name="Cassure d'un jour intérieur", sources=DAILY, home=ALL, build=inside_day,
+        key="jour_interieur", name="Cassure d'un jour intérieur", sources=DAILY, home=CLASSES, build=inside_day,
         who="script TradingView « Inside Day Breakout Strategy » (waranyutrkm)",
         url="https://www.tradingview.com/script/E7jfjUgH-Inside-Day-Breakout-Strategy/",
         claim="Aucun test dans la source.",
@@ -736,7 +730,7 @@ TECHNIQUES = [
         variants={"objectif à 1 fois l'amplitude": {},
                   "objectif à 2 fois l'amplitude": {"r": 2.0}}),
     Technique(
-        key="bougies", family="cassures", name="Bougies japonaises avec filtre de tendance", sources=DAILY, home=("SHARES",), build=candles,
+        key="bougies", name="Bougies japonaises avec filtre de tendance", sources=DAILY, home=("SHARES",), build=candles,
         who="Thomas Bulkowski (ThePatternSite, Encyclopedia of Candlestick Charts)", url="https://thepatternsite.com/BullEngulfing.html",
         claim="Avalement haussier : retournement à la hausse dans 63 % des cas, 84e sur 103 figures pour la performance. Marteau "
               "(https://thepatternsite.com/Hammer.html) : 60 % des cas, « pas loin du hasard », 65e sur 103.",

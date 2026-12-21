@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 from fast import rules, traders
-from fast.techniques import nuit
+from fast.techniques import calendrier, nuit
 from tests.test_techniques import fake, market
 
 NY, LONDON, FRANKFURT = nuit.NY, nuit.LONDON, nuit.FRANKFURT
@@ -157,7 +157,8 @@ def test_the_end_of_session_exit_of_the_bot_can_be_carried_too():
 # --- Bitcoin et calendrier de la bourse de New York ------------------------------------
 
 def test_the_nyse_calendar_is_coherent():
-    days = pd.DatetimeIndex(nuit.NYSE_CLOSED)
+    days = pd.DatetimeIndex(calendrier.NYSE.astype("datetime64[D]"))
+    days = days[days.year >= 2024]
     assert days.is_monotonic_increasing and days.is_unique and (days.dayofweek < 5).all()
     assert days.year.value_counts().sort_index().to_dict() == {2024: 10, 2025: 11, 2026: 10}   # 2025 : le deuil national du 9 janvier
     for year in (2024, 2025, 2026):

@@ -7,10 +7,9 @@ from functools import reduce
 
 import numpy as np
 
-from ..traders import Bars, Technique, book_of
+from ..traders import DAILY, Bars, Technique, book_of
 from . import indicators as ind
 
-DAILY = ("jour", "seance")
 INDICES = ("INDICES",)
 GROUPS = (("US100", "US500", "US30", "RTY"), ("DE40", "FR40", "UK100", "EU50"))   # indices qui ferment à la même heure
 
@@ -177,7 +176,7 @@ def smash(b: Bars, n: int = 8, reading: str = "low", sides: str = "both", exit: 
 
 TECHNIQUES = [
     Technique(
-        key="rsi2", family="repli", name="RSI(2) de Connors", sources=DAILY, home=INDICES, build=rsi2,
+        key="rsi2", name="RSI(2) de Connors", sources=DAILY, home=INDICES, build=rsi2,
         who="Larry Connors et Cesar Alvarez, repris par StockCharts, Krueger, Bergs, Backtrex",
         url="https://chartschool.stockcharts.com/table-of-contents/trading-strategies-and-models/trading-strategies/rsi-2",
         claim="Krueger : +0,35 % net par trade sur 2000-2018, +0,48 % sur 2019-2026 dont 0,15 % de simple hausse de l'indice ; "
@@ -194,7 +193,7 @@ TECHNIQUES = [
                   "vente : RSI(2) au-dessus de 90 sous la moyenne 200 jours": {"side": -1},
                   "vente : RSI(2) au-dessus de 95": {"side": -1, "level": 5}}),
     Technique(
-        key="ibs", family="repli", name="IBS : acheter une clôture dans le bas de la bougie", sources=DAILY, home=INDICES, build=ibs,
+        key="ibs", name="IBS : acheter une clôture dans le bas de la bougie", sources=DAILY, home=INDICES, build=ibs,
         who="Alexander Pagonidis (cité par Jonathan Kinlay), Quantitativo, script TradingView de Botnet101",
         url="https://jonathankinlay.com/?p=2199",
         claim="Pagonidis : +0,35 % le lendemain d'un IBS sous 0,2, -0,13 % après un IBS au-dessus de 0,8. Quantitativo sur le "
@@ -215,7 +214,7 @@ TECHNIQUES = [
                   "C exécutée à l'ouverture suivante": {"rule": "C", "at": "open"},
                   "D : RSI(3) sous 10 et IBS sous 0,5": {"rule": "D"}}),
     Technique(
-        key="ibs_paires", family="repli", name="IBS entre indices : acheter le plus faible, vendre le plus fort", sources=DAILY,
+        key="ibs_paires", name="IBS entre indices : acheter le plus faible, vendre le plus fort", sources=DAILY,
         home=INDICES, markets=tuple(e for g in GROUPS for e in g), build=ibs_pairs, joint=True,
         who="Aditya Pandey et Kunal Joshi (NYU Stern, arXiv 2306.12434)", url="https://arxiv.org/html/2306.12434v1",
         claim="Sharpe de 2,9 à 3,9 de clôture à clôture sur 15 ETF de pays (2009-2019), sans frais ; -0,25 d'ouverture à ouverture.",
@@ -224,7 +223,7 @@ TECHNIQUES = [
         checked="prépublication non relue par des pairs, tableau incohérent relevé par la relecture.",
         variants={"le plus bas contre le plus haut": {}}),
     Technique(
-        key="baisses", family="repli", name="Baisses de suite au-dessus de la moyenne 200 jours", sources=DAILY,
+        key="baisses", name="Baisses de suite au-dessus de la moyenne 200 jours", sources=DAILY,
         home=("US500", "EURUSD", "GOLD", "OIL_CRUDE"), build=baisses,
         who="Quantpedia (étude du 19 juin 2026), Quantified Strategies",
         url="https://quantpedia.com/testing-an-ai-assisted-research-workflow-for-multi-asset-pullback-strategy-discovery/",
@@ -238,7 +237,7 @@ TECHNIQUES = [
                   "trois baisses de suite": {"n": 3},
                   "trois baisses, sans filtre, vente à l'ouverture suivante": {"n": 3, "trend": False, "sell": "open"}}),
     Technique(
-        key="double7", family="repli", name="Double 7 de Connors", sources=DAILY, home=INDICES, build=double7,
+        key="double7", name="Double 7 de Connors", sources=DAILY, home=INDICES, build=double7,
         who="Larry Connors et Cesar Alvarez (chapitre 10), rejoué par StrategyQuant",
         url="https://strategyquant.com/blog/larry-connors-double-7-strategy-tested-on-spy-and-8-other-markets/",
         claim="Livre, sans frais : S&P 500 depuis 1993, 153 trades, 80 % de gagnants, +0,85 % par trade. StrategyQuant "
@@ -248,7 +247,7 @@ TECHNIQUES = [
         checked="chapitre du livre et article ouverts, règle et chiffres conformes ; ni frais ni période de contrôle.",
         variants={"7 jours": {}, "5 jours": {"n": 5}, "10 jours": {"n": 10}}),
     Technique(
-        key="mardi", family="repli", name="Mardi de rebond", sources=DAILY, home=("US500", "US100", "US30", "RTY", "DE40"), build=mardi,
+        key="mardi", name="Mardi de rebond", sources=DAILY, home=("US500", "US100", "US30", "RTY", "DE40"), build=mardi,
         who="Alpha Algo Trading Research, Quantified Strategies (règles payantes)",
         url="https://algotr.substack.com/p/turnaround-tuesday-the-one-day-edge",
         claim="Alpha Algo, contrat S&P 500, 1997-2026 : facteur de profit 1,48. Quantified Strategies : 212 trades, +0,3 % par trade.",
@@ -266,7 +265,7 @@ TECHNIQUES = [
                   "contrôle : jeudi en baisse": {"stop": None, "day": 3},
                   "contrôle : vendredi en baisse": {"stop": None, "day": 4}}),
     Technique(
-        key="mardi_actions", family="repli", name="Mardi de rebond, version actions", sources=DAILY, home=("SHARES",), build=mardi_actions,
+        key="mardi_actions", name="Mardi de rebond, version actions", sources=DAILY, home=("SHARES",), build=mardi_actions,
         who="StrategyQuant (Ellie Souckova)",
         url="https://strategyquant.com/blog/tuesday-reversal-strategy-tested-on-nasdaq-100-and-sp-500-stocks/",
         claim="Actions du Nasdaq 100, 20 ans, 0,1 % de frais : environ 5 900 trades, 66 % de gagnants, facteur de profit 1,35.",
@@ -275,7 +274,7 @@ TECHNIQUES = [
         checked="règle lue dans l'article.",
         variants={"réglages de l'article": {}}),
     Technique(
-        key="connors", family="repli", name="Variantes RSI de Connors", sources=DAILY, home=INDICES, build=connors,
+        key="connors", name="Variantes RSI de Connors", sources=DAILY, home=INDICES, build=connors,
         who="Larry Connors et Cesar Alvarez, repris par Autochartist, WH SelfInvest, TuringTrader",
         url="https://trader.autochartist.com/?p=66427",
         claim="RSI cumulé, S&P 500 1993-2007 : 50 trades, 88 % de gagnants, +1,26 % par trade. RSI-25, 2009-2017 : 62 trades, "
@@ -299,7 +298,7 @@ TECHNIQUES = [
                   "TPS, perte arrêtée à 15 % de la mise (garde-fou maison)": {"rule": "tps", "loss": 0.15},
                   "Trois jours de plus bas": {"rule": "3jours"}}),
     Technique(
-        key="smash", family="repli", name="Smash Day de Larry Williams", sources=DAILY,
+        key="smash", name="Smash Day de Larry Williams", sources=DAILY,
         home=("INDICES", "COMMODITIES", "CURRENCIES"), build=smash,
         who="Larry Williams (Long-Term Secrets to Short-Term Trading), rejoué par The Rogue Quant",
         url="https://roguequant.substack.com/p/i-backtested-larry-williams-trading",

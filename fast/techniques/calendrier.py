@@ -7,13 +7,9 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from ..traders import Bars, Technique
+from ..traders import DAILY, Bars, Technique
+from ..universe import INDICES, NY, US
 from . import indicators as ind
-
-NY = "America/New_York"
-DAILY = ("jour", "seance")
-US = ("US500", "US100", "US30", "RTY")
-INDICES = (*US, "DE40", "FR40", "EU50", "UK100")
 
 
 def days(text: str) -> np.ndarray:
@@ -129,9 +125,10 @@ LISTS = {"source": np.sort(np.concatenate([*(HOLIDAYS[k] for k in FEASTS), ELECT
 
 def sessions(b: Bars) -> tuple[np.ndarray, np.ndarray]:
     """Les jours de bourse d'un marché : la place de leur bougie et leur date (jours depuis 1970). Le courtier cote
-    aussi la plupart des jours où la bourse est fermée : ces bougies-là ne comptent pas."""
+    aussi la plupart des jours où la bourse est fermée : ces bougies-là ne comptent pas. Sans calendrier de fermeture
+    connu (devises, or, indices hors univers), toutes comptent."""
     date = (b.tend - 1) // 1440
-    spots = np.flatnonzero(~np.isin(date, CLOSED[b.epic]))
+    spots = np.flatnonzero(~np.isin(date, CLOSED.get(b.epic, ())))
     return spots, date[spots]
 
 
@@ -160,7 +157,7 @@ def fed_eve(b: Bars, control: bool = False, vol: int = 0) -> dict:
 def fed_window(b: Bars, start: str = "14h", before: int = 0, control: bool = False) -> dict:
     """Bougies de 30 ou de 15 minutes, heures de New York."""
     week, minute = b.local(NY)
-    date = b.index.tz_convert(NY).tz_localize(None).normalize().to_numpy().astype("datetime64[D]").astype(np.int64)
+    date = b.date(NY)
     open_day = (week < 5) & ~np.isin(date, NYSE)
     fed = FED[np.isin(FED, date[open_day])]   # les annonces dont le jour est dans les cours
     # La veille est le jour d'avant au calendrier (annonces le mercredi ou le jeudi, jamais après un jour fermé) : si
@@ -239,7 +236,7 @@ CLOSES = ("Clôture sur les bougies journalières du courtier : celle de la bour
 
 TECHNIQUES = [
     Technique(
-        key="veille_fed", family="calendrier", name="Veille d'annonce de la Fed", sources=DAILY, home=INDICES, markets=INDICES,
+        key="veille_fed", name="Veille d'annonce de la Fed", sources=DAILY, home=INDICES, markets=INDICES,
         build=fed_eve,
         who="David Lucca et Emanuel Moench (Fed de New York, Journal of Finance 2015) ; Kurov, Wolfe et Gilbert pour la suite",
         url="https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr512.html",
@@ -264,7 +261,7 @@ TECHNIQUES = [
                   "après une volatilité forte (seuil : notre hypothèse)": {"vol": 1},
                   "après une volatilité faible (seuil : notre hypothèse)": {"vol": -1}}),
     Technique(
-        key="veille_fed_14h", family="calendrier", name="Veille d'annonce de la Fed, de 14 h à 14 h", sources=("demi-heure", "minute"),
+        key="veille_fed_14h", name="Veille d'annonce de la Fed, de 14 h à 14 h", sources=("demi-heure", "minute"),
         step=15, home=US, markets=US, build=fed_window,
         who="David Lucca et Emanuel Moench (Fed de New York, Journal of Finance 2015) ; Kurov, Wolfe et Gilbert pour la suite",
         url="https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr512.html",
@@ -287,7 +284,7 @@ TECHNIQUES = [
                   "ouverture de la veille, un quart d'heure avant l'annonce (Kurov)": {"start": "open", "before": 15},
                   "contrôle : tous les autres jours, de 14 h à 14 h": {"control": True}}),
     Technique(
-        key="tournant_mois", family="calendrier", name="Tournant du mois", sources=DAILY, home=INDICES, markets=INDICES,
+        key="tournant_mois", name="Tournant du mois", sources=DAILY, home=INDICES, markets=INDICES,
         build=turn_of_month,
         who="Lakonishok et Smidt (1988), McConnell et Xu (Financial Analysts Journal 2008), Quantpedia, Quantseeker (2025)",
         url="https://quantpedia.com/strategies/turn-of-the-month-in-equity-indexes",
@@ -307,7 +304,7 @@ TECHNIQUES = [
                   "fenêtre large : quatre derniers jours et trois premiers": {"last": 4},
                   "contrôle : les autres jours du mois": {"control": True}}),
     Technique(
-        key="cycle_fed", family="calendrier", name="Semaines paires du cycle de la Fed", sources=DAILY, home=("US500", "US100"),
+        key="cycle_fed", name="Semaines paires du cycle de la Fed", sources=DAILY, home=("US500", "US100"),
         markets=("US500", "US100", "DE40", "EU50", "UK100"), build=fed_cycle,
         who="Anna Cieslak, Adair Morse et Annette Vissing-Jorgensen (Journal of Finance 2019)",
         url="https://stern.nyu.edu/sites/default/files/assets/documents/cycle_paper_cieslak_morse_vissingjorgensen.pdf",
@@ -339,7 +336,7 @@ TECHNIQUES = [
                   "semaines 2, 4 et 6": {"weeks": (2, 4, 6)},
                   "contrôle : les jours des semaines impaires": {"weeks": (-1, 1, 3, 5), "single": True}}),
     Technique(
-        key="veille_ferie", family="calendrier", name="Veille de jour férié", sources=DAILY, home=US, markets=US, build=holiday_eve,
+        key="veille_ferie", name="Veille de jour férié", sources=DAILY, home=US, markets=US, build=holiday_eve,
         who="Hansen et Lunde (« Testing the significance of calendar effects »), résumés par Quantpedia",
         url="https://quantpedia.com/strategies/pre-holiday-effect",
         claim="Dow Jones 1896-2002 : +0,239 % en moyenne le dernier jour de bourse avant un jour férié, environ 2,4 % par an sur "
@@ -357,7 +354,7 @@ TECHNIQUES = [
                   "sans le jour des élections": {"feasts": "fermetures"},
                   "contrôle : tous les autres jours": {"control": True}}),
     Technique(
-        key="veille_ferie_petrole", family="calendrier", name="Veille de jour férié, version pétrole", sources=DAILY,
+        key="veille_ferie_petrole", name="Veille de jour férié, version pétrole", sources=DAILY,
         home=("OIL_CRUDE",), markets=("OIL_CRUDE",), build=holiday_eve,
         who="Quantpedia (note du 14 octobre 2024)", url="https://quantpedia.com/pre-holiday-effect-in-commodities/",
         claim="ETF pétrole USO (depuis 2006) et essence UGA (depuis 2008), jusqu'en août 2024 : courbe décrite comme montant "
@@ -372,7 +369,7 @@ TECHNIQUES = [
         variants={"du cinquième jour avant la fête à la veille": {"feasts": "petrole", "hold": 4},
                   "contrôle : les autres jours, par 4": {"feasts": "petrole", "hold": 4, "control": True}}),
     Technique(
-        key="expiration_options", family="calendrier", name="Semaine d'expiration des options", sources=DAILY,
+        key="expiration_options", name="Semaine d'expiration des options", sources=DAILY,
         home=("US500", "US100", "US30"), markets=("US500", "US100", "US30"), build=expiry_week,
         who="Chris Stivers et Licheng Sun (Journal of Banking & Finance 2013), résumés par Quantpedia",
         url="https://quantpedia.com/strategies/option-expiration-week-effect",

@@ -29,7 +29,7 @@ import pandas as pd
 from . import explore, fvg, scan, universe
 from .files import publish
 from .fvg import dates, endings, fr
-from .universe import LONDON, NY, PARIS
+from .universe import LONDON, NY, PARIS, minutes
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "RESULTATS-orb.md"
@@ -66,11 +66,6 @@ def sessions(epic: str, kind: str) -> list[tuple[str, str, str, str]]:
     if kind == "INDICES":
         return [INDEX_SESSIONS[epic]] if epic in INDEX_SESSIONS else []
     return ALL_HOURS
-
-
-def _minutes(clock: str) -> int:
-    hours, minutes = clock.split(":")
-    return int(hours) * 60 + int(minutes)
 
 
 def _utc(index: pd.DatetimeIndex) -> pd.DatetimeIndex:
@@ -137,7 +132,7 @@ def trades_of(bars: pd.DataFrame, bar: int, plan: list[tuple[str, str, str, str]
         local = stamps.tz_convert(zone).tz_localize(None)
         minute = (local.hour * 60 + local.minute).to_numpy()
         day = local.to_numpy().astype("datetime64[D]").astype(np.int64)
-        opens, ends = _minutes(first), _minutes(last)
+        opens, ends = minutes(first), minutes(last)
         inside = np.flatnonzero((minute >= opens) & (minute < ends))
         if not len(inside):
             continue
@@ -164,7 +159,7 @@ def trades_of(bars: pd.DataFrame, bar: int, plan: list[tuple[str, str, str, str]
 
 def half_hour_plan(epic: str) -> list[tuple[str, str, str, str]]:
     """Les séances du tour des marchés pour les bougies de 30 minutes. La fin est celle de la dernière bougie."""
-    end = lambda clock: f"{(_minutes(clock) + 30) // 60:02d}:{(_minutes(clock) + 30) % 60:02d}"
+    end = lambda clock: f"{(minutes(clock) + 30) // 60:02d}:{(minutes(clock) + 30) % 60:02d}"
     _, _, _, zone, first, last = universe.BY_EPIC[epic]
     plan = {scan.HOME[zone]: (zone, first, end(last))}
     if epic in scan.ALL_HOURS:

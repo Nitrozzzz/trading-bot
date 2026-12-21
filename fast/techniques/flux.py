@@ -11,10 +11,11 @@ import pandas as pd
 
 from .. import traders
 from ..ideas import MACRO as RECENT   # emploi et prix à la consommation 2024-2026, relevés sur bls.gov le 11 décembre 2026
-from ..traders import Bars, Technique
+from ..traders import DAILY, Bars, Technique
+from ..universe import NY, US
 from . import calendrier as cal, indicators as ind, nuit, repli
 
-NY, TOKYO, DAILY = cal.NY, "Asia/Tokyo", cal.DAILY
+TOKYO = "Asia/Tokyo"
 days = cal.days
 recent = lambda name: np.array(RECENT[name][1], dtype="datetime64[D]").astype(np.int64)
 
@@ -174,23 +175,10 @@ GOTOBI = np.unique(np.busday_offset(_fives, 0, roll="backward", holidays=JAPAN_C
 
 # --- Les règles ---------------------------------------------------------------------------------------------------------
 
-def sessions(b: Bars) -> tuple[np.ndarray, np.ndarray]:
-    """Les jours de bourse d'un marché, comme calendrier.sessions ; sans calendrier de fermeture connu (devises, or,
-    indices hors univers), toutes ses bougies comptent."""
-    date = (b.tend - 1) // 1440
-    spots = np.flatnonzero(~np.isin(date, cal.CLOSED.get(b.epic, ())))
-    return spots, date[spots]
-
-
-def local_days(b: Bars, zone: str) -> np.ndarray:
-    """La date (jours depuis 1970) de l'ouverture de chaque bougie, à l'heure du fuseau."""
-    return b.index.tz_convert(zone).tz_localize(None).normalize().to_numpy().astype("datetime64[D]").astype(np.int64)
-
-
 def month_reversal(b: Bars, rule: str = "sign", shifted: bool = False) -> dict:
     """T est le dernier jour de bourse du mois. À la clôture de l'ancre (T-4), position contre le rendement des cinq
     séances qui finissent là ; sortie à la clôture de T-1. `shifted` : l'ancre suit le délai de règlement."""
-    spots, date = sessions(b)
+    spots, date = cal.sessions(b)
     month = date.astype("datetime64[D]").astype("datetime64[M]").astype(np.int64)
     new = np.r_[True, month[1:] != month[:-1]]
     group, start = np.cumsum(new) - 1, np.flatnonzero(new)
@@ -198,7 +186,7 @@ def month_reversal(b: Bars, rule: str = "sign", shifted: bool = False) -> dict:
     known = group < group[-1]                                               # le dernier mois des cours n'a pas sa fin
     back = 4
     if shifted:   # le délai de règlement plus un jour ; Europe : 2 jours depuis octobre 2014
-        back = 4 - np.searchsorted(SETTLEMENT, date, side="right") if b.epic in cal.US else 3
+        back = 4 - np.searchsorted(SETTLEMENT, date, side="right") if b.epic in US else 3
     close = b.c[spots]
     past = close / ind.shift(close, 5) - 1
     anchor = known & (left == back) & ~np.isnan(past)
@@ -211,7 +199,7 @@ def month_reversal(b: Bars, rule: str = "sign", shifted: bool = False) -> dict:
 def announcement_day(b: Bars, kinds: tuple[str, ...] = ("emploi", "ism", "pib", "inflation"), control: bool = False) -> dict:
     """Achat à la clôture du jour de bourse d'avant, vente à la clôture du jour d'annonce. Contrôle : les jours sans
     aucune annonce de la liste, Fed comprise."""
-    spots, date = sessions(b)
+    spots, date = cal.sessions(b)
     listed = EVERY if control else np.concatenate([ANNOUNCED[k] for k in kinds])
     inside = (np.isin(date, listed) != control) & (date >= START)
     return cal.held(b, spots, np.where(inside, np.arange(len(date)), -1))
@@ -230,7 +218,7 @@ def night_before(b: Bars, kinds: tuple[str, ...] = ("emploi", "ism", "pib"), con
     """Heure de New York. Achat à 16 h le jour de bourse qui précède une publication, vente cinq minutes avant elle
     (8 h 25, ou 9 h 55 pour l'ISM seul). Bougies de 30 minutes, séance seule : de la clôture à l'ouverture suivante."""
     _, minute = b.local(NY)
-    date, closed = local_days(b, NY), cal.NYSE.astype("datetime64[D]")
+    date, closed = b.date(NY), cal.NYSE.astype("datetime64[D]")
     open_day = np.is_busday(date.astype("datetime64[D]"), holidays=closed)
     tomorrow = np.busday_offset(date.astype("datetime64[D]"), 1, roll="backward", holidays=closed).astype(np.int64)   # jour de bourse suivant
     if control:
@@ -257,7 +245,7 @@ def bank_day(b: Bars, bank: str = "fed", control: bool = False, low: bool = True
     if bank == "fed" and not low and b.epic in LOW_RATES:
         return None
     listed, buy = (cal.FED, b.epic in BOUGHT) if bank == "fed" else (BOJ, True)
-    spots, date = sessions(b)
+    spots, date = cal.sessions(b)
     inside = (np.isin(date, listed) != control) & (date >= listed[0])
     plan = cal.held(b, spots, np.where(inside, np.arange(len(date)), -1))
     return plan if buy else {"sell_close": plan["buy_close"], "exit_short": plan["exit_long"]}
@@ -266,7 +254,7 @@ def bank_day(b: Bars, bank: str = "fed", control: bool = False, low: bool = True
 def bank_eve(b: Bars, hold: int = 1, control: bool = False) -> dict:
     """J est le jour de décision de la banque centrale du marché : achat à la clôture du jour de bourse J-1-hold,
     vente à la clôture de J-1."""
-    spots, date = sessions(b)
+    spots, date = cal.sessions(b)
     listed = EVES[b.epic]
     at = np.searchsorted(date, listed)
     at = at[(at < len(date)) & (date[np.minimum(at, len(date) - 1)] == listed)]   # la décision tombe un jour de bourse du marché
@@ -304,7 +292,7 @@ def gotobi(b: Bars, rule: str = "achat", control: bool = False) -> dict | None:
     if rule == "script" and b.step > 5:
         return None
     week, clock = b.local(TOKYO)
-    date = local_days(b, TOKYO)
+    date = b.date(TOKYO)
     fix = 595 if b.step <= 5 else 600
     listed = np.isin(date, GOTOBI)
     if control:   # les autres jours ouvrés japonais de la période couverte
@@ -326,7 +314,7 @@ VIX_CLOSES = ("Nous n'avons du VIX que ses clôtures, tenues pour connues à 16 
 
 TECHNIQUES = [
     Technique(
-        key="retour_fin_mois", family="flux", name="Retournement de fin de mois (« Dash for cash »)", sources=DAILY, home=cal.US,
+        key="retour_fin_mois", name="Retournement de fin de mois (« Dash for cash »)", sources=DAILY, home=US,
         markets=cal.INDICES, build=month_reversal,
         who="Erkko Etula, Kalle Rinne, Matti Suominen et Lauri Vaittinen (« Dash for Cash », Review of Financial Studies, 2020)",
         url="https://acris.aalto.fi/ws/portalfiles/portal/40965155/hhz054.pdf",
@@ -361,8 +349,8 @@ TECHNIQUES = [
                   "contrôle : achat à T-4 chaque mois, sans condition": {"rule": "always"},
                   "ancre déplacée avec le délai de règlement (notre lecture)": {"shifted": True}}),
     Technique(
-        key="jour_annonce", family="flux", name="Jours d'annonce macro américaine (emploi, ISM, PIB, inflation)", sources=DAILY,
-        home=("US500",), markets=cal.US, build=announcement_day,
+        key="jour_annonce", name="Jours d'annonce macro américaine (emploi, ISM, PIB, inflation)", sources=DAILY,
+        home=("US500",), markets=US, build=announcement_day,
         who="Hengjie Ai, Ravi Bansal et Hongye Guo (« Macroeconomic Announcement Premium », NBER 31923, 2023) ; Pavel Savor "
             "et Mungo Wilson (Journal of Financial and Quantitative Analysis, 2013)",
         url="https://www.nber.org/system/files/working_papers/w31923/w31923.pdf",
@@ -403,7 +391,7 @@ TECHNIQUES = [
                   "inflation seule (le premier publié des deux indices de prix)": {"kinds": ("inflation",)},
                   "contrôle : les jours sans annonce": {"control": True}}),
     Technique(
-        key="dollar_fed", family="flux", name="Dollar vendu le jour de la Fed", sources=DAILY,
+        key="dollar_fed", name="Dollar vendu le jour de la Fed", sources=DAILY,
         home=(*BOUGHT, "USDCAD", *LOW_RATES), markets=(*BOUGHT, "USDCAD", *LOW_RATES), build=bank_day,
         who="Philippe Mueller, Alireza Tahbaz-Salehi et Andrea Vedolin (« Exchange Rates and Monetary Policy Uncertainty », "
             "Journal of Finance, 2017)",
@@ -432,7 +420,7 @@ TECHNIQUES = [
                   "sans le yen ni le franc suisse": {"low": False},
                   "contrôle : tous les autres jours": {"control": True}}),
     Technique(
-        key="yen_boj", family="flux", name="Yen vendu le jour de la Banque du Japon", sources=DAILY, home=("USDJPY",),
+        key="yen_boj", name="Yen vendu le jour de la Banque du Japon", sources=DAILY, home=("USDJPY",),
         markets=("USDJPY", "EURJPY", "GBPJPY"), build=bank_day,
         who="Philippe Mueller, Alireza Tahbaz-Salehi et Andrea Vedolin (« Exchange Rates and Monetary Policy Uncertainty », "
             "Journal of Finance, 2017)",
@@ -458,7 +446,7 @@ TECHNIQUES = [
         variants={"jour de décision de la Banque du Japon": {"bank": "boj"},
                   "contrôle : tous les autres jours": {"bank": "boj", "control": True}}),
     Technique(
-        key="or_vendredi", family="flux", name="Or du jeudi soir au vendredi soir", sources=("jour", "demi-heure"),
+        key="or_vendredi", name="Or du jeudi soir au vendredi soir", sources=("jour", "demi-heure"),
         home=("GOLD",), markets=("GOLD",), build=gold_weekday,
         who="rapport In Gold We Trust 2024 (Incrementum) ; lettre Beyond Passive (Substack, « The Friday gold trade »)",
         url="https://ingoldwetrust.report/nuggets/calendar-anomalies-and-the-gold-market/?lang=en",
@@ -489,7 +477,7 @@ TECHNIQUES = [
                   "contrôle : mercredi soir au jeudi soir": {"day": 2},
                   "contrôle : vendredi soir au lundi soir": {"day": 4}}),
     Technique(
-        key="cvr3", family="flux", name="CVR3 de Connors, sur les clôtures du VIX : acheter quand il clôture 10 % au-dessus de sa "
+        key="cvr3", name="CVR3 de Connors, sur les clôtures du VIX : acheter quand il clôture 10 % au-dessus de sa "
                                         "moyenne 10 jours", sources=DAILY, home=("US500",), markets=("US500", "US100"), build=cvr3,
         who="Larry Connors (TradingMarkets, « Connors VIX Reversals », 24 septembre 2002)",
         url="https://tradingmarkets.com/?p=661251",
@@ -515,7 +503,7 @@ TECHNIQUES = [
         variants={"achats et ventes, à la clôture": {},
                   "achats et ventes, à l'ouverture suivante": {"at": "open"}}),
     Technique(
-        key="nuit_annonce", family="flux", name="Nuit avant l'emploi, l'ISM et le PIB", sources=("demi-heure", "minute"), step=5,
+        key="nuit_annonce", name="Nuit avant l'emploi, l'ISM et le PIB", sources=("demi-heure", "minute"), step=5,
         home=("US500",), markets=("US500", "US100"), build=night_before,
         who="Grace Xing Hu, Jun Pan, Jiang Wang et Haoxiang Zhu (« Premium for heightened uncertainty », Journal of Financial "
             "Economics, 2022) ; chiffres repris par Ai, Bansal et Guo (NBER 31923)",
@@ -553,7 +541,7 @@ TECHNIQUES = [
                   "emploi, ISM et PIB après une montée du VIX sur six jours": {"vix": True},
                   "contrôle : les nuits sans annonce": {"control": True}}),
     Technique(
-        key="veille_bce", family="flux", name="Veille de BCE sur les indices européens", sources=DAILY, home=("DE40", "EU50"),
+        key="veille_bce", name="Veille de BCE sur les indices européens", sources=DAILY, home=("DE40", "EU50"),
         markets=tuple(EVES), build=bank_eve,
         who="Quantpedia (« Uncovering the Pre-ECB Drift and Its Trading Strategy Applications », et sa note sur les banques "
             "d'Angleterre, du Japon et de Suisse)",
@@ -580,7 +568,7 @@ TECHNIQUES = [
                   "deux jours : de la clôture de J-3 à celle de J-1": {"hold": 2},
                   "contrôle : tous les autres jours": {"control": True}}),
     Technique(
-        key="gotobi", family="flux", name="Gotobi : USD/JPY autour du fixing de Tokyo les jours multiples de 5",
+        key="gotobi", name="Gotobi : USD/JPY autour du fixing de Tokyo les jours multiples de 5",
         sources=("demi-heure", "minute"), step=5, home=("USDJPY",), markets=("USDJPY",), build=gotobi,
         who="Bessho, Sugimoto et Suzuki (prépublication arXiv 2301.13204, 2023) ; script TradingView « Gotobi » d'un auteur anonyme",
         url="https://arxiv.org/pdf/2301.13204.pdf",

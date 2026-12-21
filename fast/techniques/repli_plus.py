@@ -7,13 +7,11 @@ import numpy as np
 import pandas as pd
 
 from .. import traders
-from ..traders import Bars, Technique
+from ..traders import DAILY, Bars, Technique
+from ..universe import CLASSES, US
 from . import indicators as ind
 from . import repli
 
-DAILY = ("jour", "seance")
-US = ("US500", "US100", "US30", "RTY")
-ALL = ("INDICES", "COMMODITIES", "CURRENCIES", "CRYPTOCURRENCIES", "SHARES")
 TPS = (0.1, 0.2, 0.3, 0.4)
 
 
@@ -214,7 +212,7 @@ VIX_SERIES = ("Le VIX est sa dernière clôture connue à la fin de chaque bougi
 
 TECHNIQUES = [
     Technique(
-        key="vix_stretches", family="repli_plus", sources=DAILY, home=("US500",), markets=US, build=vix_stretch,
+        key="vix_stretches", sources=DAILY, home=("US500",), markets=US, build=vix_stretch,
         name="VIX Stretches de Connors : acheter quand le VIX reste 5 % au-dessus de sa moyenne 10 jours",
         who="Larry Connors et Cesar Alvarez (Short Term Trading Strategies That Work, partie « cinq stratégies pour suivre le "
             "marché »), d'après un résumé du livre ; rejoué sur un fil NexusFi et, en version brute, par CXO Advisory",
@@ -237,7 +235,7 @@ TECHNIQUES = [
                   "hypothèse maison : IBS « B » filtré par le VIX": {"rule": "ibs"},
                   "hypothèse maison : TPS filtré par le VIX": {"rule": "tps"}}),
     Technique(
-        key="repli_limite", family="repli_plus", sources=DAILY, home=("SHARES",), build=limit_pullback,
+        key="repli_limite", sources=DAILY, home=("SHARES",), build=limit_pullback,
         name="Repli d'Alvarez : ordre limité sous la clôture, vente après la première clôture en hausse",
         who="Cesar Alvarez (Alvarez Quant Trading, 5 août 2015 et 16 mars 2016)",
         url="https://alvarezquanttrading.com/blog/maximum-loss-stops-do-you-really-need-them/",
@@ -256,7 +254,7 @@ TECHNIQUES = [
         variants={"trois plus bas de suite, vente après une clôture en hausse": {},
                   "RSI(2) qui passe sous 5, vente après un RSI(2) au-dessus de 30": {"rule": "rsi2"}}),
     Technique(
-        key="jours_multiples", family="repli_plus", sources=DAILY, home=("INDICES",), build=multiple_days,
+        key="jours_multiples", sources=DAILY, home=("INDICES",), build=multiple_days,
         name="Multiple Days Down de Connors : quatre clôtures en baisse sur cinq, sous la moyenne 5 jours",
         who="Larry Connors et Cesar Alvarez (High Probability ETF Trading), d'après Autochartist qui cite le test de Sanz Prophet",
         url="https://trader.autochartist.com/?p=66774",
@@ -275,7 +273,7 @@ TECHNIQUES = [
                   "achats seuls (Multiple Days Down)": {"side": 1},
                   "ventes seules (Multiple Days Up)": {"side": -1}}),
     Technique(
-        key="pourcent_b", family="repli_plus", sources=DAILY, home=("INDICES",), build=bollinger_b,
+        key="pourcent_b", sources=DAILY, home=("INDICES",), build=bollinger_b,
         name="%b de Bollinger de Connors : trois jours sous 0,2 au-dessus de la moyenne 200 jours",
         who="Larry Connors et Cesar Alvarez (High Probability ETF Trading), d'après un script TradingView ouvert et le tableau "
             "de règles d'Oxford Capital Strategies",
@@ -294,7 +292,7 @@ TECHNIQUES = [
         variants={"Connors : achat à la clôture, sans stop": {},
                   "Oxford : achats et ventes à l'ouverture suivante, stop à 6 ATR(20)": {"rule": "oxford"}}),
     Technique(
-        key="connors_rsi", family="repli_plus", sources=DAILY, home=("SHARES",), markets=("SHARES", "CRYPTOCURRENCIES"), build=crsi_limit,
+        key="connors_rsi", sources=DAILY, home=("SHARES",), markets=("SHARES", "CRYPTOCURRENCIES"), build=crsi_limit,
         name="ConnorsRSI avec achat à cours limité sous la clôture",
         who="Cesar Alvarez (15 mars 2017) ; guide « ConnorsRSI Pullbacks » de Connors Research",
         url="https://alvarezquanttrading.com/blog/simple-connorsrsi-strategy-on-sp500-stocks/",
@@ -320,7 +318,7 @@ TECHNIQUES = [
         variants={"Alvarez : ConnorsRSI sous 20, limite 1 % sous la clôture": {},
                   "guide Connors Research : repli de 2 %, ConnorsRSI sous 15, limite 4 % sous la clôture": {"rule": "guide"}}),
     Technique(
-        key="vix_20", family="repli_plus", sources=DAILY, home=("US500",), markets=US, build=vix_level,
+        key="vix_20", sources=DAILY, home=("US500",), markets=US, build=vix_level,
         name="Repli filtré par un VIX au-dessus de 20 (RSI(7) qui passe sous 30)",
         who="lettre Backtest (Substack) ; VIX RSI de Connors d'après TuringTrader",
         url="https://backtest.substack.com/p/when-spy-pulls-back-and-vix-spikes",
@@ -341,7 +339,7 @@ TECHNIQUES = [
                   "contrôle : sans le filtre VIX": {"vix": False},
                   "VIX RSI de Connors, sans la condition sur l'ouverture du VIX": {"rule": "vixrsi"}}),
     Technique(
-        key="rsi5_hill", family="repli_plus", sources=DAILY, home=("US500", "US100", "RTY"), markets=(*US, "SHARES"), build=hill, joint=True,
+        key="rsi5_hill", sources=DAILY, home=("US500", "US100", "RTY"), markets=(*US, "SHARES"), build=hill, joint=True,
         name="RSI(5) 30/70 d'Arthur Hill : attendre le rebond, régime lu sur l'US500",
         who="Arthur Hill (StockCharts, SystemTrader, juillet et décembre 2016)",
         url="https://stockcharts.com/articles/arthurhill/2016/12/systemtrader---testing-and-tweaking-an-rsi-mean-reversion-system-for-spy-qqq-and-ijr.html",
@@ -364,7 +362,7 @@ TECHNIQUES = [
                   "test 2 : achat au passage sous 30, vente au retour sous 70": {"buy": "below", "sell": "back"},
                   "test 4 : achat au retour au-dessus de 30, vente au retour sous 70": {"sell": "back"}}),
     Technique(
-        key="fin_mois_repli", family="repli_plus", sources=DAILY, home=("US500", "US100"), markets=("INDICES",), build=month_end_dip,
+        key="fin_mois_repli", sources=DAILY, home=("US500", "US100"), markets=("INDICES",), build=month_end_dip,
         name="Fin de mois réservée aux replis : à partir du 25, deux clôtures en baisse",
         who="script TradingView de Botnet101 (22 janvier 2025) ; classement des jours du mois du livre de Connors",
         url="https://in.tradingview.com/script/fknZA6qS-Turn-of-the-Month-Strategy-on-Steroids",
@@ -385,7 +383,7 @@ TECHNIQUES = [
                   "à partir du 25, au-dessus de la moyenne 200 jours": {"trend": True},
                   "contrôle : du 1er au 24": {"control": True}}),
     Technique(
-        key="ventes_connors", family="repli_plus", sources=DAILY, home=("US500",), markets=("INDICES",), build=shorts,
+        key="ventes_connors", sources=DAILY, home=("US500",), markets=("INDICES",), build=shorts,
         name="Ventes de Connors sous la moyenne 200 jours : quatre hausses de suite, TPS vendeur",
         who="Larry Connors et Cesar Alvarez (résumé de Short Term Trading Strategies That Work) ; TPS vendeur d'après un script TradingView",
         url="https://thechartist.com.au/wp-content/uploads/2024/12/504/ShortTermTradingStrategiesThatWork.pdf",
@@ -407,7 +405,7 @@ TECHNIQUES = [
                   "TPS vendeur, vente en quatre fois": {"rule": "tps"},
                   "TPS vendeur du script : rachat aussi quand la moyenne 10 jours passe au-dessus de la 30": {"rule": "tps", "cross": True}}),
     Technique(
-        key="rsi2_30min", family="repli_plus", sources=("demi-heure", "minute"), step=30, home=("US500",), markets=("INDICES",),
+        key="rsi2_30min", sources=("demi-heure", "minute"), step=30, home=("US500",), markets=("INDICES",),
         build=rsi2_half_hour,
         name="RSI(2) de Connors en bougies de 30 minutes",
         who="Zhuo Kai Chen (article MQL5, avec le code du robot)", url="https://www.mql5.com/en/articles/17636",
@@ -431,7 +429,7 @@ TECHNIQUES = [
                   "version 2 : trois RSI(2) sous 10, stop 0,15 %": {"rule": "v2"},
                   "version 3 : RSI(2) sous 5, moyenne 50, stop 1 %": {"rule": "v3"}}),
     Technique(
-        key="vix_fix", family="repli_plus", sources=DAILY, home=ALL, build=vix_fix,
+        key="vix_fix", sources=DAILY, home=CLASSES, build=vix_fix,
         name="VIX Fix de Larry Williams : un VIX refait à partir des cours",
         who="indicateur attribué à Larry Williams, règle de la page d'exemples de StockSharp",
         url="https://doc.stocksharp.com/en/api-examples/0454_Williams_Vix_Fix",

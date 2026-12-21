@@ -13,13 +13,11 @@ import numpy as np
 import pandas as pd
 
 from .. import universe
-from ..traders import Bars, Technique, book_of, day_bars
+from ..traders import DAILY, Bars, Technique, book_of, day_bars
+from ..universe import NY, SHARES
 from . import indicators as ind
 from .calendrier import CLOSED   # jours de fermeture des bourses, par marché (New York, Francfort...), vérifiés là-bas
 
-NY = "America/New_York"
-DAILY = ("jour", "seance")
-SHARES = ("TSLA", "NVDA", "AMD", "PLTR", "COIN", "MSTR", "SMCI", "SHOP")
 FIELDS = ("o", "h", "l", "c", "sp", "v", "day", "tmin", "tend")
 
 
@@ -31,13 +29,11 @@ def cash(b: Bars, early: int = 0) -> tuple[Bars, np.ndarray]:
     n'y a ni ouverture ni séance. Bougies de 30 minutes : le dépôt les a déjà découpées en journées. À la minute : de
     l'ouverture à la clôture officielles de la place, à son heure locale, moins `early` minutes (pour être à plat
     avant la clôture) ; la journée y est le jour civil local. Les séances écourtées à 13 h ne sont pas raccourcies."""
-    zone, opens, last = universe.BY_EPIC[b.epic][3:6]
-    date = b.index.tz_convert(zone).tz_localize(None).normalize().to_numpy().astype("datetime64[D]").astype(np.int64)
-    keep = ~np.isin(date, CLOSED.get(b.epic, ()))   # indices de New York et Allemagne 40 ; une action n'a pas de cours ces jours-là
+    zone, opens, last = universe.BY_EPIC[b.epic][3:]
+    keep = ~np.isin(b.date(zone), CLOSED.get(b.epic, ()))   # indices de New York et Allemagne 40 ; une action n'a pas de cours ces jours-là
     if b.step < 30:
-        lo, hi = (int(x[:2]) * 60 + int(x[3:]) for x in (opens, last))   # `last` : ouverture de la dernière demi-heure
         week, clock = b.local(zone)
-        keep &= (week < 5) & (clock >= lo) & (clock + b.step <= hi + 30 - early)
+        keep &= (week < 5) & (clock >= universe.minutes(opens)) & (clock + b.step <= universe.minutes(last) + 30 - early)   # `last` : ouverture de la dernière demi-heure
     if keep.all():
         return b, np.arange(len(b))
     spots = np.flatnonzero(keep)
@@ -366,7 +362,7 @@ def holy_grail(b: Bars, rule: str = "book") -> dict | None:
 
 
 GAP = Technique(
-    key="trou_930", family="reseaux", name="Trou de 9 h 30 : entrée au milieu du trou, objectif à 4 fois le risque (bougies d'une minute)",
+    key="trou_930", name="Trou de 9 h 30 : entrée au milieu du trou, objectif à 4 fois le risque (bougies d'une minute)",
     sources=("minute",), home=("US100",), markets=("US100", "US500", "US30", "RTY", "NVDA"), build=open_gap,   # step 0 : les cours à la minute tels quels
     who="Craig Percoco (YouTube, « My SIMPLE 9:30AM Open Scalping Strategy [300 Trade Backtest] »), règles transcrites et "
         "rejouées par Trader's Second Brain",
@@ -395,7 +391,7 @@ GAP = Technique(
     variants={"objectif à 4 fois le risque": {}})
 
 GRAIL = Technique(
-    key="graal", family="reseaux", name="Holy Grail de Linda Raschke : premier repli sur la moyenne 20 quand l'ADX dépasse 30",
+    key="graal", name="Holy Grail de Linda Raschke : premier repli sur la moyenne 20 quand l'ADX dépasse 30",
     sources=DAILY, home=("INDICES", "COMMODITIES", "CURRENCIES"), build=holy_grail,
     who="Linda Raschke et Laurence Connors (Street Smarts, 1995) ; version codée différente de Pineify",
     url="https://thechartist.com.au/wp-content/uploads/2024/12/504/StreetSmarts(LaurenceConnors).pdf",
@@ -429,7 +425,7 @@ GRAIL = Technique(
               "version de Pineify, achats seuls": {"rule": "pineify"}})
 
 SUPERTREND = Technique(
-    key="supertrend", family="reseaux", name="Supertrend (ATR 10, multiplicateur 3) : toujours en position, retournée à chaque signal",
+    key="supertrend", name="Supertrend (ATR 10, multiplicateur 3) : toujours en position, retournée à chaque signal",
     sources=DAILY, home=("GOLD",), build=supertrend_flip,
     who="script TradingView « SuperTrend STRATEGY » de KivancOzbilgic, repris par de nombreuses chaînes YouTube ; test "
         "indépendant de Truong Pham (HackerNoon, 7 octobre 2026)",
@@ -452,7 +448,7 @@ TECHNIQUES = [
     GAP,
     dataclasses.replace(GAP, key="trou_930_5min", step=5, name=GAP.name.replace("d'une minute", "de 5 minutes")),
     Technique(
-        key="vwap_tendance", family="reseaux", name="Tendance VWAP de Zarattini et Aziz : acheteur au-dessus du VWAP de la séance, vendeur dessous",
+        key="vwap_tendance", name="Tendance VWAP de Zarattini et Aziz : acheteur au-dessus du VWAP de la séance, vendeur dessous",
         sources=("demi-heure", "minute"), home=("US100",), markets=("US100", "US500", "DE40"), build=vwap_trend,
         who="Carlo Zarattini (Concretum) et Andrew Aziz (Bear Bull Traders), article SSRN 4631351 (2023)",
         url="https://concretumgroup.com/volume-weighted-average-price-vwap-the-holy-grail-for-day-trading-systems/",
@@ -492,7 +488,7 @@ TECHNIQUES = [
         variants={"bougies de 4 heures calées sur minuit UTC": {"hours": 4},
                   "bougies de 4 heures calées sur 22 h UTC": {"hours": 4, "offset": 120}}),
     Technique(
-        key="qullamaggie", family="reseaux", name="Cassure d'une action meneuse après une consolidation serrée (Qullamaggie)",
+        key="qullamaggie", name="Cassure d'une action meneuse après une consolidation serrée (Qullamaggie)",
         sources=("jour", "seance", "demi-heure"), home=("SHARES",), markets=(*SHARES, "US500"), build=breakout, joint=True,
         who="Kristjan Kullamägi (« Qullamaggie », son site) ; Martin Luk et Mark Minervini (US Investing Championship) ; "
             "modèle de Niv Goren (Stonks Capital, 17 février 2025)",
@@ -534,7 +530,7 @@ TECHNIQUES = [
     dataclasses.replace(GRAIL, key="graal_30min", sources=("demi-heure",), markets=("INDICES", "GOLD", "CURRENCIES"),
                         home=("INDICES", "GOLD", "CURRENCIES"), name=GRAIL.name + " (bougies de 30 minutes)"),
     Technique(
-        key="ichimoku", family="reseaux", name="Ichimoku : sortie du nuage confirmée par les trois signaux", sources=DAILY,
+        key="ichimoku", name="Ichimoku : sortie du nuage confirmée par les trois signaux", sources=DAILY,
         home=("CURRENCIES", "CRYPTOCURRENCIES"), build=ichimoku,
         who="script TradingView « Ichimoku Kinko Hyo: Basic Strategy » ; formules de StockCharts ChartSchool",
         url="https://www.tradingview.com/script/XZcsLIEW-Ichimoku-Kinko-Hyo-Basic-Strategy/",
@@ -555,7 +551,7 @@ TECHNIQUES = [
         variants={"gardée jusqu'au signal inverse": {},
                   "sortie sur une clôture du mauvais côté de Kijun (convention)": {"leave": "kijun"}}),
     Technique(
-        key="vwap_bandes", family="reseaux", name="Bandes VWAP à contre-pied : retour au VWAP depuis 2 écarts-types",
+        key="vwap_bandes", name="Bandes VWAP à contre-pied : retour au VWAP depuis 2 écarts-types",
         sources=("demi-heure", "minute"), step=5, home=("US500", "US100"), markets=("US500", "US100"), build=vwap_fade,
         who="CrossTrade (« VWAP Reversion ») ; TradeZella pour les conventions",
         url="https://crosstrade.io/learn/trading-strategies/vwap-reversion",

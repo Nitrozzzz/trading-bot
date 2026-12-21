@@ -6,7 +6,7 @@ import dataclasses
 
 import numpy as np
 
-from fast import traders
+from fast import lab, traders
 from fast.techniques import indicators as ind
 from fast.techniques import repli_plus as rp
 from tests.test_techniques import bars, fake

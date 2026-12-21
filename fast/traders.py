@@ -34,7 +34,7 @@ import pandas as pd
 
 from . import explore, lab, scan, universe
 from .capital import client_from_env
-from .files import minute_files, minutes_of, publish, read_bars, read_json, save_bars, write_json
+from .files import days_of, minute_files, minutes_of, publish, read_bars, read_json, save_bars, write_json
 
 ROOT = explore.ROOT
 REPORT = ROOT / "RESULTATS-traders.md"
@@ -58,6 +58,7 @@ CUTS = {"jour": pd.Timestamp("2023-01-01", tz="UTC"), "ailleurs": pd.Timestamp("
         "demi-heure": pd.Timestamp("2026-01-01", tz="UTC")}   # comme lab.py ; à la minute : les deux premiers tiers
 LEVELS = ("buy_stop", "sell_stop", "buy_limit", "sell_limit")
 FLAGS = ("buy_open", "sell_open", "buy_close", "sell_close")
+DAILY = ("jour", "seance")   # les deux jeux de bougies journalières de l'univers
 SIGNALS = FLAGS + ("exit_long", "exit_short", "exit_long_open", "exit_short_open", "last")   # les tableaux vrai ou faux d'un plan, puis ses prix
 PRICES = LEVELS + ("stop_long", "stop_short", "stop_dist", "target_long", "target_short", "target_dist", "trail_long", "trail_short", "trail_dist")
 
@@ -104,6 +105,10 @@ class Bars:
         local = self.index.tz_convert(zone)
         return local.dayofweek.to_numpy(), (local.hour * 60 + local.minute).to_numpy()
 
+    def date(self, zone: str = "UTC") -> np.ndarray:
+        """Date locale de l'ouverture de chaque bougie, en jours depuis 1970."""
+        return days_of(self.index, zone)
+
     def frame(self) -> pd.DataFrame:
         return pd.DataFrame({"open": self.o, "high": self.h, "low": self.l, "close": self.c, "spread": self.sp,
                              "volume": self.v}, index=self.index)
@@ -121,7 +126,7 @@ def bars_of(frame: pd.DataFrame, epic: str, kind: str, step: int, day: np.ndarra
     spread = quoted.ffill().fillna(frame["close"] * (usual if usual == usual else 0.0))   # écart absent : l'habituel du marché
     volume = frame["volume"].to_numpy(float) if "volume" in frame else np.full(len(frame), np.nan)
     if day is None:
-        day = frame.index.tz_convert("UTC").tz_localize(None).normalize().to_numpy().astype("datetime64[D]").astype(np.int64)
+        day = days_of(frame.index)
     return Bars(epic, kind, step, frame.index, *(frame[k].to_numpy(float) for k in ("open", "high", "low", "close")),
                 spread.to_numpy(float), volume, np.asarray(day, dtype=np.int64))
 
@@ -385,7 +390,6 @@ class Technique:
     build: Callable           # (Bars, **réglages) -> plan pour play(), ou directement les trades (clé « gross »)
     variants: dict            # nom -> réglages ; le premier est celui de la source
     step: int = 0             # pour les cours à la minute : taille de bougie demandée
-    family: str = ""
     checked: str = ""         # ce que la relecture des sources a confirmé
     markets: tuple[str, ...] = ()   # marchés (ou classes) joués ; vide : tous
     joint: bool = False       # vrai : build reçoit tous les marchés d'un coup et rend {marché: trades}
@@ -724,8 +728,7 @@ def roll(kind: str) -> pd.Timedelta:
 
 def day_numbers(index: pd.DatetimeIndex, kind: str, zone: str | None) -> np.ndarray:
     """Journée de chaque bougie : la date locale d'une séance, ou, sans fuseau, la journée d'un marché coté jour et nuit."""
-    local = index.tz_convert(zone) if zone else index.tz_convert(universe.NY) + roll(kind)
-    return local.tz_localize(None).normalize().to_numpy().astype("datetime64[D]").astype(np.int64)
+    return days_of(index, zone) if zone else days_of(index + roll(kind), universe.NY)
 
 
 def load_half_hours(root: Path = ROOT / "data") -> dict[str, Bars]:

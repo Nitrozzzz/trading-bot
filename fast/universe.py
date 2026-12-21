@@ -56,8 +56,16 @@ UNIVERSE = [  # (epic, nom, classe, fuseau, première bougie, dernière bougie)
     ("SMCI", "Super Micro Computer", "Actions", NY, "09:30", "15:30"),
     ("SHOP", "Shopify", "Actions", NY, "09:30", "15:30"),
 ]
+INDICES, SHARES = (tuple(row[0] for row in UNIVERSE if row[2] == kind) for kind in ("Indices", "Actions"))
+US = INDICES[:4]
 BY_EPIC = {row[0]: row for row in UNIVERSE}
 KINDS = {"Indices": "INDICES", "Devises": "CURRENCIES", "Matières premières": "COMMODITIES", "Crypto": "CRYPTOCURRENCIES", "Actions": "SHARES"}
+CLASSES = tuple(KINDS.values())
+
+
+def minutes(clock: str) -> int:
+    """« 09:30 » en minutes depuis minuit."""
+    return int(clock[:2]) * 60 + int(clock[3:])
 
 
 def discover(client, out: Path) -> dict:

@@ -78,6 +78,11 @@ def minute_files(folder: Path):
             yield epic, kinds[epic], read_bars(path)
 
 
+def days_of(index: pd.DatetimeIndex, zone: str = "UTC") -> np.ndarray:
+    """Date de chaque heure dans ce fuseau, en jours depuis 1970."""
+    return index.tz_convert(zone).tz_localize(None).to_numpy().astype("datetime64[D]").astype(np.int64)
+
+
 def minutes_of(index: pd.DatetimeIndex) -> np.ndarray:
     """Minutes depuis 1970 (UTC), en entiers."""
     return index.tz_convert("UTC").tz_localize(None).to_numpy().astype("datetime64[m]").astype(np.int64)

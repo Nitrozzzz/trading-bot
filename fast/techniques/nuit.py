@@ -13,21 +13,13 @@ import pandas as pd
 
 from .. import rules, universe
 from ..traders import Bars, Technique, book_of, day_bars
+from ..universe import LONDON, NY, SHARES
 from . import indicators as ind
+from .calendrier import NYSE
+from .repli import GROUPS
 
-NY, LONDON, FRANKFURT = "America/New_York", "Europe/London", "Europe/Berlin"
-SHARES = ("TSLA", "NVDA", "AMD", "PLTR", "COIN", "MSTR", "SMCI", "SHOP")
-BASKETS = (("US100", "US500", "US30", "RTY"), ("DE40", "FR40", "UK100", "EU50"), SHARES)   # chaque panier ouvre et ferme à la même heure
-# Jours ouvrés où la bourse de New York est fermée. Calendrier 2024-2026 de NYSE Group (communiqué du 10 novembre 2023,
-# https://ir.theice.com/press/news-details/2023/NYSE-Group-Announces-2024-2025-and-2026-Holiday-and-Early-Closings-Calendar/default.aspx),
-# plus le 9 janvier 2025, jour de deuil national pour le président Carter (communiqué du 30 décembre 2024).
-# shortcut: le calendrier s'arrête fin 2026, à prolonger quand les cours de 30 minutes iront plus loin.
-NYSE_CLOSED = np.array(
-    ["2024-01-01", "2024-01-15", "2024-02-19", "2024-03-29", "2024-05-27", "2024-06-19", "2024-07-04", "2024-09-02", "2024-11-28", "2024-12-25",
-     "2025-01-01", "2025-01-09", "2025-01-20", "2025-02-17", "2025-04-18", "2025-05-26", "2025-06-19", "2025-07-04", "2025-09-01", "2025-11-27",
-     "2025-12-25",
-     "2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25"],
-    dtype="datetime64[D]")
+FRANKFURT = "Europe/Berlin"
+BASKETS = (*GROUPS, SHARES)   # chaque panier ouvre et ferme à la même heure
 
 
 def opens_at(b: Bars, zone: str, minute: int, within: int = 0) -> np.ndarray:
@@ -93,8 +85,8 @@ def close_to_open(b: Bars, early: bool = False) -> dict:
 
 def nyse_day(b: Bars) -> np.ndarray:
     """Vrai sur les bougies d'un jour où la bourse de New York ouvre."""
-    local = b.index.tz_convert(NY).tz_localize(None)
-    return (local.dayofweek.to_numpy() < 5) & ~np.isin(local.to_numpy().astype("datetime64[D]"), NYSE_CLOSED)
+    date = b.date(NY)
+    return ((date + 3) % 7 < 5) & ~np.isin(date, NYSE)
 
 
 def btc_high(b: Bars, n: int = 10) -> dict:
@@ -187,7 +179,7 @@ def asia_fade(b: Bars, rule: str = "article") -> dict:
 
 TECHNIQUES = [
     Technique(
-        key="derive_nuit", family="nuit", name="Indice américain de 1 h 30 à 3 h 30, heure de New York", sources=("minute",), step=15,
+        key="derive_nuit", name="Indice américain de 1 h 30 à 3 h 30, heure de New York", sources=("minute",), step=15,
         home=("US500",), markets=("US500", "US100"), build=derive,
         who="Nina Boyarchenko, Lars Larsen et Paul Whelan (Réserve fédérale de New York, « The Overnight Drift ») ; Oleg "
             "Bondarenko et Dmitriy Muravyev, résumés par Alpha Architect",
@@ -211,7 +203,7 @@ TECHNIQUES = [
                   "1 h 30 à 3 h 30 après une baisse de 15 h 15 à 16 h 15 (hypothèse)": {"after": "fin"},
                   "1 h 30 à 3 h 30 après une séance en baisse (hypothèse)": {"after": "seance"}}),
     Technique(
-        key="zone_nuit", family="nuit", name="Zone de bruit : garder la nuit les achats encore ouverts à la clôture",
+        key="zone_nuit", name="Zone de bruit : garder la nuit les achats encore ouverts à la clôture",
         sources=("demi-heure",), home=("US100",), markets=("US100", "US500", "DE40"), build=noise_carry,
         who="Concretum Group (Carlo Zarattini), « Breaking the Rules of Intraday Trading », 26 mars 2026",
         url="https://concretumgroup.com/breaking-the-rules-of-intraday-trading/",
@@ -235,7 +227,7 @@ TECHNIQUES = [
                   "achats gardés la nuit, position tenue jusqu'à la fin de séance": {"hold": True},
                   "contrôle : tenue jusqu'à la fin de séance, tout fermé à la clôture": {"carry": "", "hold": True}}),
     Technique(
-        key="cloture_ouverture", family="nuit", name="Indice européen acheté en fin de séance, vendu à l'ouverture",
+        key="cloture_ouverture", name="Indice européen acheté en fin de séance, vendu à l'ouverture",
         sources=("demi-heure", "minute"), step=15, home=("DE40",), markets=("DE40", "EU50", "FR40", "US500", "US100"),
         build=close_to_open,
         who="Andrea Unger (Unger Academy, stratégie « bias » sur le DAX) ; contrôles de Rene Berteit (stock3) et d'une note de STOXX",
@@ -255,7 +247,7 @@ TECHNIQUES = [
         variants={"achat à 17 h 15 (à 30 minutes : à la clôture de 17 h 30), vente à 9 h": {},
                   "achat à 17 h, vente à 9 h": {"early": True}}),
     Technique(
-        key="or_nuit", family="nuit", name="Or acheté la nuit", sources=("demi-heure",), home=("GOLD",), markets=("GOLD", "SILVER"),
+        key="or_nuit", name="Or acheté la nuit", sources=("demi-heure",), home=("GOLD",), markets=("GOLD", "SILVER"),
         build=window,
         who="Istvan Oldemar Schuch Schuch (blog MQL5, 6 novembre 2026) ; mining.com (SK Options Trading) ; Quantified Strategies",
         url="https://www.mql5.com/en/blogs/post/779464",
@@ -281,7 +273,7 @@ TECHNIQUES = [
                   "16 h à 9 h 30 le lendemain (New York)": {"buy": 960, "sell": 570},
                   "contrôle : la journée, 3 h à 16 h 30 (New York)": {"buy": 180, "sell": 990}}),
     Technique(
-        key="btc_haut", family="nuit", name="Bitcoin au plus haut de 10 jours", sources=("jour", "seance"), home=("BTCUSD",),
+        key="btc_haut", name="Bitcoin au plus haut de 10 jours", sources=("jour", "seance"), home=("BTCUSD",),
         markets=("BTCUSD", "ETHUSD"), build=btc_high,
         who="Quantpedia : Padysak et Vojtko (mars 2022), relu par Beluska (septembre 2024)",
         url="https://quantpedia.com/trend-following-and-mean-reversion-in-bitcoin/",
@@ -296,7 +288,7 @@ TECHNIQUES = [
                 "dans des images ; aucun frais.",
         variants={"plus haut de 10 jours": {}, "plus haut de 20 jours": {"n": 20}}),
     Technique(
-        key="btc_nuit", family="nuit", name="Bitcoin au plus haut de 10 jours, tenu quand la bourse de New York est fermée",
+        key="btc_nuit", name="Bitcoin au plus haut de 10 jours, tenu quand la bourse de New York est fermée",
         sources=("demi-heure",), home=("BTCUSD",), markets=("BTCUSD", "ETHUSD"), build=btc_night,
         who="Quantpedia : Dujava (novembre 2024), d'après Padysak et Vojtko",
         url="https://quantpedia.com/how-to-profitably-trade-bitcoins-overnight-sessions/",
@@ -320,7 +312,7 @@ TECHNIQUES = [
                   "vendu à 9 h 30": {"sell": 570},
                   "contrôle : toutes les nuits, sans condition": {"always": True}}),
     Technique(
-        key="perdants_nuit", family="nuit", name="Rebond des perdants de la nuit entre indices", sources=("demi-heure",),
+        key="perdants_nuit", name="Rebond des perdants de la nuit entre indices", sources=("demi-heure",),
         home=("INDICES",), markets=tuple(e for group in BASKETS for e in group), build=night_losers, joint=True,
         who="Pasquale Della Corte, Robert Kosowski et Tianyu Wang (« Market Closure and Short-Term Reversal », 2015), résumé "
             "par CXO Advisory ; rejoué par Quant Returns",
@@ -341,7 +333,7 @@ TECHNIQUES = [
         variants={"entrée à l'ouverture": {},
                   "contrôle : entrée à l'ouverture de la deuxième bougie": {"late": True}}),
     Technique(
-        key="ecart_weekend", family="nuit", name="Écart du week-end à contre-pied (devises et or)", sources=("jour", "demi-heure"),
+        key="ecart_weekend", name="Écart du week-end à contre-pied (devises et or)", sources=("jour", "demi-heure"),
         home=("CURRENCIES",), markets=("CURRENCIES", "GOLD"), build=weekend_gap,
         who="EarnForex (« Forex Gap Strategy ») ; FXNX (« Forex Weekend Gap Size: 500 Sunday Opens and Their Fill Rates »)",
         url="https://www.earnforex.com/forex-strategy/forex-gap-strategy",
@@ -365,7 +357,7 @@ TECHNIQUES = [
         variants={"EarnForex : au moins 5 écarts achat-vente, tenu jusqu'au vendredi": {},
                   "FXNX : 0,2 à 0,5 ATR, objectif à la clôture du vendredi, fin de journée": {"rule": "fxnx"}}),
     Technique(
-        key="plage_asie", family="nuit", name="Plage asiatique des devises à contre-pied", sources=("demi-heure",),
+        key="plage_asie", name="Plage asiatique des devises à contre-pied", sources=("demi-heure",),
         home=("EURUSD",), markets=("CURRENCIES",), build=asia_fade,
         who="article MQL5 n° 4102, « Night trading during the Asian session: How to stay profitable » (robot BollingerBandsForFlat)",
         url="https://www.mql5.com/en/articles/4102",
