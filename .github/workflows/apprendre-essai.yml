@@ -1,0 +1,26 @@
+name: Essai des leçons (temporaire)
+# Temporaire, retiré avant la fusion : rejoue les 24 mois de cours gardés dans le cache de la branche visée. Aucune connexion à un courtier.
+on:
+  pull_request:
+    branches: [claude/project-thread-t96714]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/python
+      - uses: actions/cache/restore@v4
+        with:
+          path: fast/data/replay
+          key: rejeu-24-aucun
+          restore-keys: rejeu-24-
+      - run: ls fast/data/replay | wc -l
+      - run: python -u -m fast.replay --mode run
+      - run: cat fast/RESULTATS-sorties.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trades-lecons
+          path: fast/data/replay/trades.csv.gz

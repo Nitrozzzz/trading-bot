@@ -32,7 +32,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import exits, explore, lab
+from . import apprendre, exits, explore, lab
 from .capital import client_from_env, shared
 from .files import minute_files, publish, read_bars, read_json, write_json
 
@@ -290,7 +290,7 @@ def main() -> int:
     named = lambda path: path.with_name(path.name.replace("historique", "historique-chers")) if args.dear else path
     trades = run(markets, cfg)
     table, lessons = halves(trades, cfg), lesson_table(trades, cfg) if len(trades) else pd.DataFrame()
-    publish(named(REPORT), to_markdown(trades, table, markets, cfg, lessons), named(SUMMARY), table)
+    publish(named(REPORT), to_markdown(trades, table, markets, cfg, lessons) + "\n".join([*apprendre.report_lines(trades, cfg), ""]), named(SUMMARY), table)
     if not lessons.empty:
         SUMMARY.parent.mkdir(parents=True, exist_ok=True)
         lessons.round(4).to_csv(explore.LESSONS_SUMMARIES[int(args.dear)], index=False)

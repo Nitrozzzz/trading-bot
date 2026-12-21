@@ -100,7 +100,8 @@ CLOSE_RETRY_MINUTES = 5   # délai avant de redemander une fermeture refusée
 TRADE_FIELDS = ["ouverture_utc", "fermeture_utc", "marche", "classe", "idee", "sens", "force", "mouvement_pct",
                 "ecart_pct", "entree", "sortie", "brut_pct", "resultat_pct", "reel", "note",
                 "taille", "prix_reel_entree", "prix_reel_sortie", "resultat_reel_pct", "resultat_eur",
-                "explorateur", "habituel_pct", "jour_pct"]   # contexte du trade, noté depuis le 13 décembre 2026
+                "explorateur", "habituel_pct", "jour_pct",   # contexte du trade, noté depuis le 13 décembre 2026
+                "mieux_pct", "pire_pct", "mieux_min", "prevu_pct"]   # parcours du trade et gain prévu (fast/apprendre.py)
 KINDS = ("move", "breakout", "gap", "rank", "lead", "clock", "level")
 # Un explorateur regarde le marché sous un angle : chaque idée appartient à l'un d'eux, et la revue les classe.
 ANGLES = {"reaction": "Réaction", "patience": "Patience", "horloge": "Horloge", "liens": "Liens", "tri": "Tri", "niveaux": "Niveaux"}
@@ -577,13 +578,22 @@ def open_trade(sig: dict, q: dict, now: datetime) -> dict:
              "force": round(sig["strength"], 2), "mouvement_pct": round(sig["move"] * 100, 4),
              "ecart_pct": round(q["spread"] * 100, 4), "reel": False, "explorateur": sig.get("angle", "reaction"),
              "habituel_pct": round(sig["usual"] * 100, 4) if sig.get("usual") else "",
-             "jour_pct": round(sig["day"], 3) if sig.get("day") is not None else ""}
+             "jour_pct": round(sig["day"], 3) if sig.get("day") is not None else "", "mieux_pct": 0.0, "pire_pct": 0.0, "mieux_min": 0}
     if sig.get("paper"):
         trade["papier"] = True   # idée gardée sur le papier : jamais d'ordre réel
     if sig.get("stop") is not None:   # idée à niveaux : entrée à son prix, stop et objectif suivis à chaque lecture (step_out)
         trade.update(entree=sig["price"], milieu=sig["price"] - sig["direction"] * (q["offer"] - q["bid"]) / 2,
                      stop=sig["stop"], objectif=sig["target"], risque=abs(sig["price"] - sig["stop"]))
     return trade
+
+
+def follow(trade: dict, q: dict, now: datetime) -> None:
+    """Retient le meilleur et le pire moment d'un trade en cours, avant frais, et la minute du meilleur."""
+    gain = round(trade["direction"] * (q["mid"] / trade["milieu"] - 1) * 100, 4)
+    if gain > trade["mieux_pct"]:
+        trade["mieux_pct"], trade["mieux_min"] = gain, round((now - datetime.fromisoformat(trade["ouverture"])).total_seconds() / 60)
+    elif gain < trade["pire_pct"]:
+        trade["pire_pct"] = gain
 
 
 def _append(path: Path, row: dict) -> None:
@@ -619,7 +629,7 @@ def close_trade(trade: dict, q: dict, now: datetime, state_dir: Path | list, not
            "mouvement_pct": trade["mouvement_pct"], "ecart_pct": trade["ecart_pct"], "entree": trade["entree"], "sortie": leave,
            "brut_pct": round(way * (mid / trade["milieu"] - 1) * 100, 4), "resultat_pct": round(net * 100, 4),
            "reel": int(bool(trade.get("reel"))), "note": note, "explorateur": trade.get("explorateur", ""),
-           "habituel_pct": trade.get("habituel_pct", ""), "jour_pct": trade.get("jour_pct", "")}
+           **{name: trade.get(name, "") for name in ("habituel_pct", "jour_pct", "mieux_pct", "pire_pct", "mieux_min", "prevu_pct")}}
     if trade.get("reel"):
         row.update(taille=trade["taille"], prix_reel_entree=trade["prix_reel"])
         if real and real.get("level") is not None:
@@ -765,6 +775,8 @@ def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: di
     cell = lambda trade: scores.get(score_key(trade["idee"], trade["classe"], tier(trade["ecart_pct"], cfg))) or {}
 
     def rank(trade):
+        if "prevu_pct" in trade:   # d'abord les trades dont le gain prévu dépasse le plus l'écart
+            return (trade["ecart_pct"] - trade["prevu_pct"], desk["rng"].random())
         score = cell(trade)
         proven = (score.get("groupes") or 0) >= 5 and score.get("t") is not None
         return (-(score["t"] if proven else 0.0), desk["rng"].random())
@@ -799,8 +811,9 @@ def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: di
 
 
 def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, state_dir: Path, final: bool = False,
-          desk: dict | None = None, say=print) -> dict:
+          desk: dict | None = None, say=print, lessons=None) -> dict:
     """Une lecture de tous les marchés : sorties dues, puis entrées des idées déclenchées.
+    lessons : ce que les trades passés ont appris (fast/apprendre.py), pour noter le gain prévu de chaque entrée.
     desk : de quoi passer des ordres réels (client, bilans, compteurs). Sans lui, tout reste noté."""
     classes = set(cfg["classes"])
     followed = {epic for idea in cfg["ideas"] if idea["kind"] == "level" for epic in idea["markets"]}
@@ -827,6 +840,8 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
         due = datetime.fromisoformat(trade["sortie_prevue"])
         q, out = quotes.get(trade["marche"]), None
         live = q is not None and q["open"]
+        if live and "mieux_pct" in trade:
+            follow(trade, q, now)
         if "stop" in trade and not final:   # idée à niveaux : stop, paliers et objectif à chaque lecture
             if live:
                 trade.pop("ferme_depuis", None)
@@ -882,6 +897,8 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
             counts["entrees"] += 1
             say(f"{now:%H:%M} entrée {sig['idea']} {sig['epic']} {'achat' if sig['direction'] > 0 else 'vente'} à {trade['entree']}"
                 f" | mouvement {trade['mouvement_pct']:+.3f} % | force {trade['force']} | écart {trade['ecart_pct']} %")
+        if lessons is not None and fresh:
+            lessons(fresh)
         if desk is not None and fresh and not desk.get("closing_only"):
             counts["ordres"] = send_orders(cfg, desk, book, fresh, quotes, now)
     if desk is not None:
@@ -960,13 +977,22 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: datetime 
     resumed = tape.resume_recent(tape_dir, now) if tape_dir is not None else 0
     load_candles(client, cfg, tape, now)
     book = load_book(state_dir)
+    # Un trade papier dû depuis des heures : le bot était arrêté, son prix de sortie est perdu. Il fausserait la revue.
+    stale = [key for key, t in book.items() if not t.get("reel") and now - datetime.fromisoformat(t["sortie_prevue"]) > timedelta(minutes=MAX_RUN_MINUTES)]
+    for key in stale:
+        del book[key]
+    if stale:
+        print(f"{len(stale)} trades papier laissés ouverts par un arrêt : abandonnés, sans prix de sortie")
+    from . import apprendre
+    model = apprendre.Lessons.load(state_dir / apprendre.LESSONS)
+    lessons = (lambda fresh: apprendre.forecast(model, fresh, cfg)) if model else None
     desk = open_desk(client, cfg, state_dir, book, rng)
     print(f"Départ à {now:%H:%M}, relais à {stop:%H:%M} : {len(book)} trades ouverts repris, mouvement habituel connu pour {len(tape.usual)} marchés,"
           f" cours récents repris pour {resumed} marchés, ordres réels {'actifs' if desk and not desk['closing_only'] else 'coupés'}")
     beat, totals = clock(), {"sorties": 0, "entrees": 0, "ordres": 0}
     while (now := clock()) < stop:
         try:
-            counts = cycle(cfg, tape, book, client.all_markets(), now, state_dir, desk=desk)
+            counts = cycle(cfg, tape, book, client.all_markets(), now, state_dir, desk=desk, lessons=lessons)
             totals = {k: totals[k] + counts[k] for k in totals}
             if now >= beat:
                 print(f"{now:%H:%M} | {counts['marches']} marchés lus, {counts['ouverts']} ouverts | trades en cours : {len(book)}"
@@ -1418,7 +1444,11 @@ def write_review(cfg: dict, state_dir: Path = STATE_DIR, report: Path = REPORT, 
     trades = load_trades(state_dir)
     result = review(trades, cfg, load_promotion() if promotion is None else promotion, replay_verdicts() if replay is None else replay,
                     history_lessons() if history is None else history)
-    report.write_text(to_markdown(result, trades, cfg), encoding="utf-8")
+    from . import apprendre
+    report.write_text(to_markdown(result, trades, cfg) + "\n".join([*apprendre.report_lines(trades, cfg), ""]), encoding="utf-8")
+    model = apprendre.fit(trades, cfg)
+    if model:
+        model.save(state_dir / apprendre.LESSONS)
     scores = {score_key(r["idee"], r["classe"], r["cout"]): {k: (None if isinstance(v, float) and v != v else v)
                                                              for k, v in r.items() if k not in ("idee", "classe", "cout")}
               for r in result["cells"]}
