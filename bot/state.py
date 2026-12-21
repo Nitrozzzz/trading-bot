@@ -27,6 +27,8 @@ def new_state(modes: dict) -> dict:
         "peak_equity": 0.0,
         "halted": False,
         "halt_reason": "",
+        "selling": [],  # comptes que le coupe-circuit n'a pas fini de vider
+        "ledger": {},   # par compte à budget : argent sorti pour acheter, dernières quantités lues
         "last_rebalance": {},
         "last_run": None,
     }
@@ -34,7 +36,9 @@ def new_state(modes: dict) -> dict:
 
 def load_state(state_dir: Path, modes: dict, now: dt.datetime) -> dict:
     """Charge l'état. Un changement de mode (simulé, démo, réel) repart de zéro
-    et range l'ancien état dans un dossier d'archive."""
+    et range l'ancien état dans un dossier d'archive. Deux choses restent : l'arrêt,
+    que seule une relance manuelle lève, et le suivi d'un vrai compte dont le mode
+    n'a pas changé (un portefeuille simulé, lui, est archivé et repart de zéro)."""
     path = state_dir / "state.json"
     if not path.exists():
         return new_state(modes)
@@ -45,7 +49,14 @@ def load_state(state_dir: Path, modes: dict, now: dt.datetime) -> dict:
         for item in state_dir.iterdir():
             if item.name != "archive":
                 shutil.move(str(item), str(archive / item.name))
-        return new_state(modes)
+        same = {b for b, mode in modes.items() if mode != "paper" and state["modes"].get(b) == mode}
+        state = new_state(modes) | {
+            "halted": state["halted"],
+            "halt_reason": state["halt_reason"],
+            "selling": [b for b in state.get("selling", []) if b in same],
+            "ledger": {b: book for b, book in state.get("ledger", {}).items() if b in same},
+        }
+        save_state(state_dir, state)  # tout de suite : un passage à blanc n'écrit rien et l'arrêt serait perdu
     return state
 
 

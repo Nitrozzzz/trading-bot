@@ -36,7 +36,7 @@ Le mode se règle par compte dans `config.yaml`. Le mode `live` exige en plus la
 
 ## Mise en route
 
-1. Secrets du dépôt (Settings, Secrets and variables, Actions) : `T212_API_KEY`, `T212_API_SECRET`, `BITVAVO_API_KEY`, `BITVAVO_API_SECRET`. Clé Bitvavo avec « Read-only » et « Trade digital assets », jamais « Withdraw digital assets ».
+1. Secrets du dépôt (Settings, Secrets and variables, Actions) : `T212_API_KEY`, `T212_API_SECRET`, `BITVAVO_API_KEY`, `BITVAVO_API_SECRET`. Clé Trading 212 avec le droit de lire l'historique des ordres (« history:orders »), sinon un ordre sorti de la liste reste noté « en attente ». Clé Bitvavo avec « Read-only » et « Trade digital assets », jamais « Withdraw digital assets ».
 2. Lancer le workflow « Vérification » : il contrôle les cours, les instruments et l'accès aux comptes sans passer d'ordre.
 3. Lancer le workflow « Backtest » et lire `backtest/RESULTATS.md`.
 4. Passer `mode.t212` à `demo` pour la phase de démonstration.
@@ -64,6 +64,7 @@ Désactiver le workflow « Bot » dans l'onglet Actions suffit : plus aucun pass
 - Les ordres partent au marché : le prix d'exécution peut s'écarter du dernier cours connu.
 - Le bot ne déclare rien aux impôts. Les deux comptes sont à l'étranger et se déclarent chaque année.
 - Le coupe-circuit compare la valeur à la mise constatée au premier passage. Après un dépôt ou un retrait, mettre la nouvelle mise dans `risk.deposited_eur`, sinon un retrait ressemble à une perte.
+- Une perte n'est jamais comblée par le reste du compte. Pour redonner de l'argent au bot, augmenter `budget_eur` de la somme ajoutée (sans effet sur un portefeuille simulé déjà ouvert).
 
 ## Trading rapide (en test)
 

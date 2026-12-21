@@ -5,9 +5,10 @@ import pandas as pd
 import pytest
 
 from bot import run as run_module
+from bot.brokers import BrokerError, PaperBroker
 from bot.models import Account, Fill, Position
-from bot.run import bot_capital, build_broker, iso_week, run
-from bot.state import read_csv
+from bot.run import bot_capital, build_broker, iso_week, own_cash, run
+from bot.state import load_state, new_state, read_csv, save_state
 
 from .conftest import make_series
 
@@ -34,12 +35,31 @@ def loader_factory(crypto_drift=0.002, etf_drift=0.0008, end="2026-12-06", crash
     return loader
 
 
+def capital(state, cash, quantity, price, budget=105.0, reserved=0.0):
+    positions = {"A": Position("A", quantity, price, quantity * price)} if quantity else {}
+    account = Account(cash, positions, reserved)
+    return bot_capital(account, budget, own_cash(state, "t212", account, budget))
+
+
 def test_bot_capital_respects_the_budget():
-    account = Account(cash=50_000.0, positions={"A": Position("A", 1, 40.0, 40.0)})
-    assert bot_capital(account, 105.0) == (105.0, 65.0)
-    assert bot_capital(account, None) == (50_040.0, 50_000.0)
-    rich = Account(cash=50_000.0, positions={"A": Position("A", 1, 130.0, 130.0)})
-    assert bot_capital(rich, 105.0) == (130.0, 0.0)
+    assert capital({}, 50_000.0, 1, 40.0) == (105.0, 105.0, 65.0)
+    assert capital({}, 50_000.0, 1, 40.0, budget=None) == (50_040.0, 50_040.0, 50_000.0)
+    assert capital({}, 50_000.0, 1, 130.0) == (130.0, 130.0, 0.0)
+
+
+def test_losses_and_gains_of_the_bot_stay_apart_from_the_rest_of_the_account():
+    state = {}
+    assert capital(state, 1000.0, 0, 0) == (105.0, 105.0, 105.0)
+    assert capital(state, 900.0, 1, 100.0) == (105.0, 105.0, 5.0)      # achat de 100 €
+    assert capital(state, 900.0, 1, 40.0) == (45.0, 45.0, 5.0)         # la perte de 60 € n'est pas comblée
+    assert capital(state, 900.0, 1, 200.0) == (205.0, 200.0, 0.0)      # au-dessus du budget : rien à ajouter
+    assert capital(state, 1100.0, 0, 0) == (205.0, 105.0, 105.0)       # tout vendu à 200 € : le gain compte, le budget plafonne
+    # Achat en attente : l'argent est réservé, la position n'existe pas encore. Rien n'est perdu.
+    assert capital(state, 1000.0, 0, 0, reserved=100.0) == (205.0, 105.0, 105.0)
+    assert capital({}, 0.0, 0, 0, reserved=105.0) == (105.0, 105.0, 0.0)
+    # Compte déjà garni au-dessus du budget à la première lecture : vendre au même prix ne fait rien perdre.
+    state = {}
+    assert capital(state, 0.0, 5, 100.0)[0] == capital(state, 500.0, 0, 0)[0] == 500.0
 
 
 def test_iso_week_label():
@@ -117,6 +137,91 @@ def test_kill_switch_sells_everything_and_stays_halted(cfg, tmp_path):
     assert state["stake"] < 90.0  # la mise de référence repart de ce qui reste
 
 
+def broker_for_t212(broker):
+    """Courtier de test pour les ETF, courtier simulé habituel pour la crypto. `broker` : fonction des cours."""
+
+    def factory(cfg, name, sleeve, prices, state_dir, env):
+        return broker(prices) if name == "t212" else build_broker(cfg, name, sleeve, prices, state_dir, env)
+
+    return factory
+
+
+def crash_all(cfg, factor):
+    return {a["id"]: factor for s in cfg["sleeves"].values() for a in s["assets"]}
+
+
+def test_kill_switch_sees_a_loss_even_when_the_account_holds_other_money(cfg, tmp_path):
+    cfg["mode"]["t212"] = "demo"
+    factory = broker_for_t212(lambda prices: PaperBroker("t212", tmp_path / "riche.json", prices, 1000.0, 0.001))
+    run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory(), broker_factory=factory)
+    run(cfg, tmp_path, MONDAY + dt.timedelta(days=1), {}, broker_factory=factory,
+        price_loader=loader_factory(end="2026-12-07", crash=crash_all(cfg, 0.5)))
+    assert json.loads((tmp_path / "state.json").read_text())["halted"]
+    assert json.loads((tmp_path / "riche.json").read_text())["quantities"] == {}
+
+
+def test_kill_switch_retries_a_failed_sale_then_leaves_the_account_alone(cfg, tmp_path):
+    cfg["mode"]["t212"] = "demo"
+    refuse, down = [], []
+
+    class Stubborn(PaperBroker):
+        def account(self):
+            if down:
+                raise BrokerError("HTTP 503")
+            return super().account()
+
+        def execute(self, order, price_hint):
+            return Fill(order, "rejected", message="non") if refuse and order.side == "sell" else super().execute(order, price_hint)
+
+    factory = broker_for_t212(lambda prices: Stubborn("t212", tmp_path / "t212.json", prices, 105.0, 0.001))
+    held = lambda: json.loads((tmp_path / "t212.json").read_text())["quantities"]
+
+    def pass_on(day, dry_run=False, **kwargs):
+        end = (MONDAY + dt.timedelta(days=day - 1)).date().isoformat()
+        return run(cfg, tmp_path, MONDAY + dt.timedelta(days=day), {}, broker_factory=factory, dry_run=dry_run,
+                   price_loader=loader_factory(end=end, **kwargs))
+
+    pass_on(0)
+    refuse.append(True)
+    assert pass_on(1, crash=crash_all(cfg, 0.5)) == 1 and held()
+    refuse.clear()
+    pass_on(2, dry_run=True)
+    assert held()                             # un passage à blanc ne vend rien
+    down.append(True)
+    assert pass_on(2) == 1 and held()         # compte illisible : la vente reste à faire
+    down.clear()
+    assert pass_on(2) == 0 and held() == {}   # nouvel essai, sans nouveau déclenchement
+    (tmp_path / "t212.json").write_text('{"cash": 0, "quantities": {"WORLD": 1.0}}')   # rachat à la main juste après
+    assert pass_on(3) == 0 and held() == {"WORLD": 1.0}
+
+
+def test_a_halted_bot_stays_halted_when_the_mode_changes(cfg, tmp_path):
+    run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory())
+    run(cfg, tmp_path, MONDAY + dt.timedelta(days=1), {}, price_loader=loader_factory(end="2026-12-07", crash=crash_all(cfg, 0.5)))
+    cfg["mode"]["t212"] = "demo"
+    later = {"price_loader": loader_factory(end="2026-12-13"),
+             "broker_factory": broker_for_t212(lambda prices: PaperBroker("t212", tmp_path / "neuf.json", prices, 105.0, 0.001))}
+    run(cfg, tmp_path, MONDAY + dt.timedelta(days=7), {}, dry_run=True, **later)   # le passage à blanc ne perd pas l'arrêt
+    run(cfg, tmp_path, MONDAY + dt.timedelta(days=7), {}, **later)
+    state = json.loads((tmp_path / "state.json").read_text())
+    assert state["halted"] and state["halt_reason"] and not (tmp_path / "neuf.json").exists()
+    cfg["risk"]["deposited_eur"] = 400   # une mise déclarée au même moment ne redéclenche pas l'arrêt
+    run(cfg, tmp_path, MONDAY + dt.timedelta(days=7), {}, resume=True, **later)
+    assert not json.loads((tmp_path / "state.json").read_text())["halted"] and (tmp_path / "neuf.json").exists()
+
+
+def test_changing_one_mode_keeps_track_of_the_other_real_account(tmp_path):
+    state = new_state({"t212": "demo", "bitvavo": "paper"}) | {
+        "halted": True, "selling": ["t212", "bitvavo"], "ledger": {"t212": {"spent": 90.0}, "bitvavo": {"spent": 40.0}}}
+    save_state(tmp_path, state)
+    after = load_state(tmp_path, {"t212": "demo", "bitvavo": "live"}, MONDAY)
+    assert after["selling"] == ["t212"] and after["ledger"] == {"t212": {"spent": 90.0}}
+    # Un portefeuille simulé est archivé et repart de zéro, son suivi aussi.
+    save_state(tmp_path, state)
+    after = load_state(tmp_path, {"t212": "live", "bitvavo": "paper"}, MONDAY + dt.timedelta(days=1))
+    assert after["halted"] and after["selling"] == [] and after["ledger"] == {}
+
+
 def test_live_mode_is_locked_without_the_explicit_switch(cfg, tmp_path):
     cfg["mode"]["bitvavo"] = "live"
     env = {"BITVAVO_API_KEY": "k", "BITVAVO_API_SECRET": "s"}
@@ -150,21 +255,22 @@ class FlakyBroker:
 
     name, mode = "t212", "demo"
 
-    def __init__(self):
-        self.orders = []
+    def __init__(self, status="pending"):
+        self.orders, self.status = [], status
 
     def account(self):
         return Account(cash=10.0, positions={"EM": Position("EM", 1.0, 60.0, 60.0)})
 
     def execute(self, order, price_hint):
         self.orders.append(order)
-        return Fill(order, "pending" if order.side == "sell" else "filled", message="statut NEW")
+        return Fill(order, self.status if order.side == "sell" else "filled", message="statut NEW")
 
 
-def test_buys_wait_when_a_sell_is_not_settled(cfg, tmp_path):
+@pytest.mark.parametrize("status", ["pending", "skipped"])   # « skipped » : rien de disponible à vendre pour l'instant
+def test_buys_wait_when_a_sell_is_not_settled(cfg, tmp_path, status):
     cfg["mode"]["t212"] = "demo"
     cfg["sleeves"]["etf"]["variant"] = "trend_all"
-    flaky = FlakyBroker()
+    flaky = FlakyBroker(status)
 
     def factory(cfg_, broker, sleeve, prices, state_dir, env):
         return flaky if broker == "t212" else build_broker(cfg_, broker, sleeve, prices, state_dir, env)

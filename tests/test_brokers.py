@@ -248,10 +248,10 @@ def test_t212_other_rejections_are_not_retried():
     assert len([c for c in session.calls if c["method"] == "POST"]) == 1
 
 
-def test_t212_skips_a_ticker_that_already_has_a_pending_order():
+def test_t212_sends_nothing_on_a_ticker_that_already_has_a_pending_order():
     broker, session = t212({("GET", "/equity/orders"): [FakeResponse(payload=[{"ticker": "4GLDd_EQ"}])]})
     fill = broker.execute(Order("etf", "GOLD", "buy", 25.0), 77.0)
-    assert fill.status == "skipped"
+    assert fill.status == "pending"
     assert not [c for c in session.calls if c["method"] == "POST"]
 
 
@@ -262,6 +262,31 @@ def test_t212_order_still_working_is_reported_as_pending():
     })
     fill = broker.execute(Order("etf", "GOLD", "buy", 25.0), 77.0)
     assert fill.status == "pending" and fill.broker_ref == "9"
+
+
+HISTORY = ("GET", "/equity/history/orders?ticker=4GLDd_EQ&limit=50")
+
+
+@pytest.mark.parametrize("answer, status", [
+    (FakeResponse(payload={"items": [{"order": {"id": 9, "status": "FILLED"}}]}), "filled"),
+    (FakeResponse(payload={"items": [{"order": {"id": 8, "status": "FILLED"}}, {"order": {"id": 9, "status": "REJECTED"}}]}), "rejected"),
+    (FakeResponse(payload={"items": []}), "pending"),          # pas encore dans l'historique : sort inconnu
+    (FakeResponse(status=403, text="Scope( history:orders ) missing for API key"), "pending"),
+])
+def test_t212_an_order_gone_from_the_list_is_looked_up_in_the_history(answer, status):
+    broker, _ = t212({
+        ("POST", "/equity/orders/market"): [FakeResponse(payload={"id": 9, "status": "NEW"})],
+        ("GET", "/equity/orders/9"): [FakeResponse(status=404)],
+        HISTORY: [answer],
+    })
+    assert broker.execute(Order("etf", "GOLD", "buy", 25.0), 77.0).status == status
+
+
+def test_t212_counts_the_cash_held_by_waiting_orders():
+    cash = {"availableToTrade": 20.0, "reservedForOrders": 30.0}
+    broker, _ = t212({("GET", "/equity/account/summary"): [FakeResponse(payload=dict(SUMMARY, cash=cash))]})
+    account = broker.account()
+    assert (account.cash, account.reserved) == (20.0, 30.0)
 
 
 def test_t212_refuses_an_account_not_in_euros():

@@ -29,11 +29,32 @@ class LiveLockError(RuntimeError):
     pass
 
 
-def bot_capital(account: Account, budget: float | None) -> tuple[float, float]:
-    """Capital géré par le bot sur un compte et liquidités qu'il peut engager."""
+def bot_capital(account: Account, budget: float | None, own: float) -> tuple[float, float, float]:
+    """Valeur du bot sur un compte, capital qu'il peut placer (plafonné au budget), liquidités qu'il peut engager.
+    `own` : l'argent du bot sur ce compte (own_cash). Le reste du compte ne comble pas ses pertes."""
     invested = account.invested
-    cash = account.cash if budget is None else max(0.0, min(account.cash, budget - invested))
-    return invested + cash, cash
+    mine = max(0.0, min(account.cash + account.reserved, own))
+    room = mine if budget is None else min(mine, max(0.0, budget - invested))
+    return invested + mine, invested + room, min(room, account.cash)
+
+
+def own_cash(state: dict, broker: str, account: Account, budget: float | None) -> float:
+    """Argent du bot sur ce compte : son budget, achats déduits et ventes ajoutées. Sans budget, tout le compte est à lui.
+
+    Achats et ventes se lisent dans les quantités que le courtier annonce, au prix du moment : un ordre en attente,
+    refusé ou sans réponse ne compte que si la position a vraiment bougé.
+    shortcut: une vente exécutée entre deux passages compte au prix de la dernière lecture, et les frais ne comptent
+    pas ; prendre les montants des ordres si le budget grossit. Une division du titre passe pour un achat."""
+    if budget is None:
+        return account.cash + account.reserved
+    now = {aid: [p.quantity, p.price] for aid, p in account.positions.items()}
+    book = state.setdefault("ledger", {}).setdefault(broker, {"spent": min(budget, account.invested), "held": now})
+    for aid in {*book["held"], *now}:
+        before, last_price = book["held"].get(aid, (0.0, 0.0))
+        quantity, price = now.get(aid, (0.0, last_price))
+        book["spent"] += (quantity - before) * price
+    book["held"] = now
+    return budget - book["spent"]
 
 
 def safe_execute(broker, order: Order, price_hint: float) -> Fill:
@@ -112,7 +133,9 @@ def run(
                         notes.append(f"{aid} introuvable chez {broker_name} : laissé de côté")
                     ctx["weights"][aid] = 0.0
             budget = (cfg.get("budget_eur") or {}).get(broker_name)
-            ctx["capital"], ctx["cash"] = bot_capital(ctx["account"], budget)
+            ctx["value"], ctx["capital"], ctx["cash"] = bot_capital(
+                ctx["account"], budget, own_cash(state, broker_name, ctx["account"], budget)
+            )
             ctx["ok"] = True
         except (data.DataError, BrokerError, LiveLockError, KeyError, requests.RequestException) as exc:
             problems += 1
@@ -120,7 +143,8 @@ def run(
 
     ready = {n: c for n, c in sleeves.items() if c["ok"]}
     all_ready = len(ready) == len(sleeves)
-    total = sum(c["capital"] for c in ready.values())
+    total = sum(c["value"] for c in ready.values())
+    min_trade, triggered = float(risk["min_trade_eur"]), False
 
     # 2. Suivi du plus haut et coupe-circuit. Sans la vue complète des comptes,
     #    le total est faux : on ne juge pas la perte ce jour-là.
@@ -128,10 +152,8 @@ def run(
     #    backtest montre qu'un seuil sous le plus haut coupe le bot en plein
     #    marché normal dès que la crypto a monté.
     if resume and state.get("halted") and all_ready:
-        # Relance après un coupe-circuit : la mise de référence repart de la valeur du jour.
-        state["halted"] = False
-        state["halt_reason"] = ""
-        state["stake"] = round(total, 2)
+        # Relance après un coupe-circuit : la mise de référence repart de la valeur du jour, même si une mise est déclarée.
+        state.update(halted=False, halt_reason="", selling=[], stake=round(total, 2), stake_declared=risk.get("deposited_eur"))
         notes.append("Bot relancé à la main après un arrêt.")
     if all_ready and total > 0:
         if not state.get("started"):
@@ -146,20 +168,30 @@ def run(
         state["peak_equity"] = max(float(state.get("peak_equity") or 0.0), total)
         floor = float(risk["kill_switch_floor"]) * float(state["stake"])
         if not state["halted"] and total <= floor:
-            state["halted"] = True
+            state["halted"] = triggered = True
+            state["selling"] = [ctx["broker_name"] for ctx in ready.values()]
             state["halt_reason"] = (
                 f"coupe-circuit du {today.isoformat()} : valeur de {total:.2f} € passée sous le plancher "
                 f"de {floor:.2f} € ({float(risk['kill_switch_floor']) * 100:.0f} % de la mise)"
             )
-            notes.append("Coupe-circuit déclenché : tout est vendu, le bot attend une relance manuelle.")
+            notes.append("Coupe-circuit déclenché : le bot vend tout et attend une relance manuelle.")
             problems += 1
-            if not dry_run:
-                for name, ctx in ready.items():
-                    for aid, pos in ctx["account"].positions.items():
-                        order = Order(name, aid, "sell", pos.value, close=True, reason="coupe-circuit")
-                        fill = safe_execute(ctx["broker"], order, pos.price)
-                        log_fill(state_dir, now, ctx["broker_name"], ctx["broker"].mode, fill)
-                        ctx["traded"] = True
+
+    # Coupe-circuit : chaque passage retente les ventes d'un compte jusqu'à le relire vide (partie 4). Ensuite le bot
+    # n'y touche plus, même si une ligne est rachetée à la main.
+    # shortcut: un achat encore en attente au déclenchement n'est pas vu ; l'annuler si la poche ETF tient plusieurs titres.
+    selling = [] if dry_run else [(n, c) for n, c in ready.items() if c["broker_name"] in state.get("selling", [])]
+    for name, ctx in selling:
+        for pos in ctx["account"].positions.values():
+            if pos.value < min_trade and not triggered:
+                continue   # poussière invendable : essayée une fois, sans insister
+            order = Order(name, pos.asset_id, "sell", pos.value, close=True, reason="coupe-circuit")
+            fill = safe_execute(ctx["broker"], order, pos.price)
+            log_fill(state_dir, now, ctx["broker_name"], ctx["broker"].mode, fill)
+            ctx["traded"] = True
+            if fill.status != "filled":
+                problems += 1
+                notes.append(f"{name} : vente de {pos.asset_id} {fill.status} ({fill.message}), nouvel essai au prochain passage")
 
     # 3. Rééquilibrage hebdomadaire, poche par poche.
     week = iso_week(today)
@@ -188,7 +220,7 @@ def run(
                 fill = safe_execute(ctx["broker"], order, ctx["last"].get(order.asset_id, 0.0))
                 log_fill(state_dir, now, ctx["broker_name"], ctx["broker"].mode, fill)
                 ctx["traded"] = True
-                if fill.status in UNSETTLED:
+                if fill.status in UNSETTLED or (fill.status == "skipped" and order.side == "sell"):
                     clean = False
                     problems += 1
                     notes.append(f"{name} : ordre {order.side} {order.asset_id} {fill.status} ({fill.message})")
@@ -203,15 +235,17 @@ def run(
         try:
             # Sans ordre passé, la photo du début de passage est encore juste.
             account = ctx["broker"].account() if ctx.get("traded") else ctx["account"]
+            if not any(p.value >= min_trade for p in account.positions.values()):
+                state["selling"] = [b for b in state.get("selling", []) if b != ctx["broker_name"]]
         except (BrokerError, requests.RequestException) as exc:
             problems += 1
             notes.append(f"Relecture du compte {ctx['broker_name']} impossible : {exc}")
             account = ctx["account"]
         budget = (cfg.get("budget_eur") or {}).get(ctx["broker_name"])
-        capital, cash = bot_capital(account, budget)
+        value, *_ = bot_capital(account, budget, own_cash(state, ctx["broker_name"], account, budget))
         snapshot[ctx["broker_name"]] = {
-            "capital": capital,
-            "cash": cash,
+            "capital": value,
+            "cash": value - account.invested,
             "positions": account.positions,
             "signals": ctx["signals"],
             "weights": ctx["weights"],

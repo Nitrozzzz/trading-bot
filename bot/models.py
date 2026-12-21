@@ -17,6 +17,7 @@ class Account:
 
     cash: float
     positions: dict[str, Position] = field(default_factory=dict)
+    reserved: float = 0.0  # argent bloqué par des achats en attente
 
     @property
     def invested(self) -> float:

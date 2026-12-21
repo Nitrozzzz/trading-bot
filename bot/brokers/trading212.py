@@ -121,8 +121,8 @@ class Trading212Broker:
             value = float(value)
             positions[aid] = Position(aid, qty, value / qty, value)
             self._raw_positions[aid] = raw
-        cash = float((summary.get("cash") or {}).get("availableToTrade") or 0)
-        return Account(cash=cash, positions=positions)
+        cash = summary.get("cash") or {}
+        return Account(float(cash.get("availableToTrade") or 0), positions, float(cash.get("reservedForOrders") or 0))
 
     def pending_tickers(self) -> set[str]:
         return {o.get("ticker") or (o.get("instrument") or {}).get("ticker") for o in self._get("/equity/orders")}
@@ -134,7 +134,7 @@ class Trading212Broker:
         if ticker is None:
             return Fill(order, "skipped", message="instrument introuvable chez Trading 212")
         if ticker in self.pending_tickers():
-            return Fill(order, "skipped", message="un ordre est déjà en attente sur ce titre")
+            return Fill(order, "pending", message="un ordre est déjà en attente sur ce titre")
 
         raw = self._raw_positions.get(order.asset_id)
         if order.side == "sell":
@@ -175,14 +175,22 @@ class Trading212Broker:
                 # Réponse perdue : l'ordre est peut-être passé. On ne relance pas.
                 return Fill(order, "error", quantity=qty, price=price, message=f"réseau : {exc}")
             if resp.status_code == 200:
-                return self._fill_from_response(order, resp.json(), qty, price)
+                return self._fill_from_response(order, resp.json(), qty, price, ticker)
             last_error = f"HTTP {resp.status_code} {resp.text[:200]}"
             if resp.status_code == 400 and "precision" in resp.text.lower():
                 continue  # ordre refusé pour trop de décimales : essai avec moins
             break
         return Fill(order, "rejected", price=price, message=last_error)
 
-    def _fill_from_response(self, order: Order, data: dict, qty: float, price: float) -> Fill:
+    def _past_status(self, ref: str, ticker: str) -> str | None:
+        """Statut d'un ordre sorti de la liste des ordres en attente, lu dans l'historique (droit « history:orders » de la clé)."""
+        resp = self._request("GET", f"/equity/history/orders?ticker={ticker}&limit=50")
+        if resp.status_code != 200:
+            return None
+        orders = (item.get("order") or item for item in resp.json().get("items") or [])
+        return next((o.get("status") for o in orders if str(o.get("id")) == ref), None)
+
+    def _fill_from_response(self, order: Order, data: dict, qty: float, price: float, ticker: str) -> Fill:
         ref = str(data.get("id", ""))
         status = data.get("status", "")
         for _ in range(5):
@@ -190,9 +198,8 @@ class Trading212Broker:
                 break
             self.sleep(1.2)
             resp = self._request("GET", f"/equity/orders/{ref}")
-            if resp.status_code == 404:
-                status = "FILLED"  # un ordre exécuté sort de la liste des ordres en attente
-                break
+            if resp.status_code == 404:   # exécuté, refusé ou annulé : seul l'historique le dit
+                status = self._past_status(ref, ticker) or status
             if resp.status_code == 200:
                 status = resp.json().get("status", status)
         if status == "FILLED":
