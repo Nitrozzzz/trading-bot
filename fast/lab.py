@@ -488,7 +488,7 @@ def chance(table: pd.DataFrame) -> dict:
 
 def to_markdown(table: pd.DataFrame, info: dict, title: str) -> str:
     fr = explore._fr
-    kind = lambda k: "toutes classes" if k == "TOUTES" else explore.CLASS_NAMES.get(k, k).lower()
+    kind = lambda k: "toutes classes" if k == "TOUTES" else explore.class_name(k).lower()
     day = lambda stamp: f"{stamp.tz_convert(PARIS):%d/%m/%Y}"
     lines = [f"## {title}", ""]
     if table.empty:

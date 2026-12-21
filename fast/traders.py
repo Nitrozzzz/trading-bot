@@ -785,10 +785,6 @@ def load_minutes(data_dir: Path = MINUTE_DIR) -> dict[str, Bars]:
 fr = explore._fr
 
 
-def kind_name(name: str) -> str:
-    return explore.CLASS_NAMES.get(name, name)
-
-
 def verdict(row: dict) -> str:
     if not row["jugee"]:
         return "trop peu de trades"
@@ -912,7 +908,7 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
              "Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la fois, connu avant le trade (marché "
              "au-dessus ou au-dessous de sa moyenne 200 jours la veille, marché calme ou agité par rapport à son habitude, achats "
              "seuls, ventes seules). Le contexte est choisi sur la période de sélection et jugé sur le contrôle, comme le reste.", ""]
-    scope = lambda r: f"{r['nom']}, {r['variante']}, {kind_name(r['lot']).lower() if r['portee'] != 'marche' else r['lot']}"
+    scope = lambda r: f"{r['nom']}, {r['variante']}, {explore.class_name(r['lot']).lower() if r['portee'] != 'marche' else r['lot']}"
     if len(table):   # un tableau écrit avant la mesure du hasard : sa double barre vaut retenue
         table = table.assign(**{k: table.get(k, np.nan) for k in ("fixe", "hasard", "hasard_ctl")})
         table["fixe"] = table["fixe"].where(table["fixe"].notna(), table["retenue"]).astype(bool)
@@ -979,11 +975,11 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
             mine = part[(part["source"] == source) & (part["contexte"] == "tout") & ~part["doublon"]]
             lines += [f"{SOURCE_NAMES[source]} :", "", HEAD[0].format("Réglage, lot"), HEAD[1]]
             shown = mine[mine["portee"].isin(["principale", "tous", "classe"])]
-            lines += [line(r, f"{r['variante']}, {kind_name(r['lot']).lower()}") for r in shown.to_dict("records")]
+            lines += [line(r, f"{r['variante']}, {explore.class_name(r['lot']).lower()}") for r in shown.to_dict("records")]
             best = mine[(mine["portee"] == "marche") & mine["jugee"]].sort_values("sel_t", ascending=False).head(3)
             lines += [line(r, f"{r['variante']}, {r['lot']} (un des trois meilleurs marchés à la sélection)") for r in best.to_dict("records")]
             adapted = part[(part["source"] == source) & (part["contexte"] != "tout") & part["retenue"] & ~part["doublon"]]
-            lines += [line(r, f"{r['variante']}, {kind_name(r['lot']).lower()}, {r['contexte']} (adaptation retenue)") for r in adapted.to_dict("records")]
+            lines += [line(r, f"{r['variante']}, {explore.class_name(r['lot']).lower()}, {r['contexte']} (adaptation retenue)") for r in adapted.to_dict("records")]
             lines.append("")
     return "\n".join(lines)
 
@@ -1004,10 +1000,10 @@ def replication(table: pd.DataFrame) -> list[str]:
         scope, lot = ("classe", kinds.get(r["lot"], "")) if r["portee"] == "marche" else (r["portee"], r["lot"])
         twin = there[(there["technique"] == r["technique"]) & (there["variante"] == r["variante"]) & (there["contexte"] == r["contexte"])
                      & (there["portee"] == scope) & (there["lot"] == lot)]
-        where = r["lot"] if r["portee"] == "marche" else kind_name(r["lot"]).lower()
+        where = r["lot"] if r["portee"] == "marche" else explore.class_name(r["lot"]).lower()
         name = f"{r['nom']}, {r['variante']}, {where}" + ("" if r["contexte"] == "tout" else f", {r['contexte']}")
         if len(twin):
-            lines.append(line(twin.iloc[0], f"{name} : rejouée sur {kind_name(lot).lower()} hors univers"))
+            lines.append(line(twin.iloc[0], f"{name} : rejouée sur {explore.class_name(lot).lower()} hors univers"))
         else:
             lines.append(f"| {name} : aucun marché hors univers pour la rejouer | | | | | | | | | | | |")
     return lines + [""]

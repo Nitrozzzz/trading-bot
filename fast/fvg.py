@@ -306,7 +306,7 @@ def markdown_table(trades: pd.DataFrame, by: list[str], review: dict, periods: t
              "|" + "---|" * len(by) + "---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|"]
     for r in sorted(table(trades, by, review, split, measure), key=lambda r: -(r["t"] if r["t"] == r["t"] else -99)):
         verdict = "tient sur les deux périodes" if r["tient"] else ("une seule période" if r["verdict"] == "à confirmer" else r["verdict"])
-        names = " | ".join(explore.CLASS_NAMES.get(r[n], r[n]) for n in by)
+        names = " | ".join(explore.class_name(r[n]) for n in by)
         lines.append(f"| {names} | {r['trades']} | {r['groupes']} | {fr(r['net_pct'])} % | {fr(r['brut_pct'])} % | {fr(r['ecart_pct'], 3, False)} % | "
                      f"{r['gagnants'] * 100:.0f} % | {fr(r['r'], 2)} | {fr(r['t'], 1)} | {fr(r['net_debut_pct'])} % | {fr(r['net_fin_pct'])} % | {verdict} |")
     return lines + [""]

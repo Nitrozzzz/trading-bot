@@ -180,10 +180,9 @@ def halves(trades: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     table = explore.measure_all(trades, cfg)
     if table.empty:     # aucun trade sur un marché courant : rien à couper en deux
         return table
-    middle = trades["ouverture_utc"].min() + (trades["ouverture_utc"].max() - trades["ouverture_utc"].min()) / 2
-    early = trades[trades["ouverture_utc"] < middle].groupby(["idee", "classe"])["resultat_pct"].mean().rename("net_debut_pct")
-    late = trades[trades["ouverture_utc"] >= middle].groupby(["idee", "classe"])["resultat_pct"].mean().rename("net_fin_pct")
-    return table.join(early, on=["idee", "classe"]).join(late, on=["idee", "classe"])
+    for name, part in zip(("net_debut_pct", "net_fin_pct"), explore.halves(trades)):
+        table = table.join(part.groupby(["idee", "classe"])["resultat_pct"].mean().rename(name), on=["idee", "classe"])
+    return table
 
 
 def lesson_table(trades: pd.DataFrame, cfg: dict) -> pd.DataFrame:
@@ -192,8 +191,7 @@ def lesson_table(trades: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     table = pd.DataFrame(explore.lessons(trades, cfg)["cells"])
     if table.empty:
         return table
-    middle = trades["ouverture_utc"].min() + (trades["ouverture_utc"].max() - trades["ouverture_utc"].min()) / 2
-    for name, part in (("debut", trades[trades["ouverture_utc"] < middle]), ("fin", trades[trades["ouverture_utc"] >= middle])):
+    for name, part in zip(("debut", "fin"), explore.halves(trades)):
         half = pd.DataFrame(explore.lessons(part, cfg)["cells"] if len(part) else [], columns=[*key, "net_pct", "t", "verdict"])
         table = table.merge(half.rename(columns={"net_pct": f"net_{name}_pct", "t": f"t_{name}", "verdict": f"verdict_{name}"}), on=key, how="left")
     return table
@@ -250,10 +248,9 @@ def to_markdown(trades: pd.DataFrame, table: pd.DataFrame, markets: dict, cfg: d
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|",
     ]
     for r in (table.sort_values("t", ascending=False, na_position="last") if len(table) else table).to_dict("records"):
-        kind = explore.CLASS_NAMES.get(r["classe"], r["classe"]).lower()
         steady = r["verdict"] == "à confirmer" and (r.get("net_debut_pct") or 0) > 0 and (r.get("net_fin_pct") or 0) > 0
         verdict = "à confirmer, tient sur les deux moitiés" if steady else ("une seule moitié" if r["verdict"] == "à confirmer" else r["verdict"])
-        lines.append(f"| {r['idee']}, {kind} | {r['trades']} | {r['groupes']} | {fr(r['net_pct'])} % | {fr(r['brut_pct'])} % | "
+        lines.append(f"| {r['idee']}, {explore.class_name(r['classe']).lower()} | {r['trades']} | {r['groupes']} | {fr(r['net_pct'])} % | {fr(r['brut_pct'])} % | "
                      f"{fr(r['ecart_pct'], 3, False)} % | {r['gagnants'] * 100:.0f} % | {fr(r['t'], 1)} | "
                      f"{fr(r.get('net_debut_pct', float('nan')))} % | {fr(r.get('net_fin_pct', float('nan')))} % | {verdict} |")
     by_idea = explore.review(trades, cfg)["ideas"]
