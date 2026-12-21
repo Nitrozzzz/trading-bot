@@ -248,10 +248,10 @@ def test_t212_other_rejections_are_not_retried():
     assert len([c for c in session.calls if c["method"] == "POST"]) == 1
 
 
-def test_t212_skips_a_ticker_that_already_has_a_pending_order():
+def test_t212_sends_nothing_on_a_ticker_that_already_has_a_pending_order():
     broker, session = t212({("GET", "/equity/orders"): [FakeResponse(payload=[{"ticker": "4GLDd_EQ"}])]})
     fill = broker.execute(Order("etf", "GOLD", "buy", 25.0), 77.0)
-    assert fill.status == "skipped"
+    assert fill.status == "pending"
     assert not [c for c in session.calls if c["method"] == "POST"]
 
 

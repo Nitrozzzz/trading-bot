@@ -43,11 +43,12 @@ def own_cash(state: dict, broker: str, account: Account, budget: float | None) -
 
     Achats et ventes se lisent dans les quantités que le courtier annonce, au prix du moment : un ordre en attente,
     refusé ou sans réponse ne compte que si la position a vraiment bougé.
-    shortcut: une division du titre passe pour un achat, à traiter si un actif de la configuration en annonce une."""
+    shortcut: une vente exécutée entre deux passages compte au prix de la dernière lecture, et les frais ne comptent
+    pas ; prendre les montants des ordres si le budget grossit. Une division du titre passe pour un achat."""
     if budget is None:
         return account.cash + account.reserved
-    book = state.setdefault("ledger", {}).setdefault(broker, {"spent": 0.0, "held": {}})
     now = {aid: [p.quantity, p.price] for aid, p in account.positions.items()}
+    book = state.setdefault("ledger", {}).setdefault(broker, {"spent": min(budget, account.invested), "held": now})
     for aid in {*book["held"], *now}:
         before, last_price = book["held"].get(aid, (0.0, 0.0))
         quantity, price = now.get(aid, (0.0, last_price))
@@ -143,7 +144,7 @@ def run(
     ready = {n: c for n, c in sleeves.items() if c["ok"]}
     all_ready = len(ready) == len(sleeves)
     total = sum(c["value"] for c in ready.values())
-    dust = float(risk["min_trade_eur"])   # une ligne sous le minimum ne se vend pas : on l'essaie une fois, sans insister
+    min_trade, triggered = float(risk["min_trade_eur"]), False
 
     # 2. Suivi du plus haut et coupe-circuit. Sans la vue complète des comptes,
     #    le total est faux : on ne juge pas la perte ce jour-là.
@@ -151,8 +152,8 @@ def run(
     #    backtest montre qu'un seuil sous le plus haut coupe le bot en plein
     #    marché normal dès que la crypto a monté.
     if resume and state.get("halted") and all_ready:
-        # Relance après un coupe-circuit : la mise de référence repart de la valeur du jour.
-        state.update(halted=False, halt_reason="", selling=False, stake=round(total, 2))
+        # Relance après un coupe-circuit : la mise de référence repart de la valeur du jour, même si une mise est déclarée.
+        state.update(halted=False, halt_reason="", selling=[], stake=round(total, 2), stake_declared=risk.get("deposited_eur"))
         notes.append("Bot relancé à la main après un arrêt.")
     if all_ready and total > 0:
         if not state.get("started"):
@@ -167,8 +168,8 @@ def run(
         state["peak_equity"] = max(float(state.get("peak_equity") or 0.0), total)
         floor = float(risk["kill_switch_floor"]) * float(state["stake"])
         if not state["halted"] and total <= floor:
-            state["halted"] = state["selling"] = True
-            dust = 0.0
+            state["halted"] = triggered = True
+            state["selling"] = [ctx["broker_name"] for ctx in ready.values()]
             state["halt_reason"] = (
                 f"coupe-circuit du {today.isoformat()} : valeur de {total:.2f} € passée sous le plancher "
                 f"de {floor:.2f} € ({float(risk['kill_switch_floor']) * 100:.0f} % de la mise)"
@@ -176,15 +177,14 @@ def run(
             notes.append("Coupe-circuit déclenché : le bot vend tout et attend une relance manuelle.")
             problems += 1
 
-    # Coupe-circuit : chaque passage retente les ventes, jusqu'à relire des comptes vides.
-    # Ensuite le bot ne touche plus à rien, même si une ligne est rachetée à la main.
-    if state.get("selling") and not dry_run:
-        left = [
-            (name, ctx, pos) for name, ctx in ready.items() for pos in ctx["account"].positions.values()
-            if pos.value >= dust
-        ]
-        state["selling"] = bool(left) or not all_ready
-        for name, ctx, pos in left:
+    # Coupe-circuit : chaque passage retente les ventes d'un compte jusqu'à le relire vide (partie 4). Ensuite le bot
+    # n'y touche plus, même si une ligne est rachetée à la main.
+    # shortcut: un achat encore en attente au déclenchement n'est pas vu ; l'annuler si la poche ETF tient plusieurs titres.
+    selling = [] if dry_run else [(n, c) for n, c in ready.items() if c["broker_name"] in state.get("selling", [])]
+    for name, ctx in selling:
+        for pos in ctx["account"].positions.values():
+            if pos.value < min_trade and not triggered:
+                continue   # poussière invendable : essayée une fois, sans insister
             order = Order(name, pos.asset_id, "sell", pos.value, close=True, reason="coupe-circuit")
             fill = safe_execute(ctx["broker"], order, pos.price)
             log_fill(state_dir, now, ctx["broker_name"], ctx["broker"].mode, fill)
@@ -235,6 +235,8 @@ def run(
         try:
             # Sans ordre passé, la photo du début de passage est encore juste.
             account = ctx["broker"].account() if ctx.get("traded") else ctx["account"]
+            if not any(p.value >= min_trade for p in account.positions.values()):
+                state["selling"] = [b for b in state.get("selling", []) if b != ctx["broker_name"]]
         except (BrokerError, requests.RequestException) as exc:
             problems += 1
             notes.append(f"Relecture du compte {ctx['broker_name']} impossible : {exc}")

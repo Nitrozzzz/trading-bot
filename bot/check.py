@@ -55,7 +55,7 @@ def main() -> int:
             budget = (cfg.get("budget_eur") or {}).get(broker_name)
             _, capital, cash = bot_capital(account, budget, own_cash({}, broker_name, account, budget))
             print(f"  liquidités du compte : {account.cash:.2f} EUR")
-            print(f"  capital géré par le bot : {capital:.2f} EUR, dont {cash:.2f} EUR de liquidités")
+            print(f"  capital géré par le bot, pertes passées non déduites : {capital:.2f} EUR, dont {cash:.2f} EUR de liquidités")
             for aid, pos in account.positions.items():
                 print(f"  position {aid} : {pos.quantity:.6f} pour {pos.value:.2f} EUR")
         except (BrokerError, LiveLockError) as exc:
