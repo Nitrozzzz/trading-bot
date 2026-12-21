@@ -14,16 +14,16 @@ class PaperBroker:
     def __init__(
         self,
         name: str,
-        state_path: Path,
+        state_path: Path | None,   # None : portefeuille en mémoire, pour le backtest
         prices: dict[str, float],
         initial_cash: float,
         cost_rate: float,
     ):
         self.name = name
-        self.state_path = Path(state_path)
+        self.state_path = state_path
         self.prices = prices
         self.cost_rate = cost_rate
-        if self.state_path.exists():
+        if state_path and state_path.exists():
             data = json.loads(self.state_path.read_text(encoding="utf-8"))
             self.cash = float(data["cash"])
             self.quantities = {k: float(v) for k, v in data["quantities"].items()}
@@ -48,7 +48,13 @@ class PaperBroker:
         return Account(cash=self.cash, positions=positions)
 
     def execute(self, order: Order, price_hint: float) -> Fill:
-        price = self.prices.get(order.asset_id) or price_hint
+        fill = self.fill(order, self.prices.get(order.asset_id) or price_hint)
+        if fill.status == "filled":
+            self.save()
+        return fill
+
+    def fill(self, order: Order, price: float) -> Fill:
+        """Exécute au prix donné, frais déduits, sans rien écrire sur le disque."""
         if not price or price <= 0:
             return Fill(order, "error", message="prix inconnu")
         held = self.quantities.get(order.asset_id, 0.0)
@@ -74,5 +80,4 @@ class PaperBroker:
             else:
                 self.quantities[order.asset_id] = remaining
 
-        self.save()
         return Fill(order, "filled", quantity=qty, price=price, value_eur=value, fee_eur=fee)
