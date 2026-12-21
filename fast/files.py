@@ -34,6 +34,15 @@ def append_row(path: Path, fields: list[str], row: dict) -> None:
     print(" | ".join(f"{k}={v}" for k, v in row.items() if v != ""))
 
 
+def publish(report: Path, text: str, table_path: Path | None = None, table: pd.DataFrame | None = None) -> None:
+    """Enregistre un rapport, avec son tableau s'il en a un, et l'affiche."""
+    report.write_text(text, encoding="utf-8")
+    if table is not None and len(table):
+        table_path.parent.mkdir(parents=True, exist_ok=True)
+        table.round(4).to_csv(table_path, index=False)
+    print(text)
+
+
 def read_bars(path: Path) -> pd.DataFrame:
     """Bougies d'un fichier CSV, indexées par leur heure de début en UTC."""
     frame = pd.read_csv(path, index_col=0)

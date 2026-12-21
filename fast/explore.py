@@ -1004,15 +1004,17 @@ def load_trades(state_dir: Path = STATE_DIR) -> pd.DataFrame:
     return trades
 
 
-def measure(trades: pd.DataFrame, review: dict, column: str = "resultat_pct") -> dict:
+def measure(trades: pd.DataFrame, review: dict, column: str = "resultat_pct", tries: pd.Series | None = None) -> dict:
     """Bilan d'un groupe de trades. Des trades ouverts dans le même quart d'heure
     se ressemblent (un même mouvement de marché en déclenche des dizaines) : ils
     comptent pour un seul essai dans le t. column : ce que le t juge, le résultat
-    net (écart payé) ou le résultat brut (brut_pct, avant l'écart)."""
-    buckets = trades.groupby(trades["ouverture_utc"].dt.floor(f"{review['bucket_minutes']}min"))[column].mean()
-    spread = buckets.std(ddof=1) if len(buckets) > 1 else float("nan")
-    t = buckets.mean() / (spread / math.sqrt(len(buckets))) if spread and spread == spread and spread > 0 else float("nan")
-    if len(buckets) < review["min_groups"] or t != t:
+    net (écart payé) ou le résultat brut (brut_pct, avant l'écart). tries : les
+    essais, quand ce ne sont pas ces quarts d'heure."""
+    if tries is None:
+        tries = trades.groupby(trades["ouverture_utc"].dt.floor(f"{review['bucket_minutes']}min"))[column].mean()
+    spread = tries.std(ddof=1)
+    t = tries.mean() / (spread / math.sqrt(len(tries))) if spread > 0 else float("nan")
+    if len(tries) < review["min_groups"] or t != t:
         verdict = "trop tôt"
     elif t <= review["cut_t"]:
         verdict = "à couper"
@@ -1020,7 +1022,7 @@ def measure(trades: pd.DataFrame, review: dict, column: str = "resultat_pct") ->
         verdict = "à confirmer"
     else:
         verdict = "rien de net"
-    return {"trades": int(len(trades)), "groupes": int(len(buckets)), "net_pct": float(trades["resultat_pct"].mean()),
+    return {"trades": int(len(trades)), "groupes": int(len(tries)), "net_pct": float(trades["resultat_pct"].mean()),
             "brut_pct": float(trades["brut_pct"].mean()), "ecart_pct": float(trades["ecart_pct"].mean()),
             "gagnants": float((trades["resultat_pct"] > 0).mean()), "t": float(t), "verdict": verdict}
 
