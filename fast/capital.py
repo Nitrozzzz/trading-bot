@@ -17,7 +17,6 @@ import requests
 import yaml
 
 DEMO_URL = "https://demo-api-capital.backend-capital.com"
-LIVE_URL = "https://api-capital.backend-capital.com"
 RESOLUTION_MINUTES = {"MINUTE": 1, "MINUTE_5": 5, "MINUTE_15": 15, "MINUTE_30": 30, "HOUR": 60, "HOUR_4": 240, "DAY": 1440}
 MAX_BARS = 1000
 TRANSIENT = (429, 500, 502, 503, 504)
@@ -93,6 +92,8 @@ class CapitalClient:
         self.shift_waits: tuple[float, ...] = (2, 3, 5)  # attentes avant de relire une telle réponse
         self.retry_waits: tuple[float, ...] = (2, 5, 10, 20)  # attentes avant de relire après un 429 ou un 5xx
         self.login_waits: tuple[float, ...] = (1.5, 3, 6)     # attentes avant de retenter une connexion refusée pour cadence
+        self.login_pause = 60.0   # après une connexion ratée malgré ces attentes : secondes avant un nouvel essai (20 demandes au plus par 5 minutes)
+        self.login_after = 0.0
         self.settle_waits: tuple[float, ...] = (0.5, 1, 1.5, 2, 3)  # attentes avant de relire le compte après une fermeture
 
     def _open_session(self):
@@ -104,6 +105,9 @@ class CapitalClient:
         )
 
     def login(self) -> None:
+        wait = self.login_after - time.monotonic()
+        if wait > 0:   # on attend au lieu de lever une erreur : shared() perdrait toute sa file
+            time.sleep(wait)
         # Une connexion par seconde et par clé au plus : deux bots qui se connectent en même temps reçoivent un 429.
         for wait in (*self.login_waits, None):
             response = self._open_session()
@@ -111,6 +115,7 @@ class CapitalClient:
                 break
             time.sleep(wait)
         if response.status_code != 200:
+            self.login_after = time.monotonic() + self.login_pause
             reason = _reason(response)
             # Dépassement de quota chez IG (403 error.public-api.exceeded-...) : passager, pas un refus du compte.
             refusal = AccessRefused if response.status_code in (401, 403) and "exceeded" not in reason else CapitalError
@@ -147,7 +152,7 @@ class CapitalClient:
                 if active() != wanted[0]:
                     raise CapitalError("Le compte actif n'est pas le compte choisi")
         except Exception:
-            self.tokens = {}
+            self.tokens, self.login_after = {}, time.monotonic() + self.login_pause
             raise
 
     def _send(self, method: str, path: str, params: dict | None = None, body: dict | None = None):
@@ -163,11 +168,14 @@ class CapitalClient:
             return response
         raise CapitalError(f"{method} {path} : session refusée")
 
+    def _busy(self, response) -> bool:
+        return response.status_code in TRANSIENT
+
     def _get(self, path: str, params: dict | None = None, empty_statuses: tuple[int, ...] = ()) -> dict | None:
         """Lecture. Un serveur saturé (429, 5xx) est réessayé : relire ne change rien au compte."""
         response = self._send("GET", path, params=params)
         for wait in self.retry_waits:
-            if response.status_code not in TRANSIENT or response.status_code in empty_statuses:
+            if not self._busy(response) or response.status_code in empty_statuses:
                 break
             time.sleep(wait)
             response = self._send("GET", path, params=params)
@@ -176,7 +184,7 @@ class CapitalClient:
             self.misses[key] = self.misses.get(key, 0) + 1
             return None
         if response.status_code != 200:
-            raise CapitalError(f"GET {path} : HTTP {response.status_code}")
+            raise CapitalError(f"GET {path} : HTTP {response.status_code} {_reason(response)}".strip())
         return response.json()
 
     def _write(self, method: str, path: str, body: dict | None = None) -> dict:
@@ -228,10 +236,6 @@ class CapitalClient:
         """Tous les marchés avec leur cotation du moment, en une lecture."""
         return (self._get("/api/v1/markets") or {}).get("markets", [])
 
-    def navigation(self, node: str = "") -> dict:
-        """Arborescence des marchés : catégories, puis marchés d'une catégorie."""
-        return self._get(f"/api/v1/marketnavigation/{node}" if node else "/api/v1/marketnavigation", {"limit": 500} if node else None) or {}
-
     def positions(self) -> list[dict]:
         return (self._get("/api/v1/positions") or {}).get("positions", [])
 
@@ -247,10 +251,6 @@ class CapitalClient:
         span = {"lastPeriod": min(int(last_seconds), 86400)} if start is None else {"from": stamp(start), "to": stamp(end)}
         data = self._get("/api/v1/history/transactions", span) or {}
         return data.get("transactions", [])
-
-    def preferences(self) -> dict:
-        """Réglages du compte : mode de couverture et leviers par classe d'actifs."""
-        return self._get("/api/v1/accounts/preferences") or {}
 
     def confirm(self, deal_reference: str) -> dict:
         """Confirmation d'un ordre. Elle peut mettre un instant à être disponible."""
@@ -406,7 +406,7 @@ class CapitalClient:
 
 def shared(clients: list, jobs: list, work, budget_minutes: float | None = None, stagger: float = 2.0, retry_wait: float = 10.0) -> list:
     """Répartit des tâches entre plusieurs clients, chacun dans son fil. Rend les tâches non commencées faute de temps."""
-    lock, began, left = threading.Lock(), time.monotonic(), []
+    lock, began, left, refused = threading.Lock(), time.monotonic(), [], []
     jobs = list(jobs)
 
     def loop(client) -> None:
@@ -425,6 +425,9 @@ def shared(clients: list, jobs: list, work, budget_minutes: float | None = None,
                 except CapitalError as exc:
                     print(f"{job} : {exc}")
                     break
+                except AccessRefused as exc:   # dans un fil elle n'arrêterait que lui : relancée à la fin
+                    refused.append(exc)
+                    return
                 except Exception as exc:
                     print(f"{job} : {type(exc).__name__} {exc} (essai {attempt} sur 3)")
                     time.sleep(retry_wait * attempt)
@@ -436,6 +439,8 @@ def shared(clients: list, jobs: list, work, budget_minutes: float | None = None,
             time.sleep(stagger)
     for thread in threads:
         thread.join()
+    if refused:
+        raise refused[0]
     return left
 
 

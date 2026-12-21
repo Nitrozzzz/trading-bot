@@ -213,13 +213,8 @@ def to_markdown(results: list[dict], posts: pd.DataFrame) -> str:
 
 def minute_bars(epic: str, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
     client = client_from_env()
+    client.login_waits = LOGIN_WAITS   # l'ouverture de session est limitée à une par seconde : on réessaie
     try:
-        for wait in LOGIN_WAITS:  # l'ouverture de session est limitée à une par seconde : on réessaie
-            try:
-                client.login()
-                break
-            except Exception:
-                time.sleep(wait)
         frame = client.candles(epic, "MINUTE", start, end)
     except Exception as exc:  # un marché en panne ne doit pas faire perdre les autres
         print(f"{epic}: échec ({exc})")

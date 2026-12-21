@@ -19,7 +19,9 @@ def read_json(path: Path, empty=None):
 
 def write_json(path: Path, data, **options) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=1, ensure_ascii=False, **options) + "\n", encoding="utf-8")
+    part = path.with_suffix(".part")
+    part.write_text(json.dumps(data, indent=1, ensure_ascii=False, **options) + "\n", encoding="utf-8")
+    part.replace(path)   # d'un seul coup : un passage tué pendant l'écriture laisse l'état d'avant, entier
 
 
 def append_row(path: Path, fields: list[str], row: dict) -> None:

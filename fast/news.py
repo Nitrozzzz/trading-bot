@@ -58,9 +58,10 @@ def read_feed(cfg: dict, cache: dict, get=requests.get) -> list[dict]:
         return []
     if response.status_code != 200:
         raise RuntimeError(f"source de posts : HTTP {response.status_code}")
-    cache.clear()
+    posts = feed_posts(response.content)
+    cache.clear()   # après la lecture du contenu : un flux illisible doit être redemandé, pas tenu pour lu (HTTP 304)
     cache.update(conditions(response))
-    return feed_posts(response.content)
+    return posts
 
 
 def load_memo(state_dir: Path) -> dict:
@@ -140,7 +141,7 @@ def handle(client, cfg: dict, state_dir: Path, memo: dict, post: dict, window: t
         record(state_dir, post, now, "hors horaires")
         return
     state = demo.load_state(state_dir)
-    if state["deals"]:
+    if state["deals"] or (state.get("order") and demo.my_positions(client, cfg, state)):
         record(state_dir, post, now, "déjà en position")
         return
     info = reaction(client, cfg, when, now)
@@ -152,9 +153,9 @@ def handle(client, cfg: dict, state_dir: Path, memo: dict, post: dict, window: t
         return
     target = 1.0 if info["r1"] > 0 else -1.0
     order = {"target": target, "close": info["price"], "bar": None, "reason": f"post {post['id']}, réaction {info['r1'] * 100:+.3f} %"}
+    memo["exit_at"] = (now + timedelta(minutes=cfg["hold_minutes"])).isoformat()   # avant l'ordre : si sa réponse se perd, la position sort quand même
     demo.sync(client, cfg, state, state_dir, now, order)
     if demo.load_state(state_dir)["deals"]:
-        memo["exit_at"] = (now + timedelta(minutes=cfg["hold_minutes"])).isoformat()
         record(state_dir, post, now, "achat" if target > 0 else "vente", info)
     else:
         record(state_dir, post, now, "ordre non passé", info)
@@ -163,17 +164,17 @@ def handle(client, cfg: dict, state_dir: Path, memo: dict, post: dict, window: t
 def close_out(client, cfg: dict, state_dir: Path, memo: dict, now: datetime, note: str) -> None:
     """Ferme la position du bot. L'heure de sortie reste en mémoire tant que la position n'est pas fermée."""
     state = demo.load_state(state_dir)
-    if state["deals"]:
+    if demo.engaged(state):
         price = snapshot(client, cfg).get("price", "")
         demo.sync(client, cfg, state, state_dir, now, {"target": 0.0, "close": price, "bar": None, "reason": note})
-    if not demo.load_state(state_dir)["deals"]:
+    if not demo.engaged(demo.load_state(state_dir)):
         memo["exit_at"] = None
 
 
 def session_window(cfg: dict, now: datetime) -> tuple[datetime, datetime, datetime]:
     day = now.astimezone(NY).date()
     opens = datetime.combine(day, clock_time.fromisoformat(cfg["open"]), NY)
-    closes = datetime.combine(day, clock_time.fromisoformat(cfg["close"]), NY)
+    closes = datetime.combine(day, clock_time.fromisoformat(cfg.get("short_days", {}).get(day, cfg["close"])), NY)
     return opens, closes - timedelta(minutes=cfg["hold_minutes"]), closes
 
 
@@ -201,7 +202,11 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: clock_tim
                 if post["id"] in memo["seen"]:
                     continue
                 memo["seen"].append(post["id"])
-                handle(client, cfg, state_dir, memo, post, (opens, last_entry), clock, sleep, quiet)
+                try:
+                    handle(client, cfg, state_dir, memo, post, (opens, last_entry), clock, sleep, quiet)
+                except Exception as exc:   # les posts suivants de cette lecture ne reviendront pas (HTTP 304) : on continue avec eux
+                    print(f"{clock():%H:%M:%S} erreur : {type(exc).__name__} {exc}")
+                    record(state_dir, post, clock(), f"erreur : {type(exc).__name__}")
             quiet = quiet and not posts
         except Exception as exc:  # une lecture ratée ne doit pas arrêter la séance, surtout position ouverte
             print(f"{clock():%H:%M:%S} erreur : {type(exc).__name__} {exc}")
@@ -213,7 +218,7 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: clock_tim
                 close_out(client, cfg, state_dir, memo, clock(), "fin de séance")
             except Exception as exc:
                 print(f"fermeture ratée : {type(exc).__name__} {exc}")
-            if not demo.load_state(state_dir)["deals"]:
+            if not demo.engaged(demo.load_state(state_dir)):
                 break
             sleep(20)
     save_memo(state_dir, memo)

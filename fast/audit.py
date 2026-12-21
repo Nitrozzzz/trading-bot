@@ -81,7 +81,7 @@ def close(client, epics: set[str], say=print) -> int:
         line = position_line(item)
         try:
             confirm = client.close_position(item["position"]["dealId"])
-        except CapitalError as exc:
+        except Exception as exc:   # coupure réseau comprise : les autres positions doivent quand même se fermer
             say("fermeture ratée", line["marche"], ":", exc)
             continue
         say("fermeture", line, "->", {k: confirm.get(k) for k in ("dealStatus", "status", "reason", "rejectReason", "level", "source")},

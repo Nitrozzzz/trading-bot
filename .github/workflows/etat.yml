@@ -23,4 +23,4 @@ jobs:
         run: python -u -m fast.capital
       - name: Positions et ordres récents
         env: *compte
-        run: python -u -m fast.demo
+        run: python -u -m fast.audit --account regles --hours 3 --epics DE40,USDJPY,GOLD,US100,US500

@@ -4,9 +4,7 @@ name: Règle crypto sur le papier
 # Lecture seule côté compte : aucun ordre. La règle ne lit que des clôtures de minuit UTC et le journal est
 # recalculé en entier à chaque passage : un passage en retard ou manqué est rattrapé au suivant.
 
-on:
-  schedule:
-    - cron: "40 0 * * *"
+on:   # passage quotidien (cron "40 0 * * *") à remettre quand les cours viendront d'IG : le compte Capital.com est fermé depuis le 16 décembre 2026
   workflow_dispatch:
 
 permissions:

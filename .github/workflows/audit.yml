@@ -28,9 +28,6 @@ on:
         description: "Montrer ce que disent les protections pour l'argent réel (lecture seule)"
         type: boolean
         default: false
-      probe:
-        description: "Sonde de l'historique : instants UTC à rejouer pour le premier marché nommé (ex. 2026-12-11T17:00:10), ou live:20:MINUTE"
-        default: ""
 
 permissions:
   contents: read
@@ -38,13 +35,12 @@ permissions:
 jobs:
   audit:
     runs-on: ${{ vars.BOTS_RUNNER || 'ubuntu-latest' }}   # serveur/LISEZ-MOI.md
-    timeout-minutes: 40   # la sonde en direct lit une bougie par minute
+    timeout-minutes: 10
     env:
       ACCOUNT: ${{ inputs.account }}
       EPICS: ${{ inputs.epics }}
       HOURS: ${{ inputs.hours }}
       CLOSE: ${{ inputs.close && '--close' || '' }}
-      PROBE: ${{ inputs.probe }}
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/python
@@ -58,7 +54,3 @@ jobs:
         if: ${{ inputs.protections }}
         env: *compte
         run: python -u -m fast.guard --account "$ACCOUNT"
-      - name: Sonde de l'historique des cours (lecture seule)
-        if: ${{ inputs.probe != '' }}
-        env: *compte
-        run: python -u -m fast.probe --epic "${EPICS%%,*}" --at "$PROBE"

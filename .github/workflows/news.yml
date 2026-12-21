@@ -17,9 +17,9 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: bot-complet-posts
-  cancel-in-progress: false
+concurrency:   # comme le bot complet (engine.yml) : flatten arrête la séance, puis ferme ce qu'elle a enregistré
+  group: bot-complet-posts-${{ inputs.mode == 'check' && 'check' || 'session' }}
+  cancel-in-progress: ${{ inputs.mode == 'flatten' }}
 
 jobs:
   matin:
