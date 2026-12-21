@@ -36,6 +36,7 @@ def append_row(path: Path, fields: list[str], row: dict) -> None:
 
 def publish(report: Path, text: str, table_path: Path | None = None, table: pd.DataFrame | None = None) -> None:
     """Enregistre un rapport, avec son tableau s'il en a un, et l'affiche."""
+    report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(text, encoding="utf-8")
     if table is not None and len(table):
         table_path.parent.mkdir(parents=True, exist_ok=True)

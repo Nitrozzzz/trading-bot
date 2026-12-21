@@ -17,6 +17,7 @@ import pandas as pd
 
 from . import explore, traders, universe
 from .capital import client_from_env
+from .files import publish
 from .techniques import CATALOGUE
 
 START = pd.Timestamp("2026-12-16", tz="UTC")   # première bougie suivie : une position ouverte avant ne compte pas
@@ -69,10 +70,7 @@ def main() -> int:
         if universe.fetch_daily(client, Path(folder), pd.Timestamp.now(tz="UTC").floor("h"), years=2, only=list(EPICS)):
             return 1
         markets = traders.load_daily(Path(folder))
-    text = journal(markets)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(text, encoding="utf-8")
-    print(text)
+    publish(OUT, journal(markets))
     return 0
 
 

@@ -23,7 +23,7 @@ import pandas as pd
 from . import rules
 from .backtest import max_drawdown, num, pct, simulate, trades
 from .capital import client_from_env
-from .files import read_bars, save_bars, write_json
+from .files import publish, read_bars, save_bars, write_json
 
 DATA_DIR = Path(__file__).resolve().parent / "data" / "univers"
 OUT = Path(__file__).resolve().parent / "RESULTATS-univers.md"
@@ -233,10 +233,7 @@ def main() -> int:
     args = parser.parse_args()
     data_dir = Path(args.data)
     if args.mode == "backtest":
-        results = run(data_dir)
-        text = to_markdown(results)
-        OUT.write_text(text, encoding="utf-8")
-        print(text)
+        publish(OUT, to_markdown(run(data_dir)))
         return 0
     client = client_from_env()
     if args.mode == "markets":

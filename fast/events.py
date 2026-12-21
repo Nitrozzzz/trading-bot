@@ -36,6 +36,7 @@ import requests
 
 from .backtest import num, pct
 from .capital import client_from_env
+from .files import publish
 
 ARCHIVES = {  # archives publiques candidates des posts Truth Social de Donald Trump
     "cnn_json": "https://ix.cnn.io/data/truth-social/truth_archive.json",
@@ -248,9 +249,7 @@ def study() -> int:
                 target[column] = measured[column].to_numpy()
     posts.assign(text=posts["text"].str.slice(0, 200)).to_csv(DATA / "posts_trump.csv", index=False, float_format="%.6g")
     placebo.to_csv(DATA / "repere.csv", index=False, float_format="%.6g")
-    text = to_markdown(summarize(posts, placebo), posts)
-    OUT.write_text(text, encoding="utf-8")
-    print(text)
+    publish(OUT, to_markdown(summarize(posts, placebo), posts))
     return 0
 
 
@@ -376,9 +375,7 @@ def run_latency(hours: float) -> int:
     path = DATA / "retard.csv"
     frame.to_csv(path, mode="a", header=not path.exists(), index=False)
     print(f"{len(frame)} nouveaux posts pendant cette écoute")
-    text = latency_markdown(pd.read_csv(path), hours, start)   # toutes les écoutes, pas seulement la dernière
-    OUT_LATENCY.write_text(text, encoding="utf-8")
-    print(text)
+    publish(OUT_LATENCY, latency_markdown(pd.read_csv(path), hours, start))   # toutes les écoutes, pas seulement la dernière
     return 0
 
 

@@ -23,7 +23,7 @@ import pandas as pd
 from . import rules, universe
 from .backtest import num, pct, trades
 from .capital import client_from_env
-from .files import read_bars, read_json, save_bars
+from .files import publish, read_bars, read_json, save_bars
 from .universe import BY_EPIC, LONDON, NY, PARIS, UNIVERSE
 
 DATA_DIR = Path(__file__).resolve().parent / "data" / "tour"
@@ -253,8 +253,21 @@ def alpha_t(daily: pd.Series, market: pd.Series) -> float:
     return float(coef[0] / np.sqrt(variance)) if variance > 0 else 0.0
 
 
-def evaluate(bars: pd.DataFrame, position: pd.Series, rates: tuple[float, float] | None = None,
-             control_from: pd.Timestamp = CONTROL_FROM) -> dict:
+def periods(daily: pd.Series) -> dict:
+    """Gain, gain par an et t de la période de sélection puis de la période de contrôle, et pire baisse sur l'ensemble."""
+    row = {"fall": _fall(daily)}
+    for label, keep in (("sel", daily.index < CONTROL_FROM), ("ctl", daily.index >= CONTROL_FROM)):
+        part = daily[keep]
+        row |= {f"{label}_net": float(part.sum()), f"{label}_year": float(part.sum() / _years(part)), f"{label}_t": t_stat(part)}
+    return row
+
+
+def _fall(daily: pd.Series) -> float:
+    total = daily.cumsum()
+    return float((total - total.cummax()).min()) if len(total) else 0.0
+
+
+def evaluate(bars: pd.DataFrame, position: pd.Series, rates: tuple[float, float] | None = None) -> dict:
     """Mesure une règle : gains par jour à taille fixe (somme des rendements), sur
     la période de sélection puis sur la période de contrôle."""
     close = bars["close"]
@@ -272,18 +285,10 @@ def evaluate(bars: pd.DataFrame, position: pd.Series, rates: tuple[float, float]
         "avg_trade": float(per_trade.mean()) if len(per_trade) else 0.0,
         "win_rate": float((per_trade > 0).mean()) if len(per_trade) else 0.0,
         "paid": float(((bars["spread"] / close) * changes).sum() / max(changes.sum(), 1e-9)),
-        "daily": daily,
+        "daily": daily, **periods(daily),
     }
-    for label, keep in (("sel", daily.index < control_from), ("ctl", daily.index >= control_from)):
-        part = daily[keep]
-        row[f"{label}_days"] = int(len(part))
-        row[f"{label}_net"] = float(part.sum())
-        row[f"{label}_year"] = float(part.sum() / _years(part))
-        row[f"{label}_t"] = t_stat(part)
-        row[f"{label}_alpha_t"] = alpha_t(part, market)
-        row[f"{label}_net2"] = float(doubled[keep].sum())
-    total = daily.cumsum()
-    row["fall"] = float((total - total.cummax()).min()) if len(total) else 0.0
+    for label, keep in (("sel", daily.index < CONTROL_FROM), ("ctl", daily.index >= CONTROL_FROM)):
+        row |= {f"{label}_days": int(keep.sum()), f"{label}_alpha_t": alpha_t(daily[keep], market), f"{label}_net2": float(doubled[keep].sum())}
     return row
 
 
@@ -327,21 +332,15 @@ def watched(results: list[dict]) -> list[dict]:
     return [r for r in results if id(r) not in kept and min(r["sel_alpha_t"], r["sel_t"]) >= T_WATCH and r["sel_net2"] > 0]
 
 
-def together(rows: list[dict], control_from: pd.Timestamp = CONTROL_FROM) -> dict | None:
+def together(rows: list[dict]) -> dict | None:
     """Les règles données tenues ensemble, une position de même taille chacune.
     Les gains sont en fraction de la taille d'une position."""
     if not rows:
         return None
     daily = pd.DataFrame({i: r["daily"] for i, r in enumerate(rows)}).fillna(0.0).sum(axis=1).sort_index()
-    out = {"rules": len(rows), "daily": daily}
-    for label, keep in (("sel", daily.index < control_from), ("ctl", daily.index >= control_from)):
-        part = daily[keep]
-        out[f"{label}_net"] = float(part.sum())
-        out[f"{label}_year"] = float(part.sum() / _years(part))
-        out[f"{label}_t"] = t_stat(part)
-        total = part.cumsum()
-        out[f"{label}_fall"] = float((total - total.cummax()).min()) if len(total) else 0.0
-        out[f"{label}_worst_day"] = float(part.min()) if len(part) else 0.0
+    out = {"rules": len(rows), "daily": daily, **periods(daily)}
+    for label, keep in (("sel", daily.index < CONTROL_FROM), ("ctl", daily.index >= CONTROL_FROM)):
+        out |= {f"{label}_fall": _fall(daily[keep]), f"{label}_worst_day": float(daily[keep].min()) if keep.any() else 0.0}
     return out
 
 
@@ -476,9 +475,7 @@ def main() -> int:
         return 1
     data_dir.mkdir(parents=True, exist_ok=True)
     table(results).to_csv(data_dir / "resultats.csv", index=False, float_format="%.6g")
-    text = to_markdown(results)
-    OUT.write_text(text, encoding="utf-8")
-    print(text)
+    publish(OUT, to_markdown(results))
     return 0
 
 

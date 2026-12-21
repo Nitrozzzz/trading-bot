@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 
 from .backtest import max_drawdown, num, pct
-from .files import read_json
+from .files import publish, read_json
 from .universe import DATA_DIR, UNIVERSE
 
 OUT = Path(__file__).resolve().parent / "RESULTATS-tendance.md"
@@ -188,9 +188,7 @@ def to_markdown(results: list[dict]) -> str:
 
 
 def main() -> int:
-    text = to_markdown(run())
-    OUT.write_text(text, encoding="utf-8")
-    print(text)
+    publish(OUT, to_markdown(run()))
     return 0
 
 

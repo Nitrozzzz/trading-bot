@@ -13,6 +13,7 @@ import pandas as pd
 
 from . import rules
 from .fetch import DATA_DIR, load
+from .files import publish
 
 # Coût d'un aller-retour, en fraction du montant traité.
 INDEX_COSTS = {"sans frais": 0.0, "spread 0,01 %": 0.0001, "spread 0,03 %": 0.0003}
@@ -216,9 +217,7 @@ def main() -> int:
     if not results:
         print("Aucun fichier de cours dans", args.data)
         return 1
-    text = to_markdown(results)
-    Path(args.out, "RESULTATS.md").write_text(text, encoding="utf-8")
-    print(text)
+    publish(Path(args.out, "RESULTATS.md"), to_markdown(results))
     return 0
 
 

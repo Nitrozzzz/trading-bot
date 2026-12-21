@@ -10,6 +10,8 @@ from statistics import NormalDist
 import numpy as np
 import pandas as pd
 
+from .files import publish
+
 DATA = Path(__file__).parent / "data" / "traders"
 EULER = 0.5772156649
 norm = NormalDist()
@@ -43,8 +45,7 @@ def main() -> None:
         for _, r in top.iterrows():
             out.append(f"- {r['nom']} / {r['variante']} : t {r['sel_t']:.2f}, dégonflé {r['t_degonfle']:+.2f}, {int(r['sel_trades'])} trades")
         out.append("")
-    Path(__file__).parent.joinpath("RESULTATS-degonfle.md").write_text("\n".join(out), encoding="utf-8")
-    print("\n".join(out))
+    publish(Path(__file__).parent / "RESULTATS-degonfle.md", "\n".join(out))
 
 
 if __name__ == "__main__":
