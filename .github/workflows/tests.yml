@@ -2,9 +2,7 @@ name: Tests
 
 on:
   push:
-    paths-ignore:
-      - "state/**"
-      - "backtest/**"
+    branches: [main]   # les autres branches sont testées par leur pull request
   pull_request:
 
 jobs:

@@ -45,7 +45,6 @@ class BitvavoBroker:
         self.operator_id = int(operator_id)
         self.session = session or requests.Session()
         self.clock = clock
-        self._markets: dict[str, dict] = {}
         self._available: dict[str, float] = {}
 
     # --- HTTP -----------------------------------------------------------------
@@ -73,10 +72,8 @@ class BitvavoBroker:
     # --- Marchés et compte ----------------------------------------------------
 
     def market_info(self, market: str) -> dict:
-        if market not in self._markets:
-            data = self._public("/markets", {"market": market})
-            self._markets[market] = data[0] if isinstance(data, list) else data
-        return self._markets[market]
+        data = self._public("/markets", {"market": market})
+        return data[0] if isinstance(data, list) else data
 
     def price(self, market: str) -> float:
         return float(self._public("/ticker/price", {"market": market})["price"])

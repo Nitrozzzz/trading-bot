@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import yaml
@@ -15,10 +14,8 @@ class ConfigError(ValueError):
     pass
 
 
-def load_config(path: str | Path | None = None) -> dict:
-    path = Path(path or os.environ.get("BOT_CONFIG") or ROOT / "config.yaml")
-    with open(path, encoding="utf-8") as f:
-        cfg = yaml.safe_load(f)
+def load_config(path: Path = ROOT / "config.yaml") -> dict:
+    cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
     validate(cfg)
     return cfg
 

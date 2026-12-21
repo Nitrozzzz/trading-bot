@@ -111,6 +111,15 @@ def test_stale_prices_block_the_sleeve_and_flag_the_run(cfg, tmp_path):
     assert "ignorée" in (tmp_path / "RAPPORT.md").read_text()
 
 
+def test_a_missing_sleeve_does_not_look_like_a_loss(cfg, tmp_path):
+    run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory())
+    assert "Depuis le départ" in (tmp_path / "RAPPORT.md").read_text()
+    fresh, stale = loader_factory(end="2026-12-07"), loader_factory(end="2026-11-20")
+    run(cfg, tmp_path, MONDAY + dt.timedelta(days=1), {}, price_loader=lambda sleeve, today: (stale if sleeve["broker"] == "t212" else fresh)(sleeve, today))
+    report = (tmp_path / "RAPPORT.md").read_text()
+    assert "Valeur des comptes lus" in report and "Depuis le départ" not in report and "Écart au plus haut" not in report
+
+
 def test_kill_switch_sells_everything_and_stays_halted(cfg, tmp_path):
     run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory())
     crash = {a["id"]: 0.5 for s in cfg["sleeves"].values() for a in s["assets"]}
@@ -193,6 +202,67 @@ def test_kill_switch_retries_a_failed_sale_then_leaves_the_account_alone(cfg, tm
     assert pass_on(2) == 0 and held() == {}   # nouvel essai, sans nouveau déclenchement
     (tmp_path / "t212.json").write_text('{"cash": 0, "quantities": {"WORLD": 1.0}}')   # rachat à la main juste après
     assert pass_on(3) == 0 and held() == {"WORLD": 1.0}
+
+
+def test_a_waiting_buy_is_not_doubled_and_is_sold_after_the_kill_switch(cfg, tmp_path):
+    cfg["mode"]["t212"], cfg["budget_eur"] = "demo", {"t212": 45, "bitvavo": 105}
+    queue = []
+
+    class Closed(PaperBroker):   # bourse fermée : l'achat attend, son argent est réservé
+        def account(self):
+            account, waiting = super().account(), sum(o.value_eur for o in queue)
+            return Account(account.cash - waiting, account.positions, waiting)
+
+        def tickers(self):
+            return {a["id"]: a["id"] for a in cfg["sleeves"]["etf"]["assets"]}
+
+        def pending_tickers(self):
+            return {o.asset_id for o in queue}
+
+        def execute(self, order, price_hint):
+            if order.side == "sell":
+                return super().execute(order, price_hint)
+            queue.append(order)
+            return Fill(order, "pending")
+
+    broker = lambda prices: Closed("t212", tmp_path / "t212.json", prices, 1000.0, 0.0)
+
+    def pass_on(day, **crash):
+        return run(cfg, tmp_path, MONDAY + dt.timedelta(days=day), {}, broker_factory=broker_for_t212(broker),
+                   price_loader=loader_factory(end=(MONDAY + dt.timedelta(days=day - 1)).date().isoformat(), crash=crash))
+
+    pass_on(0)
+    cfg["sleeves"]["etf"]["hold"] = {"GOLD": 1.0}
+    pass_on(1, BTC=0.2, ETH=0.2, SOL=0.2)
+    state = json.loads((tmp_path / "state.json").read_text())
+    assert [o.asset_id for o in queue] == ["WORLD"] and state["halted"] and state["selling"] == ["t212"]
+    PaperBroker.execute(broker({"WORLD": 100.0}), queue.pop(), 100.0)   # l'ouverture exécute l'achat
+    pass_on(2, BTC=0.2, ETH=0.2, SOL=0.2)
+    assert json.loads((tmp_path / "t212.json").read_text())["quantities"] == {}
+
+
+def test_an_asset_still_held_cannot_leave_the_configuration(cfg, tmp_path):
+    cfg["mode"]["t212"], etf = "demo", cfg["sleeves"]["etf"]
+    etf["hold"], all_assets = {"WORLD": 0.5, "GOLD": 0.45}, etf["assets"]
+
+    class Blind(PaperBroker):   # comme le vrai courtier : une ligne hors de la configuration n'est pas lue
+        def account(self):
+            known = {a["id"] for a in etf["assets"]}
+            return Account(self.cash, {a: Position(a, q, self.prices[a], q * self.prices[a]) for a, q in self.quantities.items() if a in known})
+
+    def pass_on(week):
+        return run(cfg, tmp_path, MONDAY + dt.timedelta(days=7 * week), {}, price_loader=loader_factory(end=str(MONDAY.date() + dt.timedelta(days=7 * week - 1))),
+                   broker_factory=broker_for_t212(lambda prices: Blind("t212", tmp_path / "t212.json", prices, 1000.0, 0.0)))
+
+    held = lambda: json.loads((tmp_path / "t212.json").read_text())["quantities"]
+    pass_on(0)
+    before = held()
+    etf["hold"], etf["assets"] = {"WORLD": 1.0}, [a for a in all_assets if a["id"] != "GOLD"]
+    assert pass_on(1) == 1 and held() == before and "GOLD encore détenu" in (tmp_path / "RAPPORT.md").read_text()
+    etf["assets"] = all_assets          # remis sans part : le bot le vend, et il peut ensuite partir
+    assert pass_on(2) == 0 and set(held()) == {"WORLD"}
+    etf["assets"] = [a for a in all_assets if a["id"] != "GOLD"]
+    assert pass_on(3) == 0
 
 
 def test_a_halted_bot_stays_halted_when_the_mode_changes(cfg, tmp_path):

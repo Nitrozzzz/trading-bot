@@ -13,4 +13,4 @@ for attempt in 1 2 3 4 5; do
   git rebase --abort 2> /dev/null || true
   sleep $((attempt * ${PAUSE:-7}))
 done
-test -z "$(git log '@{u}..HEAD' --oneline)"
+test "$(git rev-list --count '@{u}..HEAD')" = 0   # pas un test de texte vide : sans branche suivie, git échoue et l'étape aussi

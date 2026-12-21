@@ -56,11 +56,9 @@ def yahoo_closes(symbols: list[str], start: str | None = None) -> pd.DataFrame:
     return _retry(fetch)
 
 
-def stooq_closes(symbol: str, session: requests.Session | None = None) -> pd.Series:
-    http = session or requests
-
+def stooq_closes(symbol: str) -> pd.Series:
     def fetch():
-        resp = http.get(STOOQ_URL, params={"s": symbol.lower(), "i": "d"}, timeout=30)
+        resp = requests.get(STOOQ_URL, params={"s": symbol.lower(), "i": "d"}, timeout=30)
         resp.raise_for_status()
         frame = pd.read_csv(io.StringIO(resp.text))
         if "Close" not in frame.columns or frame.empty:
@@ -71,12 +69,10 @@ def stooq_closes(symbol: str, session: requests.Session | None = None) -> pd.Ser
     return _retry(fetch)
 
 
-def bitvavo_closes(market: str, limit: int = 1000, session: requests.Session | None = None) -> pd.Series:
-    http = session or requests
-
+def bitvavo_closes(market: str) -> pd.Series:
     def fetch():
-        resp = http.get(
-            f"{BITVAVO_URL}/{market}/candles", params={"interval": "1d", "limit": limit}, timeout=30
+        resp = requests.get(
+            f"{BITVAVO_URL}/{market}/candles", params={"interval": "1d", "limit": 1000}, timeout=30
         )
         resp.raise_for_status()
         rows = resp.json()

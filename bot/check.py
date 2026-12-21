@@ -10,6 +10,8 @@ import os
 import sys
 from pathlib import Path
 
+import requests
+
 from . import data
 from .brokers import BrokerError
 from .config import ROOT, load_config
@@ -58,7 +60,7 @@ def main() -> int:
             print(f"  capital géré par le bot, pertes passées non déduites : {capital:.2f} EUR, dont {cash:.2f} EUR de liquidités")
             for aid, pos in account.positions.items():
                 print(f"  position {aid} : {pos.quantity:.6f} pour {pos.value:.2f} EUR")
-        except (BrokerError, LiveLockError) as exc:
+        except (BrokerError, LiveLockError, requests.RequestException) as exc:
             print(f"ECHEC courtier : {exc}")
             failures += 1
 

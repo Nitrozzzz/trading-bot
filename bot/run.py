@@ -125,6 +125,14 @@ def run(
             )
             ctx["broker"] = broker_factory(cfg, broker_name, sleeve, ctx["last"], state_dir, env)
             ctx["account"] = ctx["broker"].account()
+            # Un achat du bot attend encore l'ouverture : son argent est déjà engagé, et il faudra vendre ce qu'il rapporte.
+            ctx["waiting"] = ctx["account"].reserved > 0 and bool(
+                ctx["broker"].pending_tickers() & set(ctx["broker"].tickers().values()))
+            held = state.get("ledger", {}).get(broker_name, {}).get("held", {})
+            gone = [a for a, (quantity, price) in held.items() if a not in ctx["weights"] and quantity * price >= risk["min_trade_eur"]]
+            if gone:   # le bot le croirait vendu, l'oublierait et rachèterait autant avec l'argent hors budget
+                raise BrokerError(f"{', '.join(gone)} encore détenu mais retiré de la configuration : "
+                                  "le remettre dans assets, sans part, et le bot le vendra")
             # Un actif que le courtier ne cote pas reste hors du portefeuille, sans bloquer les autres.
             listed = getattr(ctx["broker"], "tickers", None)
             if callable(listed):
@@ -179,7 +187,6 @@ def run(
 
     # Coupe-circuit : chaque passage retente les ventes d'un compte jusqu'à le relire vide (partie 4). Ensuite le bot
     # n'y touche plus, même si une ligne est rachetée à la main.
-    # shortcut: un achat encore en attente au déclenchement n'est pas vu ; l'annuler si la poche ETF tient plusieurs titres.
     selling = [] if dry_run else [(n, c) for n, c in ready.items() if c["broker_name"] in state.get("selling", [])]
     for name, ctx in selling:
         for pos in ctx["account"].positions.values():
@@ -201,6 +208,10 @@ def run(
             done = state["last_rebalance"].get(name) == week
             market_open = sleeve["broker"] != "t212" or today.weekday() < 5
             if (done and not force) or not market_open:
+                continue
+            if ctx["waiting"]:
+                problems += 1
+                notes.append(f"{name} : un achat est encore en attente, rééquilibrage reporté")
                 continue
             cost_rate = float(sleeve.get("cost_bps", 0)) / 10_000
             orders = plan_orders(
@@ -235,7 +246,7 @@ def run(
         try:
             # Sans ordre passé, la photo du début de passage est encore juste.
             account = ctx["broker"].account() if ctx.get("traded") else ctx["account"]
-            if not any(p.value >= min_trade for p in account.positions.values()):
+            if not ctx["waiting"] and not any(p.value >= min_trade for p in account.positions.values()):
                 state["selling"] = [b for b in state.get("selling", []) if b != ctx["broker_name"]]
         except (BrokerError, requests.RequestException) as exc:
             problems += 1
