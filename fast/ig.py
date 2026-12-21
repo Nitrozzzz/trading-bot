@@ -139,7 +139,7 @@ if __name__ == "__main__":   # lecture seule : connexion, comptes, codes des mar
     if client is None:
         raise SystemExit("Secrets IG_API_KEY, IG_IDENTIFIER, IG_PASSWORD absents")
     client.login()
-    print("Connexion acceptée :", client.access)
+    print("Connexion acceptée")
     print("Comptes :", client.account_tags())
     for ours, term in PROBE_TERMS.items():
         found = client.markets(term)[:6]
