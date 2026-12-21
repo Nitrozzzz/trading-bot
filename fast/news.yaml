@@ -13,6 +13,7 @@ reaction_pct: 0.039        # 3 fois le mouvement médian du marché sur deux min
 hold_minutes: 60           # durée d'une position
 open: "09:30"              # heures de New York : pas d'entrée avant
 close: "16:00"             # tout est fermé à cette heure, pas d'entrée dans l'heure qui précède
+short_days: {2026-12-24: "13:00"}   # comme l'US Tech 100 dans fast/markets.yaml
 size: null                 # taille imposée ; null = calculée depuis la mise et le levier
 stake_eur: 150
 leverage: 1.0

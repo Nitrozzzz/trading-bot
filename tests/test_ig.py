@@ -72,6 +72,52 @@ def test_candles_reuse_kept_bars():
     assert prices[0]["headers"]["Version"] == "3"
 
 
+def test_candles_do_not_eat_the_weekly_allowance(tmp_path):
+    """Un jour fermé au début de l'historique, un nouveau passage, une fenêtre refusée : rien n'est relu en entier pour autant, sauf le trou."""
+    t = pd.date_range("2026-12-01 10:00", periods=4, freq="30min", tz="UTC")
+    asked = []
+
+    class Server(Session):
+        refused = 0
+
+        def request(self, method, url, headers=None, params=None, json=None, timeout=None):
+            if method == "POST":
+                return LOGIN
+            if self.refused:
+                self.refused -= 1
+                return Response({"errorCode": "error.price-history.not-found"}, 404)
+            start, end = pd.Timestamp(params["from"], tz="UTC"), pd.Timestamp(params["to"], tz="UTC")
+            asked.append(start)
+            return Response({"prices": [bar(f"{x:%Y-%m-%dT%H:%M:%S}", 10 + i) for i, x in enumerate(t) if start <= x <= end]})
+
+    server, night = Server({}), t[0] - pd.Timedelta(hours=9)               # le marché ouvre neuf heures après le début demandé
+    new = lambda: IGClient("k", "i", "p", session=server, gap=0, account=None, pause=0, folder=tmp_path)
+    first = new()
+    assert len(first.candles("E", "MINUTE_30", night, t[1])) == 2
+    assert len(first.candles("E", "MINUTE_30", night + pd.Timedelta(seconds=10), t[2])) == 3 and asked[-1] == t[1]
+    after = new().candles("E", "MINUTE_30", night + pd.Timedelta(minutes=1), t[3])   # le passage suivant reprend les bougies gardées
+    assert list(after["close"]) == [10, 11, 12, 13] and asked[-1] == t[2]
+    server.refused = 1
+    fresh = IGClient("k", "i", "p", session=server, gap=0, account=None, pause=0)
+    assert fresh.candles("E", "MINUTE_30", night, t[3]).empty and len(fresh.candles("E", "MINUTE_30", night, t[3])) == 4
+
+
+def test_names_the_bots_read_and_a_quota_shared_by_two_bots():
+    c = client({
+        ("GET", "/markets/E"): Response({"instrument": {"currencies": [{"code": "USD"}, {"code": "JPY", "isDefault": True}]}}),
+        ("GET", "/positions"): [Response({"errorCode": "error.public-api.exceeded-account-allowance"}, 403), Response({"positions": []})],
+        ("GET", "/history/transactions"): Response({"transactions": [{"transactionType": "DEAL", "profitAndLoss": "E-1,250.50", "size": "+1"},
+                                                                     {"transactionType": "WITH", "profitAndLoss": "E-20.00", "size": "-"}]}),
+        ("GET", "/prices/E"): Response({"errorCode": "error.public-api.exceeded-account-historical-data-allowance"}, 403),
+    })
+    c.retry_waits = (0,)
+    assert c.market("E")["instrument"]["currency"] == "JPY" and c.positions() == []
+    assert [(row["transactionType"], row["size"]) for row in c.transactions(3600)] == [("TRADE", "-1250.50"), ("WITH", "-20.00")]
+    with pytest.raises(CapitalError, match="historical-data-allowance"):   # le quota de la semaine : inutile d'attendre
+        c.candles("E", "MINUTE_30", pd.Timestamp("2026-12-01", tz="UTC"), pd.Timestamp("2026-12-02", tz="UTC"))
+    assert len([x for x in c.http.calls if x["path"] == "/prices/E"]) == 1
+
+
 def test_open_and_close_in_demo_only():
     position = {"position": {"dealId": "D1", "direction": "BUY", "size": 2, "createdDateUTC": "2026-12-19T09:00:00"}, "market": {"epic": "E"}}
     c = client({

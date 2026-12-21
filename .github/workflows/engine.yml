@@ -17,10 +17,11 @@ on:
 permissions:
   contents: write
 
-# Une seule séance à la fois. Une lecture (check) ou une fermeture (flatten) n'attend pas la fin de la séance en cours.
+# Une seule séance à la fois ; une lecture (check) ne l'attend pas. Une fermeture (flatten) l'arrête d'abord : la séance enregistre
+# son état, que flatten relit. Sinon flatten ignorerait les positions du passage en cours, et la séance les rouvrirait.
 concurrency:
-  group: bot-complet-demo-${{ inputs.mode == 'session' && 'session' || inputs.mode }}
-  cancel-in-progress: false
+  group: bot-complet-demo-${{ inputs.mode == 'check' && 'check' || 'session' }}
+  cancel-in-progress: ${{ inputs.mode == 'flatten' }}
 
 # Une journée va de 9 h 30 à 22 h, heure de Paris : plus que la durée d'un job. Trois jobs se passent le relais.
 jobs:

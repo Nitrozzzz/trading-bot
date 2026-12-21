@@ -60,6 +60,8 @@ def load_markets(path: Path = demo.MARKETS_FILE, today: date | None = None) -> l
             raise CapitalError(f"{market['epic']} : règle inconnue ({market['rule']})")
         if (market.get("exit") or "zone") not in EXITS:
             raise CapitalError(f"{market['epic']} : sortie inconnue ({market['exit']})")
+        if today in market.get("short_days", {}):
+            market["close"] = market["short_days"][today]
         markets.append(market)
     return markets
 
@@ -161,25 +163,15 @@ def missing(closed: pd.DataFrame, now: datetime, market: dict) -> str:
     return ""
 
 
-def planned_size(client, market: dict) -> dict:
+def planned_size(client, market: dict, details: dict | None = None) -> dict:
     """Lecture seule : la taille que le bot prendrait maintenant sur ce marché, et ce qu'elle pèse en euros."""
-    details = client.market(market["epic"])
+    details = details or client.market(market["epic"])
     snap = details.get("snapshot") or {}
     price = (float(snap["bid"]) + float(snap["offer"])) / 2
     fx = demo.usd_per_eur(client, (details.get("instrument") or {}).get("currency", "USD"))
     size = demo.position_size(market, details, price, fx)
     return {"taille": size, "cours": round(price, 3), "change": round(fx, 4), "position_eur": round(size * price / fx),
             "plafond_ok": size * price <= market["max_notional"]}
-
-
-def last_sessions(bars: pd.DataFrame, count: int = 3) -> list[dict]:
-    """Lecture seule : les dernières séances telles que la règle les voit (première et dernière bougie, clôtures).
-    Sert à vérifier les repères d'une règle : clôture de la veille, première bougie du jour."""
-    rows = []
-    for a, b in rules.day_slices(bars.index)[-count:]:
-        rows.append({"jour": f"{bars.index[a]:%Y-%m-%d}", "bougies": b - a, "premiere": f"{bars.index[a]:%H:%M}", "derniere": f"{bars.index[b - 1]:%H:%M}",
-                     "cloture_premiere": round(float(bars["close"].iloc[a]), 4), "cloture_derniere": round(float(bars["close"].iloc[b - 1]), 4)})
-    return rows
 
 
 def show_accounts(client, keys: list[str], watched: set[str] | None = None) -> None:
@@ -224,14 +216,19 @@ def guarded(client, market: dict, state: dict, info: dict, watch) -> dict:
     if not info.get("target") or info["target"] == current:
         return info
     try:
-        snap = client.market(market["epic"]).get("snapshot") or {}
+        details = client.market(market["epic"])
+        snap = details.get("snapshot") or {}
         bid, offer = float(snap["bid"]), float(snap["offer"])
         mid = (bid + offer) / 2
-        refusal = watch.entry({"epic": market["epic"], "direction": info["target"], "notional_eur": planned_size(client, market)["position_eur"],
+        refusal = watch.entry({"epic": market["epic"], "direction": info["target"], "notional_eur": planned_size(client, market, details)["position_eur"],
                                "spread_pct": (offer - bid) / mid * 100, "mid": mid})
     except Exception as exc:   # dans le doute, le mode « on » refuse ; le mode « observe » ne bloque jamais rien
         refusal = f"lecture impossible ({type(exc).__name__})" if watch.cfg["mode"] == "on" else ""
     return {**info, "target": 0.0, "reason": f"protections : {refusal}"} if refusal else info
+
+
+def closing(moment: datetime, market: dict) -> bool:
+    return pd.Timestamp(moment).tz_convert(_zone(market)).time() >= clock_time.fromisoformat(market["close"])
 
 
 def step(client, market: dict, state_dir: Path, moment: datetime, clock, sleep, watch=None) -> None:
@@ -239,12 +236,12 @@ def step(client, market: dict, state_dir: Path, moment: datetime, clock, sleep, 
     expected = pd.Timestamp(moment) - pd.Timedelta(minutes=market["bar_minutes"])
     state = demo.load_state(state_dir)
     info = {"target": None, "bar": None, "reason": "aucune donnée"}
-    for _ in range(8):  # la bougie met quelques secondes à être publiée
+    for _ in range(1 if closing(moment, market) else 8):  # la bougie met quelques secondes à être publiée ; à la clôture tout ferme, quels que soient les cours
         refused = sum((getattr(client, "misses", None) or {}).values())
         try:
             info = decide(session_bars(client, market, clock()), clock(), market, expected_bar=expected)
-        except CapitalError as exc:
-            info = {"target": None, "bar": None, "reason": str(exc)}
+        except Exception as exc:   # coupure réseau comprise : une lecture ratée ne doit pas arrêter la séance, surtout position ouverte
+            info = {"target": None, "bar": None, "reason": f"{type(exc).__name__} {exc}"}
         if info["target"] is not None and sum((getattr(client, "misses", None) or {}).values()) > refused:
             # Le courtier a refusé une fenêtre de cette lecture : elle est passée pour vide, l'historique est peut-être troué.
             info = {**info, "target": None, "reason": "une fenêtre de l'historique refusée par le courtier pendant la lecture"}
@@ -259,18 +256,22 @@ def step(client, market: dict, state_dir: Path, moment: datetime, clock, sleep, 
     if info["target"] == 0.0 and info.get("bar") is None and state["deals"]:
         # Aucune bougie du jour alors que le bot tient une position : c'est l'historique qui manque, pas la séance.
         info = {**info, "target": None, "reason": "cours du jour illisibles, position gardée"}
-    if pd.Timestamp(moment).tz_convert(_zone(market)).time() >= clock_time.fromisoformat(market["close"]):
+    if closing(moment, market):
         info = {**info, "target": 0.0, "reason": "fin de séance"}
-    try:
-        if watch is not None:
-            info = guarded(client, market, state, info, watch)
-        before = set(state["deals"])
-        demo.sync(client, market, state, state_dir, clock(), info)
-        for deal in set(state["deals"]) - before if watch is not None else ():
-            entry = state["deals"][deal]
-            watch.filled(market["epic"], 1.0 if entry["direction"] == "BUY" else -1.0, info["close"], entry["level"])
-    except CapitalError as exc:
-        demo.log(state_dir, clock(), market, info, "erreur", note=str(exc))
+    for wait in (30, 60, 120, 240, 0) if closing(moment, market) else (0,):   # à la clôture, le bot insiste : après elle plus rien ne ferme avant le lendemain
+        try:
+            if watch is not None:
+                info = guarded(client, market, state, info, watch)
+            before = set(state["deals"])
+            demo.sync(client, market, state, state_dir, clock(), info)
+            for deal in set(state["deals"]) - before if watch is not None else ():
+                entry = state["deals"][deal]
+                watch.filled(market["epic"], 1.0 if entry["direction"] == "BUY" else -1.0, info["close"], entry["level"])
+        except Exception as exc:
+            demo.log(state_dir, clock(), market, info, "erreur", note=f"{type(exc).__name__} {exc}")
+        if not wait or not demo.engaged(state):
+            break
+        sleep(wait)
 
 
 def run_session(client, markets: list[dict], root: Path = STATE_ROOT, until: clock_time | None = None,
@@ -288,8 +289,8 @@ def run_session(client, markets: list[dict], root: Path = STATE_ROOT, until: clo
         if until is not None and pd.Timestamp(moment).tz_convert(PARIS).time() > until:
             break
         now = clock()
-        if now > moment + pd.Timedelta(minutes=5):
-            continue  # décision déjà passée : on attend la suivante
+        if now > moment + pd.Timedelta(minutes=5) and not (closing(moment, market) and demo.engaged(demo.load_state(root / market["epic"]))):
+            continue  # décision déjà passée : on attend la suivante, sauf une clôture qui laisserait une position ouverte
         if now < moment:
             sleep((moment - now).total_seconds() + 5)
         step(client, market, root / market["epic"], moment, clock, sleep, watch)
@@ -321,12 +322,6 @@ def main() -> int:
         info = decide(bars, now, market)
         shown = {k: (f"{v:%Y-%m-%d %H:%M}" if k == "bar" and v is not None else v) for k, v in info.items()}
         print(market["epic"], "| règle :", market["rule"], "| décision :", shown, "| positions du bot :", len(demo.my_positions(client, market, state)))
-        print("   séances vues :", last_sessions(bars))
-        again = session_bars(client, market, datetime.now(PARIS))   # deux lectures de suite : les cours d'une bougie close ne devraient pas changer
-        both = bars.index.intersection(again.index)
-        moved = (bars.loc[both, "close"] - again.loc[both, "close"]).abs()
-        print("   relecture :", len(both), "bougies communes,", int((moved > 0).sum()), "clôtures différentes, écart maximal", round(float(moved.max()), 4) if len(moved) else 0.0,
-              "| signe de la règle par bougie aujourd'hui :", [int(v) for v in RULES[market["rule"]](bars, market).iloc[-last_sessions(bars, 1)[0]["bougies"]:]] if len(bars) else [])
         print("   taille prévue :", planned_size(client, market))
     return 0
 

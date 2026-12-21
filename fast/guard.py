@@ -30,7 +30,7 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
-from .capital import DEMO_URL, CapitalError, chosen_account, client_from_env
+from .capital import CapitalClient, CapitalError, chosen_account, client_from_env
 from .files import read_json, write_json
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -187,6 +187,7 @@ class Guard:
         start = value["valeur"] - result
         if start <= 0:
             raise CapitalError("valeur du compte en début de journée illisible")
+        self._close_last_day(midnight, start)
         positions = []
         for item in self.client.positions():
             pos, market = item.get("position") or {}, item.get("market") or {}
@@ -195,6 +196,15 @@ class Guard:
             positions.append({"epic": market.get("epic"), "direction": 1 if pos.get("direction") == "BUY" else -1,
                               "eur": float(pos["size"]) * price / self.rate(pos.get("currency"))})
         return {"valeur": value["valeur"], "jour_pct": result / start * 100, "positions": positions, "encaisses": len(rows)}
+
+    def _close_last_day(self, midnight: datetime, value: float) -> None:
+        """Recompte une fois le dernier jour suivi, jusqu'au minuit d'aujourd'hui : sa dernière lecture datait d'avant ses derniers résultats."""
+        past = self._past_days(midnight)
+        row = self.ledger["jours"][past[-1][0]] if past else {"clos": True}
+        if not row.get("clos"):
+            began = datetime.combine(datetime.fromisoformat(past[-1][0]).date(), clock_time(0), PARIS)
+            cashed = sum(_amount(move) for move in self._moves(began, min(midnight, began + timedelta(days=1))) if move.get("transactionType") in RESULT_TYPES)
+            row.update(resultat_pct=round(cashed / (value - cashed) * 100, 3), clos=True)
 
     def _moves(self, start: datetime, end: datetime, depth: int = 0) -> list[dict]:
         """Mouvements d'argent du compte entre deux instants. Le courtier ne rend pas plus de 100 lignes par réponse (le
@@ -379,7 +389,8 @@ class Guard:
 def start(client, state_dir: Path, clock=None, say=print, path: Path = CONFIG) -> Guard | None:
     """Les protections du bot, ou None quand elles sont coupées (mode off) : dans ce cas rien n'est lu ni écrit."""
     cfg = load_config(path)
-    if getattr(client, "base_url", DEMO_URL) != DEMO_URL and cfg["mode"] != "on":
+    demo_url = getattr(client, "demo_url", CapitalClient.demo_url)   # chaque courtier a la sienne (fast/ig.py)
+    if getattr(client, "base_url", demo_url) != demo_url and cfg["mode"] != "on":
         raise CapitalError("Serveur réel : les protections doivent être en mode « on » (fast/protections.yaml)")
     if cfg["mode"] == "off":
         return None

@@ -53,6 +53,9 @@ markets:
     open: "09:30"
     last_bar: "15:30"
     close: "16:00"
+    # Jours où l'or cote moins longtemps : dernière demi-heure servie dans fast/data/tour/GOLD.csv.gz les mêmes jours de 2024 à 2026.
+    short_days: {2026-12-24: "13:30", 2027-01-18: "14:00", 2027-02-15: "14:00", 2027-05-31: "14:00", 2027-06-18: "12:30",
+                 2027-07-05: "14:00", 2027-09-06: "14:00", 2027-11-25: "14:00", 2027-11-26: "14:30"}
 
   # Momentum par zone de bruit, séance de New York : +9,8 % par an sur 2024-2025 (t = 1,5), +7,0 % en 2026.
   # Choix de Ben du 14 décembre 2026, après la semaine de test à 150 € (5 trades, +2,06 €) : la règle du test
@@ -63,3 +66,4 @@ markets:
     open: "09:30"
     last_bar: "15:30"
     close: "16:00"
+    short_days: {2026-12-24: "13:00"}   # le CFD ferme tôt le 24 décembre ; il cote toute la séance le lendemain de Thanksgiving
