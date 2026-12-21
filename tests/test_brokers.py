@@ -264,6 +264,31 @@ def test_t212_order_still_working_is_reported_as_pending():
     assert fill.status == "pending" and fill.broker_ref == "9"
 
 
+HISTORY = ("GET", "/equity/history/orders?ticker=4GLDd_EQ&limit=50")
+
+
+@pytest.mark.parametrize("answer, status", [
+    (FakeResponse(payload={"items": [{"order": {"id": 9, "status": "FILLED"}}]}), "filled"),
+    (FakeResponse(payload={"items": [{"order": {"id": 8, "status": "FILLED"}}, {"order": {"id": 9, "status": "REJECTED"}}]}), "rejected"),
+    (FakeResponse(payload={"items": []}), "pending"),          # pas encore dans l'historique : sort inconnu
+    (FakeResponse(status=403, text="Scope( history:orders ) missing for API key"), "pending"),
+])
+def test_t212_an_order_gone_from_the_list_is_looked_up_in_the_history(answer, status):
+    broker, _ = t212({
+        ("POST", "/equity/orders/market"): [FakeResponse(payload={"id": 9, "status": "NEW"})],
+        ("GET", "/equity/orders/9"): [FakeResponse(status=404)],
+        HISTORY: [answer],
+    })
+    assert broker.execute(Order("etf", "GOLD", "buy", 25.0), 77.0).status == status
+
+
+def test_t212_counts_the_cash_held_by_waiting_orders():
+    cash = {"availableToTrade": 20.0, "reservedForOrders": 30.0}
+    broker, _ = t212({("GET", "/equity/account/summary"): [FakeResponse(payload=dict(SUMMARY, cash=cash))]})
+    account = broker.account()
+    assert (account.cash, account.reserved) == (20.0, 30.0)
+
+
 def test_t212_refuses_an_account_not_in_euros():
     broker, _ = t212({("GET", "/equity/account/summary"): [FakeResponse(payload=dict(SUMMARY, currency="GBP"))]})
     with pytest.raises(Exception, match="euros"):

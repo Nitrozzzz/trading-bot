@@ -27,6 +27,8 @@ def new_state(modes: dict) -> dict:
         "peak_equity": 0.0,
         "halted": False,
         "halt_reason": "",
+        "selling": False,  # arrêté, mais tout n'est pas encore vendu
+        "ledger": {},      # par compte à budget : argent sorti pour acheter, dernières quantités lues
         "last_rebalance": {},
         "last_run": None,
     }
@@ -34,7 +36,8 @@ def new_state(modes: dict) -> dict:
 
 def load_state(state_dir: Path, modes: dict, now: dt.datetime) -> dict:
     """Charge l'état. Un changement de mode (simulé, démo, réel) repart de zéro
-    et range l'ancien état dans un dossier d'archive."""
+    et range l'ancien état dans un dossier d'archive. Un bot arrêté le reste :
+    seule une relance manuelle lève le coupe-circuit."""
     path = state_dir / "state.json"
     if not path.exists():
         return new_state(modes)
@@ -45,7 +48,7 @@ def load_state(state_dir: Path, modes: dict, now: dt.datetime) -> dict:
         for item in state_dir.iterdir():
             if item.name != "archive":
                 shutil.move(str(item), str(archive / item.name))
-        return new_state(modes)
+        return new_state(modes) | {k: state[k] for k in ("halted", "halt_reason")}
     return state
 
 
