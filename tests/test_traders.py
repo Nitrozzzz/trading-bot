@@ -38,7 +38,7 @@ def test_close_entry_held_a_number_of_bars_pays_spread_and_nights():
     book = traders.play(b, {"buy_close": flag(4, 0), "max_bars": 2})
     assert list(book["entry"]) == [0] and list(book["exit"]) == [2]
     assert np.allclose(book["gross"], [0.03]) and np.allclose(book["cost"], [0.002])      # 100 -> 103, un écart de 0,2 % en tout
-    assert list(book["nights"]) == [2] and list(book["steps"]) == [2]
+    assert list(book["nights"]) == [2]
     assert np.allclose(lab.net(book), [0.03 - 0.002 - 2 * 0.00022])                   # deux nuits d'indice à 0,022 %
 
 
@@ -96,13 +96,6 @@ def test_an_order_served_inside_a_bar_can_be_stopped_there_but_not_paid_there():
     kind = bars([(100, 101, 99, 100), (100, 110, 99, 109), (109, 109, 100, 100)])
     book = traders.play(kind, plan)
     assert list(book["exit"]) == [2] and list(book["why"]) == ["objectif"]               # l'objectif attend la bougie suivante
-
-
-def test_trailing_distance_only_moves_in_favour():
-    b = bars([(100, 100, 100, 100), (100, 110, 100, 110), (110, 111, 107, 108), (108, 109, 104, 105), (105, 105, 105, 105)])
-    book = traders.play(b, {"buy_close": flag(5, 0), "trail_dist": np.full(5, 5.0)})
-    # après la bougie 1 le meilleur cours est 110 : stop à 105 ; la bougie 2 monte à 111 sans y toucher : stop à 106, touché en bougie 3
-    assert list(book["exit"]) == [3] and list(book["price_out"]) == [106.0]
 
 
 def test_signal_exit_then_reentry_on_the_same_close():
@@ -290,10 +283,10 @@ def test_confirmed_lines_are_replayed_on_markets_never_looked_at():
     base = {"technique": "t", "nom": "Technique", "variante": "origine", "contexte": "tout", "trades": 100, "brut_pct": 0.3,
             "cout_pct": 0.01, "sel_net": 0.2, "sel_t": 3.5, "ctl_net": 0.2, "ctl_t": 2.5, "sel_an": 5.0, "ctl_an": 5.0, "edge_t": 2.5,
             "jugee": True, "retenue": True, "confirmee": True, "mieux": True, "ctl_days": 40, "doublon": False, "passe": True,
-            "ctl_edge_t": 2.5, "stop_bougie": 0.0}
+            "ctl_edge_t": 2.5, "stop_bougie": 0.0, "fixe": True, "hasard_ctl": 0.0}
     table = pd.DataFrame([{**base, "source": "jour", "portee": "marche", "lot": "BTCUSD"},
                           {**base, "source": "ailleurs", "portee": "classe", "lot": "CRYPTOCURRENCIES", "sel_net": -0.1, "ctl_net": -0.2,
-                           "retenue": False, "confirmee": False, "passe": False},
+                           "fixe": False, "retenue": False, "confirmee": False, "passe": False},
                           {**base, "source": "jour", "portee": "classe", "lot": "CURRENCIES"}])
     text = "\n".join(traders.replication(table))
     assert "BTCUSD : rejouée sur crypto hors univers" in text and "perd, mangée par les frais" in text    # une ligne d'un marché : sa classe
@@ -411,3 +404,26 @@ def test_a_line_is_replayed_on_fabricated_markets_and_dropped_when_chance_does_a
     session = dataclasses.replace(b, tend=b.tend - 600)
     table, _ = traders.run("jour", {"X": session}, [technique], cut, progress=lambda *_: None, worlds=8)
     assert table["fixe"].any() and table["hasard"].isna().all()
+
+
+def test_a_market_the_broker_does_not_return_keeps_its_class(tmp_path, monkeypatch):
+    class Client:
+        def market(self, epic):
+            if epic != "SOLUSD":
+                raise ConnectionError("réseau coupé")
+            return {"instrument": {"type": "CRYPTOCURRENCIES"}}
+
+        def candles(self, *args, **options):
+            return pd.DataFrame({"open": [1.0], "high": [1.0], "low": [1.0], "close": [1.0], "spread": [0.1]}, index=pd.date_range("2026-01-01", periods=1, tz="UTC"))
+
+    monkeypatch.setattr(traders, "client_from_env", Client)
+    (tmp_path / "classes.json").write_text('{"AAPL": "SHARES"}', encoding="utf-8")
+    traders.fetch_extra(tmp_path)
+    assert traders.read_json(tmp_path / "classes.json") == {"AAPL": "SHARES", "SOLUSD": "CRYPTOCURRENCIES"}
+
+
+def test_the_ruleless_buyer_compounds_what_he_holds():
+    close = 100 * 1.003 ** np.arange(1, 401)
+    b = bars([(x / 1.003, x, x / 1.003, x) for x in close])
+    book = traders.play(b, {"buy_close": flag(400, 0), "max_bars": 200})     # +0,3 % par jour, 199 jours et plus : la même hausse pour lui
+    assert np.isclose(traders.bench(b, 10 ** 9, book)[0], book["gross"][0])

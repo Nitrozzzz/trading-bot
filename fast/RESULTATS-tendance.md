@@ -6,42 +6,42 @@ Règle fixée à l'avance, la même pour tous les marchés : tendance mesurée s
 
 ## Indices, matières premières et devises
 
-15 marchés, du 03/12/2015 au 07/12/2026.
+15 marchés, du 03/12/2015 au 04/12/2026.
 
 | Règle | Frais | Par an | Total | Volatilité | Pire baisse | Années perdantes | Pire année | Depuis 2024 | t | Capital engagé | Rotation par an |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Tendance, achat et vente | sans frais de nuit | +0,7 % | +7,9 % | 3,9 % | -8,0 % | 6 sur 12 | -1,6 % | +4,9 % | 0,6 | 44 % | 729 % |
-| Tendance, achat et vente | avec frais de nuit | -1,3 % | -14,3 % | 3,9 % | -18,0 % | 8 sur 12 | -3,3 % | -2,4 % | -1,1 | 44 % | 729 % |
-| Tendance, achat seul | sans frais de nuit | +1,7 % | +21,5 % | 3,1 % | -8,1 % | 5 sur 12 | -3,1 % | +10,0 % | 1,9 | 32 % | 467 % |
-| Tendance, achat seul | avec frais de nuit | -0,2 % | -2,0 % | 3,1 % | -11,5 % | 6 sur 12 | -4,8 % | +2,7 % | -0,1 | 32 % | 467 % |
-| Tout garder, même taille | sans frais de nuit | +4,0 % | +56,5 % | 5,9 % | -14,8 % | 4 sur 12 | -5,2 % | +21,2 % | 2,3 | 67 % | 98 % |
-| Tout garder, même taille | avec frais de nuit | +0,4 % | +4,8 % | 5,9 % | -21,1 % | 5 sur 12 | -9,2 % | +8,9 % | 0,3 | 67 % | 98 % |
+| Tendance, achat et vente | sans frais de nuit | +0,7 % | +7,5 % | 3,9 % | -8,1 % | 6 sur 12 | -1,6 % | +4,7 % | 0,6 | 44 % | 753 % |
+| Tendance, achat et vente | avec frais de nuit | -1,4 % | -13,9 % | 3,9 % | -17,6 % | 8 sur 12 | -3,2 % | -2,4 % | -1,1 | 44 % | 753 % |
+| Tendance, achat seul | sans frais de nuit | +1,8 % | +21,3 % | 3,1 % | -8,1 % | 5 sur 12 | -3,1 % | +10,0 % | 1,9 | 32 % | 482 % |
+| Tendance, achat seul | avec frais de nuit | -0,1 % | -1,5 % | 3,1 % | -11,4 % | 6 sur 12 | -4,7 % | +2,8 % | -0,1 | 32 % | 482 % |
+| Tout garder, même taille | sans frais de nuit | +4,2 % | +56,7 % | 5,9 % | -14,8 % | 4 sur 12 | -5,2 % | +21,4 % | 2,3 | 67 % | 101 % |
+| Tout garder, même taille | avec frais de nuit | +0,6 % | +6,3 % | 5,9 % | -20,9 % | 5 sur 12 | -9,1 % | +9,4 % | 0,4 | 67 % | 101 % |
 
 ## Actions (choisies aujourd'hui pour leur volatilité)
 
-8 marchés, du 16/12/2015 au 07/12/2026.
+8 marchés, du 16/12/2015 au 04/12/2026.
 
 | Règle | Frais | Par an | Total | Volatilité | Pire baisse | Années perdantes | Pire année | Depuis 2024 | t | Capital engagé | Rotation par an |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Tendance, achat et vente | sans frais de nuit | +5,0 % | +71,8 % | 7,8 % | -9,0 % | 2 sur 12 | -5,2 % | +31,2 % | 2,2 | 14 % | 227 % |
-| Tendance, achat et vente | avec frais de nuit | +4,2 % | +57,9 % | 7,8 % | -10,1 % | 2 sur 12 | -6,0 % | +28,9 % | 1,9 | 14 % | 227 % |
-| Tendance, achat seul | sans frais de nuit | +6,7 % | +104,2 % | 7,6 % | -9,4 % | 2 sur 12 | -2,0 % | +33,3 % | 2,9 | 10 % | 141 % |
-| Tendance, achat seul | avec frais de nuit | +5,9 % | +87,6 % | 7,6 % | -9,5 % | 3 sur 12 | -2,3 % | +31,0 % | 2,6 | 10 % | 141 % |
-| Tout garder, même taille | sans frais de nuit | +10,8 % | +209,8 % | 10,1 % | -14,5 % | 2 sur 12 | -10,0 % | +41,6 % | 3,5 | 21 % | 51 % |
-| Tout garder, même taille | avec frais de nuit | +9,0 % | +156,7 % | 10,1 % | -14,7 % | 2 sur 12 | -11,0 % | +36,2 % | 3,0 | 21 % | 51 % |
+| Tendance, achat et vente | sans frais de nuit | +4,1 % | +54,9 % | 5,2 % | -11,5 % | 2 sur 12 | -5,4 % | +10,1 % | 2,6 | 13 % | 210 % |
+| Tendance, achat et vente | avec frais de nuit | +3,3 % | +42,5 % | 5,2 % | -12,6 % | 2 sur 12 | -6,1 % | +8,1 % | 2,1 | 13 % | 210 % |
+| Tendance, achat seul | sans frais de nuit | +5,3 % | +75,6 % | 4,7 % | -9,4 % | 2 sur 12 | -1,9 % | +11,7 % | 3,7 | 10 % | 137 % |
+| Tendance, achat seul | avec frais de nuit | +4,5 % | +61,6 % | 4,7 % | -9,5 % | 2 sur 12 | -2,3 % | +9,7 % | 3,2 | 10 % | 137 % |
+| Tout garder, même taille | sans frais de nuit | +10,0 % | +183,7 % | 8,0 % | -16,7 % | 2 sur 12 | -13,0 % | +20,4 % | 4,0 | 19 % | 46 % |
+| Tout garder, même taille | avec frais de nuit | +8,3 % | +140,0 % | 8,0 % | -17,8 % | 2 sur 12 | -14,0 % | +15,7 % | 3,4 | 19 % | 46 % |
 
 ## Crypto
 
-2 marchés, du 11/02/2016 au 07/12/2026.
+2 marchés, du 24/12/2018 au 04/12/2026.
 
 | Règle | Frais | Par an | Total | Volatilité | Pire baisse | Années perdantes | Pire année | Depuis 2024 | t | Capital engagé | Rotation par an |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Tendance, achat et vente | sans frais de nuit | +9,3 % | +170,1 % | 7,7 % | -14,1 % | 3 sur 11 | -2,5 % | +18,1 % | 4,0 | 11 % | 164 % |
-| Tendance, achat et vente | avec frais de nuit | +7,8 % | +132,7 % | 7,7 % | -14,8 % | 3 sur 11 | -4,3 % | +13,4 % | 3,4 | 11 % | 164 % |
-| Tendance, achat seul | sans frais de nuit | +8,6 % | +152,8 % | 6,4 % | -7,4 % | 3 sur 11 | -1,7 % | +10,1 % | 4,4 | 11 % | 99 % |
-| Tendance, achat seul | avec frais de nuit | +7,0 % | +113,8 % | 6,4 % | -8,1 % | 4 sur 11 | -3,7 % | +4,9 % | 3,7 | 11 % | 99 % |
-| Tout garder, même taille | sans frais de nuit | +9,6 % | +180,6 % | 10,4 % | -20,3 % | 4 sur 11 | -14,7 % | +0,7 % | 3,1 | 16 % | 41 % |
-| Tout garder, même taille | avec frais de nuit | +5,8 % | +87,4 % | 10,4 % | -24,9 % | 4 sur 11 | -17,1 % | -11,8 % | 2,0 | 16 % | 41 % |
+| Tendance, achat et vente | sans frais de nuit | +6,1 % | +60,2 % | 6,9 % | -8,7 % | 1 sur 9 | -1,3 % | +19,5 % | 2,5 | 11 % | 159 % |
+| Tendance, achat et vente | avec frais de nuit | +4,8 % | +45,4 % | 6,9 % | -9,2 % | 1 sur 9 | -1,8 % | +14,6 % | 2,0 | 11 % | 159 % |
+| Tendance, achat seul | sans frais de nuit | +6,2 % | +57,2 % | 5,6 % | -6,0 % | 1 sur 8 | -0,4 % | +9,1 % | 2,9 | 11 % | 91 % |
+| Tendance, achat seul | avec frais de nuit | +4,6 % | +40,6 % | 5,6 % | -7,0 % | 3 sur 8 | -1,4 % | +3,9 % | 2,2 | 11 % | 91 % |
+| Tout garder, même taille | sans frais de nuit | +7,5 % | +77,9 % | 10,4 % | -19,3 % | 4 sur 9 | -12,9 % | +1,0 % | 2,1 | 17 % | 38 % |
+| Tout garder, même taille | avec frais de nuit | +3,6 % | +32,0 % | 10,4 % | -24,1 % | 4 sur 9 | -16,7 % | -11,2 % | 1,1 | 17 % | 38 % |
 
 ## Limites
 

@@ -23,7 +23,7 @@ import pandas as pd
 from . import rules
 from .backtest import max_drawdown, num, pct, simulate, trades
 from .capital import client_from_env
-from .files import publish, read_bars, save_bars, write_json
+from .files import publish, read_bars, read_json, save_bars, write_json
 
 DATA_DIR = Path(__file__).resolve().parent / "data" / "univers"
 OUT = Path(__file__).resolve().parent / "RESULTATS-univers.md"
@@ -68,8 +68,8 @@ def minutes(clock: str) -> int:
     return int(clock[:2]) * 60 + int(clock[3:])
 
 
-def discover(client, out: Path) -> dict:
-    """Règles de chaque marché, écrites dans marches.json."""
+def discover(client, out: Path) -> None:
+    """Règles de chaque marché, mises à jour dans marches.json. Un marché qui ne répond pas garde ses anciennes règles."""
     found = {}
     for epic, name, *_ in UNIVERSE:
         try:
@@ -98,8 +98,7 @@ def discover(client, out: Path) -> dict:
         }
         found[epic] = row
         print(f"{epic}: {json.dumps(row, ensure_ascii=False)}")
-    write_json(out / "marches.json", found)
-    return found
+    write_json(out / "marches.json", {**read_json(out / "marches.json"), **found})
 
 
 def session_only(frame: pd.DataFrame, zone: str, first: str, last: str) -> pd.DataFrame:
@@ -109,9 +108,9 @@ def session_only(frame: pd.DataFrame, zone: str, first: str, last: str) -> pd.Da
 
 
 def fetch(client, out: Path, now: pd.Timestamp, days: int = 1100, only: list[str] | None = None) -> int:
-    """Bougies de 30 minutes de la séance de chaque marché. Rend le nombre d'échecs."""
-    return sum(save_bars(out / f"{epic}.csv", lambda: session_only(client.candles(epic, "MINUTE_30", now - pd.Timedelta(days=days), now), zone, first, last))
-               for epic, _, _, zone, first, last in UNIVERSE if not only or epic in only)
+    """Bougies de 30 minutes de la séance de chaque marché, sauf ceux que fast/scan.py lit jour et nuit. Rend le nombre d'échecs."""
+    return sum(save_bars(path_of(epic, out), lambda: session_only(client.candles(epic, "MINUTE_30", now - pd.Timedelta(days=days), now), zone, first, last))
+               for epic, _, _, zone, first, last in UNIVERSE if (not only or epic in only) and path_of(epic, out).suffix == ".csv")
 
 
 def fetch_daily(client, out: Path, now: pd.Timestamp, years: int = 12, only: list[str] | None = None) -> int:
@@ -120,9 +119,15 @@ def fetch_daily(client, out: Path, now: pd.Timestamp, years: int = 12, only: lis
                for epic, *_ in UNIVERSE if not only or epic in only)
 
 
+def path_of(epic: str, data_dir: Path = DATA_DIR) -> Path:
+    """Bougies de 30 minutes d'un marché : jour et nuit dans tour/ (fast/scan.py) s'il y est, sinon sa seule séance."""
+    full = data_dir.parent / "tour" / f"{epic}.csv.gz"
+    return full if full.exists() else data_dir / f"{epic}.csv"
+
+
 def load(epic: str, data_dir: Path = DATA_DIR) -> pd.DataFrame:
     _, _, _, zone, first, last = BY_EPIC[epic]
-    return read_bars(data_dir / f"{epic}.csv").tz_convert(zone).between_time(first, last)
+    return read_bars(path_of(epic, data_dir)).tz_convert(zone).between_time(first, last)
 
 
 def evaluate(bars: pd.DataFrame, lookback: int = 14) -> dict:
@@ -133,10 +138,7 @@ def evaluate(bars: pd.DataFrame, lookback: int = 14) -> dict:
     per_trade = trades(close, position)
     days = pd.Series(bars.index.date, index=bars.index)
     row = {"spread": spread, "trades": int(len(per_trade)), "avg_trade": float(per_trade.mean()) if len(per_trade) else 0.0,
-           "win_rate": float((per_trade > 0).mean()) if len(per_trade) else 0.0,
-           "start": bars.index[0], "end": bars.index[-1], "sessions": int(days.nunique()),
-           "hold": float(close.iloc[-1] / close.iloc[0] - 1),
-           "in_market": float((position != 0).groupby(days).any().mean())}
+           "sessions": int(days.nunique()), "hold": float(close.iloc[-1] / close.iloc[0] - 1)}
     first_open = bars["open"].groupby(days).first()
     row["day_range"] = float(((bars["high"].groupby(days).max() - bars["low"].groupby(days).min()) / first_open).median())
     for label, cost in (("gross", 0.0), ("net", spread), ("net2", 2 * spread)):
@@ -153,7 +155,6 @@ def evaluate(bars: pd.DataFrame, lookback: int = 14) -> dict:
             row["second_half"] = float((1 + daily.iloc[half:]).prod() - 1)
             years = max((bars.index[-1] - bars.index[0]).total_seconds() / (365.25 * 86400), 1e-9)
             row["per_year"] = float((1 + row["net"]) ** (1 / years) - 1)
-            row["best_day"] = float(daily.max())
     return row
 
 
@@ -173,7 +174,7 @@ def basket(rows: list[dict]) -> dict | None:
 def run(data_dir: Path = DATA_DIR) -> list[dict]:
     results = []
     for epic, name, kind, *_ in UNIVERSE:
-        if not (data_dir / f"{epic}.csv").exists():
+        if not path_of(epic, data_dir).exists():
             continue
         bars = load(epic, data_dir)
         if bars["close"].groupby(bars.index.date).ngroups < 60:
@@ -244,17 +245,11 @@ def main() -> int:
         publish(OUT, to_markdown(run(data_dir)))
         return 0
     client = client_from_env()
-    if args.mode == "markets":
-        discover(client, data_dir)
-        return 0
-    only = [e for e in args.only.split(",") if e]
-    if args.mode == "daily":
-        discover(client, data_dir)
-        fetch_daily(client, data_dir, pd.Timestamp.now(tz="UTC").floor("h"), only=only or None)
-        return 0
     discover(client, data_dir)
-    fetch(client, data_dir, pd.Timestamp.now(tz="UTC").floor("h"), only=only or None)
-    return 0
+    if args.mode == "markets":
+        return 0
+    read = fetch_daily if args.mode == "daily" else fetch
+    return int(read(client, data_dir, pd.Timestamp.now(tz="UTC").floor("h"), only=[e for e in args.only.split(",") if e]) > 0)
 
 
 if __name__ == "__main__":

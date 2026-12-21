@@ -1,6 +1,6 @@
 angle,idee,sens,classe,famille,fenetre,seuil,tenue,moment,brut_pct,cout_pct,sel_trades,sel_days,sel_net,sel_t,ctl_trades,ctl_days,ctl_net,ctl_t,jugee,retenue,confirmee
-horloge,mouvement 30 min x3 tenu 8 h soir,suivre,SHARES,mouvement,30,3,480,soir,0.8671,0.1768,141,84,1.6745,3.658,73,45,-1.2526,-2.0532,True,True,False
-horloge,mouvement 1 h x4 tenu 8 h apres-midi,suivre,CRYPTOCURRENCIES,mouvement,60,4,480,apres-midi,0.7007,0.0927,125,92,0.889,3.371,77,49,0.0835,0.2249,True,True,False
-horloge,mouvement 1 h x4 tenu 4 h soir,suivre,TOUTES,mouvement,60,4,240,soir,0.3791,0.0809,302,153,0.5548,3.4373,133,61,-0.3157,-0.9751,True,True,False
-horloge,mouvement 1 h x4 tenu 4 h soir,suivre,SHARES,mouvement,60,4,240,soir,1.347,0.1702,62,39,1.6546,3.383,20,15,-0.3396,-0.1973,True,True,False
-horloge,mouvement 1 h x4 tenu 8 h soir,suivre,SHARES,mouvement,60,4,480,soir,1.3703,0.1757,62,39,1.749,3.2226,20,15,-0.5758,-0.3341,True,True,False
+horloge,mouvement 30 min x3 tenu 8 h soir,suivre,SHARES,mouvement,30,3,480,soir,0.8671,0.1768,141,84,1.6745,3.5116,73,45,-1.2526,-1.9951,True,True,False
+horloge,mouvement 1 h x4 tenu 8 h apres-midi,suivre,CRYPTOCURRENCIES,mouvement,60,4,480,apres-midi,0.7007,0.0927,125,92,0.889,3.2634,77,49,0.0835,0.2236,True,True,False
+horloge,mouvement 1 h x4 tenu 4 h soir,suivre,TOUTES,mouvement,60,4,240,soir,0.3791,0.0809,302,153,0.5545,3.3666,133,61,-0.316,-0.9678,True,True,False
+horloge,mouvement 1 h x4 tenu 4 h soir,suivre,SHARES,mouvement,60,4,240,soir,1.347,0.1702,62,39,1.6546,3.1423,20,15,-0.3396,-0.1937,True,True,False
+horloge,mouvement 1 h x4 tenu 8 h soir,suivre,SHARES,mouvement,60,4,480,soir,1.3703,0.1757,62,39,1.749,3.0103,20,15,-0.5758,-0.3276,True,True,False

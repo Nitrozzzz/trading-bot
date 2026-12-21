@@ -36,8 +36,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import explore, scan, universe
-from .files import minute_files, minutes_of, publish, read_bars, read_json
+from . import explore
+from .files import minutes_of, publish
 
 PARIS = explore.PARIS
 ROOT = explore.ROOT
@@ -50,7 +50,7 @@ MIN_MOVE_SPREADS = 3   # comme en direct : un mouvement doit valoir trois fois l
 SWAP_MINUTE = 22 * 60  # heure (UTC) où le courtier compte le financement d'une nuit
 # Financement d'une nuit, en % de la position : (achat, vente). Relevé le 7 décembre 2026 sur les marchés du
 # tour (fast/data/univers/marches.json), arrondi au plus cher de chaque classe ; une nuit reçue compte zéro.
-NIGHT = {"INDICES": (-0.022, 0.0), "COMMODITIES": (-0.015, -0.011), "CURRENCIES": (-0.008, -0.012),
+NIGHT = {"INDICES": (-0.022, -0.004), "COMMODITIES": (-0.015, -0.011), "CURRENCIES": (-0.008, -0.012),
          "CRYPTOCURRENCIES": (-0.062, 0.0), "SHARES": (-0.022, 0.0)}
 SESSIONS = {"nuit": (22, 8), "matin": (8, 14), "apres-midi": (14, 18), "soir": (18, 22)}   # heure de Paris
 ANGLES = {"reaction": "Réaction", "patience": "Patience", "horloge": "Horloge", "liens": "Liens", "jours": "Jours"}
@@ -172,10 +172,11 @@ def unusual(ret: np.ndarray, memory: int, warmup: int) -> np.ndarray:
 
 def spaced(entries: np.ndarray, exits: np.ndarray) -> np.ndarray:
     """Une position à la fois : parmi les signaux (triés), ceux qui arrivent quand la précédente est sortie."""
-    keep, i, n = [], 0, len(entries)
-    while i < n:
+    after = np.maximum(np.searchsorted(entries, exits), np.arange(len(entries)) + 1).tolist()   # le premier signal jouable ensuite
+    keep, i = [], 0
+    while i < len(after):
         keep.append(i)
-        i = max(i + 1, int(np.searchsorted(entries, exits[i], side="left")))
+        i = after[i]
     return np.array(keep, dtype=np.int64)
 
 
@@ -201,7 +202,7 @@ def trades(board: Board, epic: str, at: np.ndarray, way: np.ndarray, hold: int) 
     chosen = spaced(at, out)
     at, way, out = at[chosen], way[chosen], out[chosen]
     mid, spread = board.mid[epic], board.spread[epic]
-    return {"minute": board.minute[at], "gross": way * (mid[out] / mid[at] - 1), "way": way,
+    return {"minute": board.minute[at], "out": board.minute[out], "gross": way * (mid[out] / mid[at] - 1), "way": way,
             "cost": (spread[at] + spread[out] * mid[out] / mid[at]) / 2,
             "nights": nights(board.minute[at], board.minute[out]), "kind": np.full(len(at), board.kinds[epic])}
 
@@ -214,13 +215,16 @@ def join(parts: list[dict]) -> dict | None:
 
 
 def net(book: dict, side: int = 1) -> np.ndarray:
-    """Résultat net de chaque trade pour un sens de l'idée : +1 suit le signal, -1 le prend à contre-pied."""
-    actual = side * book["way"]
-    rate = np.zeros(len(actual))
-    for kind, (long_rate, short_rate) in NIGHT.items():
-        mine = book["kind"] == kind
-        rate[mine] = np.where(actual[mine] > 0, long_rate, short_rate) / 100
-    return side * book["gross"] - book["cost"] + rate * book["nights"]
+    """Résultat net de chaque trade pour un sens de l'idée : +1 suit le signal, -1 le prend à contre-pied. Une paire
+    (`legs`) paie les nuits de ses deux jambes, l'une achetée, l'autre vendue, chacune pour la moitié de l'argent engagé."""
+    legs, held = book.get("legs", [book]), 0.0
+    for leg in legs:
+        rate = np.zeros(len(leg["way"]))
+        for kind, rates in NIGHT.items():
+            mine = leg["kind"] == kind
+            rate[mine] = np.where(side * leg["way"][mine] > 0, *rates) / 100
+        held = held + rate * leg["nights"] / len(legs)
+    return side * book["gross"] - book["cost"] + held
 
 
 def block(hold_minutes: int) -> int:
@@ -242,6 +246,10 @@ def tally(minute: np.ndarray, values: np.ndarray, width: int) -> dict:
     blocks = len(drift)
     if blocks > 2 and drift.any():
         t = mean * len(values) / math.sqrt(float(drift @ drift) * blocks / (blocks - 1))
+        # peu de blocs : le t d'un tirage sans rien à trouver s'étale plus que la loi normale sur laquelle les barres sont
+        # posées ; on le ramène à la valeur normale aussi rare (formule de Wallace)
+        free = blocks - 1
+        t = math.copysign((8 * free + 1) / (8 * free + 3) * math.sqrt(free * math.log1p(t * t / free)), t)
     return {"trades": len(values), "days": blocks, "net": mean * 100, "t": t}
 
 
@@ -256,13 +264,14 @@ def rows(angle: str, name: str, book: dict | None, control_from: int, hold: int,
     if book is None:
         return []
     out = []
+    whole = (book["minute"] >= control_from) | (book["out"] <= control_from)   # à cheval sur la coupure, un trade lirait des cours du contrôle
     for side in sides:
         result = net(book, side)
         for kind in [None, *sorted(set(book["kind"]))]:
             mine = np.ones(len(result), dtype=bool) if kind is None else book["kind"] == kind
             if kind is not None and mine.all():
                 continue   # une seule classe : la ligne « toutes » dit déjà tout
-            stats = measure(book["minute"][mine], result[mine], control_from, block(hold))
+            stats = measure(book["minute"][mine & whole], result[mine & whole], control_from, block(hold))
             out.append({"angle": angle, "idee": name, "sens": "suivre" if side > 0 else "contre", "classe": kind or "TOUTES",
                         **params, "brut_pct": float((side * book["gross"][mine]).mean() * 100),
                         "cout_pct": float(book["cost"][mine].mean() * 100), **stats})
@@ -390,10 +399,9 @@ def pair_angle(board: Board, grid: dict, control_from: int) -> list[dict]:
                     both = np.intersect1d(legs[0]["minute"], legs[1]["minute"])
                     if not len(both):
                         continue
-                    a, b = (np.searchsorted(leg["minute"], both) for leg in legs)
-                    book = {"minute": both, "way": np.ones(len(both)), "kind": np.full(len(both), board.kinds[first]),
-                            "gross": (legs[0]["gross"][a] + legs[1]["gross"][b]) / 2, "cost": (legs[0]["cost"][a] + legs[1]["cost"][b]) / 2,
-                            "nights": legs[0]["nights"][a]}
+                    a, b = legs = [{k: v[np.searchsorted(leg["minute"], both)] for k, v in leg.items()} for leg in legs]
+                    book = {"minute": both, "out": np.maximum(a["out"], b["out"]), "kind": a["kind"], "legs": legs,
+                            "gross": (a["gross"] + b["gross"]) / 2, "cost": (a["cost"] + b["cost"]) / 2}
                     out += rows("liens", f"paire {first}/{second} {span(window)} x{z} tenu {span(hold)}", book, control_from,
                                 hold, famille="paire", fenetre=window, seuil=z, tenue=hold, moment=f"{first}/{second}")
     return out
@@ -437,43 +445,21 @@ def verdicts(table: pd.DataFrame) -> pd.DataFrame:
 
 # --- Cours -----------------------------------------------------------------------
 
-def market(frame: pd.DataFrame, kind: str, step: int = 0) -> dict:
-    """Un marché en tableaux : minutes (UTC) où le cours de clôture est connu, soit le début de la bougie plus sa durée
-    (0 : l'heure notée est déjà la bonne), cours milieu, écart achat-vente, classe d'actifs."""
-    return {"minute": minutes_of(frame.index) + step, "mid": frame["close"].to_numpy(float), "spread": frame["spread"].to_numpy(float), "kind": kind}
+def market(frame: pd.DataFrame, kind: str) -> dict:
+    """Un marché en tableaux : minutes (UTC) notées, cours milieu, écart achat-vente, classe d'actifs."""
+    return {"minute": minutes_of(frame.index), "mid": frame["close"].to_numpy(float), "spread": frame["spread"].to_numpy(float), "kind": kind}
 
 
 def ordered(frame: pd.DataFrame) -> pd.DataFrame:
     return frame[~frame.index.duplicated()].sort_index()
 
 
-def load_minutes(data_dir: Path) -> dict[str, dict]:
-    """Cours à la minute du rejeu (fast/replay.py, mode fetch)."""
-    markets = {epic: market(ordered(frame[(frame["close"] > 0) & (frame["spread"] >= 0)]), kind, 1) for epic, kind, frame in minute_files(data_dir)}
-    return {epic: m for epic, m in markets.items() if len(m["mid"])}
-
-
-def load_half_hours(root: Path = ROOT / "data") -> dict[str, dict]:
-    """Bougies de 30 minutes déjà dans le dépôt : toutes heures pour les marchés du tour, séance seule pour les autres."""
-    frames = {epic: (kind, scan.half_hours(epic, root / "tour", root / "univers")[0]) for epic, _, kind, *_ in universe.UNIVERSE}
-    return {epic: market(frame[frame["close"] > 0], universe.KINDS[kind], 30) for epic, (kind, frame) in frames.items() if frame is not None}
-
-
-def load_days(root: Path = ROOT / "data" / "univers") -> dict[str, dict]:
-    """Bougies journalières du dépôt. Les vieilles bougies n'ont pas d'écart coté : l'écart relevé le 7 décembre 2026
-    (marches.json) sert pour toute la période, ce qui flatte un peu les premières années."""
-    quoted = read_json(root / "marches.json")
-    markets = {}
-    for epic, _, kind, *_ in universe.UNIVERSE:
-        path = root / "jour" / f"{epic}.csv"
-        if not path.exists():
-            continue
-        frame = read_bars(path)
-        frame = ordered(frame[frame["close"] > 0])
-        now = quoted.get(epic) or {}
-        ratio = (now["achat"] - now["vente"]) / now["achat"] if now.get("achat") and now.get("vente") else 0.0
-        markets[epic] = market(frame.assign(spread=frame["close"] * ratio).set_axis(frame.index.normalize()), universe.KINDS[kind])
-    return markets
+def load(source: str, minute_dir: Path = ROOT / "data" / "replay") -> dict[str, dict]:
+    """Cours d'une source, lus et nettoyés comme dans fast/traders.py : une seule façon d'écarter les cours faux. Chaque
+    bougie est notée à l'heure où sa clôture est connue ; une bougie du jour garde sa date, sinon le vendredi tomberait un samedi."""
+    from . import traders   # importé ici : fast/traders.py importe ce module
+    bars = (traders.load_minutes(minute_dir) if source == "minute" else traders.load_half_hours() if source == "demi-heure" else traders.load_daily())
+    return {epic: {"minute": b.tmin if source == "jour" else b.tend, "mid": b.c, "spread": b.sp, "kind": b.kind} for epic, b in bars.items()}
 
 
 # --- Rapport ---------------------------------------------------------------------
@@ -549,7 +535,8 @@ def report(sections: list[str]) -> str:
     return "\n".join(intro + sections)
 
 
-SOURCES = {"minute": (1, "Cours à la minute"), "demi-heure": (30, "Bougies de 30 minutes"), "jour": (1440, "Bougies journalières")}
+SOURCES = {"minute": (1, "Cours à la minute", None), "demi-heure": (30, "Bougies de 30 minutes", pd.Timestamp("2026-01-01", tz="UTC")),   # même coupe que le tour des marchés
+           "jour": (1440, "Bougies journalières", pd.Timestamp("2023-01-01", tz="UTC"))}
 
 
 def main() -> int:
@@ -559,13 +546,8 @@ def main() -> int:
     args = parser.parse_args()
     TABLE_DIR.mkdir(parents=True, exist_ok=True)
     for source in [s.strip() for s in args.source.split(",") if s.strip()]:
-        step, title = SOURCES[source]
-        if source == "minute":
-            markets, cut = load_minutes(Path(args.data)), None
-        elif source == "demi-heure":
-            markets, cut = load_half_hours(), pd.Timestamp("2026-01-01", tz="UTC")   # même coupe que le tour des marchés
-        else:
-            markets, cut = load_days(), pd.Timestamp("2023-01-01", tz="UTC")
+        step, title, cut = SOURCES[source]
+        markets = load(source, Path(args.data))
         if not markets:
             print(f"{title} : aucun cours")
             continue

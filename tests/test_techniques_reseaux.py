@@ -291,7 +291,7 @@ def test_the_leader_breakout_sells_half_after_three_days_then_trails_under_the_a
     book = reseaux.leader(b)                                                  # jour 92 : achat stop au sommet de 141, stop un ATR dessous
     assert list(book["entry"]) == [92, 92] and list(book["price_in"]) == [141, 141]
     assert list(book["exit"]) == [95, 98] and list(book["price_out"]) == [155, 145]                 # moitié au 3e jour ; reste sous la moyenne 10 jours
-    assert np.allclose(book["gross"], [0.5 * (155 / 141 - 1), 0.5 * (145 / 141 - 1)]) and list(book["steps"]) == [2, 3.5]
+    assert np.allclose(book["gross"], [0.5 * (155 / 141 - 1), 0.5 * (145 / 141 - 1)])
     slow = reseaux.leader(b, ma=20)
     assert list(slow["exit"]) == [95, 99] and list(slow["price_out"]) == [155, 142]                 # la moyenne 20 jours cède un jour plus tard
     assert ind.sma(b.c, 10)[98] > 145 > ind.sma(b.c, 20)[98] and ind.sma(b.c, 20)[99] > 142
@@ -304,7 +304,7 @@ def test_the_leader_breakout_moves_the_stop_to_the_entry_price_and_respects_the_
     atr = ind.atr(b.h, b.l, b.c, 14)[91]
     hit = daily(story([(138.5, 146, 137, 145), (145, 150, 144, 149)]))        # le jour de l'entrée descend à plus d'un ATR sous 141
     book = reseaux.leader(hit)
-    assert list(book["exit"]) == [92] and np.allclose(book["price_out"], 141 - atr) and list(book["steps"]) == [1]
+    assert list(book["exit"]) == [92] and np.allclose(book["price_out"], 141 - atr)
     gap = daily(story([(143, 146, 142, 145), (139, 141, 138, 140), (140, 141, 139, 140)]))          # ouverture au-dessus du sommet, puis sous le stop
     book = reseaux.leader(gap)
     assert list(book["price_in"]) == [143] and list(book["price_out"]) == [139] and list(book["exit"]) == [93]

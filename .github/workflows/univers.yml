@@ -36,6 +36,8 @@ jobs:
       WORKERS: ${{ inputs.workers }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}   # la branche telle que le passage d'avant l'a laissée
       - uses: ./.github/actions/python
       # Marchés jamais regardés pendant la mise au point des techniques de traders : ils servent de contre-épreuve.
       - name: Marchés hors univers

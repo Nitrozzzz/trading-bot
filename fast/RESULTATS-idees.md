@@ -31,10 +31,10 @@ Les quatre règles du compte Règles, à taille fixe puis avec une taille qui ba
 
 | Marché | Règle | Variante | Poids moyen | Par an, 2024-2025 | t | Par an, 2026 | t | Pire baisse |
 |---|---|---|---:|---:|---:|---:|---:|---:|
-| US100 | zone de bruit | taille fixe | 1,00 | +9,8 % | +1,5 | +7,5 % | +0,9 | -6,2 % |
-| US100 | zone de bruit | taille selon la volatilité | 1,01 | +9,0 % | +1,5 | +7,7 % | +1,0 | -9,3 % |
-| DE40 | zone de bruit | taille fixe | 1,00 | +7,8 % | +1,8 | +4,7 % | +0,7 | -7,7 % |
-| DE40 | zone de bruit | taille selon la volatilité | 0,91 | +7,2 % | +1,9 | +5,6 % | +0,9 | -6,6 % |
+| US100 | zone de bruit | taille fixe | 1,00 | +9,4 % | +1,5 | +6,0 % | +0,7 | -6,9 % |
+| US100 | zone de bruit | taille selon la volatilité | 1,01 | +8,8 % | +1,5 | +5,8 % | +0,7 | -9,3 % |
+| DE40 | zone de bruit | taille fixe | 1,00 | +7,8 % | +1,8 | +4,6 % | +0,6 | -7,7 % |
+| DE40 | zone de bruit | taille selon la volatilité | 0,91 | +7,2 % | +1,9 | +5,5 % | +0,9 | -6,6 % |
 | GOLD | sens de l'ouverture | taille fixe | 1,00 | +14,4 % | +2,3 | +8,6 % | +0,6 | -10,7 % |
 | GOLD | sens de l'ouverture | taille selon la volatilité | 0,83 | +12,4 % | +2,2 | +3,6 % | +0,4 | -7,1 % |
 | USDJPY | cassure de la première demi-heure | taille fixe | 1,00 | +6,4 % | +1,6 | +3,9 % | +0,9 | -5,5 % |
@@ -46,35 +46,35 @@ La règle en place coupe la position dès que le cours rentre dans la zone de br
 
 | Marché | Sortie | Trades | Gagnants | Par an, 2024-2025 | t | Par an, 2026 | t | Écart avec la règle en place (t) | Pire jour | Jours à plus de 1 % de perte |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| DE40 | règle en place : coupe dès que le cours rentre dans la zone | 760 | 36 % | +7,8 % | +1,8 | +4,7 % | +0,7 | n. d. | -1,6 % | 5 |
-| DE40 | coupe après 2 bougies de suite dans la zone | 643 | 42 % | +8,6 % | +1,9 | +7,3 % | +1,0 | +0,9 | -1,6 % | 7 |
-| DE40 | coupe après 3 bougies de suite dans la zone | 598 | 42 % | +8,8 % | +1,9 | +4,4 % | +0,5 | +0,3 | -2,1 % | 9 |
-| DE40 | coupe si le cours est rentré de 10 % de la largeur de la zone | 638 | 37 % | +8,6 % | +2,0 | +6,7 % | +0,9 | +0,9 | -1,6 % | 4 |
-| DE40 | coupe si le cours est rentré de 25 % de la largeur de la zone | 556 | 43 % | +8,1 % | +1,7 | +8,9 % | +1,1 | +0,8 | -2,1 % | 5 |
-| DE40 | garde jusqu'à la fin de la séance | 513 | 52 % | +10,8 % | +2,0 | +8,6 % | +0,9 | +1,1 | -3,2 % | 19 |
-| US100 | règle en place : coupe dès que le cours rentre dans la zone | 577 | 41 % | +9,8 % | +1,5 | +7,5 % | +0,9 | n. d. | -1,6 % | 10 |
-| US100 | coupe après 2 bougies de suite dans la zone | 492 | 47 % | +9,3 % | +1,3 | +12,3 % | +1,4 | +0,6 | -1,8 % | 10 |
-| US100 | coupe après 3 bougies de suite dans la zone | 465 | 50 % | +8,6 % | +1,1 | +12,5 % | +1,4 | +0,3 | -2,2 % | 16 |
-| US100 | coupe si le cours est rentré de 10 % de la largeur de la zone | 493 | 43 % | +8,3 % | +1,3 | +8,0 % | +0,9 | -0,6 | -1,8 % | 11 |
-| US100 | coupe si le cours est rentré de 25 % de la largeur de la zone | 449 | 49 % | +8,9 % | +1,2 | +10,2 % | +1,1 | +0,1 | -2,0 % | 13 |
-| US100 | garde jusqu'à la fin de la séance | 427 | 56 % | +9,8 % | +1,2 | +12,8 % | +1,2 | +0,4 | -5,3 % | 23 |
+| DE40 | règle en place : coupe dès que le cours rentre dans la zone | 762 | 36 % | +7,8 % | +1,8 | +4,6 % | +0,6 | n. d. | -1,6 % | 5 |
+| DE40 | coupe après 2 bougies de suite dans la zone | 645 | 42 % | +8,6 % | +1,9 | +7,0 % | +0,9 | +0,9 | -1,6 % | 7 |
+| DE40 | coupe après 3 bougies de suite dans la zone | 600 | 42 % | +8,8 % | +1,9 | +4,0 % | +0,5 | +0,2 | -2,1 % | 9 |
+| DE40 | coupe si le cours est rentré de 10 % de la largeur de la zone | 640 | 37 % | +8,6 % | +2,0 | +6,3 % | +0,9 | +0,9 | -1,6 % | 4 |
+| DE40 | coupe si le cours est rentré de 25 % de la largeur de la zone | 557 | 43 % | +8,1 % | +1,7 | +8,6 % | +1,1 | +0,8 | -2,1 % | 5 |
+| DE40 | garde jusqu'à la fin de la séance | 514 | 52 % | +10,8 % | +2,0 | +8,3 % | +0,9 | +1,1 | -3,2 % | 19 |
+| US100 | règle en place : coupe dès que le cours rentre dans la zone | 585 | 40 % | +9,4 % | +1,5 | +6,0 % | +0,7 | n. d. | -1,6 % | 10 |
+| US100 | coupe après 2 bougies de suite dans la zone | 499 | 46 % | +9,1 % | +1,3 | +10,8 % | +1,2 | +0,7 | -1,8 % | 10 |
+| US100 | coupe après 3 bougies de suite dans la zone | 471 | 49 % | +8,4 % | +1,1 | +10,8 % | +1,2 | +0,3 | -2,2 % | 16 |
+| US100 | coupe si le cours est rentré de 10 % de la largeur de la zone | 499 | 42 % | +8,0 % | +1,2 | +6,5 % | +0,7 | -0,6 | -1,8 % | 11 |
+| US100 | coupe si le cours est rentré de 25 % de la largeur de la zone | 452 | 49 % | +9,1 % | +1,3 | +8,5 % | +0,9 | +0,2 | -2,0 % | 13 |
+| US100 | garde jusqu'à la fin de la séance | 429 | 55 % | +10,9 % | +1,3 | +10,9 % | +1,0 | +0,7 | -5,3 % | 22 |
 
 Gain de chaque année (somme des rendements, sans levier) :
 
 | Marché | Sortie | 2024 | 2025 | 2026 |
 |---|---|---:|---:|---:|
-| DE40 | règle en place : coupe dès que le cours rentre dans la zone | +6,4 % | +9,3 % | +4,4 % |
-| DE40 | coupe après 2 bougies de suite dans la zone | +6,2 % | +11,0 % | +6,8 % |
-| DE40 | coupe après 3 bougies de suite dans la zone | +5,2 % | +12,3 % | +4,0 % |
-| DE40 | coupe si le cours est rentré de 10 % de la largeur de la zone | +5,7 % | +11,5 % | +6,2 % |
-| DE40 | coupe si le cours est rentré de 25 % de la largeur de la zone | +6,3 % | +9,8 % | +8,2 % |
-| DE40 | garde jusqu'à la fin de la séance | +9,8 % | +11,7 % | +8,0 % |
-| US100 | règle en place : coupe dès que le cours rentre dans la zone | +9,0 % | +10,4 % | +7,0 % |
-| US100 | coupe après 2 bougies de suite dans la zone | +8,6 % | +10,0 % | +11,4 % |
-| US100 | coupe après 3 bougies de suite dans la zone | +9,8 % | +7,3 % | +11,6 % |
-| US100 | coupe si le cours est rentré de 10 % de la largeur de la zone | +8,7 % | +7,8 % | +7,4 % |
-| US100 | coupe si le cours est rentré de 25 % de la largeur de la zone | +11,3 % | +6,5 % | +9,5 % |
-| US100 | garde jusqu'à la fin de la séance | +10,3 % | +9,4 % | +11,9 % |
+| DE40 | règle en place : coupe dès que le cours rentre dans la zone | +6,4 % | +9,3 % | +4,3 % |
+| DE40 | coupe après 2 bougies de suite dans la zone | +6,2 % | +11,0 % | +6,5 % |
+| DE40 | coupe après 3 bougies de suite dans la zone | +5,2 % | +12,3 % | +3,7 % |
+| DE40 | coupe si le cours est rentré de 10 % de la largeur de la zone | +5,7 % | +11,5 % | +5,9 % |
+| DE40 | coupe si le cours est rentré de 25 % de la largeur de la zone | +6,3 % | +9,8 % | +8,0 % |
+| DE40 | garde jusqu'à la fin de la séance | +9,8 % | +11,7 % | +7,7 % |
+| US100 | règle en place : coupe dès que le cours rentre dans la zone | +8,4 % | +10,5 % | +5,6 % |
+| US100 | coupe après 2 bougies de suite dans la zone | +8,0 % | +10,3 % | +10,1 % |
+| US100 | coupe après 3 bougies de suite dans la zone | +9,6 % | +7,1 % | +10,0 % |
+| US100 | coupe si le cours est rentré de 10 % de la largeur de la zone | +8,2 % | +7,8 % | +6,1 % |
+| US100 | coupe si le cours est rentré de 25 % de la largeur de la zone | +11,1 % | +6,9 % | +7,9 % |
+| US100 | garde jusqu'à la fin de la séance | +10,7 % | +11,1 % | +10,1 % |
 
 Lecture : sur l'Allemagne 40, garder la position jusqu'à la fin de la séance fait mieux que la règle en place chacune des trois années, et couper après deux bougies aussi sur deux années sur trois. Mais aucun écart n'atteint un t de 2 : l'avantage n'est pas établi, il est seulement du bon côté. En échange, les mauvais jours sont plus gros (pire jour doublé). Sur l'US Tech 100, rien de net en 2024-2025, mieux en 2026. Le stop garanti du bot (2,5 %) et l'écart d'exécution ne sont pas dans ce calcul.
 
@@ -115,8 +115,8 @@ Les quatre règles du compte Règles, les jours d'annonce (les trois types réun
 
 | Marché | Règle | Jours d'annonce | Gain moyen ces jours-là | t | Gain moyen les autres jours | Écart (t) | Par an, tous les jours, 2024-2025 | 2026 | Par an sans les jours d'annonce, 2024-2025 | 2026 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| US100 | zone de bruit | 90 | +0,167 % | +2,7 | +0,017 % | +2,3 | +9,8 % | +7,5 % | +4,0 % | +3,7 % |
-| DE40 | zone de bruit | 91 | +0,061 % | +1,2 | +0,022 % | +0,7 | +7,8 % | +4,7 % | +4,0 % | +7,1 % |
+| US100 | zone de bruit | 90 | +0,165 % | +2,7 | +0,014 % | +2,3 | +9,4 % | +6,0 % | +3,7 % | +2,3 % |
+| DE40 | zone de bruit | 91 | +0,061 % | +1,2 | +0,022 % | +0,7 | +7,8 % | +4,6 % | +4,0 % | +7,0 % |
 | GOLD | sens de l'ouverture | 91 | -0,039 % | -0,4 | +0,060 % | -1,1 | +14,4 % | +8,6 % | +13,2 % | +14,9 % |
 | USDJPY | cassure de la première demi-heure | 93 | +0,054 % | +1,1 | +0,017 % | +0,7 | +6,4 % | +3,9 % | +4,2 % | +3,3 % |
 

@@ -1,5 +1,5 @@
 """La famille « nuit » : fenêtres à heure fixe (heure d'été comprise), condition de fin de séance, zone de bruit gardée
-la nuit, calendrier de la bourse de New York, panier des perdants de la nuit, écart du week-end, plage asiatique."""
+la nuit, panier des perdants de la nuit, écart du week-end, plage asiatique."""
 
 import dataclasses
 
@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 from fast import rules, traders
-from fast.techniques import calendrier, nuit
+from fast.techniques import nuit
 from tests.test_techniques import fake, market
 
 NY, LONDON, FRANKFURT = nuit.NY, nuit.LONDON, nuit.FRANKFURT
@@ -154,20 +154,7 @@ def test_the_end_of_session_exit_of_the_bot_can_be_carried_too():
     assert (held[1:] == rule[:-1]).all()
 
 
-# --- Bitcoin et calendrier de la bourse de New York ------------------------------------
-
-def test_the_nyse_calendar_is_coherent():
-    days = pd.DatetimeIndex(calendrier.NYSE.astype("datetime64[D]"))
-    days = days[days.year >= 2024]
-    assert days.is_monotonic_increasing and days.is_unique and (days.dayofweek < 5).all()
-    assert days.year.value_counts().sort_index().to_dict() == {2024: 10, 2025: 11, 2026: 10}   # 2025 : le deuil national du 9 janvier
-    for year in (2024, 2025, 2026):
-        mine = days[days.year == year]
-        thanksgiving = mine[mine.month == 11][0]
-        assert thanksgiving.dayofweek == 3 and 22 <= thanksgiving.day <= 28
-        assert {(d.month, d.dayofweek) for d in mine if d.month in (2, 5, 9)} == {(2, 0), (5, 0), (9, 0)}   # trois lundis
-        assert pd.Timestamp(year, 1, 1) in mine and pd.Timestamp(year, 12, 25) in mine and pd.Timestamp(year, 6, 19) in mine
-
+# --- Bitcoin ------------------------------------
 
 def test_bitcoin_is_bought_at_the_close_of_a_trading_day_and_sold_when_the_exchange_reopens():
     b = flat("BTCUSD", 30, "2026-11-09", "2026-12-02")                        # Thanksgiving : jeudi 26 novembre 2026
@@ -219,7 +206,7 @@ def test_night_losers_are_weighted_against_the_basket_average_and_closed_the_sam
         first, last = np.flatnonzero(b.first), np.flatnonzero(b.last)
         book = books[epic]
         assert list(book["entry"]) == [first[1], first[2]] and list(book["exit"]) == [last[1], last[2]]   # pas de veille le premier jour
-        assert book["way"][0] == np.sign(weights[epic]) and np.isclose(book["steps"][0], 13 * abs(weights[epic]))
+        assert book["way"][0] == np.sign(weights[epic])
         assert np.isclose(book["gross"][0], weights[epic] * (b.c[last[1]] / b.o[first[1]] - 1))
         assert (book["nights"] == 0).all()
     late = nuit.night_losers(feed, late=True)

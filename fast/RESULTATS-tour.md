@@ -14,7 +14,7 @@ Une règle est retenue si, sur 2024-2025 seulement, son gain net a un t d'au moi
 
 Combinaisons retenues : 1 sur 333. Sans frais et sans aucun avantage, le hasard seul en ferait passer environ 8 (2,3 % dépassent t = 2) ; les frais tirent tout vers le bas. Encore positives en 2026 : 1 sur 1.
 
-Repère : la moyenne des 333 combinaisons en 2026, retenues ou non, est de -14,3 %, et 23 % sont positives.
+Repère : la moyenne des 333 combinaisons en 2026, retenues ou non, est de -14,4 %, et 22 % sont positives.
 
 ## Juste sous la barre
 
@@ -22,25 +22,24 @@ Même filtre avec un t d'au moins 1,5 au lieu de 2. Ce seuil a été fixé aprè
 
 | Marché | Séance | Règle | Trades | Gain moyen par trade, avant frais | Spread payé | 2024-2025, par an | t | 2026 | t 2026 | 2026, spread doublé |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Allemagne 40 | Europe | Momentum (sortie de la zone de bruit) | 760 | +0,033 % | 0,007 % | +7,8 % | 1,8 | +4,4 % | 0,7 | +2,7 % |
+| Allemagne 40 | Europe | Momentum (sortie de la zone de bruit) | 762 | +0,033 % | 0,007 % | +7,8 % | 1,8 | +4,3 % | 0,6 | +2,6 % |
 | USD/JPY | Londres | Cassure de la première demi-heure | 759 | +0,029 % | 0,007 % | +6,4 % | 1,6 | +3,7 % | 0,9 | +1,8 % |
-| US Tech 100 | New York | Momentum (sortie de la zone de bruit) | 577 | +0,054 % | 0,008 % | +9,8 % | 1,5 | +7,0 % | 0,9 | +5,7 % |
 
 ## Tenues ensemble
 
-Les 4 règles ci-dessus (retenues et juste sous la barre), une position de 10 000 € chacune, sans rien réinvestir. Elles ne sont pas toutes en position en même temps.
+Les 3 règles ci-dessus (retenues et juste sous la barre), une position de 10 000 € chacune, sans rien réinvestir. Elles ne sont pas toutes en position en même temps.
 
 | Période | Gain | Par an | t | Pire baisse | Pire journée |
 | --- | --- | --- | --- | --- | --- |
-| 2024-2025 (a servi à choisir : flatteur par construction) | +7 652 € | +3 834 € | 3,5 | -1 136 € | -288 € |
-| 2026 (contrôle) | +2 304 € | +2 461 € | 1,2 | -971 € | -286 € |
+| 2024-2025 (a servi à choisir : flatteur par construction) | +5 705 € | +2 858 € | 3,3 | -893 € | -262 € |
+| 2026 (contrôle) | +1 597 € | +1 706 € | 1,0 | -1 057 € | -288 € |
 
 ## Par règle, tous marchés confondus
 
 | Règle | Combinaisons | Retenues | t médian 2024-2025 | Gain moyen 2024-2025, par an | Gain moyen 2026 | Positives en 2026 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Momentum (sortie de la zone de bruit) | 43 | 0 | -1,4 | -10,7 % | -8,2 % | 33 % |
-| Contre la sortie de la zone de bruit | 43 | 0 | -1,9 | -19,5 % | -17,4 % | 21 % |
+| Momentum (sortie de la zone de bruit) | 43 | 0 | -1,4 | -10,4 % | -8,3 % | 33 % |
+| Contre la sortie de la zone de bruit | 43 | 0 | -1,9 | -20,3 % | -17,6 % | 12 % |
 | Cassure de la première demi-heure | 43 | 0 | -1,2 | -14,0 % | -11,5 % | 21 % |
 | Sens de l'ouverture gardé toute la séance | 43 | 1 | -0,8 | -15,0 % | -9,8 % | 33 % |
 | Contre le sens de l'ouverture | 43 | 0 | -1,6 | -26,4 % | -24,1 % | 12 % |
@@ -53,11 +52,11 @@ Les 4 règles ci-dessus (retenues et juste sous la barre), une position de 10 00
 
 | Famille | Combinaisons | Retenues | Gain moyen 2024-2025, par an | Gain moyen 2026 | Positives en 2026 |
 | --- | --- | --- | --- | --- | --- |
-| Indices | 72 | 0 | -5,5 % | -4,0 % | 24 % |
-| Matières premières | 84 | 1 | -19,1 % | -18,0 % | 26 % |
+| Indices | 72 | 0 | -5,5 % | -4,0 % | 22 % |
+| Matières premières | 84 | 1 | -19,2 % | -18,1 % | 24 % |
 | Devises | 63 | 0 | -2,1 % | -2,3 % | 21 % |
-| Crypto | 42 | 0 | -39,8 % | -22,5 % | 19 % |
-| Actions | 72 | 0 | -29,2 % | -26,2 % | 22 % |
+| Crypto | 42 | 0 | -39,9 % | -22,7 % | 17 % |
+| Actions | 72 | 0 | -29,4 % | -26,3 % | 22 % |
 
 ## Limites
 

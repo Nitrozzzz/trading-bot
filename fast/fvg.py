@@ -1,9 +1,9 @@
 """La façon d'acheter montrée dans la vidéo @luxalgo envoyée par Ben le 12 décembre 2026, mise en règle et mesurée.
 
-    python -m fast.fvg             # cours à 30 minutes du dépôt (2024-2026)
+    python -m fast.fvg             # cours à 30 minutes du dépôt (2024-2026) : affiche le rapport, n'écrit rien
     python -m fast.fvg --minute    # ajoute les cours à la minute du rejeu (fast/data/replay) : bougies de 1, 5 et 15 minutes
 
-Écrit fast/RESULTATS-fvg.md et fast/data/fvg.csv. Aucune clé, aucun ordre.
+Avec --minute, écrit fast/RESULTATS-fvg.md et fast/data/fvg.csv. Aucune clé, aucun ordre.
 
 Ce que l'assistant de la vidéo trace avant d'acheter, traduit en règle :
   1. Les niveaux. Un creux est le plus bas de 7 bougies (3 de chaque côté), un sommet le plus haut. Les stops des
@@ -112,35 +112,34 @@ def play(o, h, l, c, sp, last, i: int, entry: float, stop: float, target: float)
     Rend None si l'ordre n'est pas servi : le cours atteint l'objectif sans repasser par l'entrée, la séance se
     termine (`last`), ou VALID bougies passent."""
     n = len(c)
-    half = sp / 2
     fill = -1
     for j in range(i + 1, min(i + VALID, n - 1) + 1):
-        if l[j] + half[j] <= entry:              # le prix vendeur touche la limite
+        if l[j] + sp[j] / 2 <= entry:              # le prix vendeur touche la limite
             fill = j
             break
-        if h[j] - half[j] >= target or last[j]:  # parti sans nous, ou fin de séance
+        if h[j] - sp[j] / 2 >= target or last[j]:  # parti sans nous, ou fin de séance
             return None
     if fill < 0:
         return None
-    gapped = o[fill] + half[fill] <= entry       # bougie ouverte sous la limite : servi à l'ouverture
-    paid = o[fill] + half[fill] if gapped else entry
+    gapped = o[fill] + sp[fill] / 2 <= entry       # bougie ouverte sous la limite : servi à l'ouverture
+    paid = o[fill] + sp[fill] / 2 if gapped else entry
     for j in range(fill, min(fill + HOLD, n - 1) + 1):
-        if l[j] - half[j] <= stop:
+        if l[j] - sp[j] / 2 <= stop:
             opened_past = j > fill or gapped     # bougie ouverte sous le stop : sorti à l'ouverture, pas au stop
-            return {"ouverture": fill, "fermeture": j, "entree": paid, "sortie": min(stop, o[j] - half[j]) if opened_past else stop,
+            return {"ouverture": fill, "fermeture": j, "entree": paid, "sortie": min(stop, o[j] - sp[j] / 2) if opened_past else stop,
                     "issue": "stop", "ecart": sp[fill]}
-        if j > fill and h[j] - half[j] >= target:   # pas d'objectif dans la bougie d'entrée : l'ordre des deux est inconnu
-            return {"ouverture": fill, "fermeture": j, "entree": paid, "sortie": max(target, o[j] - half[j]),
+        if j > fill and h[j] - sp[j] / 2 >= target:   # pas d'objectif dans la bougie d'entrée : l'ordre des deux est inconnu
+            return {"ouverture": fill, "fermeture": j, "entree": paid, "sortie": max(target, o[j] - sp[j] / 2),
                     "issue": "objectif", "ecart": sp[fill]}
         if last[j] or j == fill + HOLD or j == n - 1:
-            return {"ouverture": fill, "fermeture": j, "entree": paid, "sortie": c[j] - half[j], "issue": "durée", "ecart": sp[fill]}
+            return {"ouverture": fill, "fermeture": j, "entree": paid, "sortie": c[j] - sp[j] / 2, "issue": "durée", "ecart": sp[fill]}
     return None
 
 
 def prepare(bars: pd.DataFrame, step: int) -> dict:
     """Bougies en tableaux, avec les coupures : `joined` (trois bougies qui se suivent) et `last` (dernière avant une
     coupure de plus de deux heures, où tout est fermé)."""
-    stamps = bars.index.tz_convert("UTC") if bars.index.tz is not None else bars.index.tz_localize("UTC")
+    stamps = bars.index.tz_convert("UTC")
     minute = minutes_of(stamps)
     n = len(bars)
     joined = np.zeros(n, dtype=bool)
@@ -151,13 +150,22 @@ def prepare(bars: pd.DataFrame, step: int) -> dict:
     return {**data, "joined": joined, "last": last, "stamps": stamps}
 
 
+def line(stamps, side: str, done: dict, stop: float, target: float, risk: float, **more) -> dict:
+    """Un trade en une ligne de tableau : prix en positif (la vente est jouée sur des cours négatifs), gains en % du prix
+    d'entrée et en nombre de risques."""
+    gain, base = done["sortie"] - done["entree"], abs(done["entree"])
+    return {"ouverture_utc": stamps[done["ouverture"]], "fermeture_utc": stamps[done["fermeture"]], **more, "sens": side, "entree": base,
+            "stop": abs(stop), "objectif": abs(target), "sortie": abs(done["sortie"]), "issue": done["issue"], "ecart_pct": done["ecart"] / base * 100,
+            "resultat_pct": gain / base * 100, "brut_pct": (gain + done["ecart"]) / base * 100, "r": gain / risk}
+
+
 def trades_of(bars: pd.DataFrame, step: int, epic: str = "", kind: str = "", label: str = "") -> pd.DataFrame:
     """Tous les trades des trois variantes sur un marché, achats et ventes, une position à la fois par variante."""
     m = prepare(bars, step)
     o, h, l, c, sp, joined, last, stamps = (m[k] for k in ("open", "high", "low", "close", "spread", "joined", "last", "stamps"))
     sides = [("achat", (o, h, l, c)), ("vente", (-o, -l, -h, -c))]     # la vente : les mêmes cours, signe inversé
     found = sorted(((s["i"], side, s) for side, prices in sides for s in setups(*prices, sp, joined)), key=lambda x: x[0])
-    prices_of = dict(sides)
+    lists = {side: [x.tolist() for x in (*prices, sp, last)] for side, prices in sides}   # lire un nombre à la fois va bien plus vite dans une liste
     rows = []
     for name, need_sweep, goal in VARIANTS:
         busy = -1
@@ -168,17 +176,11 @@ def trades_of(bars: pd.DataFrame, step: int, epic: str = "", kind: str = "", lab
             target = s["sommet"] if goal == "sommet" else s["entree"] + FIXED_REWARD * risk
             if target != target:
                 continue
-            done = play(*prices_of[side], sp, last, i, s["entree"], s["stop"], target)
+            done = play(*lists[side], i, s["entree"], s["stop"], target)
             if done is None:
                 continue
             busy = done["fermeture"]
-            gain = done["sortie"] - done["entree"]
-            base = abs(done["entree"])
-            rows.append({"ouverture_utc": stamps[done["ouverture"]], "fermeture_utc": stamps[done["fermeture"]], "marche": epic,
-                         "classe": kind, "bougie": label, "idee": name, "sens": side, "entree": abs(done["entree"]),
-                         "stop": abs(s["stop"]), "objectif": abs(target), "sortie": abs(done["sortie"]), "issue": done["issue"],
-                         "ecart_pct": done["ecart"] / base * 100, "resultat_pct": gain / base * 100,
-                         "brut_pct": (gain + done["ecart"]) / base * 100, "r": gain / risk})
+            rows.append(line(stamps, side, done, s["stop"], target, risk, marche=epic, classe=kind, bougie=label, idee=name))
     return pd.DataFrame(rows)
 
 
@@ -327,7 +329,7 @@ def to_markdown(half: pd.DataFrame, minute: pd.DataFrame, check: list[dict], rev
         "# La façon d'acheter de la vidéo @luxalgo, mise en règle et mesurée",
         "",
         "Vidéo envoyée par Ben le 12 décembre 2026 : sur l'or en bougies d'une minute, l'assistant trace des niveaux puis un achat. "
-        "Ce fichier est écrit par `python -m fast.fvg`. Aucun ordre n'est passé.",
+        "Ce fichier est écrit par `python -m fast.fvg --minute`. Aucun ordre n'est passé.",
         "",
         "## La règle",
         "",
@@ -405,13 +407,22 @@ def load_markets(doc: str) -> tuple[dict, dict]:
     return half_hour_markets(), minute
 
 
+def finish(report: Path, text: str, table_path: Path, table: pd.DataFrame, minute: dict) -> int:
+    """Le rapport publié réunit les deux jeux de cours : sans les cours à la minute il est affiché, pas enregistré, sinon
+    il perdrait sa moitié (ces cours ne sont pas dans le dépôt)."""
+    if minute:
+        publish(report, text, table_path, table)
+    else:
+        print(text)
+    return 0
+
+
 def main() -> int:
     half_markets, minute_data = load_markets(__doc__)
     review = explore.load_config()["review"]
     half, minute = study(half_markets, [30]), study(minute_data, [1, 5, 15])
     text = to_markdown(half, minute, video_check(minute_data), review, {"half": len(half_markets), "minute": len(minute_data)}, video_order(minute_data))
-    publish(OUT, text, SUMMARY, summary({"30 min": half, "minute": minute}, ["idee", "bougie", "classe"], review))
-    return 0
+    return finish(OUT, text, SUMMARY, summary({"30 min": half, "minute": minute}, ["idee", "bougie", "classe"], review), minute_data)
 
 
 if __name__ == "__main__":

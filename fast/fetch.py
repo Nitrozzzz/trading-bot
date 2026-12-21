@@ -1,20 +1,19 @@
 """Télécharge des cours intraday réels pour le backtest des règles rapides.
 
 Sources gratuites et sans compte : Yahoo Finance pour les ETF américains,
-Bitvavo pour la crypto. Les fichiers vont dans fast/data/.
+Bitvavo pour la crypto. Les fichiers vont dans fast/data/. Les CFD sur indice
+viennent de fast/universe.py (fast/data/univers/).
 """
 
 from __future__ import annotations
 
 import argparse
-import os
 import time
 from pathlib import Path
 
 import pandas as pd
 import requests
 
-from .capital import ENV_KEYS, client_from_env
 from .files import read_bars, save_bars
 
 BITVAVO_URL = "https://api.bitvavo.com/v2"
@@ -26,10 +25,6 @@ YAHOO_SETS = [  # (symbole, intervalle, période maximale servie par Yahoo)
     ("QQQ", "1h", "730d"),
     ("SPY", "5m", "60d"),
     ("QQQ", "5m", "60d"),
-]
-CAPITAL_SETS = [  # (marché, nom du fichier, résolution, jours d'historique demandés)
-    ("US500", "US500_30m", "MINUTE_30", 1100),
-    ("US100", "US100_30m", "MINUTE_30", 1100),
 ]
 BITVAVO_SETS = [  # (marché, intervalle, jours d'historique)
     ("BTC-EUR", "1h", 1460),
@@ -103,17 +98,6 @@ def load(name: str, data_dir: Path = DATA_DIR) -> pd.DataFrame:
     return frame
 
 
-def fetch_capital(out: Path, now: pd.Timestamp) -> int:
-    """Historique des CFD sur indice via l'API de démonstration Capital.com.
-    Rend le nombre d'échecs. Sans clé dans l'environnement, ne fait rien."""
-    if not all(os.environ.get(k) for k in ENV_KEYS):
-        print("Capital.com : pas de clé démo dans les secrets, étape sautée")
-        return 0
-    client = client_from_env()
-    return sum(save_bars(out / f"{name}.csv", lambda: client.candles(epic, resolution, now - pd.Timedelta(days=days), now))
-               for epic, name, resolution, days in CAPITAL_SETS)
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default=str(DATA_DIR))
@@ -121,7 +105,6 @@ def main() -> int:
     now = pd.Timestamp.now(tz="UTC").floor("h")
     failures = sum(save_bars(out / f"{symbol}_{interval}.csv", lambda: yahoo_intraday(symbol, interval, period))
                    for symbol, interval, period in YAHOO_SETS)
-    failures += fetch_capital(out, now)
     failures += sum(save_bars(out / f"{market}_{interval}.csv", lambda: bitvavo_candles(market, interval, now - pd.Timedelta(days=days), now))
                     for market, interval, days in BITVAVO_SETS)
     return 1 if failures else 0

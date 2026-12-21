@@ -187,8 +187,8 @@ def evaluate(bars: pd.DataFrame, position: pd.Series, rates: tuple[float, float]
     changes = position.diff().abs().fillna(position.abs())
     daily = per_day(simulate(bars, position, 1.0, rates))
     doubled = per_day(simulate(bars, position, 2.0, rates))
-    if rates:   # tenue la nuit : le marché d'une clôture de journée à la suivante
-        market = per_day(close.pct_change().fillna(0.0))
+    if rates:   # tenue la nuit : le marché d'une bougie à la suivante, comme les gains de simulate()
+        market = per_day(close.pct_change().shift(-1).fillna(0.0))
     else:       # en séance : le marché de l'ouverture à la clôture de la séance
         market = close.groupby(close.index.date).last() / bars["open"].groupby(bars.index.date).first() - 1
         market.index = pd.to_datetime(market.index)

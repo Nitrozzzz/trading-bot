@@ -49,28 +49,28 @@ def test_fed_days_are_eight_a_year_on_wednesdays_but_for_known_exceptions():
 
 def test_new_york_holidays_follow_their_rules():
     where = {"nouvel an": (1, None, (1, 2)), "martin luther king": (1, 0, (15, 21)), "presidents day": (2, 0, (15, 21)),
-             "memorial day": (5, 0, (25, 31)), "juneteenth": (6, None, (19, 20)), "4 juillet": (7, None, (3, 5)),
+             "memorial day": (5, 0, (25, 31)), "juneteenth": (6, None, (18, 20)), "4 juillet": (7, None, (3, 5)),
              "fete du travail": (9, 0, (1, 7)), "thanksgiving": (11, 3, (22, 28)), "noel": (12, None, (24, 26))}
     for name, (month, weekday, (lo, hi)) in where.items():
         days = dates(cal.HOLIDAYS[name])
         years = [d.year for d in days]
-        expected = list(range(2022, 2027)) if name == "juneteenth" else [y for y in range(2014, 2027) if (name, y) != ("nouvel an", 2022)]
+        expected = list(range(2022, 2028)) if name == "juneteenth" else [y for y in range(2014, 2028) if (name, y) != ("nouvel an", 2022)]
         assert years == expected, name
         assert all(d.month == month and lo <= d.day <= hi and d.weekday() < 5 for d in days), name
         assert weekday is None or all(d.weekday() == weekday for d in days), name
-    assert dates(cal.HOLIDAYS["vendredi saint"]) == [easter(y) - dt.timedelta(2) for y in range(2014, 2027)]
-    assert all(d.weekday() == 1 and 2 <= d.day <= 8 and d.month == 11 for d in dates(cal.ELECTIONS)) and len(cal.ELECTIONS) == 13
-    per_year = {y: sum(d.year == y for d in dates(cal.NYSE)) for y in range(2014, 2027)}
-    assert per_year == {**dict.fromkeys(range(2014, 2022), 9), 2018: 10, 2022: 9, 2023: 10, 2024: 10, 2025: 11, 2026: 10}
-    assert len(cal.LISTS["source"]) == 9 * 13 - 1 + 13 and len(cal.LISTS["fermetures"]) == 9 * 13 - 1
-    assert len(cal.LISTS["petrole"]) == 8 * 13 - 1 + 5 and not np.isin(cal.HOLIDAYS["vendredi saint"], cal.LISTS["petrole"]).any()
+    assert dates(cal.HOLIDAYS["vendredi saint"]) == [easter(y) - dt.timedelta(2) for y in range(2014, 2028)]
+    assert all(d.weekday() == 1 and 2 <= d.day <= 8 and d.month == 11 for d in dates(cal.ELECTIONS)) and len(cal.ELECTIONS) == 14
+    per_year = {y: sum(d.year == y for d in dates(cal.NYSE)) for y in range(2014, 2028)}
+    assert per_year == {**dict.fromkeys(range(2014, 2022), 9), 2018: 10, 2022: 9, 2023: 10, 2024: 10, 2025: 11, 2026: 10, 2027: 10}
+    assert len(cal.LISTS["source"]) == 9 * 14 - 1 + 14 and len(cal.LISTS["fermetures"]) == 9 * 14 - 1
+    assert len(cal.LISTS["petrole"]) == 8 * 14 - 1 + 6 and not np.isin(cal.HOLIDAYS["vendredi saint"], cal.LISTS["petrole"]).any()
 
 
 def test_european_closures_are_weekdays_with_easter_every_year():
     for name, closed in (("XETRA", cal.XETRA), ("PARIS", cal.PARIS), ("LONDON", cal.LONDON)):
         days = dates(closed)
         assert all(d.weekday() < 5 for d in days) and len(set(days)) == len(days), name
-        for year in range(2014, 2027):
+        for year in range(2014, 2028):
             mine = [d for d in days if d.year == year]
             assert easter(year) - dt.timedelta(2) in mine and easter(year) + dt.timedelta(1) in mine, (name, year)
             assert 3 <= len(mine) <= 10, (name, year)
@@ -79,6 +79,12 @@ def test_european_closures_are_weekdays_with_easter_every_year():
     assert {"2020-05-08", "2022-06-02", "2022-06-03", "2022-09-19", "2023-05-08", "2021-12-28"} <= {str(d) for d in dates(cal.LONDON)}
     assert "2020-05-04" not in {str(d) for d in dates(cal.LONDON)}
     assert set(cal.CLOSED) == {*cal.INDICES, "OIL_CRUDE"}
+
+
+def test_days_after_the_last_written_announcement_are_unknown_not_quiet():
+    b = daily("2026-11-02", "2027-03-31")
+    late = lambda plan: [x for x in trades(b, plan) if x[1] >= "2027-01-01"]
+    assert not late(cal.fed_eve(b, control=True)) and not late(cal.fed_cycle(b)) and trades(b, cal.fed_eve(b, control=True))
 
 
 # --- Les règles ------------------------------------------------------------------------

@@ -20,17 +20,10 @@ jobs:
       - uses: ./.github/actions/python
       - name: Cours intraday
         if: ${{ inputs.fetch }}
-        env:
-          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
-          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
-          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
         run: python -m fast.fetch
       - name: Backtest des règles rapides
         shell: bash
-        run: |
-          if [ -f fast/backtest.py ]; then
-            python -m fast.backtest | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
+        run: python -m fast.backtest | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Enregistrer
         if: always()
         run: |

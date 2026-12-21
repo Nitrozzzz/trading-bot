@@ -126,7 +126,7 @@ def held(b: Bars, plan: dict, days: int = 0, bailout: bool = False) -> dict | No
     if not rows:
         return None
     entry, exit_, way, price_in, price_out, t_in, t_out = (np.array(x) for x in zip(*rows))
-    return book_of(b, entry, exit_, way, price_in, price_out, t_in, t_out, steps=exit_ - entry + 1)
+    return book_of(b, entry, exit_, way, price_in, price_out, t_in, t_out)
 
 
 def narrow(d: Bars, n: int = 1, look: int = 7) -> np.ndarray:

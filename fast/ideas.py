@@ -166,7 +166,6 @@ def macro_study() -> dict:
                       "moyen_autres": float(off.mean()) if len(off) else float("nan"),
                       "ecart_t": float((on.mean() - off.mean()) / spread) if spread == spread and spread > 0 else float("nan"),
                       "annonce_t": scan.t_stat(on),
-                      "annonce_sel": float(on[on.index < scan.CONTROL_FROM].mean()), "annonce_ctl": float(on[on.index >= scan.CONTROL_FROM].mean()),
                       "tous": scan.periods(daily), "sans": scan.periods(off)})
     return {"follow": follow, "avoid": avoid}
 
