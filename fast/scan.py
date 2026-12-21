@@ -15,8 +15,6 @@ sur des cours que la sélection n'a jamais vus. Lecture seule côté compte : au
 from __future__ import annotations
 
 import argparse
-import json
-import os
 from pathlib import Path
 
 import numpy as np
@@ -24,6 +22,8 @@ import pandas as pd
 
 from . import rules, universe
 from .backtest import num, pct, trades
+from .capital import client_from_env
+from .files import read_bars, read_json, save_bars
 from .universe import BY_EPIC, LONDON, NY, PARIS, UNIVERSE
 
 DATA_DIR = Path(__file__).resolve().parent / "data" / "tour"
@@ -159,11 +159,16 @@ def _clean(frame: pd.DataFrame) -> pd.DataFrame:
 
 def load_all_hours(epic: str, data_dir: Path = DATA_DIR) -> pd.DataFrame | None:
     path = data_dir / f"{epic}.csv.gz"
-    if not path.exists():
-        return None
-    frame = pd.read_csv(path, index_col=0)
-    frame.index = pd.to_datetime(frame.index, utc=True)
-    return _clean(frame)
+    return _clean(read_bars(path)) if path.exists() else None
+
+
+def half_hours(epic: str, data_dir: Path = DATA_DIR, session_dir: Path = universe.DATA_DIR) -> tuple[pd.DataFrame | None, bool]:
+    """Bougies de 30 minutes du dépôt, et si elles couvrent jour et nuit : c'est le cas des marchés du tour ; les autres
+    n'ont que leur séance, à l'heure locale. None si le marché n'y est pas."""
+    full = load_all_hours(epic, data_dir) if epic in ALL_HOURS else None
+    if full is not None:
+        return full, True
+    return (_clean(universe.load(epic, session_dir)) if (session_dir / f"{epic}.csv").exists() else None), False
 
 
 def clock(frame: pd.DataFrame) -> pd.DataFrame:
@@ -177,37 +182,22 @@ def frames(epic: str, data_dir: Path = DATA_DIR, session_dir: Path = universe.DA
     """Rend (séances, bougies des règles tenues la nuit) pour un marché. Chaque
     séance est un couple (nom, bougies à l'heure locale)."""
     _, _, _, zone, first, last = BY_EPIC[epic]
-    full = load_all_hours(epic, data_dir) if epic in ALL_HOURS else None
-    if full is None:
-        if not (session_dir / f"{epic}.csv").exists():
-            return [], None
-        home = _clean(universe.load(epic, session_dir))
-        return [(HOME[zone], home)], home
+    bars, all_day = half_hours(epic, data_dir, session_dir)
+    if bars is None:
+        return [], None
+    if not all_day:
+        return [(HOME[zone], bars)], bars
     plan = {**EXTRA, HOME[zone]: (zone, first, last)}
-    return [(label, full.tz_convert(z).between_time(a, b)) for label, (z, a, b) in plan.items()], clock(full)
+    return [(label, bars.tz_convert(z).between_time(a, b)) for label, (z, a, b) in plan.items()], clock(bars)
 
 
 def fetch(client, out: Path, now: pd.Timestamp, days: int = 1100, only: list[str] | None = None) -> int:
-    out.mkdir(parents=True, exist_ok=True)
-    failures = 0
-    for epic in ALL_HOURS:
-        if only and epic not in only:
-            continue
-        try:
-            frame = client.candles(epic, "MINUTE_30", now - pd.Timedelta(days=days), now)
-        except Exception as exc:
-            print(f"{epic}: échec ({exc})")
-            failures += 1
-            continue
-        client.misses = {}
-        if frame.empty:
-            print(f"{epic}: aucune donnée")
-            failures += 1
-            continue
-        frame.index = frame.index.strftime("%Y-%m-%d %H:%M")
-        frame.drop(columns=["volume"]).to_csv(out / f"{epic}.csv.gz", float_format="%.7g")
-        print(f"{epic}: {len(frame)} bougies, du {frame.index[0]} au {frame.index[-1]}")
-    return failures
+    """Bougies de 30 minutes, jour et nuit. Rend le nombre d'échecs."""
+    def read(epic: str) -> pd.DataFrame:
+        frame = client.candles(epic, "MINUTE_30", now - pd.Timedelta(days=days), now).drop(columns=["volume"])
+        return frame.set_axis(frame.index.strftime("%Y-%m-%d %H:%M"))
+
+    return sum(save_bars(out / f"{epic}.csv.gz", lambda: read(epic)) for epic in ALL_HOURS if not only or epic in only)
 
 
 # --- Mesure ---
@@ -299,7 +289,7 @@ def evaluate(bars: pd.DataFrame, position: pd.Series, rates: tuple[float, float]
 
 def night_rates(epic: str, path: Path | None = None) -> tuple[float, float]:
     try:
-        fee = json.loads((path or universe.DATA_DIR / "marches.json").read_text(encoding="utf-8"))[epic]["frais_nuit"]
+        fee = read_json(path or universe.DATA_DIR / "marches.json")[epic]["frais_nuit"]
         return float(fee["longRate"]), float(fee["shortRate"])
     except (OSError, KeyError, TypeError, ValueError):
         return (-0.02, 0.0)
@@ -479,11 +469,7 @@ def main() -> int:
     data_dir = Path(args.data)
     only = [e for e in args.only.split(",") if e]
     if args.mode == "fetch":
-        client = universe._client(dict(os.environ))
-        if client is None:
-            print("Clé démo Capital.com absente des secrets")
-            return 1
-        return 1 if fetch(client, data_dir, pd.Timestamp.now(tz="UTC").floor("h"), only=only or None) else 0
+        return 1 if fetch(client_from_env(), data_dir, pd.Timestamp.now(tz="UTC").floor("h"), only=only or None) else 0
     results = run(data_dir, only=only or None)
     if not results:
         print("Aucun cours à tester")

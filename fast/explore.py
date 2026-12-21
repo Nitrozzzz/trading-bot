@@ -53,7 +53,6 @@ import csv
 import gzip
 import json
 import math
-import os
 import random
 import time
 from collections import deque
@@ -65,7 +64,8 @@ import pandas as pd
 import yaml
 
 from . import demo, guard as protections
-from .capital import CapitalClient, CapitalError, chosen_account
+from .capital import CapitalError, chosen_account, client_from_env
+from .files import read_json, write_json
 
 PARIS = ZoneInfo("Europe/Paris")
 UTC = ZoneInfo("UTC")
@@ -639,15 +639,11 @@ def close_trade(trade: dict, q: dict, now: datetime, state_dir: Path | list, not
 
 
 def load_book(state_dir: Path) -> dict:
-    path = state_dir / "ouverts.json"
-    if not path.exists():
-        return {}
-    return {(t["idee"], t["marche"]): t for t in json.loads(path.read_text(encoding="utf-8"))}
+    return {(t["idee"], t["marche"]): t for t in read_json(state_dir / "ouverts.json")}
 
 
 def save_book(state_dir: Path, book: dict) -> None:
-    state_dir.mkdir(parents=True, exist_ok=True)
-    (state_dir / "ouverts.json").write_text(json.dumps(list(book.values()), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    write_json(state_dir / "ouverts.json", list(book.values()))
 
 
 # --- Ordres réels sur le compte démo de l'explorateur ------------------------------
@@ -748,18 +744,15 @@ def settle(client, trade: dict) -> dict | None:
 
 
 def load_desk(state_dir: Path) -> dict:
-    path = state_dir / "ordres.json"
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"jour": None, "ordres": 0, "resultat_eur": 0.0}
+    return read_json(state_dir / "ordres.json", {"jour": None, "ordres": 0, "resultat_eur": 0.0})
 
 
 def save_desk(state_dir: Path, tally: dict) -> None:
-    state_dir.mkdir(parents=True, exist_ok=True)
-    (state_dir / "ordres.json").write_text(json.dumps(tally, indent=1) + "\n", encoding="utf-8")
+    write_json(state_dir / "ordres.json", tally)
 
 
 def load_scores(state_dir: Path) -> dict:
-    path = state_dir / "scores.json"
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return read_json(state_dir / "scores.json")
 
 
 def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: dict, now: datetime) -> int:
@@ -1411,8 +1404,7 @@ def write_review(cfg: dict, state_dir: Path = STATE_DIR, report: Path = REPORT, 
     scores = {score_key(r["idee"], r["classe"], r["cout"]): {k: (None if isinstance(v, float) and v != v else v)
                                                              for k, v in r.items() if k not in ("idee", "classe", "cout")}
               for r in result["cells"]}
-    state_dir.mkdir(parents=True, exist_ok=True)
-    (state_dir / "scores.json").write_text(json.dumps(scores, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    write_json(state_dir / "scores.json", scores)
     return result
 
 
@@ -1509,11 +1501,7 @@ def main() -> int:
         result = write_review(cfg, state_dir)
         print(to_markdown(result, load_trades(state_dir), cfg))
         return 0
-    keys = [os.environ.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")]
-    if not all(keys):
-        print("Clé démo Capital.com absente des secrets")
-        return 1
-    client = CapitalClient(*keys, account=cfg.get("account"))
+    client = client_from_env(account=cfg.get("account"))
     if args.mode == "check":
         check(client, cfg, state_dir)
     elif args.mode == "selftest":

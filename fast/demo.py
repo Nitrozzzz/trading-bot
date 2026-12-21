@@ -1,66 +1,46 @@
-"""Bot de démonstration : momentum intraday sur un CFD d'indice, compte démo Capital.com.
+"""Ordres des bots en démo : position alignée sur une cible, journal, état d'un marché.
 
-Usage : python -m fast.demo --mode check|once|flatten|selftest|session|demonstration [--until HH:MM]
+fast/engine.py et fast/news.py s'en servent. Lancé seul (python -m fast.demo) : lecture seule des positions
+ouvertes et des ordres récents sur les marchés des bots.
 
-  check    lecture seule : règles du marché et décision du moment, aucun ordre
-  once     une décision sur la dernière bougie close, ordres compris
-  flatten  ferme les positions ouvertes par le bot
-  selftest essai technique : ouvre la plus petite position possible et la referme aussitôt
-  session  suit la séance de New York : une décision à chaque clôture de bougie
-           de 30 minutes, de 10 h à 15 h 30, puis tout fermer à 16 h
-  status   lecture seule : positions ouvertes et ordres récents du compte
-  demonstration  allers-retours à la taille minimale sur un autre marché, pour
-           voir des ordres passer ; hors règle, hors comptes du bot
-
-Le bot ne touche qu'aux positions qu'il a ouvertes lui-même. Il refuse de
-passer un ordre ailleurs que sur le serveur de démonstration.
+Un bot ne touche qu'aux positions qu'il a ouvertes lui-même. Aucun ordre ne part
+ailleurs que sur le serveur de démonstration (fast/capital.py).
 """
 
 from __future__ import annotations
 
-import argparse
-import csv
-import json
-import os
-import time
-from datetime import datetime, time as clock_time
+from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
 import yaml
 
-from . import rules
-from .capital import CapitalClient, CapitalError
+from .capital import CapitalClient, CapitalError, client_from_env
+from .files import append_row, read_json, write_json
 
 NY = ZoneInfo("America/New_York")
 ROOT = Path(__file__).resolve().parent
-STATE_DIR = ROOT / "state"
-SESSION_OPEN, LAST_BAR, SESSION_CLOSE = clock_time(9, 30), clock_time(15, 30), clock_time(16, 0)
+MARKETS_FILE = ROOT / "markets.yaml"
 JOURNAL_FIELDS = ["heure_utc", "bougie_ny", "marche", "cours", "borne_haute", "borne_basse", "cible", "action", "taille", "prix_obtenu", "resultat", "note"]
 
 
-def load_config(path: Path = ROOT / "config.yaml") -> dict:
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
-
-
 def load_state(state_dir: Path) -> dict:
-    path = state_dir / "demo.json"
-    if path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
-    return {"deals": {}, "realized": 0.0, "realized_eur": 0.0, "day": None, "day_pnl": 0.0, "halted": False, "halt_reason": ""}
+    return read_json(state_dir / "demo.json", {"deals": {}, "realized": 0.0, "realized_eur": 0.0, "day": None, "day_pnl": 0.0,
+                                               "halted": False, "halt_reason": ""})
 
 
 def save_state(state_dir: Path, state: dict) -> None:
-    state_dir.mkdir(parents=True, exist_ok=True)
-    (state_dir / "demo.json").write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    write_json(state_dir / "demo.json", state)
 
 
-def log(state_dir: Path, now: datetime, cfg: dict, info: dict, action: str, file: str = "journal.csv", **extra) -> None:
-    state_dir.mkdir(parents=True, exist_ok=True)
-    path = state_dir / file
-    new = not path.exists()
-    row = {
+def engine_epics() -> set[str]:
+    """Marchés du bot complet."""
+    return {m["epic"] for m in yaml.safe_load(MARKETS_FILE.read_text(encoding="utf-8")).get("markets") or []}
+
+
+def log(state_dir: Path, now: datetime, cfg: dict, info: dict, action: str, **extra) -> None:
+    append_row(state_dir / "journal.csv", JOURNAL_FIELDS, {
         "heure_utc": f"{now.astimezone(ZoneInfo('UTC')):%Y-%m-%d %H:%M:%S}",
         "bougie_ny": f"{info['bar']:%Y-%m-%d %H:%M}" if info.get("bar") is not None else "",
         "marche": cfg["epic"],
@@ -73,43 +53,7 @@ def log(state_dir: Path, now: datetime, cfg: dict, info: dict, action: str, file
         "prix_obtenu": extra.get("level", ""),
         "resultat": extra.get("pnl", ""),
         "note": extra.get("note", info.get("reason", "")),
-    }
-    with path.open("a", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=JOURNAL_FIELDS)
-        if new:
-            writer.writeheader()
-        writer.writerow(row)
-    print(" | ".join(f"{k}={v}" for k, v in row.items() if v != ""))
-
-
-def session_bars(client: CapitalClient, cfg: dict, now: datetime, days: int = 35) -> pd.DataFrame:
-    """Bougies de la séance régulière de New York sur les derniers jours."""
-    end = pd.Timestamp(now).tz_convert("UTC")
-    raw = client.candles(cfg["epic"], cfg["resolution"], end - pd.Timedelta(days=days), end)
-    if raw.empty:
-        return raw
-    return raw.tz_convert(NY).between_time("09:30", "15:59")
-
-
-def decide(bars: pd.DataFrame, now: datetime, cfg: dict, expected_bar: pd.Timestamp | None = None) -> dict:
-    """Position voulue après la dernière bougie close. `target` vaut None quand
-    la donnée manque : le bot garde alors ce qu'il a."""
-    width = pd.Timedelta(minutes=cfg["bar_minutes"])
-    closed = bars[bars.index + width <= pd.Timestamp(now)] if len(bars) else bars
-    if closed.empty or closed.index[-1].date() != pd.Timestamp(now).tz_convert(NY).date():
-        return {"target": 0.0, "bar": None, "reason": "pas de bougie de séance aujourd'hui"}
-    last = closed.index[-1]
-    info = {"bar": last, "close": float(closed["close"].iloc[-1])}
-    if expected_bar is not None and last != expected_bar:
-        return {**info, "target": None, "reason": f"bougie de {expected_bar:%H:%M} pas encore publiée"}
-    bounds = rules.noise_bounds(closed, cfg["lookback_days"]).iloc[-1]
-    info.update(upper=float(bounds["upper"]), lower=float(bounds["lower"]))
-    if last.time() >= LAST_BAR:
-        return {**info, "target": 0.0, "reason": "fin de séance"}
-    if pd.isna(bounds["upper"]):
-        return {**info, "target": 0.0, "reason": "historique insuffisant"}
-    target = float(rules.noise_area(closed, cfg["lookback_days"], flat_overnight=False).iloc[-1])
-    return {**info, "target": target, "reason": ""}
+    })
 
 
 def min_size(details: dict) -> float:
@@ -230,99 +174,12 @@ def sync(client: CapitalClient, cfg: dict, state: dict, state_dir: Path, now: da
     save_state(state_dir, state)
 
 
-def selftest(client: CapitalClient, cfg: dict, state_dir: Path, now: datetime) -> int:
-    """Ouvre la taille minimale puis la referme, pour vérifier la chaîne d'ordres.
-    Le résultat de cet essai n'entre pas dans les comptes du bot."""
-    details = client.market(cfg["epic"])
-    snap = details.get("snapshot", {})
-    if snap.get("marketStatus") != "TRADEABLE":
-        print("Marché fermé :", snap.get("marketStatus"))
-        return 1
-    mid = (float(snap["bid"]) + float(snap["offer"])) / 2
-    info = {"bar": None, "close": round(mid, 2), "target": 1.0}
-    size = min_size(details)
-    before = {p["position"]["dealId"] for p in client.positions()}
-    try:
-        confirm = client.open_position(
-            cfg["epic"], "BUY", size, round(mid * cfg["stop_distance_pct"] / 100, 1), cfg.get("guaranteed_stop", False)
-        )
-    except CapitalError as exc:
-        log(state_dir, now, cfg, info, "essai : ouverture refusée", size=size, note=str(exc))
-        return 1
-    opened = [p for p in client.positions() if p["market"]["epic"] == cfg["epic"] and p["position"]["dealId"] not in before]
-    if confirm.get("dealStatus") != "ACCEPTED" or not opened:
-        log(state_dir, now, cfg, info, "essai : ouverture refusée", size=size, note=str(confirm.get("rejectReason", confirm.get("dealStatus", ""))))
-        return 1
-    position = opened[0]["position"]
-    log(state_dir, now, cfg, info, "essai : achat", size=position["size"], level=position["level"], note="essai technique")
-    closed = client.close_position(position["dealId"])
-    left = [p for p in client.positions() if p["position"]["dealId"] == position["dealId"]]
-    ok = closed.get("dealStatus") == "ACCEPTED" and not left
-    pnl = round((float(closed["level"]) - float(position["level"])) * float(position["size"]), 4) if closed.get("level") is not None else ""
-    log(state_dir, now, cfg, {**info, "target": 0.0}, "essai : fermeture" if ok else "essai : fermeture refusée", size=position["size"], level=closed.get("level", ""), pnl=pnl, note="essai technique")
-    return 0 if ok else 1
-
-
-def demonstration(client, cfg, state_dir, until: clock_time | None = None, clock=lambda: datetime.now(NY), sleep=time.sleep, hold: int = 300, gap: int = 180) -> int:
-    """Allers-retours à la taille minimale, pour voir des ordres passer sur le compte.
-
-    Ce n'est pas la règle du bot : le sens suit simplement le dernier mouvement
-    du cours. Le marché est différent de celui du bot, pour ne jamais toucher à
-    ses positions, et tout est noté dans demonstration.csv, hors de ses comptes."""
-    epic = cfg.get("show_epic", "US500")
-    if epic == cfg["epic"]:
-        raise CapitalError("La démonstration doit utiliser un autre marché que le bot")
-    show = {**cfg, "epic": epic}
-    start = clock()
-    end = datetime.combine(start.date(), until, tzinfo=NY) if until else start + pd.Timedelta(minutes=60)
-    previous, failures = None, 0
-    while clock() + pd.Timedelta(seconds=hold) <= end and failures < 3:
-        details = client.market(epic)
-        snap = details.get("snapshot", {})
-        if snap.get("marketStatus") != "TRADEABLE":
-            print("Marché fermé :", snap.get("marketStatus"))
-            return 1
-        mid = (float(snap["bid"]) + float(snap["offer"])) / 2
-        direction = "SELL" if previous is not None and mid < previous else "BUY"
-        previous = mid
-        info = {"bar": None, "close": round(mid, 2), "target": 1.0 if direction == "BUY" else -1.0}
-        size = min_size(details)
-        before = {p["position"]["dealId"] for p in client.positions()}
-        try:
-            confirm = client.open_position(epic, direction, size, round(mid * cfg["stop_distance_pct"] / 100, 1), cfg.get("guaranteed_stop", False))
-        except CapitalError as exc:
-            confirm = {"dealStatus": "REJECTED", "rejectReason": str(exc)}
-        opened = [p for p in client.positions() if p["market"]["epic"] == epic and p["position"]["dealId"] not in before]
-        if confirm.get("dealStatus") != "ACCEPTED" or not opened:
-            log(state_dir, clock(), show, info, "démonstration : ouverture refusée", file="demonstration.csv", size=size, note=str(confirm.get("rejectReason", confirm.get("dealStatus", ""))))
-            failures += 1
-            sleep(gap)
-            continue
-        position = opened[0]["position"]
-        log(state_dir, clock(), show, info, "démonstration : " + ("achat" if direction == "BUY" else "vente"), file="demonstration.csv", size=position["size"], level=position["level"], note="hors test")
-        try:
-            sleep(hold)
-        finally:
-            closed = client.close_position(position["dealId"])
-            sign = 1 if direction == "BUY" else -1
-            pnl = round(sign * (float(closed["level"]) - float(position["level"])) * float(position["size"]), 4) if closed.get("level") is not None else ""
-            ok = closed.get("dealStatus") == "ACCEPTED"
-            log(state_dir, clock(), show, {**info, "close": closed.get("level", ""), "target": 0.0}, "démonstration : fermeture" if ok else "démonstration : fermeture refusée", file="demonstration.csv", size=position["size"], level=closed.get("level", ""), pnl=pnl, note="hors test")
-        if not ok:
-            return 1
-        if clock() + pd.Timedelta(seconds=gap + hold) > end:
-            break
-        sleep(gap)
-    return 0 if failures < 3 else 1
-
-
-def status(client, cfg: dict, hours: float = 3.0) -> int:
+def status(client, watched: set[str], hours: float = 3.0) -> int:
     """Lecture seule : positions et ordres récents sur les marchés du bot.
 
     Le compte sert aussi à des trades manuels et les journaux d'exécution sont
     lisibles par tous dans un dépôt public : le reste du compte (solde, autres
     marchés) n'est pas affiché, seulement compté."""
-    watched = {cfg["epic"], cfg.get("show_epic"), *cfg.get("markets", [])} - {None}
     held = client.positions()
     mine = [p for p in held if p.get("market", {}).get("epic") in watched]
     print(f"Positions ouvertes sur les marchés du bot : {len(mine)} (autres marchés : {len(held) - len(mine)})")
@@ -353,98 +210,5 @@ def status(client, cfg: dict, hours: float = 3.0) -> int:
     return 0
 
 
-def decision_times(day: datetime, bar_minutes: int) -> list[datetime]:
-    """Heures de décision du jour (New York) : chaque clôture de bougie, puis la clôture de séance."""
-    start = datetime.combine(day.date(), SESSION_OPEN, tzinfo=NY)
-    end = datetime.combine(day.date(), SESSION_CLOSE, tzinfo=NY)
-    times = list(pd.date_range(start, end, freq=f"{bar_minutes}min").to_pydatetime())
-    return times[1:]
-
-
-def run_session(client, cfg, state_dir, until: clock_time | None = None, clock=lambda: datetime.now(NY), sleep=time.sleep) -> None:
-    now = clock()
-    if now.weekday() >= 5:
-        print("Week-end : pas de séance")
-        return
-    width = pd.Timedelta(minutes=cfg["bar_minutes"])
-    for moment in decision_times(now, cfg["bar_minutes"]):
-        if until is not None and moment.time() > until:
-            break
-        now = clock()
-        if now > moment + pd.Timedelta(minutes=5):
-            continue  # décision déjà passée : on attend la suivante
-        if now < moment:
-            sleep((moment - now).total_seconds() + 5)
-        expected = pd.Timestamp(moment) - width
-        state = load_state(state_dir)
-        info = {"target": None, "bar": None, "reason": "aucune donnée"}
-        for _ in range(8):  # la bougie met quelques secondes à être publiée
-            try:
-                info = decide(session_bars(client, cfg, clock(), days=35), clock(), cfg, expected_bar=expected)
-            except CapitalError as exc:
-                info = {"target": None, "bar": None, "reason": str(exc)}
-            if info["target"] is not None:
-                break
-            sleep(10)
-        if moment.time() >= SESSION_CLOSE:
-            info = {**info, "target": 0.0, "reason": "fin de séance"}
-        try:
-            sync(client, cfg, state, state_dir, clock(), info)
-        except CapitalError as exc:
-            log(state_dir, clock(), cfg, info, "erreur", note=str(exc))
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mode", choices=["check", "once", "flatten", "selftest", "session", "demonstration", "status"], default="check")
-    parser.add_argument("--until", help="dernière décision à traiter, heure de New York (HH:MM)")
-    parser.add_argument("--state-dir", default=str(STATE_DIR))
-    args = parser.parse_args()
-    cfg = load_config()
-    extra = ROOT / "markets.yaml"  # marchés du bot complet
-    listed = [m["epic"] for m in (yaml.safe_load(extra.read_text(encoding="utf-8")).get("markets") or [])] if extra.exists() else []
-    if args.mode in ("session", "once") and cfg["epic"] in listed:
-        # Le compte compense deux ordres opposés sur un même marché : un seul bot par marché.
-        print(f"{cfg['epic']} est passé dans le bot complet : le test de base ne prend plus de position")
-        return 0
-    keys = [os.environ.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")]
-    if not all(keys):
-        print("Clé démo Capital.com absente des secrets")
-        return 1
-    client = CapitalClient(*keys)
-    state_dir = Path(args.state_dir)
-    now = datetime.now(NY)
-    if args.mode == "session":
-        until = clock_time.fromisoformat(args.until) if args.until else None
-        run_session(client, cfg, state_dir, until)
-        return 0
-    if args.mode == "selftest":
-        return selftest(client, cfg, state_dir, now)
-    if args.mode == "status":
-        return status(client, {**cfg, "markets": listed})   # les marchés du bot complet sont suivis par le même état
-    if args.mode == "demonstration":
-        return demonstration(client, cfg, state_dir, clock_time.fromisoformat(args.until) if args.until else None)
-    state = load_state(state_dir)
-    if args.mode == "flatten":
-        close_all(client, cfg, state, state_dir, now, {"bar": None, "target": 0.0}, note="fermeture demandée")
-        return 0
-    info = decide(session_bars(client, cfg, now), now, cfg)
-    if args.mode == "check":
-        details = client.market(cfg["epic"])
-        print("Règles du marché :", json.dumps(details.get("dealingRules", {}), ensure_ascii=False))
-        instrument = details.get("instrument", {})
-        print("Instrument :", {k: instrument.get(k) for k in ("epic", "currency", "lotSize", "marginFactor", "marginFactorUnit", "type")})
-        print("Cotation :", {k: details.get("snapshot", {}).get(k) for k in ("marketStatus", "bid", "offer", "scalingFactor")})
-        print("Comptes :", [{k: a.get(k) for k in ("accountType", "currency", "preferred", "status")} for a in client.accounts()])
-        print("Décision :", {k: (f"{v:%Y-%m-%d %H:%M}" if k == "bar" and v is not None else v) for k, v in info.items()})
-        print("Positions du bot :", len(my_positions(client, cfg, state)))
-        end = pd.Timestamp(now).tz_convert("UTC")
-        raw = client.candles(cfg["epic"], cfg["resolution"], end - pd.Timedelta(days=3), end)
-        print("Dernières bougies (UTC) :", [f"{t:%m-%d %H:%M}" for t in raw.index[-4:]], "sur", len(raw), "| vides :", client.misses, "| maintenant :", f"{end:%m-%d %H:%M}")
-        return 0
-    sync(client, cfg, state, state_dir, now, info)
-    return 0
-
-
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(status(client_from_env(), engine_epics() | {"US500"}))   # US500 : le suivi des posts (fast/news.yaml)

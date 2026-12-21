@@ -10,13 +10,13 @@ banc : écart achat-vente et nuits.
 """
 from __future__ import annotations
 
-import os
 import tempfile
 from pathlib import Path
 
 import pandas as pd
 
 from . import explore, traders, universe
+from .capital import client_from_env
 from .techniques import CATALOGUE
 
 START = pd.Timestamp("2026-12-16", tz="UTC")   # première bougie suivie : une position ouverte avant ne compte pas
@@ -64,10 +64,7 @@ def journal(markets: dict[str, traders.Bars], start: pd.Timestamp = START, stake
 
 
 def main() -> int:
-    client = universe._client(dict(os.environ))
-    if client is None:
-        print("Clé démo Capital.com absente des secrets")
-        return 1
+    client = client_from_env()
     with tempfile.TemporaryDirectory() as folder:   # les bougies ne sont pas gardées : seul le journal l'est
         if universe.fetch_daily(client, Path(folder), pd.Timestamp.now(tz="UTC").floor("h"), years=2, only=list(EPICS)):
             return 1

@@ -32,6 +32,8 @@ import numpy as np
 import pandas as pd
 
 from . import explore, lab, scan, universe
+from .capital import client_from_env
+from .files import minute_files, minutes_of, read_bars, read_json, save_bars, write_json
 
 ROOT = explore.ROOT
 REPORT = ROOT / "RESULTATS-traders.md"
@@ -53,8 +55,6 @@ KEY = ["technique", "variante", "portee", "lot", "contexte"]
 CUTS = {"jour": pd.Timestamp("2023-01-01", tz="UTC"), "ailleurs": pd.Timestamp("2023-01-01", tz="UTC"),
         "seance": pd.Timestamp("2026-01-01", tz="UTC"),
         "demi-heure": pd.Timestamp("2026-01-01", tz="UTC")}   # comme lab.py ; à la minute : les deux premiers tiers
-KINDS = {"Indices": "INDICES", "Devises": "CURRENCIES", "Matières premières": "COMMODITIES", "Crypto": "CRYPTOCURRENCIES",
-         "Actions": "SHARES"}
 LEVELS = ("buy_stop", "sell_stop", "buy_limit", "sell_limit")
 FLAGS = ("buy_open", "sell_open", "buy_close", "sell_close")
 
@@ -79,7 +79,7 @@ class Bars:
 
     def __post_init__(self):
         if self.tmin is None:
-            self.tmin = self.index.tz_convert("UTC").tz_localize(None).to_numpy().astype("datetime64[m]").astype(np.int64)
+            self.tmin = minutes_of(self.index)
         if self.tend is None:
             self.tend = self.tmin + self.step
 
@@ -672,17 +672,14 @@ def load_daily(root: Path = universe.DATA_DIR, extra: bool = False) -> dict[str,
     2018 et 2019), et la question est ce que la règle coûterait maintenant. `extra` : les marchés hors univers
     (fetch_extra) au lieu des 25 de l'univers."""
     if extra:
-        listed = EXTRA_DIR / "classes.json"
-        files = {e: (EXTRA_DIR / f"{e}.csv", k) for e, k in (json.loads(listed.read_text(encoding="utf-8")) if listed.exists() else {}).items()}
+        files = {epic: (EXTRA_DIR / f"{epic}.csv", kind) for epic, kind in read_json(EXTRA_DIR / "classes.json").items()}
     else:
-        files = {epic: (root / "jour" / f"{epic}.csv", KINDS[kind]) for epic, _, kind, *_ in universe.UNIVERSE}
+        files = {epic: (root / "jour" / f"{epic}.csv", universe.KINDS[kind]) for epic, _, kind, *_ in universe.UNIVERSE}
     out = {}
     for epic, (path, kind) in files.items():
         if not path.exists():
             continue
-        frame = pd.read_csv(path, index_col=0)
-        frame.index = pd.to_datetime(frame.index, utc=True)
-        frame = frame[~frame.index.duplicated()].sort_index().iloc[:-1]
+        frame = lab.ordered(read_bars(path)).iloc[:-1]
         frame = clean(frame[frame["close"] > 0], kind, epic)
         if kind != "CRYPTOCURRENCIES":   # la crypto cote sept jours sur sept : rien à fondre
             frame = merge_weekend(frame)
@@ -695,28 +692,15 @@ def load_daily(root: Path = universe.DATA_DIR, extra: bool = False) -> dict[str,
 
 def fetch_extra(out: Path = EXTRA_DIR, years: int = 12) -> int:
     """Télécharge les bougies journalières des marchés hors univers et note la classe de chacun (lecture seule)."""
-    import os
-
-    client = universe._client(dict(os.environ))
-    if client is None:
-        print("Clé démo Capital.com absente des secrets")
-        return 1
-    out.mkdir(parents=True, exist_ok=True)
+    client = client_from_env()
     now, kinds = pd.Timestamp.now(tz="UTC").floor("h"), {}
-    for epic in EXTRA:
-        try:
-            kind = (client.market(epic).get("instrument") or {}).get("type") or ""
-            frame = client.candles(epic, "DAY", now - pd.Timedelta(days=365 * years), now, old=True) if kind else pd.DataFrame()
-        except Exception as exc:
-            print(f"{epic} : {exc}")
-            continue
-        if frame.empty:
-            print(f"{epic} : pas de cours")
-            continue
-        frame.to_csv(out / f"{epic}.csv", float_format="%.7g")
-        kinds[epic] = kind
-        print(f"{epic} ({kind}) : {len(frame)} jours depuis le {frame.index[0]:%Y-%m-%d}")
-    (out / "classes.json").write_text(json.dumps(kinds, indent=1) + "\n", encoding="utf-8")
+
+    def read(epic: str) -> pd.DataFrame:
+        kinds[epic] = (client.market(epic).get("instrument") or {}).get("type") or ""
+        return client.candles(epic, "DAY", now - pd.Timedelta(days=365 * years), now, old=True) if kinds[epic] else pd.DataFrame()
+
+    saved = [epic for epic in EXTRA if not save_bars(out / f"{epic}.csv", lambda: read(epic))]
+    write_json(out / "classes.json", {epic: kinds[epic] for epic in saved})
     return 0
 
 
@@ -746,7 +730,7 @@ def reference(name: str, b: Bars, root: Path = REFERENCE_DIR) -> np.ndarray:
     source ; sur une bougie de minuit à minuit, elle est connue depuis des heures."""
     closes = pd.read_csv(root / f"{name}.csv", index_col=0)["close"]
     known = pd.DatetimeIndex(closes.index).tz_localize("America/New_York") + pd.Timedelta(hours=16)
-    spot = np.searchsorted(known.tz_convert("UTC").tz_localize(None).to_numpy().astype("datetime64[m]").astype(np.int64), b.tend, side="right") - 1
+    spot = np.searchsorted(minutes_of(known), b.tend, side="right") - 1
     return np.where(spot >= 0, closes.to_numpy()[np.maximum(spot, 0)], np.nan)
 
 
@@ -768,25 +752,21 @@ def roll(kind: str) -> pd.Timedelta:
     return pd.Timedelta(hours=7 if kind == "CURRENCIES" else 6)
 
 
+def day_numbers(index: pd.DatetimeIndex, kind: str, zone: str | None) -> np.ndarray:
+    """Journée de chaque bougie : la date locale d'une séance, ou, sans fuseau, la journée d'un marché coté jour et nuit."""
+    local = index.tz_convert(zone) if zone else index.tz_convert(universe.NY) + roll(kind)
+    return local.tz_localize(None).normalize().to_numpy().astype("datetime64[D]").astype(np.int64)
+
+
 def load_half_hours(root: Path = ROOT / "data") -> dict[str, Bars]:
     """Bougies de 30 minutes du dépôt : jour et nuit pour les marchés du tour, séance seule pour les autres. La
     journée d'un marché coté jour et nuit va de 18 h à 18 h, heure de New York (17 h pour les devises) ; celle d'un
     autre est sa séance."""
     out = {}
     for epic, _, kind, zone, *_ in universe.UNIVERSE:
-        frame = scan.load_all_hours(epic, root / "tour") if epic in scan.ALL_HOURS else None
-        if frame is None:
-            path = root / "univers" / f"{epic}.csv"
-            if not path.exists():
-                continue
-            frame = pd.read_csv(path, index_col=0)
-            frame.index = pd.to_datetime(frame.index, utc=True)
-            frame = scan._clean(frame)
-            local = frame.index.tz_convert(zone)
-        else:
-            local = frame.index.tz_convert(universe.NY) + roll(KINDS[kind])
-        day = local.tz_localize(None).normalize().to_numpy().astype("datetime64[D]").astype(np.int64)
-        out[epic] = bars_of(frame, epic, KINDS[kind], 30, day)
+        frame, all_day = scan.half_hours(epic, root / "tour", root / "univers")
+        if frame is not None:
+            out[epic] = bars_of(frame, epic, universe.KINDS[kind], 30, day_numbers(frame.index, universe.KINDS[kind], None if all_day else zone))
     return out
 
 
@@ -818,22 +798,12 @@ def resample(b: Bars, minutes: int) -> Bars:
 
 def load_minutes(data_dir: Path = MINUTE_DIR) -> dict[str, Bars]:
     """Cours à la minute du rejeu (téléchargés par fast/replay.py, absents du dépôt)."""
-    kinds_path = data_dir / "classes.json"
-    kinds = json.loads(kinds_path.read_text(encoding="utf-8")) if kinds_path.exists() else {}
     zones = {row[0]: row[3] for row in universe.UNIVERSE}
     out = {}
-    for path in sorted(data_dir.glob("*.csv.gz")):
-        epic = path.name[:-len(".csv.gz")]
-        if not kinds.get(epic):
-            continue
-        frame = pd.read_csv(path, index_col=0)
-        frame.index = pd.to_datetime(frame.index, utc=True)
-        if not {"open", "high", "low", "close"} <= set(frame.columns):
-            continue
-        around_the_clock = kinds[epic] in ("CURRENCIES", "COMMODITIES", "CRYPTOCURRENCIES")
-        local = frame.index.tz_convert(universe.NY) + roll(kinds[epic]) if around_the_clock else frame.index.tz_convert(zones.get(epic, universe.NY))
-        day = local.tz_localize(None).normalize().to_numpy().astype("datetime64[D]").astype(np.int64)
-        out[epic] = bars_of(frame, epic, kinds[epic], 1, day)
+    for epic, kind, frame in minute_files(data_dir):
+        if {"open", "high", "low", "close"} <= set(frame.columns):
+            zone = None if kind in ("CURRENCIES", "COMMODITIES", "CRYPTOCURRENCIES") else zones.get(epic, universe.NY)
+            out[epic] = bars_of(frame, epic, kind, 1, day_numbers(frame.index, kind, zone))
     return out
 
 
@@ -1051,7 +1021,7 @@ def replication(table: pd.DataFrame) -> list[str]:
     hors univers de la même classe. Une ligne d'un seul marché est rejouée sur les autres marchés de sa classe."""
     if not len(table) or not {"jour", "ailleurs"} <= set(table["source"]):
         return []
-    kinds = {row[0]: KINDS[row[2]] for row in universe.UNIVERSE}
+    kinds = {row[0]: universe.KINDS[row[2]] for row in universe.UNIVERSE}
     here, there = table[(table["source"] == "jour") & table["confirmee"] & ~table["doublon"]], table[table["source"] == "ailleurs"]
     lines = ["## Contre-épreuve : les lignes confirmées, rejouées sur des marchés jamais regardés", "",
              "Une règle qui ne gagne que sur les marchés où on l'a trouvée a de bonnes chances d'être un hasard. Chaque ligne "

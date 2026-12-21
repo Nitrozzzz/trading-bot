@@ -30,14 +30,14 @@ la seconde, que la sélection n'a jamais vue (t d'au moins 2). Le rapport donne
 from __future__ import annotations
 
 import argparse
-import json
 import math
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from . import explore
+from . import explore, scan, universe
+from .files import minute_files, minutes_of, read_bars, read_json
 
 PARIS = explore.PARIS
 ROOT = explore.ROOT
@@ -440,71 +440,42 @@ def verdicts(table: pd.DataFrame) -> pd.DataFrame:
 
 # --- Cours -----------------------------------------------------------------------
 
-def stamps(index: pd.DatetimeIndex, step: int) -> np.ndarray:
-    """Minutes (UTC) où le cours de clôture de chaque bougie est connu : son début plus sa durée."""
-    index = index.tz_convert("UTC") if index.tz is not None else index.tz_localize("UTC")
-    return index.tz_localize(None).to_numpy().astype("datetime64[m]").astype(np.int64) + (step if step < 1440 else 0)
+def market(frame: pd.DataFrame, kind: str, step: int = 0) -> dict:
+    """Un marché en tableaux : minutes (UTC) où le cours de clôture est connu, soit le début de la bougie plus sa durée
+    (0 : l'heure notée est déjà la bonne), cours milieu, écart achat-vente, classe d'actifs."""
+    return {"minute": minutes_of(frame.index) + step, "mid": frame["close"].to_numpy(float), "spread": frame["spread"].to_numpy(float), "kind": kind}
+
+
+def ordered(frame: pd.DataFrame) -> pd.DataFrame:
+    return frame[~frame.index.duplicated()].sort_index()
 
 
 def load_minutes(data_dir: Path) -> dict[str, dict]:
     """Cours à la minute du rejeu (fast/replay.py, mode fetch)."""
-    kinds_path = data_dir / "classes.json"
-    kinds = json.loads(kinds_path.read_text(encoding="utf-8")) if kinds_path.exists() else {}
-    markets = {}
-    for path in sorted(data_dir.glob("*.csv.gz")):
-        epic = path.name[:-len(".csv.gz")]
-        if not kinds.get(epic):
-            continue
-        frame = pd.read_csv(path, index_col=0, parse_dates=True)
-        frame = frame[(frame["close"] > 0) & (frame["spread"] >= 0)]
-        frame = frame[~frame.index.duplicated()].sort_index()
-        if len(frame):
-            markets[epic] = {"minute": stamps(frame.index, 1), "mid": frame["close"].to_numpy(float),
-                             "spread": frame["spread"].to_numpy(float), "kind": kinds[epic]}
-    return markets
+    markets = {epic: market(ordered(frame[(frame["close"] > 0) & (frame["spread"] >= 0)]), kind, 1) for epic, kind, frame in minute_files(data_dir)}
+    return {epic: m for epic, m in markets.items() if len(m["mid"])}
 
 
 def load_half_hours(root: Path = ROOT / "data") -> dict[str, dict]:
     """Bougies de 30 minutes déjà dans le dépôt : toutes heures pour les marchés du tour, séance seule pour les autres."""
-    from . import scan, universe
-
-    names = {"Indices": "INDICES", "Devises": "CURRENCIES", "Matières premières": "COMMODITIES", "Crypto": "CRYPTOCURRENCIES", "Actions": "SHARES"}
-    markets = {}
-    for epic, _, kind, *_ in universe.UNIVERSE:
-        frame = scan.load_all_hours(epic, root / "tour") if epic in scan.ALL_HOURS else None
-        if frame is None:
-            path = root / "univers" / f"{epic}.csv"
-            if not path.exists():
-                continue
-            frame = pd.read_csv(path, index_col=0)
-            frame.index = pd.to_datetime(frame.index, utc=True)
-            frame = scan._clean(frame)
-        frame = frame[frame["close"] > 0]
-        markets[epic] = {"minute": stamps(frame.index, 30), "mid": frame["close"].to_numpy(float),
-                         "spread": frame["spread"].to_numpy(float), "kind": names[kind]}
-    return markets
+    frames = {epic: (kind, scan.half_hours(epic, root / "tour", root / "univers")[0]) for epic, _, kind, *_ in universe.UNIVERSE}
+    return {epic: market(frame[frame["close"] > 0], universe.KINDS[kind], 30) for epic, (kind, frame) in frames.items() if frame is not None}
 
 
 def load_days(root: Path = ROOT / "data" / "univers") -> dict[str, dict]:
     """Bougies journalières du dépôt. Les vieilles bougies n'ont pas d'écart coté : l'écart relevé le 7 décembre 2026
     (marches.json) sert pour toute la période, ce qui flatte un peu les premières années."""
-    from . import universe
-
-    names = {"Indices": "INDICES", "Devises": "CURRENCIES", "Matières premières": "COMMODITIES", "Crypto": "CRYPTOCURRENCIES", "Actions": "SHARES"}
-    quoted = json.loads((root / "marches.json").read_text(encoding="utf-8")) if (root / "marches.json").exists() else {}
+    quoted = read_json(root / "marches.json")
     markets = {}
     for epic, _, kind, *_ in universe.UNIVERSE:
         path = root / "jour" / f"{epic}.csv"
         if not path.exists():
             continue
-        frame = pd.read_csv(path, index_col=0)
-        frame.index = pd.to_datetime(frame.index, utc=True)
-        frame = frame[frame["close"] > 0]
-        frame = frame[~frame.index.duplicated()].sort_index()
+        frame = read_bars(path)
+        frame = ordered(frame[frame["close"] > 0])
         now = quoted.get(epic) or {}
         ratio = (now["achat"] - now["vente"]) / now["achat"] if now.get("achat") and now.get("vente") else 0.0
-        markets[epic] = {"minute": stamps(frame.index.normalize(), 1440), "mid": frame["close"].to_numpy(float),
-                         "spread": frame["close"].to_numpy(float) * ratio, "kind": names[kind]}
+        markets[epic] = market(frame.assign(spread=frame["close"] * ratio).set_axis(frame.index.normalize()), universe.KINDS[kind])
     return markets
 
 

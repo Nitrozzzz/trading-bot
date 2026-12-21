@@ -34,6 +34,8 @@ import numpy as np
 import pandas as pd
 import requests
 
+from .capital import client_from_env
+
 REST = "https://data.alpaca.markets/v1beta1/news"
 STREAM = "wss://stream.data.alpaca.markets/v1beta1/news"
 FINNHUB = "https://finnhub.io/api/v1/company-news"
@@ -602,31 +604,19 @@ def main() -> int:
     parser.add_argument("--days", type=float, default=150, help="mode etude : profondeur de l'historique des dépêches, en jours")
     parser.add_argument("--budget", type=float, default=200, help="mode etude : minutes de téléchargement des cours au plus")
     args = parser.parse_args()
-    key, secret = os.environ.get("ALPACA_API_KEY_ID"), os.environ.get("ALPACA_API_SECRET_KEY")
-    if args.mode == "check" and (not key or not secret):
-        print("Clés Alpaca absentes des secrets (ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY)")
-        return 1
+    key, secret, token = ((os.environ.get(k) or "").strip() for k in ("ALPACA_API_KEY_ID", "ALPACA_API_SECRET_KEY", "FINNHUB_API_KEY"))
     now = pd.Timestamp.now(tz="UTC").floor("s")
-    if args.mode == "etude":
-        from .capital import CapitalClient
-
-        broker = [os.environ.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")]
-        if not key or not secret or not all(broker):
-            print("Clés Alpaca ou clé démo Capital.com absentes des secrets")
-            return 1
-        return study(AlpacaNews(key.strip(), secret.strip()), [CapitalClient(*broker, account=None) for _ in range(2)], now, args.days, args.budget)
-    if args.mode == "retard":
-        if not key or not secret:
-            print("Clés Alpaca absentes des secrets (ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY)")
-            return 1
-        return listen(key.strip(), secret.strip(), (os.environ.get("FINNHUB_API_KEY") or "").strip(), args.hours)
     if args.mode == "finnhub":
-        token = (os.environ.get("FINNHUB_API_KEY") or "").strip()
         if not token:
-            print("Clé Finnhub absente des secrets (FINNHUB_API_KEY)")
-            return 1
+            raise SystemExit("Clé Finnhub absente des secrets (FINNHUB_API_KEY)")
         return finnhub_check(token, now)
-    return check(AlpacaNews(key.strip(), secret.strip()), now, key.strip(), secret.strip())
+    if not key or not secret:
+        raise SystemExit("Clés Alpaca absentes des secrets (ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY)")
+    if args.mode == "retard":
+        return listen(key, secret, token, args.hours)
+    if args.mode == "etude":
+        return study(AlpacaNews(key, secret), [client_from_env(account=None) for _ in range(2)], now, args.days, args.budget)
+    return check(AlpacaNews(key, secret), now, key, secret)
 
 
 if __name__ == "__main__":

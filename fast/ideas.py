@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import rules, scan, universe
+from . import rules, scan
 
 OUT = Path(__file__).resolve().parent / "RESULTATS-idees.md"
 INDICES = ["US500", "US100", "US30", "RTY", "DE40", "FR40", "EU50", "UK100"]
@@ -94,13 +94,8 @@ NEW_YORK = "America/New_York"
 
 def macro_frame(epic: str) -> pd.DataFrame | None:
     """Bougies à 30 minutes à l'heure de New York : toutes les heures quand le dépôt les a, sinon la séance."""
-    frame = scan.load_all_hours(epic) if epic in scan.ALL_HOURS else None
-    if frame is None:
-        try:
-            frame = scan._clean(universe.load(epic))
-        except (OSError, KeyError, ValueError):
-            return None
-    return frame.tz_convert(NEW_YORK)
+    frame, _ = scan.half_hours(epic)
+    return None if frame is None else frame.tz_convert(NEW_YORK)
 
 
 def reaction_trades(frame: pd.DataFrame, days: list[date], at: str, until: str = "16:00") -> pd.Series:

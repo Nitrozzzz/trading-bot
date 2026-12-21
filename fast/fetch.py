@@ -14,6 +14,9 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from .capital import ENV_KEYS, client_from_env
+from .files import read_bars, save_bars
+
 BITVAVO_URL = "https://api.bitvavo.com/v2"
 COLUMNS = ["open", "high", "low", "close", "volume"]
 DATA_DIR = Path(__file__).resolve().parent / "data"
@@ -24,7 +27,7 @@ YAHOO_SETS = [  # (symbole, intervalle, période maximale servie par Yahoo)
     ("SPY", "5m", "60d"),
     ("QQQ", "5m", "60d"),
 ]
-CAPITAL_SETS = [  # (terme de recherche, nom du fichier, résolution, jours d'historique demandés)
+CAPITAL_SETS = [  # (marché, nom du fichier, résolution, jours d'historique demandés)
     ("US500", "US500_30m", "MINUTE_30", 1100),
     ("US100", "US100_30m", "MINUTE_30", 1100),
 ]
@@ -94,87 +97,33 @@ def yahoo_intraday(symbol: str, interval: str, period: str) -> pd.DataFrame:
 
 def load(name: str, data_dir: Path = DATA_DIR) -> pd.DataFrame:
     """Relit un fichier écrit par main()."""
-    frame = pd.read_csv(data_dir / f"{name}.csv", index_col=0)
-    frame.index = pd.to_datetime(frame.index, utc=True)
+    frame = read_bars(data_dir / f"{name}.csv")
     if not name.startswith(("BTC", "ETH", "SOL")):
         frame.index = frame.index.tz_convert("America/New_York")
     return frame
 
 
-def fetch_capital(out: Path, env: dict, now: pd.Timestamp) -> int:
+def fetch_capital(out: Path, now: pd.Timestamp) -> int:
     """Historique des CFD sur indice via l'API de démonstration Capital.com.
     Rend le nombre d'échecs. Sans clé dans l'environnement, ne fait rien."""
-    from .capital import CapitalClient
-
-    keys = [env.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")]
-    if not all(keys):
+    if not all(os.environ.get(k) for k in ENV_KEYS):
         print("Capital.com : pas de clé démo dans les secrets, étape sautée")
         return 0
-    client = CapitalClient(*keys)
-    failures = 0
-    for term, name, resolution, days in CAPITAL_SETS:
-        try:
-            found = client.markets(term)
-            epic = next((m["epic"] for m in found if m.get("epic") == term), found[0]["epic"] if found else None)
-            if epic is None:
-                print(f"{name}: marché « {term} » introuvable")
-                failures += 1
-                continue
-            frame = client.candles(epic, resolution, now - pd.Timedelta(days=days), now)
-        except Exception as exc:
-            print(f"{name}: échec ({exc})")
-            failures += 1
-            continue
-        if client.misses:
-            print(f"{name}: fenêtres sans cotation : {client.misses}")
-            client.misses = {}
-        if frame.empty:
-            print(f"{name}: aucune donnée pour {epic}")
-            failures += 1
-            continue
-        frame.to_csv(out / f"{name}.csv")
-        relative = (frame["spread"] / frame["close"]).median() * 100
-        print(f"{name}: {epic}, {len(frame)} bougies, du {frame.index[0]} au {frame.index[-1]}, spread médian {relative:.4f} %")
-    return failures
+    client = client_from_env()
+    return sum(save_bars(out / f"{name}.csv", lambda: client.candles(epic, resolution, now - pd.Timedelta(days=days), now))
+               for epic, name, resolution, days in CAPITAL_SETS)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default=str(DATA_DIR))
-    args = parser.parse_args()
-    out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-    failures = 0
-    for symbol, interval, period in YAHOO_SETS:
-        name = f"{symbol}_{interval}"
-        try:
-            frame = yahoo_intraday(symbol, interval, period)
-        except Exception as exc:  # une source en panne ne doit pas bloquer les autres
-            print(f"{name}: échec ({exc})")
-            failures += 1
-            continue
-        if frame.empty:
-            print(f"{name}: aucune donnée")
-            failures += 1
-            continue
-        frame.to_csv(out / f"{name}.csv")
-        print(f"{name}: {len(frame)} bougies, du {frame.index[0]} au {frame.index[-1]}")
+    out = Path(parser.parse_args().out)
     now = pd.Timestamp.now(tz="UTC").floor("h")
-    failures += fetch_capital(out, dict(os.environ), now)
-    for market, interval, days in BITVAVO_SETS:
-        name = f"{market}_{interval}"
-        try:
-            frame = bitvavo_candles(market, interval, now - pd.Timedelta(days=days), now)
-        except Exception as exc:
-            print(f"{name}: échec ({exc})")
-            failures += 1
-            continue
-        if frame.empty:
-            print(f"{name}: aucune donnée")
-            failures += 1
-            continue
-        frame.to_csv(out / f"{name}.csv")
-        print(f"{name}: {len(frame)} bougies, du {frame.index[0]} au {frame.index[-1]}")
+    failures = sum(save_bars(out / f"{symbol}_{interval}.csv", lambda: yahoo_intraday(symbol, interval, period))
+                   for symbol, interval, period in YAHOO_SETS)
+    failures += fetch_capital(out, now)
+    failures += sum(save_bars(out / f"{market}_{interval}.csv", lambda: bitvavo_candles(market, interval, now - pd.Timedelta(days=days), now))
+                    for market, interval, days in BITVAVO_SETS)
     return 1 if failures else 0
 
 

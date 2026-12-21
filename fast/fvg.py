@@ -22,13 +22,13 @@ payé une fois par aller-retour. Si le stop et l'objectif tombent dans la même 
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from . import explore, scan, universe
+from .files import minute_files, minutes_of, read_json
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "RESULTATS-fvg.md"
@@ -141,7 +141,7 @@ def prepare(bars: pd.DataFrame, step: int) -> dict:
     """Bougies en tableaux, avec les coupures : `joined` (trois bougies qui se suivent) et `last` (dernière avant une
     coupure de plus de deux heures, où tout est fermé)."""
     stamps = bars.index.tz_convert("UTC") if bars.index.tz is not None else bars.index.tz_localize("UTC")
-    minute = stamps.tz_localize(None).to_numpy().astype("datetime64[m]").astype(np.int64)
+    minute = minutes_of(stamps)
     n = len(bars)
     joined = np.zeros(n, dtype=bool)
     joined[2:] = (minute[2:] - minute[:-2]) == 2 * step
@@ -186,32 +186,19 @@ def trades_of(bars: pd.DataFrame, step: int, epic: str = "", kind: str = "", lab
 
 def half_hour_markets() -> dict[str, tuple[str, pd.DataFrame]]:
     """Cours à 30 minutes du dépôt : jour et nuit pour 9 marchés, séance du marché pour les indices et les actions."""
-    kinds = {epic: row["type"] for epic, row in json.loads((universe.DATA_DIR / "marches.json").read_text(encoding="utf-8")).items()}
-    out = {}
-    for epic, kind in kinds.items():
-        bars = scan.load_all_hours(epic) if epic in scan.ALL_HOURS else None
-        if bars is None and (universe.DATA_DIR / f"{epic}.csv").exists():
-            bars = scan._clean(universe.load(epic))
-        if bars is not None and len(bars):
-            out[epic] = (kind, bars)
-    return out
+    found = {epic: (row["type"], scan.half_hours(epic)[0]) for epic, row in read_json(universe.DATA_DIR / "marches.json").items()}
+    return {epic: (kind, bars) for epic, (kind, bars) in found.items() if bars is not None and len(bars)}
 
 
 def minute_markets(data_dir: Path = MINUTE_DIR) -> dict[str, tuple[str, pd.DataFrame]]:
     """Cours à la minute du rejeu, pour les fichiers qui ont le plus haut et le plus bas de chaque minute."""
-    kinds_path = data_dir / "classes.json"
-    kinds = json.loads(kinds_path.read_text(encoding="utf-8")) if kinds_path.exists() else {}
     out = {}
-    for path in sorted(data_dir.glob("*.csv.gz")):
-        epic = path.name[:-len(".csv.gz")]
-        if not kinds.get(epic):
-            continue
-        frame = pd.read_csv(path, index_col=0, parse_dates=True)
+    for epic, kind, frame in minute_files(data_dir):
         if not {"open", "high", "low", "close", "spread"} <= set(frame.columns):
             continue
         frame = frame[(frame["close"] > 0) & (frame["spread"] >= 0)]
         if len(frame):
-            out[epic] = (kinds[epic], scan._clean(frame))
+            out[epic] = (kind, scan._clean(frame))
     return out
 
 

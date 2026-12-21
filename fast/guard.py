@@ -22,8 +22,6 @@ la valeur du compte se déduit. Explications : fast/PROTECTIONS.md.
 from __future__ import annotations
 
 import argparse
-import json
-import os
 import statistics
 from collections import deque
 from datetime import datetime, time as clock_time, timedelta
@@ -32,7 +30,8 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
-from .capital import DEMO_URL, CapitalClient, CapitalError, chosen_account
+from .capital import DEMO_URL, CapitalError, chosen_account, client_from_env
+from .files import read_json, write_json
 
 PARIS = ZoneInfo("Europe/Paris")
 NEW_YORK = ZoneInfo("America/New_York")
@@ -93,8 +92,7 @@ def macro_moments() -> list[datetime]:
 
 def load_ledger(state_dir: Path) -> dict:
     """Mémoire des protections d'un bot : résultat de chaque jour en % du compte, ordres, coupe-circuit."""
-    path = Path(state_dir) / LEDGER
-    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    data = read_json(Path(state_dir) / LEDGER)
     return {"jours": data.get("jours") or {}, "arret": data.get("arret") or "", "ecarts": data.get("ecarts") or {}}   # ecarts : marché, écarts lus
 
 
@@ -131,8 +129,7 @@ class Guard:
     def save(self) -> None:
         if not self.streamed:   # un bot qui lit tout chaque minute refait sa mémoire des écarts en cinq minutes : inutile de la garder
             self.ledger["ecarts"] = {epic: [round(value, 5) for value in values] for epic, values in self.spreads.items()}
-        self.state_dir.mkdir(parents=True, exist_ok=True)
-        (self.state_dir / LEDGER).write_text(json.dumps(self.ledger, indent=1, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
+        write_json(self.state_dir / LEDGER, self.ledger, sort_keys=True)
 
     def reading(self, epic: str, spread_pct: float | None, mid: float | None, now: datetime) -> None:
         """Retient l'écart achat-vente et le cours d'un marché à cette lecture."""
@@ -417,17 +414,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--account", choices=["regles", "explorateur"], required=True)
     args = parser.parse_args()
-    keys = [os.environ.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")]
-    if not all(keys):
-        print("Clé démo Capital.com absente des secrets")
-        return 1
     cfg = load_config()
     if args.account == "explorateur":
         account = (yaml.safe_load((ROOT / "explore.yaml").read_text(encoding="utf-8")) or {}).get("account")
         state_dir = ROOT / "state" / "explore"
     else:
         account, state_dir = chosen_account(), ROOT / "state" / "v2"
-    client = CapitalClient(*keys, account=account)
+    client = client_from_env(account=account)
     print("Compte :", client.active_account(), "| mode des protections :", cfg["mode"])
     guard = Guard(cfg, client, state_dir)
     guard.save = lambda: None   # lecture seule : rien n'est écrit

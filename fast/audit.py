@@ -13,10 +13,9 @@ le solde ni les autres positions du compte.
 from __future__ import annotations
 
 import argparse
-import os
 
 from fast import explore
-from fast.capital import CapitalClient, CapitalError, chosen_account
+from fast.capital import CapitalError, chosen_account, client_from_env
 
 
 def short(deal_id) -> str:
@@ -99,12 +98,8 @@ def main() -> int:
     parser.add_argument("--hours", type=float, default=24.0)
     parser.add_argument("--close", action="store_true", help="ferme les positions ouvertes sur ces marchés")
     args = parser.parse_args()
-    keys = [os.environ.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")]
-    if not all(keys):
-        print("Clé démo Capital.com absente des secrets")
-        return 1
     epics = {e.strip() for e in args.epics.split(",") if e.strip()}
-    client = CapitalClient(*keys, account=account_for(args.account))
+    client = client_from_env(account=account_for(args.account))
     print("Compte :", client.active_account(), "| marchés :", sorted(epics))
     if args.close:
         close(client, epics)
