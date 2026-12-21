@@ -127,11 +127,13 @@ def run(markets: dict[str, dict], cfg: dict, progress=print) -> pd.DataFrame:
             book: dict = {}
             # Variation du jour, comme la donne le courtier : par rapport au dernier cours d'avant minuit (UTC).
             midnight = int(pd.Timestamp(day.date(), tz="UTC").timestamp()) // 60
-            base = {}
+            # Et plus haut et plus bas du jour, nuit comprise : sans eux un cours sous le record de la nuit passe pour une cassure.
+            base, reach = {}, {}
             for epic, m in markets.items():
-                i = int(np.searchsorted(m["minute"], midnight)) - 1
-                if i >= 0:
-                    base[epic] = float(m["mid"][i])
+                i, tomorrow = np.searchsorted(m["minute"], (midnight, midnight + 1440)).tolist()
+                if i:
+                    base[epic] = float(m["mid"][i - 1])
+                reach[epic] = i, np.maximum.accumulate(m["mid"][i:tomorrow]), np.minimum.accumulate(m["mid"][i:tomorrow])
             start = datetime.combine(day.date(), opens, PARIS)
             stop = datetime.combine(day.date(), closes, PARIS)
             now = start
@@ -146,16 +148,19 @@ def run(markets: dict[str, dict], cfg: dict, progress=print) -> pd.DataFrame:
                     age = minute - int(stamps[i])
                     is_open = 0 <= age <= STALE_MINUTES
                     mid, half = float(m["mid"][i]), float(m["spread"][i]) / 2
+                    begin, highs, lows = reach[epic]
+                    seen = i >= begin   # au moins un cours depuis minuit
                     rows.append({"epic": epic, "instrumentType": m["kind"], "bid": mid - half, "offer": mid + half,
                                  "marketStatus": "TRADEABLE" if is_open else "CLOSED",
-                                 "percentageChange": (mid / base[epic] - 1) * 100 if epic in base else 0.0})
+                                 "percentageChange": (mid / base[epic] - 1) * 100 if epic in base else 0.0,
+                                 "high": float(highs[i - begin]) if seen else None, "low": float(lows[i - begin]) if seen else None})
                 explore.cycle(cfg, tape, book, rows, now, trades, final=now >= stop, say=lambda *_: None)
                 now += timedelta(minutes=1)
             usual = tape.usual
             days += 1
             if days % 10 == 0:
                 progress(f"{day:%Y-%m-%d} : {days} jours rejoués, {len(trades)} trades")
-        day += pd.Timedelta(days=1)
+        day += pd.DateOffset(days=1)   # un jour de calendrier : vingt-quatre heures décalent minuit au changement d'heure
     frame = pd.DataFrame(trades).reindex(columns=explore.TRADE_FIELDS)
     frame["ouverture_utc"] = pd.to_datetime(frame["ouverture_utc"], utc=True)
     return frame
@@ -174,14 +179,13 @@ def config(dear: bool = False) -> dict:
 
 
 def halves(trades: pd.DataFrame, cfg: dict) -> pd.DataFrame:
-    """Le bilan de chaque case idée et classe, avec le net moyen de chaque moitié de la période."""
+    """Le bilan de chaque case (idée, classe, marchés courants ou chers), avec le net moyen de chaque moitié de la période."""
     if trades.empty:
         return pd.DataFrame()
-    table = explore.measure_all(trades, cfg)
-    if table.empty:     # aucun trade sur un marché courant : rien à couper en deux
-        return table
+    key, trades = ["cout", "idee", "classe"], trades.assign(cout=[explore.tier(spread, cfg) for spread in trades["ecart_pct"]])
+    table = pd.DataFrame(explore.review(trades, cfg)["cells"])
     for name, part in zip(("net_debut_pct", "net_fin_pct"), explore.halves(trades)):
-        table = table.join(part.groupby(["idee", "classe"])["resultat_pct"].mean().rename(name), on=["idee", "classe"])
+        table = table.join(part.groupby(key)["resultat_pct"].mean().rename(name), on=key)
     return table
 
 
@@ -250,7 +254,7 @@ def to_markdown(trades: pd.DataFrame, table: pd.DataFrame, markets: dict, cfg: d
     for r in (table.sort_values("t", ascending=False, na_position="last") if len(table) else table).to_dict("records"):
         steady = r["verdict"] == "à confirmer" and (r.get("net_debut_pct") or 0) > 0 and (r.get("net_fin_pct") or 0) > 0
         verdict = "à confirmer, tient sur les deux moitiés" if steady else ("une seule moitié" if r["verdict"] == "à confirmer" else r["verdict"])
-        lines.append(f"| {r['idee']}, {explore.class_name(r['classe']).lower()} | {r['trades']} | {r['groupes']} | {fr(r['net_pct'])} % | {fr(r['brut_pct'])} % | "
+        lines.append(f"| {explore.case_name(r)} | {r['trades']} | {r['groupes']} | {fr(r['net_pct'])} % | {fr(r['brut_pct'])} % | "
                      f"{fr(r['ecart_pct'], 3, False)} % | {r['gagnants'] * 100:.0f} % | {fr(r['t'], 1)} | "
                      f"{fr(r.get('net_debut_pct', float('nan')))} % | {fr(r.get('net_fin_pct', float('nan')))} % | {verdict} |")
     by_idea = explore.review(trades, cfg)["ideas"]

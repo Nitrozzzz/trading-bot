@@ -68,6 +68,8 @@ jobs:
           key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
       - name: Enregistrer le journal
         if: always()
+        env:
+          CONFLIT: -X theirs   # une revue lancée à la main pendant la session réécrit le même bilan : celui de la session, refait à la fin, l'emporte
         run: |
           bash .github/enregistrer.sh "Explorateur : journal" fast/state/explore fast/RESULTATS-exploration.md
       # Dernier relais. Le passage suivant attend dans le groupe de concurrence que celui-ci soit fini : quelques secondes.

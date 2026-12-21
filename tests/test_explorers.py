@@ -468,3 +468,148 @@ def test_level_ideas_are_described_and_start_from_the_broker_candles():
     blind = explore.Tape([5])
     explore.load_candles(object(), cfg, blind, EXPLORE_START)                    # courtier illisible : le passage repart sans bougies
     assert not blind.bars
+
+
+def broker_order(tmp_path, monkeypatch, answer):
+    """Un ordre passe chez le courtier, mais sa réponse est `answer` (une erreur est levée). Rend la raison du refus, le trade et le courtier."""
+    _, cfg, broker, desk = explore_desk(tmp_path)
+    broker.price["GOLD"], cuts, send, read = 100.0, [], broker.open_position, broker.positions
+
+    def lost(*args, **kwargs):
+        send(*args, **kwargs)
+        if isinstance(answer, Exception):
+            cuts.append(answer)      # le réseau est encore coupé à la lecture d'après
+            raise answer
+        return answer
+
+    monkeypatch.setattr(broker, "open_position", lost)
+    monkeypatch.setattr(broker, "positions", lambda: read() if not cuts else (_ for _ in ()).throw(cuts.pop()))
+    monkeypatch.setattr(explore.time, "sleep", lambda seconds: None)
+    q = explore.quote(market_row("GOLD", 100.0, kind="COMMODITIES"))
+    trade = explore.open_trade({"idea": "elan-5", "direction": 1, "strength": 5.0, "move": 0.004, "hold": 30}, q, EXPLORE_START)
+    return explore.place(broker, cfg, trade, q, EXPLORE_START, {}), trade, broker
+
+
+@pytest.mark.parametrize("answer", [{"dealStatus": "INCONNU"}, ConnectionError("coupure")])
+def test_an_order_whose_answer_is_late_or_lost_is_found_on_the_account(tmp_path, monkeypatch, answer):
+    refusal, trade, broker = broker_order(tmp_path, monkeypatch, answer)
+    assert refusal == "" and trade["reel"] and trade["deal"] in broker.held
+
+
+def test_a_close_without_a_price_or_with_a_lost_answer_is_not_taken_for_a_touched_stop():
+    trade = {"marche": "GOLD", "deal": "d1", "stop_reel": 97.0}
+
+    class Desk:
+        def __init__(self, held, confirm=None):
+            self.held, self.confirm = held, confirm
+
+        def positions(self):
+            return [{"position": {"dealId": deal}} for deal in self.held]
+
+        def close_position(self, deal):
+            return self.confirm
+
+    assert explore.settle(Desk(["d1"], {"dealStatus": "ACCEPTED", "level": None}), trade) == {"note": "position fermée, prix servi inconnu"}
+    assert "level" not in explore.settle(Desk([]), {**trade, "fermeture_apres": "2026-12-10T10:30:00+01:00"})   # fermeture demandée, réponse perdue
+    assert explore.settle(Desk([]), trade)["level"] == 97.0                                                      # jamais demandée : le stop
+
+
+def test_an_unreadable_rate_is_asked_again():
+    class Rates:
+        asked = 0
+
+        def market(self, epic):
+            self.asked += 1
+            if self.asked == 1:
+                raise ConnectionError("coupure")
+            return {"snapshot": {"bid": 1.0, "offer": 1.2}}
+
+    client, rates = Rates(), {}
+    assert explore.eur_rate(client, "USD", rates) is None and explore.eur_rate(client, "USD", rates) == pytest.approx(1.1)
+
+
+def test_the_book_is_saved_when_the_broker_refuses_the_account_mid_run(tmp_path):
+    from fast.capital import AccessRefused
+
+    now, broker = quiet(explore.Tape([5]), ["US100"]), iter(range(99))
+    rows = lambda i: [market_row("US100", 100.0 * (1 + 0.0001 * (i % 2)) if i < 45 else 100.5)]
+
+    class Refusing:
+        def all_markets(self):
+            i = next(broker)
+            if i == 46:
+                raise AccessRefused("compte fermé")
+            return rows(i)
+
+    current = [EXPLORE_START]
+    cfg = explore_config(ideas=[MOVE])
+    save, kept = explore.save_book, []
+    explore.save_book = lambda state_dir, book: (kept.append(dict(book)), save(state_dir, book))
+    try:
+        with pytest.raises(AccessRefused):
+            explore.run_session(Refusing(), cfg, tmp_path, now + timedelta(hours=1), clock=lambda: current[0],
+                                sleep=lambda seconds: current.__setitem__(0, current[0] + timedelta(seconds=seconds)))
+    finally:
+        explore.save_book = save
+    assert len(kept) == 47 and list(explore.load_book(tmp_path)) == [("elan-5", "US100")]   # une fois par lecture, celle du refus comprise
+
+
+def test_the_night_of_the_clock_change_keeps_real_durations(tmp_path):
+    night = datetime(2027, 10, 30, 22, 10, tzinfo=explore.PARIS)        # à 3 h, il est de nouveau 2 h
+    trade = explore.open_trade({"idea": "elan-5", "direction": 1, "strength": 5.0, "move": 0.004, "hold": 60},
+                               explore.quote(market_row("US100", 100.0)), datetime(2027, 10, 31, 2, 30, tzinfo=explore.PARIS))
+    held = datetime.fromisoformat(trade["sortie_prevue"]) - datetime.fromisoformat(trade["ouverture"])
+    assert held == timedelta(hours=1)
+    current, naps = [night], []
+
+    class Calm:
+        def all_markets(self):
+            return [market_row("US100", 100.0)]
+
+    def sleep(seconds):
+        naps.append(seconds)
+        current[0] = (current[0].astimezone(explore.UTC) + timedelta(seconds=seconds)).astimezone(explore.PARIS)
+
+    explore.run_session(Calm(), explore_config(ideas=[MOVE]), tmp_path, clock=lambda: current[0], sleep=sleep)
+    assert max(naps) <= 60 and current[0].astimezone(explore.UTC) - night.astimezone(explore.UTC) <= timedelta(minutes=explore.MAX_RUN_MINUTES)
+
+
+def test_a_loss_settled_after_midnight_counts_for_the_new_day(tmp_path):
+    _, cfg, broker, desk = explore_desk(tmp_path, ideas=[MOVE])
+    broker.price["US100"], opened = 90.0, datetime(2026, 12, 10, 23, 40, tzinfo=explore.PARIS)
+    q = explore.quote(market_row("US100", 100.0))
+    trade = explore.open_trade({"idea": "elan-5", "direction": 1, "strength": 5.0, "move": 0.004, "hold": 30}, q, opened)
+    broker.held["d9"] = {"direction": "BUY", "size": 1.0, "level": 100.0, "epic": "US100"}
+    trade.update(reel=True, deal="d9", taille=1.0, prix_reel=100.0, fx=1.0, stop_reel=80.0)
+    desk["tally"].update(jour="2026-12-10", ordres=5, resultat_eur=3.0)
+    explore.cycle(cfg, explore.Tape([5]), {("elan-5", "US100"): trade}, [market_row("US100", 90.0)], opened + timedelta(minutes=31), tmp_path, desk=desk, say=lambda *_: None)
+    assert desk["tally"]["jour"] == "2026-12-11" and desk["tally"]["resultat_eur"] == pytest.approx(-10.0, abs=0.1)
+
+
+def test_the_group_cap_puts_every_following_idea_in_the_same_book():
+    from fast import exits
+    from tests.test_fast import exit_trade
+
+    cfg = explore.load_config()
+    follow = [idea["name"] for idea in cfg["ideas"] if idea["side"] == "follow"]
+    book = pd.DataFrame([exit_trade(idea=name) for name in follow])
+    assert len(follow) > 6 and [r["carnet"] for r in exits.group_caps(book, cfg, caps=(None,))] == ["idées de suivi"]
+
+
+def test_the_replay_knows_the_night_records_and_keeps_the_last_day():
+    from fast import lab
+
+    def market(days, price):
+        rows = [(day + pd.Timedelta(minutes=i), price(k, i), 0.02) for k, day in enumerate(days) for i in range(24 * 60)]
+        return {"US100": lab.market(pd.DataFrame(rows, columns=["ts", "close", "spread"]).set_index("ts"), "INDICES")}
+
+    cfg = explore_config(ideas=[{"name": "cassure", "kind": "breakout", "quiet": 120, "side": "follow", "hold": 60}])
+    # Record de la nuit à 101 (3 h UTC). À 14 h UTC le cours passe de 100 à 100,5 : record depuis l'ouverture du rejeu, pas du jour.
+    night = lambda k, i: 101.0 if i == 180 else (100.5 if i >= 14 * 60 else 100.0) * (1 + 0.0001 * (i % 2))
+    assert replay.run(market(pd.date_range("2026-12-08", periods=2, tz="UTC"), night), cfg, progress=lambda *_: None).empty
+    day = lambda k, i: (100.5 if i >= 14 * 60 else 100.0) * (1 + 0.0001 * (i % 2))
+    assert len(replay.run(market(pd.date_range("2026-12-08", periods=2, tz="UTC"), day), cfg, progress=lambda *_: None)) == 2
+
+    # Heure d'hiver le 25 octobre 2026 : le dernier jour, fini à 22 h à Paris, est rejoué comme les autres.
+    seen = replay.run(market(pd.date_range("2026-10-22", periods=6, tz="UTC"), day), cfg, progress=lambda *_: None)
+    assert pd.to_datetime(seen["ouverture_utc"]).dt.date.astype(str).tolist() == ["2026-10-22", "2026-10-23", "2026-10-26", "2026-10-27"]

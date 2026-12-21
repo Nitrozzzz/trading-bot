@@ -9,7 +9,7 @@ git config user.email "trading-bot@users.noreply.github.com"
 for path in "$@"; do if [ -e "$path" ]; then git add "$path"; fi; done
 git diff --cached --quiet || git commit -m "$message du $(date -u +%F)"
 for attempt in 1 2 3 4 5; do
-  if git pull --rebase --autostash && git push; then break; fi
+  if git pull --rebase --autostash ${CONFLIT:-} && git push; then break; fi
   git rebase --abort 2> /dev/null || true
   sleep $((attempt * ${PAUSE:-7}))
 done

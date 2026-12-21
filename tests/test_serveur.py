@@ -22,10 +22,10 @@ def test_a_run_is_saved_in_the_repo_and_a_conflict_fails_loudly(tmp_path):
     def git(*args, cwd=tmp_path):
         return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout
 
-    def save(folder, text, *paths):
+    def save(folder, text, *paths, **env):
         (folder / "journal.csv").write_text(text)
         return subprocess.run(["bash", str(ROOT / ".github" / "enregistrer.sh"), "Journal", *paths], cwd=folder,
-                              env=dict(os.environ, PAUSE="0"), capture_output=True, text=True).returncode
+                              env=dict(os.environ, PAUSE="0", **env), capture_output=True, text=True).returncode
 
     git("init", "-q", "--bare", "-b", "main", "depot.git")
     first, second = tmp_path / "un", tmp_path / "deux"
@@ -41,6 +41,8 @@ def test_a_run_is_saved_in_the_repo_and_a_conflict_fails_loudly(tmp_path):
     assert git("show", "main:journal.csv", cwd=tmp_path / "depot.git") == "a\n" and "ancien" in git("show", "main:rapport.md", cwd=tmp_path / "depot.git")
     assert save(second, "b\n", "journal.csv") != 0          # même fichier, autre contenu : l'échec se voit
     assert git("log", "--format=%s", "@{u}..HEAD", cwd=second).startswith("Journal du ") and "b" in (second / "journal.csv").read_text()
+    assert save(second, "b\n", "journal.csv", CONFLIT="-X theirs") == 0      # l'explorateur : son bilan l'emporte sur celui d'une revue à la main
+    assert git("show", "main:journal.csv", cwd=tmp_path / "depot.git") == "b\n"
 
 
 @pytest.mark.skipif(shutil.which("bash") is None or os.name != "posix", reason="script bash")
