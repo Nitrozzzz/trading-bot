@@ -1,6 +1,6 @@
 cout,idee,question,contexte,trades,groupes,net_pct,brut_pct,ecart_pct,gagnants,t,verdict,net_debut_pct,t_debut,verdict_debut,net_fin_pct,t_fin,verdict_fin
-cher,cassure,ecart,"0,5 à 1 %",52,50,-0.7561,0.1039,0.8651,0.3077,-1.891,rien de net,-0.862,-1.2234,trop tôt,-0.6501,-1.5099,trop tôt
-cher,cassure,ecart,plus de 1 %,38,35,-4.268,-2.7848,1.5748,0.2105,-4.1722,à couper,-5.3082,-2.328,trop tôt,-3.5896,-4.568,trop tôt
+cher,cassure,ecart,"0,5 à 1 %",49,48,-0.7044,0.1484,0.8747,0.3469,-1.3182,rien de net,-0.3881,-0.4644,trop tôt,-1.1261,-1.5746,trop tôt
+cher,cassure,ecart,plus de 1 %,38,35,-4.7313,-3.5716,1.2661,0.1579,-4.5143,à couper,-6.5131,-2.8503,trop tôt,-3.6919,-3.8246,trop tôt
 cher,ecart-retour,ecart,"0,5 à 1 %",612,534,-0.8285,0.0315,0.8433,0.1536,-11.0242,à couper,-0.8651,-11.5111,à couper,-0.782,-5.4875,à couper
 cher,ecart-retour,ecart,plus de 1 %,503,435,-1.639,-0.2028,1.4923,0.1511,-13.486,à couper,-1.1695,-10.8197,à couper,-2.1414,-9.6933,à couper
 cher,ecart-suivi,ecart,"0,5 à 1 %",612,534,-0.8932,-0.0315,0.8433,0.1634,-11.9421,à couper,-0.8686,-11.5455,à couper,-0.9244,-6.5735,à couper
@@ -11,8 +11,8 @@ cher,elan-5,ecart,"0,5 à 1 %",480,355,-0.9802,-0.1614,0.8115,0.2938,-8.0693,à 
 cher,elan-5,ecart,plus de 1 %,267,231,-1.9505,-0.5916,1.4221,0.2697,-5.5608,à couper,-2.242,-3.74,à couper,-1.6739,-4.1297,à couper
 cher,elan-60,ecart,"0,5 à 1 %",421,214,-1.0687,-0.2727,0.8214,0.2565,-6.3147,à couper,-1.0468,-3.6067,à couper,-1.0877,-6.0428,à couper
 cher,elan-60,ecart,plus de 1 %,240,163,-2.4476,-0.9047,1.619,0.2375,-4.6547,à couper,-2.5395,-4.6588,à couper,-2.3602,-2.5491,à couper
-cher,fausse-cassure,ecart,"0,5 à 1 %",52,50,-0.9635,-0.1039,0.8651,0.3846,-2.0261,à couper,-0.902,-1.306,trop tôt,-1.0249,-1.6256,trop tôt
-cher,fausse-cassure,ecart,plus de 1 %,38,35,1.2803,2.7848,1.5748,0.5789,1.5346,rien de net,2.4526,1.3144,trop tôt,0.5158,0.7797,trop tôt
+cher,fausse-cassure,ecart,"0,5 à 1 %",49,48,-1.0015,-0.1484,0.8747,0.3265,-1.5186,rien de net,-1.3649,-1.6582,trop tôt,-0.5169,-0.3174,trop tôt
+cher,fausse-cassure,ecart,plus de 1 %,38,35,2.3956,3.5716,1.2661,0.7368,2.7346,à confirmer,3.5988,1.9482,trop tôt,1.6937,1.897,trop tôt
 cher,lent-elan-240,ecart,"0,5 à 1 %",92,62,-1.1057,-0.2727,0.8306,0.2283,-2.1953,à couper,-1.2463,-1.5809,rien de net,-1.0111,-1.5028,rien de net
 cher,lent-elan-240,ecart,plus de 1 %,73,63,-4.4134,-2.2379,2.3129,0.1781,-2.8092,à couper,-5.6155,-4.8443,à couper,-2.5896,-0.7011,trop tôt
 cher,lent-elan-60,ecart,"0,5 à 1 %",90,69,-1.0683,-0.2915,0.8177,0.3556,-1.9026,rien de net,-0.8114,-0.6943,rien de net,-1.2395,-1.979,rien de net
@@ -35,14 +35,14 @@ cher,retour-5,ecart,"0,5 à 1 %",480,355,-0.6581,0.1614,0.8115,0.3625,-4.0143,à
 cher,retour-5,ecart,plus de 1 %,267,231,-0.7816,0.5916,1.4221,0.4644,-1.261,rien de net,-0.1483,-0.175,rien de net,-1.3826,-1.6144,rien de net
 cher,retour-60,ecart,"0,5 à 1 %",421,214,-0.5226,0.2727,0.8214,0.3444,-1.2826,rien de net,-0.5643,-1.1643,rien de net,-0.4862,-0.5547,rien de net
 cher,retour-60,ecart,plus de 1 %,240,163,-0.6631,0.9047,1.619,0.4375,-0.655,rien de net,-0.426,-0.0312,rien de net,-0.8886,-0.71,rien de net
-courant,cassure,ecart,"0,05 à 0,5 %",51,50,-0.1816,-0.0315,0.1487,0.3333,-1.3324,rien de net,-0.2707,-1.9529,trop tôt,-0.0815,-0.455,trop tôt
+courant,cassure,ecart,"0,05 à 0,5 %",50,48,-0.1387,0.0097,0.1473,0.3,-1.2924,rien de net,-0.3225,-2.5898,trop tôt,0.0952,0.1712,trop tôt
 courant,contre-btc,ecart,"0,05 à 0,5 %",1,1,-1.3857,-0.692,0.2307,0.0,,trop tôt,-1.3857,,trop tôt,,,
 courant,ecart-retour,ecart,"0,05 à 0,5 %",93,91,-0.6624,-0.1238,0.4172,0.2151,-3.2259,à couper,-0.4754,-5.3877,à couper,-0.8455,-2.123,à couper
 courant,ecart-suivi,ecart,"0,05 à 0,5 %",93,91,-0.4143,0.1238,0.4172,0.2043,-2.1604,à couper,-0.5458,-5.3814,à couper,-0.2856,-0.7943,rien de net
 courant,elan-15,ecart,"0,05 à 0,5 %",300,210,-0.3509,-0.0052,0.3294,0.3533,-4.1395,à couper,-0.443,-3.1397,à couper,-0.2353,-2.69,à couper
 courant,elan-5,ecart,"0,05 à 0,5 %",388,278,-0.3754,-0.049,0.284,0.3247,-4.4186,à couper,-0.3512,-4.579,à couper,-0.4077,-2.4098,à couper
 courant,elan-60,ecart,"0,05 à 0,5 %",161,114,-0.262,0.1054,0.3592,0.3851,-1.9563,rien de net,-0.3652,-2.6226,à couper,-0.0836,-0.0428,rien de net
-courant,fausse-cassure,ecart,"0,05 à 0,5 %",51,50,-0.1189,0.0315,0.1487,0.5686,-0.5763,rien de net,-0.0122,-0.0922,trop tôt,-0.239,-0.5963,trop tôt
+courant,fausse-cassure,ecart,"0,05 à 0,5 %",50,48,-0.1583,-0.0097,0.1473,0.6,-1.0169,rien de net,0.0293,0.2565,trop tôt,-0.3971,-1.3688,trop tôt
 courant,lent-elan-240,ecart,"0,05 à 0,5 %",71,54,-0.8901,-0.3539,0.3654,0.2535,-4.7683,à couper,-0.8067,-3.4596,à couper,-1.0181,-3.2584,trop tôt
 courant,lent-elan-60,ecart,"0,05 à 0,5 %",44,33,-0.4994,-0.1393,0.3709,0.3182,-2.5002,à couper,-0.3505,-1.6893,trop tôt,-0.7357,-1.8081,trop tôt
 courant,lent-retour-240,ecart,"0,05 à 0,5 %",71,54,-0.182,0.3539,0.3654,0.4789,-0.7418,rien de net,-0.2341,-1.2684,rien de net,-0.1021,0.1321,trop tôt
@@ -55,9 +55,9 @@ courant,retour-15,ecart,"0,05 à 0,5 %",300,210,-0.3405,0.0052,0.3294,0.3833,-3.
 courant,retour-5,ecart,"0,05 à 0,5 %",388,278,-0.2776,0.049,0.284,0.4021,-2.9901,à couper,-0.3005,-3.7414,à couper,-0.247,-1.2856,rien de net
 courant,retour-60,ecart,"0,05 à 0,5 %",161,114,-0.4729,-0.1054,0.3592,0.3665,-2.489,à couper,-0.3903,-0.9701,rien de net,-0.6156,-2.6661,à couper
 courant,sillage-btc,ecart,"0,05 à 0,5 %",1,1,0.0,0.692,0.2307,0.0,,trop tôt,0.0,,trop tôt,,,
-cher,cassure,moment,après-midi,42,35,-1.8522,-0.9231,0.9597,0.2381,-3.4699,à couper,-2.4163,-2.238,trop tôt,-1.3395,-3.0441,trop tôt
-cher,cassure,moment,matin,18,18,-2.0877,-1.0071,1.1389,0.3333,-1.2486,trop tôt,-3.0441,-0.6431,trop tôt,-1.6094,-1.3976,trop tôt
-cher,cassure,moment,soir,30,28,-2.8709,-1.4507,1.4674,0.2667,-3.1555,trop tôt,-2.3631,-1.6137,trop tôt,-3.3788,-3.2479,trop tôt
+cher,cassure,moment,après-midi,40,35,-1.7836,-0.8487,0.9708,0.275,-3.1793,à couper,-2.2033,-1.8605,trop tôt,-1.4039,-3.1763,trop tôt
+cher,cassure,moment,matin,24,24,-3.15,-2.111,1.1111,0.2083,-1.9938,trop tôt,-2.8386,-0.8968,trop tôt,-3.3724,-2.0887,trop tôt
+cher,cassure,moment,soir,23,22,-2.9286,-1.9062,1.1076,0.3043,-2.4489,trop tôt,-2.4462,-1.4495,trop tôt,-3.5558,-2.241,trop tôt
 cher,ecart-retour,moment,après-midi,341,261,-1.3266,-0.258,1.123,0.217,-6.9153,à couper,-0.8178,-4.9957,à couper,-1.9744,-5.1495,à couper
 cher,ecart-retour,moment,matin,260,220,-0.7977,0.1769,0.9943,0.1692,-6.9422,à couper,-0.7926,-6.7564,à couper,-0.8035,-3.9577,à couper
 cher,ecart-retour,moment,nuit,8,8,-1.0703,-0.0612,1.0452,0.0,-14.3138,trop tôt,-1.1634,-13.0777,trop tôt,-0.9152,-11.3055,trop tôt
@@ -78,9 +78,9 @@ cher,elan-60,moment,après-midi,426,168,-1.282,-0.3301,0.9976,0.284,-6.8542,à c
 cher,elan-60,moment,matin,134,101,-2.081,-0.8651,1.2656,0.2313,-3.5095,à couper,-1.8022,-2.0087,à couper,-2.314,-2.9346,à couper
 cher,elan-60,moment,nuit,1,1,-0.8965,0.0993,1.0079,0.0,,trop tôt,-0.8965,,trop tôt,,,
 cher,elan-60,moment,soir,100,56,-2.1143,-0.7551,1.3881,0.13,-1.7441,rien de net,-2.6057,-3.6873,à couper,-0.7157,-0.1071,trop tôt
-cher,fausse-cassure,moment,après-midi,42,35,-0.0081,0.9231,0.9597,0.4762,0.8479,rien de net,0.5078,0.6762,trop tôt,-0.4772,0.51,trop tôt
-cher,fausse-cassure,moment,matin,18,18,-0.0854,1.0071,1.1389,0.4444,-0.0609,trop tôt,0.1508,0.0396,trop tôt,-0.2035,-0.1819,trop tôt
-cher,fausse-cassure,moment,soir,30,28,0.0144,1.4507,1.4674,0.4667,-0.0757,trop tôt,0.1518,0.2588,trop tôt,-0.123,-0.4553,trop tôt
+cher,fausse-cassure,moment,après-midi,40,35,-0.0892,0.8487,0.9708,0.45,0.5666,rien de net,0.3056,0.3365,trop tôt,-0.4463,0.5642,trop tôt
+cher,fausse-cassure,moment,matin,24,24,1.0615,2.111,1.1111,0.5833,0.7417,trop tôt,0.3696,0.1372,trop tôt,1.5557,0.969,trop tôt
+cher,fausse-cassure,moment,soir,23,22,0.8717,1.9062,1.1076,0.5217,0.8041,trop tôt,0.2048,0.17,trop tôt,1.7386,1.0197,trop tôt
 cher,lent-elan-240,moment,après-midi,42,32,-1.8636,-0.5315,1.3826,0.2381,-1.6101,rien de net,-1.8257,-2.1402,trop tôt,-1.9396,-0.6685,trop tôt
 cher,lent-elan-240,moment,matin,57,38,-4.2981,-2.686,1.6868,0.2105,-4.7656,à couper,-5.2108,-3.1083,trop tôt,-3.3529,-3.8686,trop tôt
 cher,lent-elan-240,moment,nuit,2,2,-3.3658,-0.3226,3.2092,0.0,-2.0596,trop tôt,-1.7316,,trop tôt,-5.0,,trop tôt
@@ -123,9 +123,9 @@ cher,retour-60,moment,après-midi,426,168,-0.6252,0.3301,0.9976,0.3404,-0.056,ri
 cher,retour-60,moment,matin,134,101,-0.3685,0.8651,1.2656,0.4403,-0.2564,rien de net,-0.5284,-0.5913,rien de net,-0.2348,0.2009,rien de net
 cher,retour-60,moment,nuit,1,1,-1.1051,-0.0993,1.0079,0.0,,trop tôt,-1.1051,,trop tôt,,,
 cher,retour-60,moment,soir,100,56,-0.6234,0.7551,1.3881,0.46,-0.5697,rien de net,0.153,1.1037,rien de net,-2.8333,-0.9623,trop tôt
-courant,cassure,moment,après-midi,28,27,-0.2041,-0.0837,0.1204,0.3214,-0.9437,trop tôt,-0.4301,-1.7039,trop tôt,-0.0081,-0.2038,trop tôt
-courant,cassure,moment,matin,11,11,-0.167,-0.0663,0.1007,0.2727,-1.9978,trop tôt,-0.139,-1.5344,trop tôt,-0.2005,-1.2534,trop tôt
-courant,cassure,moment,soir,12,12,-0.1428,0.1224,0.2585,0.4167,-0.5907,trop tôt,-0.1103,-0.5064,trop tôt,-0.2077,-0.3208,trop tôt
+courant,cassure,moment,après-midi,24,22,-0.0085,0.1143,0.1239,0.4167,-0.2083,trop tôt,-0.3938,-1.7851,trop tôt,0.531,0.9938,trop tôt
+courant,cassure,moment,matin,14,14,-0.2586,-0.1667,0.092,0.0714,-3.6134,trop tôt,-0.27,-3.6065,trop tôt,-0.2501,-2.1426,trop tôt
+courant,cassure,moment,soir,12,12,-0.2594,0.0062,0.2589,0.3333,-1.0516,trop tôt,-0.2371,-1.0644,trop tôt,-0.3039,-0.4599,trop tôt
 courant,contre-btc,moment,après-midi,1,1,-1.3857,-0.692,0.2307,0.0,,trop tôt,-1.3857,,trop tôt,,,
 courant,ecart-retour,moment,après-midi,39,38,-0.9587,-0.433,0.4186,0.2308,-2.0602,à couper,-0.5283,-4.6544,trop tôt,-1.2913,-1.5604,trop tôt
 courant,ecart-retour,moment,matin,39,38,-0.4107,0.0569,0.4262,0.2051,-4.4139,à couper,-0.4244,-3.1428,trop tôt,-0.3887,-3.3172,trop tôt
@@ -144,9 +144,9 @@ courant,elan-5,moment,soir,97,74,-0.4759,-0.1442,0.3007,0.1959,-6.0392,à couper
 courant,elan-60,moment,après-midi,135,90,-0.1959,0.1596,0.3572,0.4148,-1.4781,rien de net,-0.2288,-1.7978,rien de net,-0.1418,-0.2539,rien de net
 courant,elan-60,moment,matin,21,20,-0.179,0.2473,0.4103,0.2857,-0.4088,trop tôt,-0.4658,-1.188,trop tôt,0.2871,0.3598,trop tôt
 courant,elan-60,moment,soir,5,4,-2.3951,-1.9519,0.1978,0.0,-1.8819,trop tôt,-2.3951,-1.8819,trop tôt,,,
-courant,fausse-cassure,moment,après-midi,28,27,-0.0368,0.0837,0.1204,0.6071,0.0916,trop tôt,0.171,0.8241,trop tôt,-0.217,-0.2536,trop tôt
-courant,fausse-cassure,moment,matin,11,11,-0.0344,0.0663,0.1007,0.6364,-0.3627,trop tôt,0.0164,0.1824,trop tôt,-0.0953,-0.5046,trop tôt
-courant,fausse-cassure,moment,soir,12,12,-0.388,-0.1224,0.2585,0.4167,-1.3624,trop tôt,-0.3313,-1.2315,trop tôt,-0.5013,-0.6772,trop tôt
+courant,fausse-cassure,moment,après-midi,24,22,-0.2373,-0.1143,0.1239,0.5417,-0.8276,trop tôt,0.1126,0.7271,trop tôt,-0.7271,-1.35,trop tôt
+courant,fausse-cassure,moment,matin,14,14,0.0747,0.1667,0.092,0.7857,0.8689,trop tôt,0.1489,2.006,trop tôt,0.0191,0.1346,trop tôt
+courant,fausse-cassure,moment,soir,12,12,-0.2722,-0.0062,0.2589,0.5,-0.8983,trop tôt,-0.2061,-0.7037,trop tôt,-0.4043,-0.5216,trop tôt
 courant,lent-elan-240,moment,après-midi,6,6,0.4354,0.9291,0.1829,0.8333,1.8928,trop tôt,0.4293,0.9015,trop tôt,0.4414,2.2729,trop tôt
 courant,lent-elan-240,moment,matin,11,11,-0.9139,-0.5774,0.3187,0.1818,-1.9658,trop tôt,-0.6435,-2.3075,trop tôt,-1.1393,-1.3443,trop tôt
 courant,lent-elan-240,moment,soir,54,37,-1.0325,-0.4509,0.3952,0.2037,-4.983,à couper,-0.936,-3.4687,trop tôt,-1.2103,-3.6626,trop tôt
@@ -181,8 +181,8 @@ courant,retour-60,moment,après-midi,135,90,-0.5152,-0.1596,0.3572,0.363,-2.4504
 courant,retour-60,moment,matin,21,20,-0.6728,-0.2473,0.4103,0.2857,-1.8214,trop tôt,-0.4372,-1.054,trop tôt,-1.0556,-1.4646,trop tôt
 courant,retour-60,moment,soir,5,4,1.5089,1.9519,0.1978,0.8,1.6999,trop tôt,1.5089,1.6999,trop tôt,,,
 courant,sillage-btc,moment,après-midi,1,1,0.0,0.692,0.2307,0.0,,trop tôt,0.0,,trop tôt,,,
-cher,cassure,ampleur,5 à 20 écarts,5,5,-3.3952,-2.6252,0.792,0.2,-2.2756,trop tôt,-5.8351,-33.7289,trop tôt,-1.7686,-0.8731,trop tôt
-cher,cassure,ampleur,moins de 5 écarts,85,76,-2.1709,-1.027,1.1867,0.2706,-4.114,à couper,-2.3171,-2.2767,à couper,-2.0469,-4.3046,à couper
+cher,cassure,ampleur,5 à 20 écarts,5,5,-4.5686,-3.8508,0.7979,0.2,-2.0159,trop tôt,-5.6621,,trop tôt,-4.2952,-1.4789,trop tôt
+cher,cassure,ampleur,moins de 5 écarts,82,76,-2.3349,-1.3317,1.0608,0.2683,-3.8679,à couper,-2.3509,-2.2315,à couper,-2.3188,-3.7278,à couper
 cher,ecart-retour,ampleur,5 à 20 écarts,498,437,-1.1079,-0.0787,1.0446,0.1807,-8.6169,à couper,-0.8875,-7.3361,à couper,-1.3318,-5.6807,à couper
 cher,ecart-retour,ampleur,moins de 5 écarts,610,535,-1.2608,-0.065,1.213,0.1262,-15.3816,à couper,-1.0764,-13.9883,à couper,-1.509,-9.6111,à couper
 cher,ecart-retour,ampleur,plus de 20 écarts,7,7,-1.5219,-0.5565,0.9405,0.4286,-0.6256,trop tôt,-0.4313,,trop tôt,-1.7037,-0.5935,trop tôt
@@ -197,8 +197,8 @@ cher,elan-5,ampleur,moins de 5 écarts,641,447,-1.3057,-0.2906,1.037,0.2808,-9.0
 cher,elan-60,ampleur,5 à 20 écarts,244,152,-1.1888,-0.2874,0.9233,0.3115,-2.4379,à couper,-1.2507,-3.4668,à couper,-1.1317,-1.0812,rien de net
 cher,elan-60,ampleur,moins de 5 écarts,411,224,-1.8048,-0.6375,1.2252,0.2117,-7.2329,à couper,-1.7984,-5.5737,à couper,-1.8103,-4.7134,à couper
 cher,elan-60,ampleur,plus de 20 écarts,6,6,-0.9178,0.0292,0.9238,0.3333,-0.1509,trop tôt,-2.494,-0.3467,trop tôt,6.9632,,trop tôt
-cher,fausse-cassure,ampleur,5 à 20 écarts,5,5,1.8521,2.6252,0.792,0.8,1.457,trop tôt,3.8932,27.1963,trop tôt,0.4914,0.2807,trop tôt
-cher,fausse-cassure,ampleur,moins de 5 écarts,85,76,-0.126,1.027,1.1867,0.4471,0.2196,rien de net,0.1423,0.3574,rien de net,-0.3535,-0.1635,rien de net
+cher,fausse-cassure,ampleur,5 à 20 écarts,5,5,3.1269,3.8508,0.7979,0.8,1.4527,trop tôt,3.75,,trop tôt,2.9711,1.072,trop tôt
+cher,fausse-cassure,ampleur,moins de 5 écarts,82,76,0.321,1.3317,1.0608,0.4878,0.8937,rien de net,0.2052,0.2738,rien de net,0.4368,1.1569,rien de net
 cher,lent-elan-240,ampleur,5 à 20 écarts,89,68,-2.2745,-1.1941,1.1191,0.2247,-3.2083,à couper,-2.8587,-3.0773,à couper,-1.7284,-1.6991,rien de net
 cher,lent-elan-240,ampleur,moins de 5 écarts,68,55,-3.293,-1.3371,2.0524,0.1765,-2.147,à couper,-4.5596,-3.8248,à couper,-1.8681,-0.5238,trop tôt
 cher,lent-elan-240,ampleur,plus de 20 écarts,8,7,0.3062,1.0926,0.762,0.25,0.1806,trop tôt,-3.0624,-0.6185,trop tôt,1.429,0.4102,trop tôt
@@ -231,8 +231,8 @@ cher,retour-5,ampleur,moins de 5 écarts,641,447,-0.7302,0.2906,1.037,0.3853,-2.
 cher,retour-60,ampleur,5 à 20 écarts,244,152,-0.6146,0.2874,0.9233,0.4057,-0.9453,rien de net,-0.4531,-0.5751,rien de net,-0.7633,-0.7892,rien de net
 cher,retour-60,ampleur,moins de 5 écarts,411,224,-0.5434,0.6375,1.2252,0.3577,-0.3923,rien de net,-0.577,-0.2669,rien de net,-0.5142,-0.2923,rien de net
 cher,retour-60,ampleur,plus de 20 écarts,6,6,-0.9798,-0.0292,0.9238,0.6667,-0.1584,trop tôt,0.5516,0.0751,trop tôt,-8.6372,,trop tôt
-courant,cassure,ampleur,5 à 20 écarts,4,4,0.622,0.6904,0.0681,0.5,1.1154,trop tôt,-0.336,,trop tôt,0.9414,1.4559,trop tôt
-courant,cassure,ampleur,moins de 5 écarts,47,47,-0.25,-0.0929,0.1555,0.3191,-1.5458,rien de net,-0.2682,-1.8621,trop tôt,-0.2276,-0.7107,trop tôt
+courant,cassure,ampleur,5 à 20 écarts,3,3,0.9414,1.0119,0.0703,0.6667,1.4559,trop tôt,,,,0.9414,1.4559,trop tôt
+courant,cassure,ampleur,moins de 5 écarts,47,46,-0.2077,-0.0543,0.1523,0.2766,-1.6516,rien de net,-0.3225,-2.5898,trop tôt,-0.0384,-0.1587,trop tôt
 courant,contre-btc,ampleur,5 à 20 écarts,1,1,-1.3857,-0.692,0.2307,0.0,,trop tôt,-1.3857,,trop tôt,,,
 courant,ecart-retour,ampleur,5 à 20 écarts,82,81,-0.5204,-0.0123,0.4283,0.2073,-4.1367,à couper,-0.4754,-5.3877,à couper,-0.5779,-2.1919,à couper
 courant,ecart-retour,ampleur,plus de 20 écarts,11,11,-1.721,-0.9553,0.3345,0.2727,-1.1528,trop tôt,,,,-1.721,-1.1528,trop tôt
@@ -247,8 +247,8 @@ courant,elan-5,ampleur,plus de 20 écarts,6,6,-5.1638,-4.7077,0.1878,0.3333,-0.8
 courant,elan-60,ampleur,5 à 20 écarts,125,89,-0.0171,0.3583,0.3657,0.456,-0.4828,rien de net,-0.1006,-1.1267,rien de net,0.1314,0.3985,rien de net
 courant,elan-60,ampleur,moins de 5 écarts,24,23,-1.031,-0.6131,0.4375,0.0833,-5.258,trop tôt,-1.1481,-4.4655,trop tôt,-0.7467,-3.0104,trop tôt
 courant,elan-60,ampleur,plus de 20 écarts,12,12,-1.275,-1.091,0.1348,0.25,-1.8448,trop tôt,-1.9359,-1.5847,trop tôt,-0.8029,-0.9587,trop tôt
-courant,fausse-cassure,ampleur,5 à 20 écarts,4,4,-0.7588,-0.6904,0.0681,0.5,-1.356,trop tôt,0.2125,,trop tôt,-1.0826,-1.6772,trop tôt
-courant,fausse-cassure,ampleur,moins de 5 écarts,47,47,-0.0645,0.0929,0.1555,0.5745,-0.405,rien de net,-0.0208,-0.1519,trop tôt,-0.1185,-0.3728,trop tôt
+courant,fausse-cassure,ampleur,5 à 20 écarts,3,3,-1.0826,-1.0119,0.0703,0.3333,-1.6772,trop tôt,,,,-1.0826,-1.6772,trop tôt
+courant,fausse-cassure,ampleur,moins de 5 écarts,47,46,-0.0993,0.0543,0.1523,0.617,-0.7842,rien de net,0.0293,0.2565,trop tôt,-0.2888,-1.1026,trop tôt
 courant,lent-elan-240,ampleur,5 à 20 écarts,48,39,-0.9375,-0.3773,0.3978,0.2292,-4.3863,à couper,-0.7765,-2.8053,trop tôt,-1.2594,-3.6073,trop tôt
 courant,lent-elan-240,ampleur,moins de 5 écarts,4,4,-0.6897,-0.2782,0.4386,0.0,-3.4226,trop tôt,-0.6897,-3.4226,trop tôt,,,
 courant,lent-elan-240,ampleur,plus de 20 écarts,19,19,-0.8124,-0.3106,0.2682,0.3684,-2.0045,trop tôt,-1.0114,-1.7702,trop tôt,-0.6963,-1.234,trop tôt
@@ -349,8 +349,7 @@ courant,retour-60,force,6 à 12 fois l'habituel,36,28,-0.3844,0.0158,0.4038,0.33
 courant,retour-60,force,moins de 6 fois l'habituel,124,96,-0.5023,-0.1455,0.3454,0.379,-2.3025,à couper,-0.3248,-0.8024,rien de net,-0.7932,-2.602,à couper
 courant,retour-60,force,plus de 12 fois l'habituel,1,1,0.0,0.4899,0.4642,0.0,,trop tôt,,,,0.0,,trop tôt
 courant,sillage-btc,force,6 à 12 fois l'habituel,1,1,0.0,0.692,0.2307,0.0,,trop tôt,0.0,,trop tôt,,,
-cher,cassure,jour,contre le jour,7,7,-1.668,-0.7953,0.8751,0.0,-4.7357,trop tôt,-2.9307,,trop tôt,-1.4576,-4.3615,trop tôt
-cher,cassure,jour,dans le sens du jour,82,74,-2.289,-1.1432,1.1914,0.2927,-4.1654,à couper,-2.4867,-2.4265,à couper,-2.1097,-4.114,à couper
+cher,cassure,jour,dans le sens du jour,86,80,-2.4672,-1.4807,1.0461,0.2674,-4.1814,à couper,-2.4372,-2.3071,à couper,-2.4945,-4.0668,à couper
 cher,ecart-retour,jour,contre le jour,1115,876,-1.1941,-0.0742,1.136,0.1525,-16.3653,à couper,-0.9966,-14.6042,à couper,-1.4259,-10.3699,à couper
 cher,ecart-suivi,jour,dans le sens du jour,1115,876,-1.0476,0.0742,1.136,0.1695,-15.3593,à couper,-1.0688,-16.1485,à couper,-1.0227,-7.959,à couper
 cher,elan-15,jour,contre le jour,149,120,-1.1854,-0.219,1.0095,0.2282,-5.8085,à couper,-1.2381,-4.392,à couper,-1.1259,-3.7959,à couper
@@ -359,8 +358,7 @@ cher,elan-5,jour,contre le jour,145,133,-1.3087,-0.3458,0.9762,0.2966,-4.8574,à
 cher,elan-5,jour,dans le sens du jour,587,420,-1.3456,-0.32,1.0453,0.2828,-7.9958,à couper,-1.3241,-4.5622,à couper,-1.367,-7.1871,à couper
 cher,elan-60,jour,contre le jour,39,29,-1.4645,-0.3754,1.1576,0.1795,-2.5777,trop tôt,-0.7766,-2.5433,trop tôt,-1.8498,-1.9979,trop tôt
 cher,elan-60,jour,dans le sens du jour,601,307,-1.5478,-0.4789,1.1125,0.2629,-5.9531,à couper,-1.5926,-5.2207,à couper,-1.509,-3.5189,à couper
-cher,fausse-cassure,jour,contre le jour,82,74,-0.0123,1.1432,1.1914,0.4512,0.4461,rien de net,0.3163,0.5536,rien de net,-0.3102,-0.0494,rien de net
-cher,fausse-cassure,jour,dans le sens du jour,7,7,-0.0788,0.7953,0.8751,0.5714,-0.2341,trop tôt,0.8953,,trop tôt,-0.2412,-0.6913,trop tôt
+cher,fausse-cassure,jour,contre le jour,86,80,0.4866,1.4807,1.0461,0.5,1.2015,rien de net,0.2941,0.3702,rien de net,0.6621,1.4965,rien de net
 cher,lent-elan-240,jour,contre le jour,10,10,-0.9873,-0.2012,0.8298,0.3,-0.8675,trop tôt,0.8398,0.867,trop tôt,-2.8144,-1.5682,trop tôt
 cher,lent-elan-240,jour,dans le sens du jour,154,108,-2.6639,-1.1928,1.5322,0.2013,-3.0773,à couper,-3.9147,-4.7884,à couper,-1.4764,-0.9467,rien de net
 cher,lent-elan-60,jour,contre le jour,10,8,-0.5948,0.6567,1.3289,0.6,-0.4925,trop tôt,,,,-0.5948,-0.4925,trop tôt
@@ -381,8 +379,8 @@ cher,retour-5,jour,contre le jour,587,420,-0.7123,0.32,1.0453,0.4106,-1.6153,rie
 cher,retour-5,jour,dans le sens du jour,145,133,-0.6193,0.3458,0.9762,0.3586,-2.2541,à couper,-0.3041,-0.7857,rien de net,-0.8976,-2.4872,à couper
 cher,retour-60,jour,contre le jour,601,307,-0.5998,0.4789,1.1125,0.371,-0.5928,rien de net,-0.5589,-0.367,rien de net,-0.6352,-0.4712,rien de net
 cher,retour-60,jour,dans le sens du jour,39,29,-0.7129,0.3754,1.1576,0.2821,-0.7146,trop tôt,-0.9079,-0.6832,trop tôt,-0.6036,-0.5607,trop tôt
-courant,cassure,jour,contre le jour,9,9,-0.1279,-0.0104,0.1051,0.3333,-0.4509,trop tôt,-0.0468,-0.4865,trop tôt,-0.2292,-0.3375,trop tôt
-courant,cassure,jour,dans le sens du jour,40,39,-0.2051,-0.0434,0.1626,0.325,-1.267,rien de net,-0.3583,-2.0197,trop tôt,-0.0519,-0.3439,trop tôt
+courant,cassure,jour,contre le jour,1,1,1.6388,2.1655,0.4151,1.0,,trop tôt,,,,1.6388,,trop tôt
+courant,cassure,jour,dans le sens du jour,46,45,-0.1591,-0.0183,0.1412,0.2826,-1.4856,rien de net,-0.3109,-2.3217,trop tôt,0.0217,-0.1679,trop tôt
 courant,contre-btc,jour,contre le jour,1,1,-1.3857,-0.692,0.2307,0.0,,trop tôt,-1.3857,,trop tôt,,,
 courant,ecart-retour,jour,contre le jour,93,91,-0.6624,-0.1238,0.4172,0.2151,-3.2259,à couper,-0.4754,-5.3877,à couper,-0.8455,-2.123,à couper
 courant,ecart-suivi,jour,dans le sens du jour,93,91,-0.4143,0.1238,0.4172,0.2043,-2.1604,à couper,-0.5458,-5.3814,à couper,-0.2856,-0.7943,rien de net
@@ -392,8 +390,8 @@ courant,elan-5,jour,contre le jour,107,96,-0.1866,0.1218,0.2581,0.3551,-1.2617,r
 courant,elan-5,jour,dans le sens du jour,271,207,-0.451,-0.1169,0.2949,0.3173,-4.2312,à couper,-0.3748,-4.2542,à couper,-0.5544,-2.445,à couper
 courant,elan-60,jour,contre le jour,10,9,-0.4368,-0.1537,0.2808,0.3,-1.7797,trop tôt,-0.3646,-1.1709,trop tôt,-0.6051,-1.232,trop tôt
 courant,elan-60,jour,dans le sens du jour,150,107,-0.2425,0.1326,0.3664,0.3933,-1.7229,rien de net,-0.3538,-2.4006,à couper,-0.0557,0.0661,rien de net
-courant,fausse-cassure,jour,contre le jour,40,39,-0.1186,0.0434,0.1626,0.575,-0.4451,rien de net,0.0195,0.1135,trop tôt,-0.2568,-0.5701,trop tôt
-courant,fausse-cassure,jour,dans le sens du jour,9,9,-0.1073,0.0104,0.1051,0.5556,-0.2923,trop tôt,-0.0729,-0.7588,trop tôt,-0.1503,-0.1689,trop tôt
+courant,fausse-cassure,jour,contre le jour,46,45,-0.1226,0.0183,0.1412,0.6087,-0.7183,rien de net,0.0161,0.1262,trop tôt,-0.2877,-0.9645,trop tôt
+courant,fausse-cassure,jour,dans le sens du jour,1,1,-2.6944,-2.1655,0.4151,0.0,,trop tôt,,,,-2.6944,,trop tôt
 courant,lent-elan-240,jour,contre le jour,2,2,-0.1369,0.2132,0.2856,0.0,-1.0,trop tôt,,,,-0.1369,-1.0,trop tôt
 courant,lent-elan-240,jour,dans le sens du jour,69,53,-0.9119,-0.3703,0.3678,0.2609,-4.7546,à couper,-0.8067,-3.4596,à couper,-1.0859,-3.2461,trop tôt
 courant,lent-elan-60,jour,contre le jour,1,1,-0.8926,-0.8313,0.0615,0.0,,trop tôt,-0.8926,,trop tôt,,,
