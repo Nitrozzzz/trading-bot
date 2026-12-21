@@ -34,7 +34,6 @@ PARIS = explore.PARIS
 LOOKBACK_MINUTES = 240      # le mouvement habituel se mesure sur les quatre heures d'avant l'entrée
 MIN_BARS = 30               # en dessous, pas de mesure : le trade sort de la comparaison
 VARIANTS = ["heure fixe", "stop fixe", "stop suiveur", "objectif", "moitié à l'objectif", "objectif 2, stop 1", "durée doublée"]
-FOLLOW = {"elan-5", "elan-15", "elan-60", "cassure", "ecart-suivi", "meneurs"}
 
 
 def _minute(stamp) -> int:
@@ -129,26 +128,25 @@ def exits_table(compared: pd.DataFrame, bucket_minutes: int = 15) -> list[dict]:
     return rows
 
 
-def group_caps(trades: pd.DataFrame, caps=(None, 3, 2, 1)) -> list[dict]:
+def group_caps(trades: pd.DataFrame, cfg: dict, caps=(None, 3, 2, 1)) -> list[dict]:
     """Le même carnet de trades avec une limite de positions nettes par groupe de marchés liés.
     Les idées de suivi et les idées de retour sont deux carnets : chaque signal ouvre l'une et son contraire."""
-    rows = []
+    rows, follow = [], {idea["name"] for idea in cfg["ideas"] if idea["side"] == "follow"}
     frame = trades.assign(ouvre=pd.to_datetime(trades["ouverture_utc"], utc=True), ferme=pd.to_datetime(trades["fermeture_utc"], utc=True))
     frame = frame.sort_values("ouvre", kind="stable")
-    for label, part in (("idées de suivi", frame[frame["idee"].isin(FOLLOW)]), ("idées de retour", frame[~frame["idee"].isin(FOLLOW)])):
+    for label, part in (("idées de suivi", frame[frame["idee"].isin(follow)]), ("idées de retour", frame[~frame["idee"].isin(follow)])):
         if part.empty:
             continue
         for cap in caps:
-            live: list[tuple] = []          # (fermeture, groupe, sens signé)
+            live: dict[str, list] = {}      # groupe -> (fermeture, sens signé)
             kept = []
             for trade in part.itertuples():
-                live = [item for item in live if item[0] > trade.ouvre]
                 group, sign = GROUP_OF.get(trade.marche, (trade.marche, 1))
                 signed = sign * (1 if trade.sens == "achat" else -1)
-                held = sum(item[2] for item in live if item[1] == group)
-                if cap is not None and abs(held + signed) > cap:
+                held = live[group] = [item for item in live.get(group, ()) if item[0] > trade.ouvre]
+                if cap is not None and abs(sum(way for _, way in held) + signed) > cap:
                     continue
-                live.append((trade.ferme, group, signed))
+                held.append((trade.ferme, signed))
                 kept.append((trade.ouvre, trade.resultat_pct))
             results = pd.Series([r for _, r in kept], index=pd.DatetimeIndex([o for o, _ in kept], tz="UTC"), dtype=float)
             daily = results.groupby(results.index.tz_convert(PARIS).date).sum()
@@ -205,4 +203,4 @@ def to_markdown(trades: pd.DataFrame, compared: pd.DataFrame, table: list[dict],
 
 def report(trades: pd.DataFrame, markets: dict, cfg: dict) -> str:
     compared = compare_exits(trades, markets, cfg)
-    return to_markdown(trades, compared, exits_table(compared, cfg["review"]["bucket_minutes"]), group_caps(trades))
+    return to_markdown(trades, compared, exits_table(compared, cfg["review"]["bucket_minutes"]), group_caps(trades, cfg))

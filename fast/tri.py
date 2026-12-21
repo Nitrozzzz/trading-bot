@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import threading
+import time
 from pathlib import Path
 
 import numpy as np
@@ -91,6 +92,8 @@ def fetch(clients: list, out: Path, now: pd.Timestamp, top: int = 400, months: i
     """Trois étapes, chacune reprise là où elle s'était arrêtée : bougies journalières de toutes les actions, fiche
     des plus liquides (devise, donc séance), puis leurs bougies de 30 minutes."""
     out.mkdir(parents=True, exist_ok=True)
+    began = time.monotonic()
+    left_minutes = lambda: None if budget_minutes is None else budget_minutes - (time.monotonic() - began) / 60   # un seul budget pour les trois étapes
     start = (now - pd.DateOffset(months=months)).floor("D")
     listed = sorted({row["epic"] for row in clients[0].all_markets() if row.get("instrumentType") == "SHARES" and row.get("epic")})
     print(f"{len(listed)} actions chez Capital.com")
@@ -115,7 +118,7 @@ def fetch(clients: list, out: Path, now: pd.Timestamp, top: int = 400, months: i
         with lock:
             cards[epic] = {"nom": instrument.get("name"), "devise": instrument.get("currency"), "type": instrument.get("type")}
 
-    shared(clients, [epic for epic in chosen if epic not in cards], card, budget_minutes, stagger)
+    shared(clients, [epic for epic in chosen if epic not in cards], card, left_minutes(), stagger)
     write_json(out / "marches.json", cards)
     kept = [epic for epic in chosen if (cards.get(epic) or {}).get("devise") in SESSIONS]
     print(f"{len(chosen)} actions sous {MAX_SPREAD * 100:g} % d'écart, dont {len(kept)} sur une séance connue : "
@@ -128,7 +131,7 @@ def fetch(clients: list, out: Path, now: pd.Timestamp, top: int = 400, months: i
             print(f"{epic} : {len(bars)} bougies de 30 minutes du {bars.index[0]:%Y-%m-%d} au {bars.index[-1]:%Y-%m-%d}")
 
     todo = [epic for epic in kept if not (out / "30min" / f"{epic}.csv.gz").exists()]
-    left = shared(clients, todo, half_hours, budget_minutes, stagger)
+    left = shared(clients, todo, half_hours, left_minutes(), stagger)
     print(f"Bougies de 30 minutes : {len(list((out / '30min').glob('*.csv.gz')))} actions, {len(left)} restent")
     return 0
 
@@ -230,12 +233,10 @@ def table(stocks: dict[str, tuple[pd.DataFrame, str]]) -> pd.DataFrame:
         return pd.DataFrame()
     all_days = pd.concat(parts, ignore_index=True)
     all_days = all_days[(all_days["spread"] <= MAX_SPREAD) & (all_days["open"] >= MIN_PRICE) & (all_days["volume"] > 0)]
-    group = all_days.groupby(["day", "currency"])
     gap, rvol = all_days["gap"].abs(), all_days["rvol"]
     all_days["rank_volume"] = rvol.where(rvol >= MIN_RVOL).groupby([all_days["day"], all_days["currency"]]).rank(ascending=False)
     all_days["rank_ecart"] = gap.where(gap >= MIN_GAP).groupby([all_days["day"], all_days["currency"]]).rank(ascending=False)
     all_days["rank_les deux"] = rvol.where((rvol >= MIN_RVOL) & (gap >= MIN_GAP)).groupby([all_days["day"], all_days["currency"]]).rank(ascending=False)
-    all_days["listed"] = group["epic"].transform("size")
     return all_days
 
 
@@ -257,13 +258,13 @@ def ways(days: pd.DataFrame) -> dict[str, tuple[np.ndarray, np.ndarray]]:
     }
 
 
-def study(days: pd.DataFrame, control_from: pd.Timestamp | None = None) -> tuple[pd.DataFrame, dict]:
+def study(days: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     """Chaque tri, chaque nombre d'actions gardées, chaque façon de trader, dans les deux sens. Le t compte les
     trades d'un même jour comme un seul essai."""
     first, last = days["day"].min(), days["day"].max()
-    cut = control_from if control_from is not None else first + (last - first) * 2 / 3
+    cut = first + (last - first) * 2 / 3
     minute = days["day"].to_numpy().astype("datetime64[m]").astype(np.int64)
-    cut_minute = int(pd.Timestamp(cut).timestamp()) // 60
+    cut_minute = int(cut.timestamp()) // 60
     rows = []
     for name, (gross, cost) in ways(days).items():
         for sort in SORTS:
@@ -287,7 +288,7 @@ def study(days: pd.DataFrame, control_from: pd.Timestamp | None = None) -> tuple
         plain = out[out["tri"] == "aucun"].set_index(["facon", "sens"])
         for label in ("sel", "ctl"):
             out[f"{label}_gain_tri"] = out[f"{label}_net"] - [plain[f"{label}_net"].get((f, s), np.nan) for f, s in zip(out["facon"], out["sens"])]
-    return out, {"first": first, "cut": pd.Timestamp(cut), "last": last, "stocks": int(days["epic"].nunique()), "days": int(days["day"].nunique()),
+    return out, {"first": first, "cut": cut, "last": last, "stocks": int(days["epic"].nunique()), "days": int(days["day"].nunique()),
                  "currencies": days.groupby("currency")["epic"].nunique().to_dict()}
 
 

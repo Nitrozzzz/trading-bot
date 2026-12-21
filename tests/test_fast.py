@@ -1854,8 +1854,9 @@ def test_explore_orders_take_one_position_per_market_and_skip_what_the_review_cu
     desk["tally"]["resultat_eur"] = -cfg["max_daily_loss_eur"]
     fresh = [explore.open_trade({"idea": "retour-5", "direction": 1, "strength": 5, "move": 0.004, "hold": 30}, explore.quote(market_row("GOLD", 100.0, kind="COMMODITIES")), now)]
     assert explore.send_orders(cfg, desk, {}, fresh, {"GOLD": explore.quote(market_row("GOLD", 100.0, kind="COMMODITIES"))}, now) == 0
-    # Le lendemain les compteurs repartent de zéro : l'ordre passe.
+    # Le lendemain la première lecture remet les compteurs à zéro : l'ordre passe.
     desk["tally"]["resultat_eur"], broker.price["GOLD"] = -cfg["max_daily_loss_eur"], 100.0
+    explore.cycle(cfg, tape, {}, [], now + timedelta(days=1), tmp_path, desk=desk)
     assert explore.send_orders(cfg, desk, {}, fresh, {"GOLD": explore.quote(market_row("GOLD", 100.0, kind="COMMODITIES"))}, now + timedelta(days=1)) == 1
     assert desk["tally"] == {"jour": "2026-12-11", "ordres": 1, "resultat_eur": 0.0} and broker.orders[-1]["direction"] == "BUY"
 
@@ -2108,7 +2109,9 @@ def test_explore_without_a_spread_cap_trades_dear_markets_and_judges_them_apart(
     assert [r["cout"] for r in result["ideas"]] == ["courant", "cher"] and result["ideas"][0]["trades"] == 40
     text = explore.to_markdown(result, journal, cfg)
     assert "## Par idée\n" in text and "## Marchés chers (écart de plus de 0,5 %) : par idée et classe d'actifs" in text and "Deux bilans séparés" in text
-    assert list(explore.measure_all(journal, cfg)["trades"]) == [40]   # le rejeu ne lit que les marchés courants
+    table = replay.halves(journal, cfg)   # le rejeu aussi tient deux bilans, et ses moitiés portent sur les mêmes trades que son net
+    assert list(table["cout"]) == ["courant", "cher"] and list(table["trades"]) == [40, 40]
+    assert table["net_pct"].tolist() == pytest.approx(((table["net_debut_pct"] + table["net_fin_pct"]) / 2).tolist())
     (tmp_path / "revue").mkdir()
     journal.assign(ouverture_utc=journal["ouverture_utc"].astype(str)).to_csv(tmp_path / "revue" / "trades-2026-12-10.csv", index=False)
     explore.write_review(cfg, tmp_path / "revue", tmp_path / "revue.md")
@@ -2352,7 +2355,7 @@ def test_a_refused_close_keeps_the_trade_open_and_is_not_asked_again_every_minut
             self.asked, self.accept = 0, False
 
         def positions(self):
-            return [] if self.accept and self.asked > 1 else [{"position": {"dealId": "d1"}, "market": {"epic": "ON"}}]
+            return [] if self.accept and self.asked > 2 else [{"position": {"dealId": "d1"}, "market": {"epic": "ON"}}]
 
         def close_position(self, deal_id):
             self.asked += 1
@@ -2512,12 +2515,12 @@ def test_exit_table_and_group_cap(tmp_path):
     book = pd.DataFrame([{**exit_trade(), "marche": epic, "resultat_pct": gain}
                          for epic, gain in (("US500", -1.0), ("US100", -1.0), ("US30", -1.0), ("RTY", -1.0))]
                         + [{**exit_trade(), "marche": "DE40", "resultat_pct": 0.5}])
-    caps = {(r["carnet"], r["limite"]): r for r in exits.group_caps(book)}
+    caps = {(r["carnet"], r["limite"]): r for r in exits.group_caps(book, cfg)}
     assert caps[("idées de suivi", None)]["trades"] == 5 and caps[("idées de suivi", 1)]["trades"] == 2
     assert caps[("idées de suivi", 2)]["trades"] == 3 and caps[("idées de suivi", 1)]["pire_jour"] == pytest.approx(-0.5)
     opposite = pd.DataFrame([{**exit_trade(), "marche": "USDJPY"}, {**exit_trade(), "marche": "EURUSD"}])
-    assert exits.group_caps(opposite, caps=(1,))[0]["trades"] == 2           # acheter USDJPY et EURUSD : deux paris opposés sur le dollar
-    text = exits.to_markdown(trades, compared, table, exits.group_caps(book))
+    assert exits.group_caps(opposite, cfg, caps=(1,))[0]["trades"] == 2           # acheter USDJPY et EURUSD : deux paris opposés sur le dollar
+    text = exits.to_markdown(trades, compared, table, exits.group_caps(book, cfg))
     assert "## Sorties comparées sur les mêmes entrées" in text and "## Limite par groupe de marchés liés" in text and "toutes les idées" in text
 
 
