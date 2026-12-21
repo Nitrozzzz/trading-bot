@@ -35,17 +35,18 @@ jobs:
   evenements:
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    env:
+      MODE: ${{ inputs.mode }}
+      HOURS: ${{ inputs.hours }}
+      DAYS: ${{ inputs.days }}
+      BUDGET: ${{ inputs.budget }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt
+      - uses: ./.github/actions/python
       # Actus par action (Alpaca, Finnhub) : lecture seule, ni clé ni texte de dépêche dans le journal.
       - name: Actus par action
         if: ${{ inputs.mode == 'actus' }}
-        env:
+        env: &actus
           ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
           ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
@@ -57,11 +58,7 @@ jobs:
       # Les deux flux écoutés en séance : heure d'arrivée de chaque dépêche, jamais son texte.
       - name: Retard des flux d'actus
         if: ${{ inputs.mode == 'actus-retard' }}
-        env:
-          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
-          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
-          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
-          HOURS: ${{ inputs.hours }}
+        env: *actus
         shell: bash
         run: |
           pip install -q websocket-client
@@ -75,8 +72,6 @@ jobs:
           CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
-          DAYS: ${{ inputs.days }}
-          BUDGET: ${{ inputs.budget }}
         shell: bash
         run: python -u -m fast.actus --mode etude --days "$DAYS" --budget "$BUDGET" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Étude
@@ -85,8 +80,6 @@ jobs:
           CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
-          MODE: ${{ inputs.mode }}
-          HOURS: ${{ inputs.hours }}
         shell: bash   # avec pipefail : un échec du programme n'est pas masqué par tee
         run: python -u -m fast.events --mode "$MODE" --hours "$HOURS" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Cours à la minute (gardés une semaine, hors dépôt)
@@ -99,13 +92,8 @@ jobs:
           if-no-files-found: ignore
       - name: Enregistrer
         if: ${{ always() && inputs.mode != 'probe' && inputs.mode != 'actus' }}
-        run: |
-          git config user.name "trading-bot"
-          git config user.email "trading-bot@users.noreply.github.com"
-          for f in fast/RESULTATS-evenements.md fast/RESULTATS-retard-sources.md fast/data/evenements/posts_trump.csv fast/data/evenements/repere.csv fast/data/evenements/retard.csv \
-            fast/RESULTATS-actus-retard.md fast/data/actus/retard-*.csv fast/RESULTATS-actus-cours.md fast/data/actus/cours-*.csv.gz; do
-            if [ -f "$f" ]; then git add "$f"; fi
-          done
-          git diff --cached --quiet || git commit -m "Étude d'événements : mesures du $(date -u +%F)"
-          git pull --rebase
-          git push
+        run: >-
+          bash .github/enregistrer.sh "Étude d'événements : mesures"
+          fast/RESULTATS-evenements.md fast/RESULTATS-retard-sources.md fast/data/evenements/posts_trump.csv
+          fast/data/evenements/repere.csv fast/data/evenements/retard.csv
+          fast/RESULTATS-actus-retard.md fast/data/actus/retard-*.csv fast/RESULTATS-actus-cours.md fast/data/actus/cours-*.csv.gz

@@ -51,7 +51,7 @@ Le workflow « Audit du compte démo », case « protections » cochée, montre 
 
 1. Lire ce que chaque protection aurait refusé pendant les séances en observation, puis fixer les seuils avec Ben.
 2. Le dépôt est public. Avec les pourcentages de `protections.json` et les résultats en euros des journaux, la valeur du compte se déduit. Avant l'argent réel : dépôt privé, ou journaux gardés ailleurs. À décider avec Ben.
-3. Le suivi des posts (`fast/news.py`) et le test de base (`fast/demo.py`, gelé jusqu'au 14 décembre) ne passent pas encore par les protections. À brancher avant.
+3. Le suivi des posts (`fast/news.py`) ne passe pas encore par les protections. À brancher avant.
 4. Compléter le calendrier des annonces pour 2027. Sinon la protection refuse tout à partir de 45 jours après la dernière date connue.
 5. Les bots de `fast/` ne parlent aujourd'hui qu'au serveur de démo : il n'existe pas d'interrupteur du réel à basculer par erreur. Le passage en réel demandera un changement de code, sur accord explicite de Ben.
 

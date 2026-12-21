@@ -10,24 +10,17 @@ permissions:
 
 jobs:
   etat:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.BOTS_RUNNER || 'ubuntu-latest' }}   # serveur/LISEZ-MOI.md
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt
+      - uses: ./.github/actions/python
       - name: Accès au compte
-        env:
+        env: &compte
           CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
         run: python -u -m fast.capital
       - name: Positions et ordres récents
-        env:
-          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
-          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
-          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
-        run: python -u -m fast.demo --mode status
+        env: *compte
+        run: python -u -m fast.demo

@@ -1,6 +1,6 @@
 # Suivi des posts de Trump par le bot complet. Compte démo Capital.com uniquement.
-# Règle et chiffres : fast/RESULTATS-evenements.md. Ne jamais mettre ici le marché
-# du test de base (fast/config.yaml) ni un marché de fast/markets.yaml.
+# Règle et chiffres : fast/RESULTATS-evenements.md. Ne jamais mettre ici un marché
+# de fast/markets.yaml.
 epic: US500
 name: US 500
 feed: https://trumpstruth.org/feed   # source gratuite : montre un post environ une minute après sa publication

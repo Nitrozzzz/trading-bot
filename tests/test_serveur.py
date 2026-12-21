@@ -1,5 +1,5 @@
-import importlib.util
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -10,48 +10,37 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def load_basculer():
-    spec = importlib.util.spec_from_file_location("basculer", ROOT / "serveur" / "basculer.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+def test_workflows_that_can_move_to_our_machine_do_not_call_gh():
+    texts = {path.name: path.read_text(encoding="utf-8") for path in (ROOT / ".github" / "workflows").glob("*.yml")}
+    assert all(yaml.safe_load(text)["jobs"] for text in texts.values())
+    movable = {name: text for name, text in texts.items() if "BOTS_RUNNER" in text}
+    assert {"bot.yml", "engine.yml", "explore.yml", "news.yml"} <= set(movable)
+    assert not [name for name, text in movable.items() if re.search(r"\bgh (workflow|api|run|pr|issue|release)\b", text)]   # gh n'y est pas installé
 
 
-def jobs_of(path):
-    return yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"]
+def test_a_run_is_saved_in_the_repo_and_a_conflict_fails_loudly(tmp_path):
+    def git(*args, cwd=tmp_path):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout
 
+    def save(folder, text, *paths):
+        (folder / "journal.csv").write_text(text)
+        return subprocess.run(["bash", str(ROOT / ".github" / "enregistrer.sh"), "Journal", *paths], cwd=folder,
+                              env=dict(os.environ, PAUSE="0"), capture_output=True, text=True).returncode
 
-def test_switch_moves_the_bot_workflows_to_our_machine_and_back(tmp_path):
-    basculer = load_basculer()
-    workflows = tmp_path / "workflows"
-    shutil.copytree(ROOT / ".github" / "workflows", workflows)
-    untouched = {p.name: p.read_text(encoding="utf-8") for p in workflows.glob("*.yml") if p.stem not in basculer.WORKFLOWS}
-    assert "tests.yml" in untouched
+    git("init", "-q", "--bare", "-b", "main", "depot.git")
+    first, second = tmp_path / "un", tmp_path / "deux"
+    git("clone", "-q", "depot.git", "un")
+    (first / "rapport.md").write_text("ancien")
+    git("add", ".", cwd=first)
+    git("commit", "-q", "-m", "départ", cwd=first)
+    git("push", "-q", "origin", "HEAD", cwd=first)
+    git("clone", "-q", "depot.git", "deux")
 
-    changed = basculer.switch(workflows, "serveur")
-
-    assert sorted(changed) == sorted(f"{name}.yml" for name in basculer.WORKFLOWS)
-    for name in basculer.WORKFLOWS:
-        jobs = jobs_of(workflows / f"{name}.yml")
-        assert jobs, name
-        for job in jobs.values():
-            assert job["runs-on"] == "bots", name
-            setups = [step for step in job["steps"] if "setup-python" in step.get("uses", "")]
-            assert setups, name
-            # Python est déjà sur notre machine : l'étape ne joue que sur celles de GitHub.
-            assert all("github-hosted" in step["if"] for step in setups), name
-    # La commande gh n'existe pas sur notre machine : la relance de l'explorateur passe par l'API.
-    explore = (workflows / "explore.yml").read_text(encoding="utf-8")
-    assert "gh workflow run" not in explore
-    assert "actions/workflows/explore.yml/dispatches" in explore
-    # Les tests et les études ne bougent pas.
-    assert {name: (workflows / name).read_text(encoding="utf-8") for name in untouched} == untouched
-
-    assert basculer.switch(workflows, "serveur") == []   # relancer ne change plus rien
-
-    basculer.switch(workflows, "github")
-    for name in basculer.WORKFLOWS:
-        assert all(job["runs-on"] == "ubuntu-latest" for job in jobs_of(workflows / f"{name}.yml").values()), name
+    (first / "rapport.md").write_text("réécrit, pas enregistré")
+    assert save(first, "a\n", "journal.csv", "absent.csv") == 0
+    assert git("show", "main:journal.csv", cwd=tmp_path / "depot.git") == "a\n" and "ancien" in git("show", "main:rapport.md", cwd=tmp_path / "depot.git")
+    assert save(second, "b\n", "journal.csv") != 0          # même fichier, autre contenu : l'échec se voit
+    assert git("log", "--format=%s", "@{u}..HEAD", cwd=second).startswith("Journal du ") and "b" in (second / "journal.csv").read_text()
 
 
 @pytest.mark.skipif(shutil.which("bash") is None or os.name != "posix", reason="script bash")
