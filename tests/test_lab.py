@@ -73,6 +73,22 @@ def test_nights_are_counted_at_the_broker_hour_and_charged_to_the_holder():
     assert np.isclose(lab.net(book, 1)[0], -2 * 0.062 / 100) and lab.net(book, -1)[0] == 0.0
 
 
+def test_a_pair_pays_the_nights_of_its_two_legs():
+    leg = lambda way: {"way": np.array([way]), "kind": np.array(["INDICES"]), "nights": np.array([2])}
+    book = {"gross": np.array([0.0]), "cost": np.array([0.0]), "legs": [leg(1.0), leg(-1.0)]}
+    # Une moitié de l'argent est toujours achetée, l'autre vendue : le financement est le même dans les deux sens de l'idée.
+    assert np.allclose([lab.net(book, side)[0] for side in (1, -1)], sum(lab.NIGHT["INDICES"]) / 100)
+
+
+def test_a_trade_that_straddles_the_cut_is_dropped():
+    board = lab.Board({"A": market([100, 101, 102, 103, 104, 105])}, 1)
+    book = lab.trades(board, "A", np.array([0, 2, 4]), np.ones(3), 1)
+    row = lab.rows("reaction", "x", book, START + 3, 1)[0]
+    assert (row["sel_trades"], row["ctl_trades"]) == (2, 1)                  # sortie pile à la coupure : gardée
+    row = lab.rows("reaction", "x", lab.trades(board, "A", np.array([0, 2]), np.ones(2), 2), START + 3, 2)[0]
+    assert (row["sel_trades"], row["ctl_trades"]) == (1, 0)
+
+
 def test_measure_counts_a_day_of_look_alike_trades_as_one_trial():
     days = np.repeat(np.arange(40), 25) * 1440 + START
     alike = np.repeat(np.random.default_rng(5).normal(0.001, 0.01, 40), 25)   # 25 trades identiques par jour
@@ -82,9 +98,16 @@ def test_measure_counts_a_day_of_look_alike_trades_as_one_trial():
     assert same["sel_trades"] == 1000 and same["sel_days"] == 40 and same["ctl_trades"] == 0
     # 1 000 trades mais 40 essais : le t est celui de 40 mesures, pas de 1 000.
     by_day = alike[::25]
-    assert np.isclose(same["sel_t"], by_day.mean() / by_day.std(ddof=1) * np.sqrt(40), rtol=1e-6)
+    raw = abs(by_day.mean() / by_day.std(ddof=1) * np.sqrt(40))
+    assert 0.97 * raw < abs(same["sel_t"]) < raw
     assert abs(free["sel_t"]) < abs(apart.mean() / apart.std(ddof=1) * np.sqrt(1000)) * 1.2
     assert lab.block(60) == 1440 and lab.block(1440) == 10080 and lab.block(14400) == 20160
+
+
+def test_a_t_on_few_days_is_brought_back_to_the_normal_scale():
+    values = np.arange(13.0) - 6
+    values += 3.0545 * values.std(ddof=1) / np.sqrt(13)          # Student à 12 degrés : dépassé une fois sur 200, comme 2,5758 en loi normale
+    assert np.isclose(lab.tally(np.arange(13) * 1440, values, 1440)["t"], 2.5758, atol=0.01)
 
 
 def test_a_random_walk_shows_no_edge_and_loses_the_spread():
@@ -135,8 +158,9 @@ def test_report_says_how_many_would_pass_by_chance(tmp_path):
 
 
 def test_half_hour_and_daily_prices_of_the_repo_load():
-    half, days = lab.load_half_hours(), lab.load_days()
+    half, days = lab.load("demi-heure"), lab.load("jour")
     assert {"US100", "GOLD", "NVDA"} <= set(half) and half["GOLD"]["kind"] == "COMMODITIES"
     assert (np.diff(half["GOLD"]["minute"]) > 0).all() and half["GOLD"]["minute"][0] % 30 == 0
     assert {"US500", "BTCUSD"} <= set(days) and (days["US500"]["spread"] > 0).all()
+    assert all(np.abs(np.diff(np.log(days[epic]["mid"]))).max() < 0.7 for epic in days)   # Nvidia dix fois moins chère le 10 juin 2024 : écartée
     assert lab.span(90) == "90 min" and lab.span(240) == "4 h" and lab.span(7200) == "5 j"

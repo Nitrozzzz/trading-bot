@@ -12,11 +12,11 @@ Lecture : « par an » additionne les gains par jour à taille fixe, sans levier
 
 | Sortie | Risque moyen | Trades | Gagnants | Par an 2024-2025 | t | Par an 2026 | t | Pire jour | Écart 2024-2025 | Écart 2026 | Sortis à l'entrée | Deux tiers vendus |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| la règle seule |  | 513 | 51 % | +10,8 % | +2,0 | +8,7 % | +0,9 | -3,19 % |  |  | 0 % | 0 % |
-| paliers, risque = stop garanti de 2,5 % | 2,50 % | 513 | 51 % | +10,8 % | +2,0 | +8,7 % | +0,9 | -3,19 % | +0,0 | +0,0 | 0 % | 0 % |
-| paliers, risque = 20 % de l'amplitude habituelle | 0,22 % | 513 | 41 % | +3,1 % | +0,8 | +2,6 % | +0,4 | -2,33 % | -2,5 | -1,1 | 40 % | 33 % |
-| paliers, risque = 33 % de l'amplitude habituelle | 0,37 % | 513 | 45 % | +9,9 % | +2,2 | +2,5 % | +0,3 | -2,13 % | -0,4 | -1,6 | 19 % | 24 % |
-| paliers, risque = 50 % de l'amplitude habituelle | 0,55 % | 513 | 49 % | +10,7 % | +2,1 | +7,3 % | +0,9 | -2,65 % | -0,0 | -0,5 | 8 % | 9 % |
+| la règle seule |  | 514 | 52 % | +10,8 % | +2,0 | +8,4 % | +0,9 | -3,19 % |  |  | 0 % | 0 % |
+| paliers, risque = stop garanti de 2,5 % | 2,50 % | 514 | 52 % | +10,8 % | +2,0 | +8,4 % | +0,9 | -3,19 % | +0,0 | +0,0 | 0 % | 0 % |
+| paliers, risque = 20 % de l'amplitude habituelle | 0,22 % | 514 | 41 % | +3,1 % | +0,8 | +2,2 % | +0,3 | -2,33 % | -2,5 | -1,1 | 39 % | 33 % |
+| paliers, risque = 33 % de l'amplitude habituelle | 0,37 % | 514 | 45 % | +9,9 % | +2,2 | +2,0 % | +0,3 | -2,32 % | -0,4 | -1,6 | 19 % | 24 % |
+| paliers, risque = 50 % de l'amplitude habituelle | 0,55 % | 514 | 49 % | +10,7 % | +2,1 | +6,8 % | +0,8 | -2,65 % | -0,0 | -0,6 | 8 % | 9 % |
 
 ## GOLD : sens de l'ouverture
 

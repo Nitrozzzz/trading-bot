@@ -133,7 +133,7 @@ def night_losers(markets: dict[str, Bars], late: bool = False) -> dict:
             spots = np.flatnonzero(ok & (gap[k] != 0))
             entry, exit_ = first[k][spots] + late, last[k][spots]
             out[b.epic] = book_of(b, entry, exit_, np.sign(gap[k][spots]), b.o[entry], b.c[exit_], b.tmin[entry], b.tend[exit_],
-                                  steps=exit_ - entry + 1, weight=np.abs(gap[k][spots]) / scale[spots])
+                                  weight=np.abs(gap[k][spots]) / scale[spots])
     return out
 
 

@@ -42,7 +42,7 @@ def test_a_half_hour_position_leaves_at_the_first_winning_session_open_not_at_a_
     out = cas.held(b, plan, bailout=True)
     assert list(out["entry"]) == [3] and list(out["exit"]) == [26]     # l'ordre de mardi est ignoré : une position à la fois
     assert list(out["price_in"]) == [101.0] and list(out["price_out"]) == [101.4] and list(out["nights"]) == [2]
-    assert out["out"][0] == b.tmin[26] and list(out["steps"]) == [24]
+    assert out["out"][0] == b.tmin[26]
     two = cas.held(b, plan, days=2)                                    # clôture de la deuxième séance, celle de l'entrée comprise
     assert list(two["exit"]) == [25] and list(two["price_out"]) == [101.5] and two["out"][0] == b.tend[25]
     one = cas.held(b, plan, days=1)                                    # chaque séance fermée à sa clôture : mardi rejoue

@@ -50,6 +50,8 @@ jobs:
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}   # la branche telle que le passage d'avant l'a laissée
       - uses: ./.github/actions/python
       # Les cours déjà téléchargés par un passage récent sont repris : seul le rejeu est refait.
       - uses: actions/cache/restore@v4

@@ -28,6 +28,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}   # la branche telle que le passage d'avant l'a laissée
       - uses: ./.github/actions/python
       - name: Cours
         if: ${{ inputs.mode == 'fetch' }}

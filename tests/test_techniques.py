@@ -14,9 +14,9 @@ from fast.techniques import CATALOGUE, repli
 INFO = {row[0]: (universe.KINDS[row[2]], row[3], row[4], row[5]) for row in universe.UNIVERSE}
 # À quel moment de sa bougie chaque tableau d'un plan est lu par traders.play()
 AT_OPEN = traders.LEVELS + ("buy_open", "sell_open", "trail_long", "trail_short", "exit_long_open", "exit_short_open")
-AT_CLOSE = ("buy_close", "sell_close", "exit_long", "exit_short", "last", "trail_dist")
+AT_CLOSE = ("buy_close", "sell_close", "exit_long", "exit_short", "last")
 AT_ENTRY = ("stop_long", "stop_short", "stop_dist", "target_long", "target_short", "target_dist")
-SCALARS = ("target_r", "max_bars", "bailout", "reverse", "max_per_day", "min_risk")
+SCALARS = ("target_r", "max_bars", "bailout", "reverse", "max_per_day")
 
 
 def prices(n, seed, start=100.0, vol=0.01):
@@ -183,7 +183,6 @@ def test_scale_in_weighs_each_buy_and_sells_everything_together():
     book = repli.scale_in(b, start, lambda j, last: b.c[j] < last, leave, (0.1, 0.2, 0.3, 0.4))
     assert list(book["entry"]) == [0, 1, 2] and list(book["exit"]) == [3, 3, 3]
     assert np.allclose(book["gross"], [0.1 * (98 / 100 - 1), 0.2 * (98 / 96 - 1), 0.3 * (98 / 92 - 1)])
-    assert np.allclose(book["steps"], [0.3, 0.4, 0.3])
     still = repli.scale_in(b, start, lambda j, last: False, np.zeros(5, bool), (1.0,))   # jamais fermée : comptée au dernier cours
     assert list(still["entry"]) == [0] and list(still["exit"]) == [4] and np.allclose(still["gross"], 98 / 100 - 1)
     # garde-fous maison : deux jours au plus, puis une perte arrêtée à 1,5 % de la mise pleine (jugée à la clôture)

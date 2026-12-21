@@ -1,11 +1,13 @@
 """Effets de calendrier : veille d'annonce de la Fed, tournant du mois, semaines paires du cycle de la Fed, veille de
 jour férié (indices, pétrole), semaine d'expiration des options. Tout se décide sur les dates, connues d'avance, sans
-stop ni filtre. Les calendriers (annonces de la Fed, fermetures des bourses) sont écrits en dur, avec leur source."""
+stop ni filtre. Les annonces de la Fed sont écrites en dur, avec leur source ; les fermetures des bourses se calculent."""
 
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from pandas.tseries.holiday import (MO, TU, Easter, EasterMonday, GoodFriday, Holiday, USLaborDay, USMartinLutherKingJr, USMemorialDay,
+                                    USPresidentsDay, USThanksgivingDay, nearest_workday, next_monday, next_monday_or_tuesday, sunday_to_monday)
 
 from ..traders import DAILY, Bars, Technique
 from ..universe import INDICES, NY, US
@@ -35,84 +37,44 @@ FED = days(
     "2025-01-29 2025-03-19 2025-05-07 2025-06-18 2025-07-30 2025-09-17 2025-10-29 2025-12-10 "
     "2026-01-28 2026-03-18 2026-04-29 2026-06-17 2026-07-29 2026-09-16 2026-10-28 2026-12-09")
 
-# Jours de fermeture complète de la bourse de New York, 2014-2026, par fête. Source : communiqués annuels « Holiday and
-# Early Closings Calendar » du groupe NYSE (ir.theice.com) pour 2014-2025, nyse.com/markets/hours-calendars pour 2026.
-# Pas de nouvel an en 2022 (un samedi) ; Juneteenth est fermé depuis 2022.
-HOLIDAYS = {name: days(text) for name, text in {
-    "nouvel an": "2014-01-01 2015-01-01 2016-01-01 2017-01-02 2018-01-01 2019-01-01 2020-01-01 2021-01-01 2023-01-02 "
-                 "2024-01-01 2025-01-01 2026-01-01",
-    "martin luther king": "2014-01-20 2015-01-19 2016-01-18 2017-01-16 2018-01-15 2019-01-21 2020-01-20 2021-01-18 "
-                          "2022-01-17 2023-01-16 2024-01-15 2025-01-20 2026-01-19",
-    "presidents day": "2014-02-17 2015-02-16 2016-02-15 2017-02-20 2018-02-19 2019-02-18 2020-02-17 2021-02-15 "
-                      "2022-02-21 2023-02-20 2024-02-19 2025-02-17 2026-02-16",
-    "vendredi saint": "2014-04-18 2015-04-03 2016-03-25 2017-04-14 2018-03-30 2019-04-19 2020-04-10 2021-04-02 "
-                      "2022-04-15 2023-04-07 2024-03-29 2025-04-18 2026-04-03",
-    "memorial day": "2014-05-26 2015-05-25 2016-05-30 2017-05-29 2018-05-28 2019-05-27 2020-05-25 2021-05-31 "
-                    "2022-05-30 2023-05-29 2024-05-27 2025-05-26 2026-05-25",
-    "juneteenth": "2022-06-20 2023-06-19 2024-06-19 2025-06-19 2026-06-19",
-    "4 juillet": "2014-07-04 2015-07-03 2016-07-04 2017-07-04 2018-07-04 2019-07-04 2020-07-03 2021-07-05 2022-07-04 "
-                 "2023-07-04 2024-07-04 2025-07-04 2026-07-03",
-    "fete du travail": "2014-09-01 2015-09-07 2016-09-05 2017-09-04 2018-09-03 2019-09-02 2020-09-07 2021-09-06 "
-                       "2022-09-05 2023-09-04 2024-09-02 2025-09-01 2026-09-07",
-    "thanksgiving": "2014-11-27 2015-11-26 2016-11-24 2017-11-23 2018-11-22 2019-11-28 2020-11-26 2021-11-25 "
-                    "2022-11-24 2023-11-23 2024-11-28 2025-11-27 2026-11-26",
-    "noel": "2014-12-25 2015-12-25 2016-12-26 2017-12-25 2018-12-25 2019-12-25 2020-12-25 2021-12-24 2022-12-26 "
-            "2023-12-25 2024-12-25 2025-12-25 2026-12-25"}.items()}
+# Fin des calendriers d'annonces écrits à la main (Fed ici, les autres dans flux.py), à avancer quand une année s'ajoute :
+# au-delà, un jour sans annonce connue n'est pas un jour sans annonce.
+KNOWN = days("2026-12-31")[0]
+
+
+def yearly(*rules: Holiday) -> np.ndarray:
+    """Les jours de semaine, de 2014 à 2027, où tombent ces fêtes."""
+    found = pd.DatetimeIndex(np.concatenate([rule.dates("2014-01-01", "2027-12-31") for rule in rules]))
+    return np.unique(found[found.dayofweek < 5].to_numpy().astype("datetime64[D]").astype(np.int64))
+
+
+fixed = lambda month, day, moved=None, **k: Holiday("", month=month, day=day, observance=moved, **k)
+# Jours de fermeture complète de la bourse de New York, par fête : la règle de la bourse redonne une à une les dates de ses
+# communiqués annuels (ir.theice.com) de 2014 à 2026. Pas de nouvel an quand il tombe un samedi ; Juneteenth depuis 2022.
+HOLIDAYS = {name: yearly(rule) for name, rule in {
+    "nouvel an": fixed(1, 1, sunday_to_monday), "martin luther king": USMartinLutherKingJr, "presidents day": USPresidentsDay,
+    "vendredi saint": GoodFriday, "memorial day": USMemorialDay, "juneteenth": fixed(6, 19, nearest_workday, start_date="2022-01-01"),
+    "4 juillet": fixed(7, 4, nearest_workday), "fete du travail": USLaborDay, "thanksgiving": USThanksgivingDay,
+    "noel": fixed(12, 25, nearest_workday)}.items()}
 MOURNING = days("2018-12-05 2025-01-09")   # deuils nationaux (George Bush père, Jimmy Carter) : bourse fermée, pas une fête
 NYSE = np.sort(np.concatenate([*HOLIDAYS.values(), MOURNING]))
 # Jour des élections : le mardi qui suit le premier lundi de novembre. La bourse n'y ferme plus.
-ELECTIONS = days("2014-11-04 2015-11-03 2016-11-08 2017-11-07 2018-11-06 2019-11-05 2020-11-03 2021-11-02 2022-11-08 "
-                 "2023-11-07 2024-11-05 2025-11-04 2026-11-03")
+ELECTIONS = yearly(fixed(11, 2, offset=pd.DateOffset(weekday=TU(1))))
 
-# Jours de semaine sans séance en Europe, 2014-2026. Francfort : calendriers annuels de la bourse (Deutsche Börse,
-# « Xetra trading calendar ») ; lundi de Pentecôte fermé de 2015 à 2021, 3 octobre de 2014 à 2021, 31 octobre 2017.
-XETRA = days(
-    "2014-01-01 2014-04-18 2014-04-21 2014-05-01 2014-10-03 2014-12-24 2014-12-25 2014-12-26 2014-12-31 "
-    "2015-01-01 2015-04-03 2015-04-06 2015-05-01 2015-05-25 2015-12-24 2015-12-25 2015-12-31 "
-    "2016-01-01 2016-03-25 2016-03-28 2016-05-16 2016-10-03 2016-12-26 "
-    "2017-04-14 2017-04-17 2017-05-01 2017-06-05 2017-10-03 2017-10-31 2017-12-25 2017-12-26 "
-    "2018-01-01 2018-03-30 2018-04-02 2018-05-01 2018-05-21 2018-10-03 2018-12-24 2018-12-25 2018-12-26 2018-12-31 "
-    "2019-01-01 2019-04-19 2019-04-22 2019-05-01 2019-06-10 2019-10-03 2019-12-24 2019-12-25 2019-12-26 2019-12-31 "
-    "2020-01-01 2020-04-10 2020-04-13 2020-05-01 2020-06-01 2020-12-24 2020-12-25 2020-12-31 "
-    "2021-01-01 2021-04-02 2021-04-05 2021-05-24 2021-12-24 2021-12-31 "
-    "2022-04-15 2022-04-18 2022-12-26 "
-    "2023-04-07 2023-04-10 2023-05-01 2023-12-25 2023-12-26 "
-    "2024-01-01 2024-03-29 2024-04-01 2024-05-01 2024-12-24 2024-12-25 2024-12-26 2024-12-31 "
-    "2025-01-01 2025-04-18 2025-04-21 2025-05-01 2025-12-24 2025-12-25 2025-12-26 2025-12-31 "
-    "2026-01-01 2026-04-03 2026-04-06 2026-05-01 2026-12-24 2026-12-25 2026-12-31")
-# Paris : calendriers annuels d'Euronext (1er janvier, vendredi saint, lundi de Pâques, 1er mai, 25 et 26 décembre).
-# Sert aussi à l'Euro Stoxx 50, dont l'indice n'est pas calculé ces six jours-là (hypothèse).
-PARIS = days(
-    "2014-01-01 2014-04-18 2014-04-21 2014-05-01 2014-12-25 2014-12-26 "
-    "2015-01-01 2015-04-03 2015-04-06 2015-05-01 2015-12-25 "
-    "2016-01-01 2016-03-25 2016-03-28 2016-12-26 "
-    "2017-04-14 2017-04-17 2017-05-01 2017-12-25 2017-12-26 "
-    "2018-01-01 2018-03-30 2018-04-02 2018-05-01 2018-12-25 2018-12-26 "
-    "2019-01-01 2019-04-19 2019-04-22 2019-05-01 2019-12-25 2019-12-26 "
-    "2020-01-01 2020-04-10 2020-04-13 2020-05-01 2020-12-25 "
-    "2021-01-01 2021-04-02 2021-04-05 "
-    "2022-04-15 2022-04-18 2022-12-26 "
-    "2023-04-07 2023-04-10 2023-05-01 2023-12-25 2023-12-26 "
-    "2024-01-01 2024-03-29 2024-04-01 2024-05-01 2024-12-25 2024-12-26 "
-    "2025-01-01 2025-04-18 2025-04-21 2025-05-01 2025-12-25 2025-12-26 "
-    "2026-01-01 2026-04-03 2026-04-06 2026-05-01 2026-12-25")
-# Londres : la bourse ferme les jours fériés d'Angleterre et du pays de Galles (londonstockexchange.com). Dates par la
-# règle légale, jours de remplacement compris, et ses exceptions : 8 mai 2020, 2 et 3 juin 2022, 19 septembre 2022,
-# 8 mai 2023.
-LONDON = days(
-    "2014-01-01 2014-04-18 2014-04-21 2014-05-05 2014-05-26 2014-08-25 2014-12-25 2014-12-26 "
-    "2015-01-01 2015-04-03 2015-04-06 2015-05-04 2015-05-25 2015-08-31 2015-12-25 2015-12-28 "
-    "2016-01-01 2016-03-25 2016-03-28 2016-05-02 2016-05-30 2016-08-29 2016-12-26 2016-12-27 "
-    "2017-01-02 2017-04-14 2017-04-17 2017-05-01 2017-05-29 2017-08-28 2017-12-25 2017-12-26 "
-    "2018-01-01 2018-03-30 2018-04-02 2018-05-07 2018-05-28 2018-08-27 2018-12-25 2018-12-26 "
-    "2019-01-01 2019-04-19 2019-04-22 2019-05-06 2019-05-27 2019-08-26 2019-12-25 2019-12-26 "
-    "2020-01-01 2020-04-10 2020-04-13 2020-05-08 2020-05-25 2020-08-31 2020-12-25 2020-12-28 "
-    "2021-01-01 2021-04-02 2021-04-05 2021-05-03 2021-05-31 2021-08-30 2021-12-27 2021-12-28 "
-    "2022-01-03 2022-04-15 2022-04-18 2022-05-02 2022-06-02 2022-06-03 2022-08-29 2022-09-19 2022-12-26 2022-12-27 "
-    "2023-01-02 2023-04-07 2023-04-10 2023-05-01 2023-05-08 2023-05-29 2023-08-28 2023-12-25 2023-12-26 "
-    "2024-01-01 2024-03-29 2024-04-01 2024-05-06 2024-05-27 2024-08-26 2024-12-25 2024-12-26 "
-    "2025-01-01 2025-04-18 2025-04-21 2025-05-05 2025-05-26 2025-08-25 2025-12-25 2025-12-26 "
-    "2026-01-01 2026-04-03 2026-04-06 2026-05-04 2026-05-25 2026-08-31 2026-12-25 2026-12-28")
+# Jours de semaine sans séance en Europe, recalculés de même. Paris : calendriers d'Euronext ; sert aussi à l'Euro Stoxx 50,
+# dont l'indice n'est pas calculé ces six jours-là (hypothèse).
+PARIS = yearly(fixed(1, 1), GoodFriday, EasterMonday, fixed(5, 1), fixed(12, 25), fixed(12, 26))
+# Francfort (Deutsche Börse, « Xetra trading calendar ») : aussi les 24 et 31 décembre ; le lundi de Pentecôte de 2015 à
+# 2021, le 3 octobre jusqu'en 2021, le 31 octobre 2017.
+XETRA = np.unique(np.r_[PARIS, yearly(
+    fixed(12, 24), fixed(12, 31), fixed(10, 3, end_date="2021-12-31"),
+    fixed(1, 1, offset=[Easter(), pd.DateOffset(days=50)], start_date="2015-01-01", end_date="2021-12-31")), days("2017-10-31")])
+# Londres : jours fériés d'Angleterre et du pays de Galles (londonstockexchange.com), jours de remplacement compris, et ses
+# exceptions : deux jours déplacés (mai 2020, mai 2022), le jubilé, les funérailles d'Elizabeth II, le couronnement.
+LONDON = np.union1d(np.setdiff1d(yearly(
+    fixed(1, 1, next_monday), GoodFriday, EasterMonday, fixed(5, 1, offset=pd.DateOffset(weekday=MO(1))), USMemorialDay,
+    fixed(8, 31, offset=pd.DateOffset(weekday=MO(-1))), fixed(12, 25, next_monday), fixed(12, 26, next_monday_or_tuesday)),
+    days("2020-05-04 2022-05-30")), days("2020-05-08 2022-06-02 2022-06-03 2022-09-19 2023-05-08"))
 # Le pétrole suit le calendrier de New York : c'est celui de l'ETF de sa source, et la règle compte en jours de bourse.
 CLOSED = {**dict.fromkeys((*US, "OIL_CRUDE"), NYSE), "DE40": XETRA, "FR40": PARIS, "EU50": PARIS, "UK100": LONDON}
 
@@ -146,7 +108,7 @@ def held(b: Bars, spots: np.ndarray, block: np.ndarray) -> dict:
 
 def fed_eve(b: Bars, control: bool = False, vol: int = 0) -> dict:
     spots, date = sessions(b)
-    inside = np.isin(date, FED) != control
+    inside = (np.isin(date, FED) != control) & (date <= KNOWN)
     if vol:   # volatilité des 20 derniers jours, connue à l'achat, contre sa médiane des 250 derniers jours
         level = ind.stdev(np.diff(np.log(b.c[spots]), prepend=np.nan), 20)
         usual = pd.Series(level).rolling(250).median().to_numpy()
@@ -165,7 +127,7 @@ def fed_window(b: Bars, start: str = "14h", before: int = 0, control: bool = Fal
     eve, day = np.isin(date, fed - 1), np.isin(date, fed)
     end, limit = minute + b.step, 14 * 60 - before
     if control:   # tous les autres jours de bourse : de 14 h à 14 h le jour de bourse suivant
-        two = open_day & (end == 14 * 60)
+        two = open_day & (end == 14 * 60) & (date <= KNOWN)
         return {"buy_close": two & ~eve, "exit_long": two}
     plan = {"exit_long": day & (end > limit - b.step)}   # la bougie qui ferme à l'heure dite ou juste avant ; la suivante si elle manque
     if start == "open":
@@ -200,7 +162,7 @@ def fed_cycle(b: Bars, weeks: tuple[int, ...] = (0, 2, 4, 6), single: bool = Fal
     count = np.where(near, -ahead, np.busday_count(day(FED[np.maximum(k - 1, 0)]), day(date)))
     cycle = np.where(near, k, k - 1)                         # -1 : avant la première annonce de la liste
     week = (count + 1) // 5                                  # semaine -1 : jours -6 à -2, semaine 0 : jours -1 à 3...
-    inside = (cycle >= 0) & np.isin(week, weeks)
+    inside = (cycle >= 0) & np.isin(week, weeks) & (date <= KNOWN)
     return held(b, spots, np.where(inside, np.arange(len(date)) if single else (cycle + 1) * 100 + week, -1))
 
 

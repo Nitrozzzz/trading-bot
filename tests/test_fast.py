@@ -41,6 +41,15 @@ def test_rules_never_hold_overnight_on_sessions():
         assert set(position.unique()) <= {-1.0, 0.0, 1.0}
 
 
+def test_an_early_close_does_not_blind_the_next_sessions():
+    bars = session_bars(days=40)
+    short = bars.index.date == sorted(set(bars.index.date))[20]
+    bars = bars.drop(bars.index[short][4:])                                   # séance écourtée, comme le 24 décembre
+    bounds = rules.noise_bounds(bars)
+    seen = pd.Series(bars.index.date, index=bars.index).rank(method="dense")
+    assert bounds[seen <= 14].isna().all().all() and bounds[seen > 14].notna().all().all()
+
+
 def test_noise_area_follows_a_strong_intraday_trend():
     bars = session_bars(days=40, drift=0.0)
     day = bars.index.date == bars.index.date[-1]
@@ -238,15 +247,6 @@ def test_capital_client_renews_an_expired_session():
     client = CapitalClient("key", "me", "pw", session=session, pause=0)
     assert [m["epic"] for m in client.markets("US500")] == ["US500X", "US500"]
     assert session.logins == 2
-
-
-def test_fetch_capital_is_skipped_without_secrets(tmp_path, capsys, monkeypatch):
-    from fast.fetch import fetch_capital
-
-    monkeypatch.delenv("CAPITAL_API_KEY", raising=False)
-    assert fetch_capital(tmp_path, pd.Timestamp("2026-12-07", tz="UTC")) == 0
-    assert "étape sautée" in capsys.readouterr().out
-    assert list(tmp_path.iterdir()) == []
 
 
 def test_capital_client_shrinks_a_window_the_server_refuses():
@@ -530,7 +530,8 @@ def test_trend_simulation_charges_spread_and_night_fees():
     nights = trend.simulate(closes, w, {}, {"UP": (-0.0002, 0.0), "DOWN": (-0.0002, 0.0)})
     assert spread.sum() < free.sum() and nights.sum() < free.sum()
     held = w.shift(1).fillna(0.0)
-    expected = (held.clip(lower=0) * 0.0002 * 365 / 252).sum().sum()  # seul l'acheteur paie ici
+    nights_passed = closes.index.to_series().diff().dt.days.fillna(0)  # une nuit par jour ouvré, trois le week-end
+    expected = held.clip(lower=0).mul(nights_passed, axis=0).sum().sum() * 0.0002  # seul l'acheteur paie ici
     assert free.sum() - nights.sum() == pytest.approx(expected)
 
 

@@ -34,8 +34,8 @@ DATASETS = [  # (fichier, libellé, règles, coûts)
     ("QQQ_1h", "Nasdaq 100 (QQQ), bougies d'une heure", INDEX_RULES, INDEX_COSTS),
     ("SPY_5m", "S&P 500 (SPY), bougies de 30 minutes", INDEX_RULES, INDEX_COSTS),
     ("QQQ_5m", "Nasdaq 100 (QQQ), bougies de 30 minutes", INDEX_RULES, INDEX_COSTS),
-    ("US500_30m", "US 500 en CFD (Capital.com), bougies de 30 minutes, séance de New York", INDEX_RULES, INDEX_COSTS),
-    ("US100_30m", "US Tech 100 en CFD (Capital.com), bougies de 30 minutes, séance de New York", INDEX_RULES, INDEX_COSTS),
+    ("univers/US500", "US 500 en CFD (Capital.com), bougies de 30 minutes, séance de New York", INDEX_RULES, INDEX_COSTS),
+    ("univers/US100", "US Tech 100 en CFD (Capital.com), bougies de 30 minutes, séance de New York", INDEX_RULES, INDEX_COSTS),
     ("BTC-EUR_1h", "Bitcoin, bougies d'une heure", CRYPTO_RULES, CRYPTO_COSTS),
     ("ETH-EUR_1h", "Ether, bougies d'une heure", CRYPTO_RULES, CRYPTO_COSTS),
     ("BTC-EUR_15m", "Bitcoin, bougies de 15 minutes", CRYPTO_RULES, CRYPTO_COSTS),
@@ -84,7 +84,6 @@ def summarize(bars: pd.DataFrame, position: pd.Series, costs: dict[str, float]) 
         "trades_per_week": len(per_trade) / (years * 52.18),
         "win_rate": float((per_trade > 0).mean()) if len(per_trade) else 0.0,
         "avg_trade": float(per_trade.mean()) if len(per_trade) else 0.0,
-        "years": years,
         "hold": float(close.iloc[-1] / close.iloc[0] - 1),
         "net": {},
         "drawdown": {},
@@ -118,8 +117,6 @@ def run_all(data_dir: Path) -> list[dict]:
         bars = load(name, data_dir)
         if name.endswith("_5m"):
             bars = resample(bars, "30min")
-        if name.startswith("US"):  # CFD coté presque 24 h/24 : on garde la séance régulière
-            bars = bars.between_time("09:30", "15:59")
         if len(bars) < 200:
             continue
         for rule_name, rule in rule_set.items():

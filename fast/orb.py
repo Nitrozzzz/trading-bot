@@ -1,10 +1,10 @@
 """La méthode du pack « Day Trader Skill » montré dans la vidéo @paul.automatise envoyée par Ben le 12 décembre 2026,
 mise en règle et mesurée.
 
-    python -m fast.orb             # version approchée en bougies de 30 minutes du dépôt (2024-2026)
+    python -m fast.orb             # version approchée en bougies de 30 minutes du dépôt (2024-2026) : affiche, n'écrit rien
     python -m fast.orb --minute    # ajoute la règle exacte sur les cours à la minute du rejeu (fast/data/replay)
 
-Écrit fast/RESULTATS-orb.md et fast/data/orb.csv. Aucune clé, aucun ordre.
+Avec --minute, écrit fast/RESULTATS-orb.md et fast/data/orb.csv. Aucune clé, aucun ordre.
 
 La règle, telle que la vidéo et la page github.com/Jakeschincariol/day-trader-skill la donnent sur Tesla le 19 octobre 2026 :
   1. La plage d'ouverture : le plus haut et le plus bas des 15 premières minutes de la séance.
@@ -27,7 +27,6 @@ import numpy as np
 import pandas as pd
 
 from . import explore, fvg, scan, universe
-from .files import publish
 from .fvg import dates, endings, fr
 from .universe import LONDON, NY, PARIS, minutes
 
@@ -66,10 +65,6 @@ def sessions(epic: str, kind: str) -> list[tuple[str, str, str, str]]:
     if kind == "INDICES":
         return [INDEX_SESSIONS[epic]] if epic in INDEX_SESSIONS else []
     return ALL_HOURS
-
-
-def _utc(index: pd.DatetimeIndex) -> pd.DatetimeIndex:
-    return index.tz_convert("UTC") if index.tz is not None else index.tz_localize("UTC")
 
 
 def play(o, h, l, c, sp, start: int, end: int, stop: float, target: float) -> dict:
@@ -123,35 +118,29 @@ def session_trades(o, h, l, c, sp, rel, bar: int, flat: int, range_min: int = RA
 def trades_of(bars: pd.DataFrame, bar: int, plan: list[tuple[str, str, str, str]], epic: str = "", kind: str = "",
               range_min: int = RANGE_MIN, step: int = STEP, flat_before: int = FLAT_BEFORE) -> tuple[pd.DataFrame, int]:
     """Tous les trades d'un marché sur ses séances, achats et ventes, avec le nombre de signaux écartés."""
-    stamps = _utc(bars.index)
+    ends = bars.index.tz_convert("UTC") + pd.Timedelta(minutes=bar)     # achat et vente se font à la clôture d'une bougie
     o, h, l, c, sp = (bars[k].to_numpy(float) for k in ("open", "high", "low", "close", "spread"))
     sides = [("achat", (o, h, l, c)), ("vente", (-o, -l, -h, -c))]     # la vente : les mêmes cours, signe inversé
-    length = pd.Timedelta(minutes=bar)
     rows, skipped = [], 0
     for label, zone, first, last in plan:
-        local = stamps.tz_convert(zone).tz_localize(None)
+        local = bars.index.tz_convert(zone).tz_localize(None)
         minute = (local.hour * 60 + local.minute).to_numpy()
         day = local.to_numpy().astype("datetime64[D]").astype(np.int64)
-        opens, ends = minutes(first), minutes(last)
-        inside = np.flatnonzero((minute >= opens) & (minute < ends))
+        opens, closes = minutes(first), minutes(last)
+        inside = np.flatnonzero((minute >= opens) & (minute < closes))
         if not len(inside):
             continue
         for chunk in np.split(inside, np.flatnonzero(np.diff(day[inside])) + 1):
             a, b = int(chunk[0]), int(chunk[-1]) + 1
             rel = minute[a:b] - opens
             for side, (so, sh, sl, sc) in sides:
-                found, short = session_trades(so[a:b], sh[a:b], sl[a:b], sc[a:b], sp[a:b], rel, bar, ends - opens - flat_before,
+                found, short = session_trades(so[a:b], sh[a:b], sl[a:b], sc[a:b], sp[a:b], rel, bar, closes - opens - flat_before,
                                               range_min, step)
                 skipped += short
                 for t in found:
-                    gain, base = t["sortie"] - t["entree"], abs(t["entree"])
-                    rows.append({"ouverture_utc": stamps[a + t["ouverture"]] + length, "fermeture_utc": stamps[a + t["fermeture"]] + length,
-                                 "marche": epic, "classe": kind, "seance": label, "idee": t["idee"], "sens": side,
-                                 "haut": max(abs(t["haut"]), abs(t["bas"])), "bas": min(abs(t["haut"]), abs(t["bas"])),
-                                 "cloture": abs(t["cloture"]), "entree": base, "stop": abs(t["stop"]), "objectif": abs(t["objectif"]),
-                                 "sortie": abs(t["sortie"]), "issue": t["issue"], "ambigu": t["ambigu"],
-                                 "ecart_pct": t["ecart"] / base * 100, "resultat_pct": gain / base * 100,
-                                 "brut_pct": (gain + t["ecart"]) / base * 100, "r": gain / t["risque"]})
+                    bottom, top = sorted((abs(t["bas"]), abs(t["haut"])))
+                    rows.append(fvg.line(ends[a:b], side, t, t["stop"], t["objectif"], t["risque"], marche=epic, classe=kind, seance=label,
+                                         idee=t["idee"], haut=top, bas=bottom, cloture=abs(t["cloture"]), ambigu=t["ambigu"]))
     return pd.DataFrame(rows), skipped
 
 
@@ -190,8 +179,8 @@ def video_check(markets: dict[str, tuple[str, pd.DataFrame]]) -> dict | None:
     if VIDEO["marche"] not in markets:
         return None
     kind, bars = markets[VIDEO["marche"]]
-    stamps, day = _utc(bars.index), pd.Timestamp(VIDEO["jour"], tz="UTC")
-    found, _ = trades_of(bars[(stamps >= day) & (stamps < day + pd.Timedelta(days=1))], 1, STOCKS, VIDEO["marche"], kind)
+    day = pd.Timestamp(VIDEO["jour"], tz="UTC")
+    found, _ = trades_of(bars[(bars.index >= day) & (bars.index < day + pd.Timedelta(days=1))], 1, STOCKS, VIDEO["marche"], kind)
     if found.empty:
         return None
     pick = found[(found["sens"] == "achat") & (found["idee"] == VIDEO_RULE)]
@@ -228,7 +217,7 @@ def to_markdown(half: pd.DataFrame, minute: pd.DataFrame, check: dict | None, re
         "",
         "Vidéo @paul.automatise envoyée par Ben le 12 décembre 2026 : un pack gratuit de 11 skills pour Claude "
         "(github.com/Jakeschincariol/day-trader-skill) qui repère une cassure de la plage d'ouverture sur une action, pose le stop "
-        "et l'objectif, et calcule la taille. Ce fichier est écrit par `python -m fast.orb`. Aucun ordre n'est passé.",
+        "et l'objectif, et calcule la taille. Ce fichier est écrit par `python -m fast.orb --minute`. Aucun ordre n'est passé.",
         "",
         "## La règle",
         "",
@@ -304,8 +293,7 @@ def main() -> int:
     minute, minute_skipped = study(minute_data, minute=True)
     counts = {"half": len(half_markets), "ecartes_half": half_skipped, "minute": len(minute_data), "ecartes_minute": minute_skipped}
     text = to_markdown(half, minute, video_check(minute_data), review, counts)
-    publish(OUT, text, SUMMARY, fvg.summary({"minute": minute, "30 min": half}, ["idee", "sens", "classe"], review, measure))
-    return 0
+    return fvg.finish(OUT, text, SUMMARY, fvg.summary({"minute": minute, "30 min": half}, ["idee", "sens", "classe"], review, measure), minute_data)
 
 
 if __name__ == "__main__":

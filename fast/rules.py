@@ -35,7 +35,8 @@ def noise_bounds(bars: pd.DataFrame, lookback: int = 14) -> pd.DataFrame:
     prev_close = days.map(last_close.shift(1)).fillna(day_open)
     move = (bars["close"] / day_open - 1).abs()
     table = pd.DataFrame({"day": days, "slot": slots, "move": move}).pivot(index="day", columns="slot", values="move")
-    usual = table.rolling(lookback, min_periods=lookback).mean().shift(1)
+    usual = table.rolling(lookback, min_periods=lookback // 2).mean().shift(1)   # une séance écourtée (24 décembre) ne vide pas l'après-midi des suivantes
+    usual.iloc[:lookback] = np.nan
     sigma = usual.to_numpy()[usual.index.get_indexer(days), usual.columns.get_indexer(slots)]
     return pd.DataFrame(
         {"upper": np.maximum(day_open, prev_close) * (1 + sigma), "lower": np.minimum(day_open, prev_close) * (1 - sigma)}

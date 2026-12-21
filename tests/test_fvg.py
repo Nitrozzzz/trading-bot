@@ -162,3 +162,10 @@ def test_minute_files_need_highs_and_lows_and_resampling_keeps_the_extremes(tmp_
     replay.fetch(History(), tmp_path, frame().index[-1] + pd.Timedelta(hours=1), 2, ["OLD"])
     assert list(pd.read_csv(tmp_path / "OLD.csv.gz", index_col=0).columns) == ["open", "high", "low", "close", "volume", "spread"]
     assert set(fvg.minute_markets(tmp_path)) == {"GOLD", "OLD"}
+
+
+def test_the_published_report_survives_a_run_without_minute_quotes(tmp_path, capsys):
+    report, table = tmp_path / "report.md", tmp_path / "table.csv"
+    fvg.finish(report, "complet", table, pd.DataFrame({"a": [1.0]}), {"GOLD": ()})
+    fvg.finish(report, "à moitié", table, pd.DataFrame(), {})
+    assert report.read_text(encoding="utf-8") == "complet" and "à moitié" in capsys.readouterr().out

@@ -156,7 +156,7 @@ EVES = {**dict.fromkeys(("DE40", "EU50", "FR40"), ECB), "J225": BOJ, "SW20": SNB
 
 SETTLEMENT = days("2017-09-05 2024-05-28")   # règlement des actions américaines : 2 jours, puis 1 jour (communiqués de la SEC)
 
-# Jours fériés japonais 2024-2026 : fichier du Cabinet Office (www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv). La
+# Jours fériés japonais 2024-2027 : fichier du Cabinet Office (www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv). La
 # Banque du Japon ferme aussi du 31 décembre au 3 janvier (boj.or.jp/en/about/outline/holi.htm, relu le 16 décembre 2026).
 JAPAN_CLOSED = np.array(
     "2024-01-01 2024-01-02 2024-01-03 2024-01-08 2024-02-11 2024-02-12 2024-02-23 2024-03-20 2024-04-29 2024-05-03 2024-05-04 "
@@ -165,10 +165,12 @@ JAPAN_CLOSED = np.array(
     "2025-01-01 2025-01-02 2025-01-03 2025-01-13 2025-02-11 2025-02-23 2025-02-24 2025-03-20 2025-04-29 2025-05-03 2025-05-04 "
     "2025-05-05 2025-05-06 2025-07-21 2025-08-11 2025-09-15 2025-09-23 2025-10-13 2025-11-03 2025-11-23 2025-11-24 2025-12-31 "
     "2026-01-01 2026-01-02 2026-01-03 2026-01-12 2026-02-11 2026-02-23 2026-03-20 2026-04-29 2026-05-03 2026-05-04 2026-05-05 "
-    "2026-05-06 2026-07-20 2026-08-11 2026-09-21 2026-09-22 2026-09-23 2026-10-12 2026-11-03 2026-11-23 2026-12-31".split(),
+    "2026-05-06 2026-07-20 2026-08-11 2026-09-21 2026-09-22 2026-09-23 2026-10-12 2026-11-03 2026-11-23 2026-12-31 "
+    "2027-01-01 2027-01-02 2027-01-03 2027-01-11 2027-02-11 2027-02-23 2027-03-21 2027-03-22 2027-04-29 2027-05-03 2027-05-04 "
+    "2027-05-05 2027-07-19 2027-08-11 2027-09-20 2027-09-23 2027-10-11 2027-11-03 2027-11-23 2027-12-31".split(),
     dtype="datetime64[D]")
 # Gotobi : les 5, 10, 15, 20, 25 et 30 du mois, ramenés au jour ouvré japonais d'avant quand ils tombent un jour fermé.
-_fives = np.array([f"{month}-{day:02d}" for month in np.arange("2024-01", "2027-01", dtype="datetime64[M]").astype(str)
+_fives = np.array([f"{month}-{day:02d}" for month in np.arange("2024-01", "2028-01", dtype="datetime64[M]").astype(str)
                    for day in range(5, 31, 5) if (month[-2:], day) != ("02", 30)], dtype="datetime64[D]")
 GOTOBI = np.unique(np.busday_offset(_fives, 0, roll="backward", holidays=JAPAN_CLOSED)).astype(np.int64)
 
@@ -201,7 +203,7 @@ def announcement_day(b: Bars, kinds: tuple[str, ...] = ("emploi", "ism", "pib", 
     aucune annonce de la liste, Fed comprise."""
     spots, date = cal.sessions(b)
     listed = EVERY if control else np.concatenate([ANNOUNCED[k] for k in kinds])
-    inside = (np.isin(date, listed) != control) & (date >= START)
+    inside = (np.isin(date, listed) != control) & (date >= START) & (date <= cal.KNOWN)
     return cal.held(b, spots, np.where(inside, np.arange(len(date)), -1))
 
 
@@ -222,7 +224,7 @@ def night_before(b: Bars, kinds: tuple[str, ...] = ("emploi", "ism", "pib"), con
     open_day = np.is_busday(date.astype("datetime64[D]"), holidays=closed)
     tomorrow = np.busday_offset(date.astype("datetime64[D]"), 1, roll="backward", holidays=closed).astype(np.int64)   # jour de bourse suivant
     if control:
-        eve = ~np.isin(tomorrow, EVERY) & (tomorrow >= START) & (tomorrow <= EVERY[-1])
+        eve = ~np.isin(tomorrow, EVERY) & (tomorrow >= START) & (tomorrow <= cal.KNOWN)
     else:
         eve = np.isin(tomorrow, np.concatenate([NIGHTS[k] for k in kinds]))
     if vix:
@@ -246,7 +248,7 @@ def bank_day(b: Bars, bank: str = "fed", control: bool = False, low: bool = True
         return None
     listed, buy = (cal.FED, b.epic in BOUGHT) if bank == "fed" else (BOJ, True)
     spots, date = cal.sessions(b)
-    inside = (np.isin(date, listed) != control) & (date >= listed[0])
+    inside = (np.isin(date, listed) != control) & (date >= listed[0]) & (date <= cal.KNOWN)
     plan = cal.held(b, spots, np.where(inside, np.arange(len(date)), -1))
     return plan if buy else {"sell_close": plan["buy_close"], "exit_short": plan["exit_long"]}
 
@@ -262,7 +264,7 @@ def bank_eve(b: Bars, hold: int = 1, control: bool = False) -> dict:
     for k, e in enumerate(at):
         block[max(e - hold, 0):e] = k
     if control:
-        block = np.where((block < 0) & (date >= listed[0]), np.arange(len(date)), -1)
+        block = np.where((block < 0) & (date >= listed[0]) & (date <= cal.KNOWN), np.arange(len(date)), -1)
     return cal.held(b, spots, block)
 
 

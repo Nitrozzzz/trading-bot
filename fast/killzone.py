@@ -1,10 +1,10 @@
 """La méthode de la vidéo « Si tu as seulement 50 € pour trader, fais ça chaque matin » (Kasper Trading, TikTok,
 19 octobre 2026), envoyée par Ben le 13 décembre 2026, mise en règle et mesurée.
 
-    python -m fast.killzone             # version approchée en bougies de 30 minutes du dépôt (2024-2026)
+    python -m fast.killzone             # version approchée en bougies de 30 minutes du dépôt (2024-2026) : affiche, n'écrit rien
     python -m fast.killzone --minute    # ajoute les cours à la minute du rejeu (fast/data/replay) : bougies de 5, 10 et 15 minutes
 
-Écrit fast/RESULTATS-killzone.md et fast/data/killzone.csv. Aucune clé, aucun ordre.
+Avec --minute, écrit fast/RESULTATS-killzone.md et fast/data/killzone.csv. Aucune clé, aucun ordre.
 
 Ce que la vidéo montre sur l'or en bougies de 10 minutes, traduit en règle :
   1. Les niveaux. Un creux est le plus bas des 3 heures de chaque côté, un sommet le plus haut. Ils comptent 3 jours
@@ -35,7 +35,6 @@ import numpy as np
 import pandas as pd
 
 from . import explore, fvg
-from .files import publish
 from .fvg import dates, fr
 
 ROOT = Path(__file__).resolve().parent
@@ -113,18 +112,17 @@ def setups(o, h, l, c, sp, last, step: int) -> list[dict]:
 def play(o, h, l, c, sp, last, s: dict, target: float, manage: bool, hold: int) -> dict:
     """La position de la bougie d'entrée à sa sortie complète. `sortie` est le prix moyen des ventes."""
     n = len(c)
-    half = sp / 2
     fill, entry, stop = s["fill"], s["entree"], s["stop"]
-    at_open = s["at_open"] or o[fill] + half[fill] <= entry     # servi à l'ouverture : toute la bougie vient après l'achat
-    paid = o[fill] + half[fill] if at_open else entry
+    at_open = s["at_open"] or o[fill] + sp[fill] / 2 <= entry     # servi à l'ouverture : toute la bougie vient après l'achat
+    paid = o[fill] + sp[fill] / 2 if at_open else entry
     risk = entry - stop
     left, banked, reached = 1.0, 0.0, False     # part encore en position, ventes déjà faites, +1 risque déjà atteint
     for j in range(fill, min(fill + hold, n - 1) + 1):
         # Ordre à cours limité servi en cours de bougie : de cette bougie, seule la clôture vient sûrement après l'achat.
         after = j > fill or at_open
-        bid_open, bid_high = (o[j] if after else -np.inf) - half[j], (h[j] if after else c[j]) - half[j]
+        bid_open, bid_high = (o[j] if after else -np.inf) - sp[j] / 2, (h[j] if after else c[j]) - sp[j] / 2
         price = issue = None
-        if l[j] - half[j] <= stop:
+        if l[j] - sp[j] / 2 <= stop:
             price = min(stop, bid_open) if after else stop     # bougie ouverte sous le stop : sorti à l'ouverture
             issue = "stop" if not reached else "entrée" if left == 1.0 else "partiel puis entrée"
         else:
@@ -136,7 +134,7 @@ def play(o, h, l, c, sp, last, s: dict, target: float, manage: bool, hold: int) 
                 # shortcut: le stop remonté ne joue qu'à la bougie suivante, lire les minutes si ce cas pèse.
                 reached, stop = True, max(stop, entry)
             if price is None and (last[j] or j == fill + hold or j == n - 1):
-                price, issue = c[j] - half[j], "durée"
+                price, issue = c[j] - sp[j] / 2, "durée"
         if price is not None:
             return {"ouverture": fill, "fermeture": j, "entree": paid, "sortie": banked + left * price, "issue": issue, "ecart": sp[fill]}
     raise AssertionError("la boucle ferme toujours la position")
@@ -152,6 +150,7 @@ def trades_of(bars: pd.DataFrame, step: int, epic: str = "", kind: str = "", lab
     # shortcut: l'ordre du dessous est ignoré même si le premier a déjà été stoppé au-dessus de lui dans la bougie, lire les minutes si ce cas pèse.
     found = sorted(((side, s) for side, prices in sides.items() for s in setups(*prices, sp, last, step)),
                    key=lambda x: (x[1]["fill"], -x[1]["entree"]))
+    lists = {side: [x.tolist() for x in (*prices, sp, last)] for side, prices in sides.items()}   # comme dans fast/fvg.py
     rows = []
     for name, mode, need_window, goal, manage in VARIANTS:
         busy = -1
@@ -162,14 +161,10 @@ def trades_of(bars: pd.DataFrame, step: int, epic: str = "", kind: str = "", lab
             target = s["sommet"] if goal == "sommet" else s["entree"] + FIXED_REWARD * risk
             if not target >= s["entree"] + MIN_REWARD * risk:     # aussi faux quand il n'y a pas de sommet
                 continue
-            done = play(*sides[side], sp, last, s, target, manage, HOLD_MIN // step)
+            done = play(*lists[side], s, target, manage, HOLD_MIN // step)
             busy = done["fermeture"]
-            gain, base = done["sortie"] - done["entree"], abs(done["entree"])
-            rows.append({"ouverture_utc": stamps[done["ouverture"]], "fermeture_utc": stamps[done["fermeture"]], "marche": epic,
-                         "classe": kind, "bougie": label, "idee": name, "sens": side, "entree": base, "stop": abs(s["stop"]),
-                         "objectif": abs(target), "sortie": abs(done["sortie"]), "issue": done["issue"],
-                         "ecart_pct": done["ecart"] / base * 100, "resultat_pct": gain / base * 100,
-                         "brut_pct": (gain + done["ecart"]) / base * 100, "r": gain / risk, "vise_r": (target - s["entree"]) / risk})
+            rows.append(fvg.line(stamps, side, done, s["stop"], target, risk, marche=epic, classe=kind, bougie=label, idee=name,
+                                 vise_r=(target - s["entree"]) / risk))
     return pd.DataFrame(rows)
 
 
@@ -226,7 +221,7 @@ def to_markdown(half: pd.DataFrame, minute: pd.DataFrame, check: list[dict], che
         "Vidéo TikTok du 19 octobre 2026 envoyée par Ben le 13 décembre 2026 : sur l'or en bougies de 10 minutes, l'auteur trace "
         "chaque matin les derniers creux et sommets, attend que le cours casse un creux pendant une de ses trois fenêtres horaires, "
         "achète dans une zone juste dessous, vise le plus haut sommet encore intact et sort par paliers. Ce fichier est écrit par "
-        "`python -m fast.killzone`. Aucun ordre n'est passé.",
+        "`python -m fast.killzone --minute`. Aucun ordre n'est passé.",
         "",
         "## La règle",
         "",
@@ -302,8 +297,7 @@ def main() -> int:
     half, minute = fvg.study(half_markets, [30], trades_of), fvg.study(minute_data, STEPS, trades_of)
     check, check_step = (video_check(minute_data, 10), 10) if minute_data else (video_check(half_markets, 30), 30)
     text = to_markdown(half, minute, check, check_step, review, {"half": len(half_markets), "minute": len(minute_data)})
-    publish(OUT, text, SUMMARY, fvg.summary({"30 min": half, "minute": minute}, ["idee", "bougie", "classe"], review))
-    return 0
+    return fvg.finish(OUT, text, SUMMARY, fvg.summary({"30 min": half, "minute": minute}, ["idee", "bougie", "classe"], review), minute_data)
 
 
 if __name__ == "__main__":

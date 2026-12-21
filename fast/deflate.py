@@ -2,7 +2,7 @@
 
 Méthode de la vidéo Quanta Falcon du 20 déc. 2026 : un t mesuré sur le meilleur de N essais
 doit dépasser le plus grand t qu'on attendrait du hasard pur sur N essais.
-shortcut: lois normales (pas d'asymétrie ni d'aplatissement des gains), N = toutes les lignes mesurées de la source (contextes et portées comprises).
+shortcut: lois normales (pas d'asymétrie ni d'aplatissement des gains), N = toutes les lignes jugées de la source (contextes et portées comprises).
 """
 from pathlib import Path
 from statistics import NormalDist
@@ -25,10 +25,8 @@ def expected_max_z(n: int) -> float:
 def deflate(table: pd.DataFrame, col: str = "sel_t", trials: int | None = None) -> pd.DataFrame:
     rows = table[table[col].notna()].copy()
     n = max(trials or len(rows), 2)
-    rows["essais"] = n
     rows["t_hasard"] = expected_max_z(n)
     rows["t_degonfle"] = rows[col] - rows["t_hasard"]
-    rows["proba_vraie"] = rows["t_degonfle"].map(norm.cdf)
     return rows
 
 
@@ -36,6 +34,7 @@ def main() -> None:
     out = ["# Sharpe dégonflé sur le banc de techniques\n"]
     for f in sorted(DATA.glob("*.csv.gz")):
         full = pd.read_csv(f)
+        full = full[full["jugee"]]   # assez de jours pour que son t veuille dire quelque chose (lab.MIN_DAYS)
         t = full[(full["portee"] == "principale") & (full["contexte"] == "tout")]
         d = deflate(t, trials=int(full["sel_t"].notna().sum()))
         win = d[(d["gagnants"] > 0.6) & (d["sel_net"] <= 0)]

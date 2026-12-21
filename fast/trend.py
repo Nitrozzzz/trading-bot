@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from . import traders
 from .backtest import max_drawdown, num, pct
 from .files import publish, read_json
 from .universe import DATA_DIR, UNIVERSE
@@ -25,7 +26,6 @@ from .universe import DATA_DIR, UNIVERSE
 OUT = Path(__file__).resolve().parent / "RESULTATS-tendance.md"
 HORIZONS = (21, 63, 126, 252)
 VOL_WINDOW, TARGET_VOL, REBALANCE = 60, 0.10, 5
-NIGHTS_PER_TRADING_DAY = 365 / 252
 GROUPS = {
     "Indices, matières premières et devises": ("Indices", "Matières premières", "Devises"),
     "Actions (choisies aujourd'hui pour leur volatilité)": ("Actions",),
@@ -33,30 +33,12 @@ GROUPS = {
 }
 
 
-def load_daily(data_dir: Path = DATA_DIR) -> pd.DataFrame:
-    """Clôtures journalières de tous les marchés, sur un calendrier commun de jours ouvrés."""
-    closes = {}
-    for epic, *_ in UNIVERSE:
-        path = data_dir / "jour" / f"{epic}.csv"
-        if not path.exists():
-            continue
-        frame = pd.read_csv(path, index_col=0, parse_dates=True)
-        series = frame["close"]
-        series.index = series.index.tz_localize(None).normalize()
-        series = series[series.index.dayofweek < 5]  # la courte séance du dimanche soir se retrouve dans le lundi
-        closes[epic] = series[~series.index.duplicated(keep="last")]
-    return pd.DataFrame(closes).sort_index()
-
-
-def spreads(data_dir: Path = DATA_DIR) -> dict[str, float]:
-    """Écart achat-vente médian de chaque marché, mesuré en séance sur les bougies de 30 minutes."""
-    out = {}
-    for epic, *_ in UNIVERSE:
-        path = data_dir / f"{epic}.csv"
-        if path.exists():
-            frame = pd.read_csv(path, index_col=0)
-            out[epic] = float((frame["spread"] / frame["close"]).median())
-    return out
+def load_daily(data_dir: Path = DATA_DIR) -> tuple[pd.DataFrame, dict[str, float]]:
+    """Clôtures journalières de tous les marchés, nettoyées comme dans fast/traders.py, sur un calendrier commun de jours
+    ouvrés, et l'écart achat-vente médian de chacun à cette clôture, en fraction du prix."""
+    bars = traders.load_daily(data_dir)
+    closes = pd.DataFrame({epic: pd.Series(b.c, b.index.tz_localize(None).normalize()) for epic, b in bars.items()}).sort_index()
+    return closes[closes.index.dayofweek < 5], {epic: float(b.sp[-1] / b.c[-1]) for epic, b in bars.items()}
 
 
 def night_rates(data_dir: Path = DATA_DIR) -> dict[str, tuple[float, float]]:
@@ -100,17 +82,15 @@ def simulate(closes: pd.DataFrame, w: pd.DataFrame, spread: dict, rates: dict | 
     cost = sum(traded[c] * spread.get(c, 0.0) / 2 for c in w.columns)
     night = 0.0
     if rates:
-        night = sum(
-            (held[c].clip(lower=0) * rates[c][0] + (-held[c]).clip(lower=0) * rates[c][1]) * NIGHTS_PER_TRADING_DAY
-            for c in w.columns if c in rates
-        )
+        nights = closes.index.to_series().diff().dt.days.fillna(0)   # le week-end et les jours fériés comptent
+        night = sum((held[c].clip(lower=0) * rates[c][0] + (-held[c]).clip(lower=0) * rates[c][1]) * nights for c in w.columns if c in rates)
     return gross - cost + night
 
 
 def stats(net: pd.Series) -> dict:
     net = net[net.ne(0).cumsum() > 0]
     equity = (1 + net).cumprod()
-    years = len(net) / 252
+    years = (net.index[-1] - net.index[0]).days / 365.25
     yearly = (1 + net).groupby(net.index.year).prod() - 1
     return {
         "start": net.index[0], "end": net.index[-1], "total": float(equity.iloc[-1] - 1),
@@ -122,7 +102,7 @@ def stats(net: pd.Series) -> dict:
 
 
 def run(data_dir: Path = DATA_DIR) -> list[dict]:
-    closes_all, spread, rates = load_daily(data_dir), spreads(data_dir), night_rates(data_dir)
+    (closes_all, spread), rates = load_daily(data_dir), night_rates(data_dir)
     kinds = {row[0]: row[2] for row in UNIVERSE}
     results = []
     for label, wanted in GROUPS.items():
@@ -138,7 +118,7 @@ def run(data_dir: Path = DATA_DIR) -> list[dict]:
         }
         for name, w in variants.items():
             exposure = float(w.abs().sum(axis=1)[w.abs().sum(axis=1) > 0].mean())
-            turnover = float(w.diff().abs().sum(axis=1).sum() / (len(w) / 252))
+            turnover = float(w.diff().abs().sum(axis=1).sum() / ((w.index[-1] - w.index[0]).days / 365.25))
             for costs, r in (("sans frais de nuit", None), ("avec frais de nuit", rates)):
                 results.append({"group": label, "markets": len(cols), "rule": name, "costs": costs,
                                 "exposure": exposure, "turnover": turnover, **stats(simulate(closes, w, spread, r))})

@@ -245,7 +245,7 @@ def leader(b: Bars, ma: int = 10, market: Bars | None = None) -> dict | None:
     if not rows:
         return None
     entry, exit_, paid, got, t_in, t_out, weight = (np.array(x) for x in zip(*rows))
-    return book_of(b, entry, exit_, np.ones(len(rows)), paid, got, t_in, t_out, steps=exit_ - entry + 1, weight=weight)
+    return book_of(b, entry, exit_, np.ones(len(rows)), paid, got, t_in, t_out, weight=weight)
 
 
 def breakout(markets: dict[str, Bars], ma: int = 10, filtered: bool = False) -> dict:
@@ -358,7 +358,7 @@ def holy_grail(b: Bars, rule: str = "book") -> dict | None:
     when = {"open": b.tmin, "intra": (b.tmin + b.tend) // 2, "close": b.tend}
     way, entry, exit_, paid, got, how_in, how_out = (np.array(x) for x in zip(*rows))
     t_in, t_out = ([when[kind][bar] for kind, bar in zip(how, bars)] for how, bars in ((how_in, entry), (how_out, exit_)))
-    return book_of(b, entry, exit_, way, np.abs(paid), np.abs(got), t_in, t_out, steps=exit_ - entry + 1)
+    return book_of(b, entry, exit_, way, np.abs(paid), np.abs(got), t_in, t_out)
 
 
 GAP = Technique(
