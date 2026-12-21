@@ -11,7 +11,7 @@ import pytest
 from fast import scan, traders, universe
 from fast.techniques import CATALOGUE, repli
 
-INFO = {row[0]: (traders.KINDS[row[2]], row[3], row[4], row[5]) for row in universe.UNIVERSE}
+INFO = {row[0]: (universe.KINDS[row[2]], row[3], row[4], row[5]) for row in universe.UNIVERSE}
 # À quel moment de sa bougie chaque tableau d'un plan est lu par traders.play()
 AT_OPEN = traders.LEVELS + ("buy_open", "sell_open", "trail_long", "trail_short", "exit_long_open", "exit_short_open")
 AT_CLOSE = ("buy_close", "sell_close", "exit_long", "exit_short", "last", "trail_dist")

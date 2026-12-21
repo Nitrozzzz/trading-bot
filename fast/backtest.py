@@ -9,11 +9,11 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from . import rules
 from .fetch import DATA_DIR, load
+from .files import publish
 
 # Coût d'un aller-retour, en fraction du montant traité.
 INDEX_COSTS = {"sans frais": 0.0, "spread 0,01 %": 0.0001, "spread 0,03 %": 0.0003}
@@ -22,12 +22,12 @@ CRYPTO_COSTS = {"sans frais": 0.0, "frais 0,20 %": 0.002, "frais 0,50 %": 0.005}
 INDEX_RULES = {
     "Momentum intraday (zone de bruit)": lambda b: rules.noise_area(b),
     "Première bougie reprise sur la dernière": rules.first_to_last,
-    "Cassure de la première bougie": rules.opening_range,
+    "Cassure de la première bougie": rules.range_breakout,
 }
 CRYPTO_RULES = {
     "Momentum intraday (zone de bruit), achat seul": lambda b: rules.noise_area(b, allow_short=False),
-    "Cassure de canal 24/12 bougies": rules.donchian,
-    "Moyennes mobiles 12/48 bougies": rules.ema_trend,
+    "Cassure de canal 24/12 bougies": lambda b: rules.channel(b, 24, 12).clip(lower=0.0),
+    "Moyennes mobiles 12/48 bougies": lambda b: rules.ema_cross(b).clip(lower=0.0),
 }
 DATASETS = [  # (fichier, libellé, règles, coûts)
     ("SPY_1h", "S&P 500 (SPY), bougies d'une heure", INDEX_RULES, INDEX_COSTS),
@@ -217,9 +217,7 @@ def main() -> int:
     if not results:
         print("Aucun fichier de cours dans", args.data)
         return 1
-    text = to_markdown(results)
-    Path(args.out, "RESULTATS.md").write_text(text, encoding="utf-8")
-    print(text)
+    publish(Path(args.out, "RESULTATS.md"), to_markdown(results))
     return 0
 
 

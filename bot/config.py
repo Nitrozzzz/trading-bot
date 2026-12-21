@@ -66,10 +66,3 @@ def validate(cfg: dict) -> None:
                 raise ConfigError(f"l'actif {asset['id']} n'a pas de champ {needed}")
     if not seen:
         raise ConfigError("aucune poche définie dans sleeves")
-
-
-def sleeve_for_broker(cfg: dict, broker: str) -> tuple[str, dict]:
-    for name, sleeve in cfg["sleeves"].items():
-        if sleeve["broker"] == broker:
-            return name, sleeve
-    raise ConfigError(f"aucune poche pour le courtier {broker}")

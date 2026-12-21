@@ -13,13 +13,13 @@ aux taux publiés aujourd'hui par l'API, appliqués à tout l'historique.
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from .backtest import max_drawdown, num, pct
+from .files import publish, read_json
 from .universe import DATA_DIR, UNIVERSE
 
 OUT = Path(__file__).resolve().parent / "RESULTATS-tendance.md"
@@ -61,11 +61,8 @@ def spreads(data_dir: Path = DATA_DIR) -> dict[str, float]:
 
 def night_rates(data_dir: Path = DATA_DIR) -> dict[str, tuple[float, float]]:
     """Frais de nuit (acheteur, vendeur) en fraction du montant par nuit. Négatif = payé."""
-    path = data_dir / "marches.json"
-    if not path.exists():
-        return {}
     out = {}
-    for epic, row in json.loads(path.read_text(encoding="utf-8")).items():
+    for epic, row in read_json(data_dir / "marches.json").items():
         fee = row.get("frais_nuit") or {}
         if "longRate" in fee:
             out[epic] = (float(fee["longRate"]) / 100, float(fee["shortRate"]) / 100)
@@ -191,9 +188,7 @@ def to_markdown(results: list[dict]) -> str:
 
 
 def main() -> int:
-    text = to_markdown(run())
-    OUT.write_text(text, encoding="utf-8")
-    print(text)
+    publish(OUT, to_markdown(run()))
     return 0
 
 

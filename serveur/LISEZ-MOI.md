@@ -37,11 +37,12 @@ Ben, un quart d'heure :
    Le script installe six runners (six jobs en même temps), leur Python, un pare-feu qui ne laisse entrer que SSH,
    et les services qui redémarrent avec la machine. Sur la page des runners, ils passent « Idle ».
 4. Trancher : dépôt privé, ou public avec approbation (voir « Dépôt public ou privé »).
+5. Settings > Secrets and variables > Actions > Variables : créer `BOTS_RUNNER` avec la valeur `bots`. Les workflows
+   des bots demandent alors cette étiquette. Les tests et les études (backtest, rejeu, tour des marchés) restent sur
+   les machines de GitHub.
 
 Claude, ensuite :
 
-5. `python serveur/basculer.py serveur`, relire le diff, committer, pousser. Les workflows des bots demandent alors
-   l'étiquette `bots`. Les tests et les études (backtest, rejeu, tour des marchés) restent sur les machines de GitHub.
 6. Lancer une lecture seule (workflow « État du compte démo », puis l'explorateur en mode check) et lire le journal :
    le job doit tourner sur le serveur et joindre le courtier.
 7. Les bots passent sur le serveur à leur prochain démarrage : l'explorateur à sa relance de 8 h, les autres à leur
@@ -50,7 +51,7 @@ Claude, ensuite :
 Les secrets ne se copient pas sur le serveur : GitHub les donne au job au moment où il tourne, comme aujourd'hui.
 
 Si la machine est éteinte, un job qui demande `bots` attend dans la file sans rien dire. Retour en arrière :
-`python serveur/basculer.py github`, committer, pousser.
+supprimer la variable `BOTS_RUNNER`.
 
 ## Dépôt public ou privé
 
@@ -81,11 +82,10 @@ job part sur l'une ou l'autre.
 
 Vérifié le 12 décembre 2026, sur une machine Linux d'essai, avec un faux paquet de runner et des commandes système
 neutralisées : les dossiers, Python 3.12 posé par uv, le PATH donné aux jobs, les 167 tests du dépôt dans ce Python,
-la relance du script sans casse, le retrait et son refus quand un job tourne. La réécriture des workflows est
-couverte par `tests/test_serveur.py`.
+la relance du script sans casse, le retrait et son refus quand un job tourne.
 
-Pas vérifié, faute de machine et de jeton : l'enregistrement auprès de GitHub, le service systemd, et tout le
-chemin Mac. Le premier job de contrôle (étape 6) sert à ça. Claude n'a pas accès aux réglages des runners du dépôt :
+Pas vérifié, faute de machine et de jeton : l'enregistrement auprès de GitHub, la variable `BOTS_RUNNER`, le service
+systemd, et tout le chemin Mac. Le premier job de contrôle (étape 6) sert à ça. Claude n'a pas accès aux réglages des runners du dépôt :
 le jeton passe par Ben.
 
 ## Entretien

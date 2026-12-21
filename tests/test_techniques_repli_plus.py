@@ -6,7 +6,7 @@ import dataclasses
 
 import numpy as np
 
-from fast import traders
+from fast import lab, traders
 from fast.techniques import indicators as ind
 from fast.techniques import repli_plus as rp
 from tests.test_techniques import bars, fake
@@ -118,7 +118,7 @@ def test_shorts_sell_four_rises_in_a_row_and_scale_into_the_tps_sale():
     # RSI(2) au-dessus de 75 deux jours de suite à 201 : 10 %, puis 20 % et 30 % à chaque clôture plus haute ; rachat à 199
     assert list(tps["entry"]) == [207, 208, 209] and list(tps["exit"]) == [210] * 3 and (tps["way"] == -1).all()
     assert np.allclose(tps["gross"], [-0.1 * (199 / 201 - 1), -0.2 * (199 / 202 - 1), -0.3 * (199 / 203 - 1)])
-    assert (traders.net({**tps, "nights": np.zeros(3)}) > 0).all()
+    assert (lab.net({**tps, "nights": np.zeros(3)}) > 0).all()
     rally = candles(FALL + [200 + 2 * i for i in range(12)])               # la hausse ne s'arrête pas : le RSI(2) reste au-dessus de 30
     assert list(rp.shorts(rally, rule="tps")["entry"]) == [206, 207, 208, 209]
     assert list(rp.shorts(rally, rule="tps")["exit"]) == [216] * 4          # jamais rachetée : comptée au dernier cours

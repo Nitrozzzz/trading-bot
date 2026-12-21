@@ -11,9 +11,10 @@ import numpy as np
 import pandas as pd
 
 from ..traders import Bars, Technique, book_of, load_daily, play
+from ..universe import NY
 from . import indicators as ind, nuit, repli
 
-NY, UTC = nuit.NY, "UTC"
+UTC = "UTC"
 CRYPTO = ("CRYPTOCURRENCIES",)
 WINDOWS = (5, 10, 20, 30, 60, 90, 150, 250, 360)   # les neuf canaux de Zarattini, Pagani et Barbon
 
@@ -286,7 +287,7 @@ OVERLAP = ("Une position à la fois par marché : un signal qui tombe pendant un
 
 TECHNIQUES = [
     Technique(
-        key="btc_baisses", family="crypto", name="Bitcoin : quatre baisses de suite entre ses moyennes 50 et 100 jours, tenu 7 jours",
+        key="btc_baisses", name="Bitcoin : quatre baisses de suite entre ses moyennes 50 et 100 jours, tenu 7 jours",
         sources=("jour",), home=("BTCUSD",), markets=CRYPTO, build=down_streak, who=REKT,
         url="https://rektelligence.substack.com/p/4-days-down-for-bitcoin-heres-whats",
         claim="Comptages sur le BTC/USD depuis 2011, sans frais. Quatre baisses, sous la moyenne 50 jours et au-dessus de la "
@@ -309,7 +310,7 @@ TECHNIQUES = [
     # Les actions sont jouées aussi : sans elles le test générique n'a aucun trade pour ces réglages, ses cryptos
     # fabriquées bougent de 1,2 % par jour et ne perdent jamais 10 % en trois jours.
     Technique(
-        key="btc_baisses_10", family="crypto", name="Bitcoin : trois baisses de suite et -10 % en trois jours, tenu 90 jours",
+        key="btc_baisses_10", name="Bitcoin : trois baisses de suite et -10 % en trois jours, tenu 90 jours",
         sources=("jour",), home=("BTCUSD",), markets=(*CRYPTO, "SHARES"), build=down_streak, who=REKT,
         url="https://rektelligence.substack.com/p/ugly-with-a-positive-edge",
         claim="BTC/USD depuis 2015, sans frais, vendu 90 jours après : 23 trades, 60,9 % de gagnants, +18,7 % en moyenne, "
@@ -330,7 +331,7 @@ TECHNIQUES = [
         variants={"trois baisses et -10 % en trois jours": {"n": 3, "hold": 90, "under": 0, "over": 0, "drop": 0.10},
                   "le même, moyenne 200 jours montante": {"n": 3, "hold": 90, "under": 0, "over": 0, "drop": 0.10, "rising": 200}}),
     Technique(
-        key="crypto_lundi", family="crypto", name="Bitcoin acheté le lundi : de minuit à minuit UTC", sources=("jour",),
+        key="crypto_lundi", name="Bitcoin acheté le lundi : de minuit à minuit UTC", sources=("jour",),
         home=("BTCUSD",), markets=CRYPTO, build=weekday_hold,
         who="Guglielmo Maria Caporale et Alex Plastun (CESifo Working Paper 6716, 2017) ; mémoire de master d'Ossola "
             "(Universidade Católica Portuguesa, 2022) ; note de CXO Advisory (août 2025)",
@@ -356,7 +357,7 @@ TECHNIQUES = [
                   "contrôle : les six autres jours": {"days": (1, 2, 3, 4, 5, 6)},
                   "miroir : vente à découvert le vendredi (Ossola)": {"days": (4,), "side": -1}}),
     Technique(
-        key="crypto_lundi_30min", family="crypto", name="Bitcoin acheté le lundi (bougies de 30 minutes)", sources=("demi-heure",),
+        key="crypto_lundi_30min", name="Bitcoin acheté le lundi (bougies de 30 minutes)", sources=("demi-heure",),
         home=("BTCUSD",), markets=("BTCUSD", "ETHUSD"), build=nuit.window,
         who="Guglielmo Maria Caporale et Alex Plastun (CESifo Working Paper 6716, 2017)",
         url="https://www.ifo.de/DocDL/cesifo1_wp6716.pdf",
@@ -371,7 +372,7 @@ TECHNIQUES = [
                   "lundi, vendu à 21 h 30 UTC, avant la nuit financée (notre réglage)": {"zone": UTC, "sell": 1290, "days": (0,)},
                   "contrôle : les six autres jours, de 0 h à 0 h UTC": {"zone": UTC, "days": (1, 2, 3, 4, 5, 6)}}),
     Technique(
-        key="rsi2_crypto", family="crypto", name="RSI(2) sur les cryptos, filtré par le bitcoin, les trois plus fortes sur 7 jours",
+        key="rsi2_crypto", name="RSI(2) sur les cryptos, filtré par le bitcoin, les trois plus fortes sur 7 jours",
         sources=("jour",), home=CRYPTO, markets=CRYPTO, build=rsi2_top, joint=True,
         who="Pavel, de Robuxio (vendeur de stratégies crypto), fil X du 28 juillet 2025 lu sur Thread Reader",
         url="https://threadreaderapp.com/thread/1949739147616305185",
@@ -402,7 +403,7 @@ TECHNIQUES = [
                   "filtre bitcoin, tous les signaux": {"slots": 0},
                   "règle de base, sans filtre ni classement": {"slots": 0, "regime": 0}}),
     Technique(
-        key="eth_11h", family="crypto", name="Ether acheté à 11 h UTC, vendu en fin de journée", sources=("demi-heure", "minute"),
+        key="eth_11h", name="Ether acheté à 11 h UTC, vendu en fin de journée", sources=("demi-heure", "minute"),
         step=15, home=("ETHUSD",), markets=("ETHUSD", "BTCUSD"), build=day_bias,
         who="Andrea Unger (The Cryptonomist, 18 mars 2023 ; Unger Academy pour la version de 2021)",
         url="https://en.cryptonomist.ch/2023/03/18/intraday-bias-trading-system-ethereum/",
@@ -429,7 +430,7 @@ TECHNIQUES = [
                   "contrôle : vente à découvert de 0 h à 11 h UTC (version de 2021)": {"buy": 0, "sell": 660, "side": -1},
                   "11 h à 21 h 30 UTC, avant la nuit financée (notre réglage)": {"sell": 1290}}),
     Technique(
-        key="canaux_crypto", family="crypto", name="Neuf canaux de clôtures sur les cryptos, stop suiveur au milieu du canal",
+        key="canaux_crypto", name="Neuf canaux de clôtures sur les cryptos, stop suiveur au milieu du canal",
         sources=("jour",), home=CRYPTO, markets=CRYPTO, build=channels,
         who="Carlo Zarattini, Alberto Pagani et Andrea Barbon, de Concretum (« Catching Crypto Trends », Swiss Finance "
             "Institute Research Paper 25-80, 2025)",
@@ -463,7 +464,7 @@ TECHNIQUES = [
                   "60 jours seule": {"windows": (60,)},
                   "360 jours seule": {"windows": (360,)}}),
     Technique(
-        key="elan_btc", family="crypto", name="Bitcoin acheté en élan : RSI(5) au-dessus de 50, ou cassure de la bande haute de Bollinger",
+        key="elan_btc", name="Bitcoin acheté en élan : RSI(5) au-dessus de 50, ou cassure de la bande haute de Bollinger",
         sources=("jour",), home=("BTCUSD",), markets=CRYPTO, build=momentum,
         who="Quantified Strategies (blog de backtests)", url="https://www.quantifiedstrategies.com/bitcoin-rsi-trading-strategy/",
         claim="Sans frais. RSI(5) au-dessus de 50 : 122 % par an contre 101 % pour le bitcoin gardé, pire baisse 39 % contre "
@@ -481,7 +482,7 @@ TECHNIQUES = [
         variants={"RSI(5) au-dessus de 50": {},
                   "cassure de la bande haute de Bollinger": {"rule": "bollinger"}}),
     Technique(
-        key="btc_derniere_demi_heure", family="crypto", name="Dernière demi-heure du bitcoin avant 17 h, heure de New York",
+        key="btc_derniere_demi_heure", name="Dernière demi-heure du bitcoin avant 17 h, heure de New York",
         sources=("demi-heure",), home=("BTCUSD",), markets=("BTCUSD",), build=last_half_hour,
         who="Shen, Urquhart et Wang (« Bitcoin intraday time series momentum », The Financial Review, 2022)",
         url="https://reading-9.eprints-hosting.org/100181/3/21Sep2021Bitcoin%20Intraday%20Time-Series%20Momentum.R2.pdf",
@@ -509,7 +510,7 @@ TECHNIQUES = [
                   "dans le sens de la première demi-heure": {"signal": "premiere"},
                   "les deux signaux d'accord": {"signal": "deux"}}),
     Technique(
-        key="eth_btc_rsi", family="crypto", name="Bitcoin et ether achetés sur un RSI(8) fort, seuils selon le régime du bitcoin",
+        key="eth_btc_rsi", name="Bitcoin et ether achetés sur un RSI(8) fort, seuils selon le régime du bitcoin",
         sources=("jour",), home=("BTCUSD", "ETHUSD"), markets=("BTCUSD", "ETHUSD"), build=eth_btc_rsi, joint=True,
         who="Trading Strategy (stratégie « enzyme-arbitrum-eth-btc-rsi », un coffre sur Arbitrum), code source publié",
         url="https://tradingstrategy.ai/strategies/enzyme-arbitrum-eth-btc-rsi/source",
@@ -534,7 +535,7 @@ TECHNIQUES = [
                 "page dit 2019-2024, le code 2020 à août 2024.",
         variants={"réglages du code": {}}),
     Technique(
-        key="btc_fin_de_mois", family="crypto", name="Bitcoin acheté le 25, vendu à l'ouverture du 3", sources=("jour",),
+        key="btc_fin_de_mois", name="Bitcoin acheté le 25, vendu à l'ouverture du 3", sources=("jour",),
         home=("BTCUSD",), markets=CRYPTO, build=month_days,
         who="Andrea Unger (The Cryptonomist, 16 juillet 2022)",
         url="https://en.cryptonomist.ch/2022/07/16/trading-on-bitcoins-monthly-bias/",
@@ -550,7 +551,7 @@ TECHNIQUES = [
         variants={"du 25 à l'ouverture du 3": {},
                   "contrôle : du 5 au 13 et du 15 au 23": {"buy": (5, 15), "sell": (13, 23)}}),
     Technique(
-        key="or_bitcoin", family="crypto", name="Or ou bitcoin : celui qui a le plus monté en 8 semaines", sources=("jour",),
+        key="or_bitcoin", name="Or ou bitcoin : celui qui a le plus monté en 8 semaines", sources=("jour",),
         home=("BTCUSD", "GOLD"), markets=("BTCUSD", "GOLD"), build=gold_bitcoin, joint=True,
         who="Quantpedia (étude maison de mai 2026 sur l'or et le bitcoin)",
         url="https://quantpedia.com/dual-momentum-allocation-between-physical-gold-and-bitcoin-digital-gold/",
@@ -579,7 +580,7 @@ TECHNIQUES = [
                   "moyenne des durées 4, 8 et 12 semaines": {"weeks": (4, 8, 12)},
                   "durées 4, 8 et 12 semaines, part plafonnée pour viser 20 % de volatilité": {"weeks": (4, 8, 12), "cap": 0.20}}),
     Technique(
-        key="elan_cryptos", family="crypto", name="Élan de deux semaines entre cryptos : acheter les plus fortes, vendre les plus faibles",
+        key="elan_cryptos", name="Élan de deux semaines entre cryptos : acheter les plus fortes, vendre les plus faibles",
         sources=("jour",), home=CRYPTO, markets=CRYPTO, build=cross_momentum, joint=True,
         who="Borri, Liu, Tsyvinski et Wu (revue pour l'Annual Review of Financial Economics, version de février 2026), "
             "d'après le facteur de Liu, Tsyvinski et Wu",

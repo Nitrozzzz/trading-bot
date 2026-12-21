@@ -5,7 +5,7 @@ import dataclasses
 import numpy as np
 import pandas as pd
 
-from fast import traders
+from fast import lab, traders
 
 NAN = float("nan")
 
@@ -39,7 +39,7 @@ def test_close_entry_held_a_number_of_bars_pays_spread_and_nights():
     assert list(book["entry"]) == [0] and list(book["exit"]) == [2]
     assert np.allclose(book["gross"], [0.03]) and np.allclose(book["cost"], [0.002])      # 100 -> 103, un écart de 0,2 % en tout
     assert list(book["nights"]) == [2] and list(book["steps"]) == [2]
-    assert np.allclose(traders.net(book), [0.03 - 0.002 - 2 * 0.00022])                   # deux nuits d'indice à 0,022 %
+    assert np.allclose(lab.net(book), [0.03 - 0.002 - 2 * 0.00022])                   # deux nuits d'indice à 0,022 %
 
 
 def test_stop_order_fills_at_the_level_or_at_the_open_after_a_gap():

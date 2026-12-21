@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 
 from . import data
+from .brokers import PaperBroker
 from .config import ROOT, load_config
 from .portfolio import plan_orders
 from .strategy import target_weights
@@ -50,8 +51,10 @@ def simulate(
     start: pd.Timestamp,
     end: pd.Timestamp | None = None,
     variants: dict[str, str] | None = None,
+    targets: dict | None = None,
 ) -> dict:
-    """Simule les poches présentes dans `prices`. `variants` remplace la règle d'une poche."""
+    """Simule les poches présentes dans `prices`. `variants` remplace la règle d'une poche. `targets` garde les poids
+    cibles déjà calculés, à partager entre simulations de mêmes cours et mêmes réglages."""
     cfg = copy.deepcopy(cfg)
     for name, variant in (variants or {}).items():
         cfg["sleeves"][name]["variant"] = variant
@@ -59,66 +62,46 @@ def simulate(
     buffer = float(risk.get("cash_buffer", 0.0))
     end = end or max(p.index.max() for p in prices.values())
     calendar = pd.date_range(start, end, freq="D")
+    targets = {} if targets is None else targets
 
-    filled = {n: prices[n].reindex(calendar.union(prices[n].index)).ffill().reindex(calendar) for n in prices}
-    cash = {n: float(capital[n]) for n in prices}
-    qty: dict[str, dict[str, float]] = {n: {} for n in prices}
+    filled = {n: p.reindex(calendar.union(p.index)).ffill().reindex(calendar).to_dict("index") for n, p in prices.items()}
+    quoted = {n: set(p.dropna(how="all").index) for n, p in prices.items()}
+    books = {n: PaperBroker(n, None, {}, capital[n], float(cfg["sleeves"][n].get("cost_bps", 0)) / 10_000) for n in prices}
     last_week: dict[str, tuple] = {}
-    trades = {n: 0 for n in prices}
-    costs = {n: 0.0 for n in prices}
-    rows = []
+    trades, costs, rows = 0, 0.0, []
 
     for day in calendar:
+        week = tuple(day.isocalendar()[:2])
         row = {}
-        for name, sleeve in cfg["sleeves"].items():
-            if name not in prices:
-                continue
-            raw = prices[name]
-            px = filled[name].loc[day]
-            cost_rate = float(sleeve.get("cost_bps", 0)) / 10_000
-            values = {a: q * px[a] for a, q in qty[name].items() if q > 0 and not math.isnan(px[a])}
-            equity = cash[name] + sum(values.values())
-
-            traded_today = day in raw.index and bool(raw.loc[day].notna().any())
-            week = tuple(day.isocalendar()[:2])
-            if traded_today and last_week.get(name) != week:
+        for name, book in books.items():
+            px = filled[name][day]
+            values = _values(book, px)
+            if day in quoted[name] and last_week.get(name) != week:
                 last_week[name] = week
-                # Strictement avant le jour de l'ordre : aucun cours du jour dans le signal.
-                history = raw[(raw.index < day) & (raw.index >= day - pd.Timedelta(days=HISTORY_DAYS))]
-                weights = target_weights(history, sleeve, cfg["strategy"], buffer)[0] if not history.empty else {}
-                for o in plan_orders(name, weights, equity, values, cash[name], risk, cost_rate):
-                    price = px.get(o.asset_id, math.nan)
-                    if math.isnan(price) or price <= 0:
-                        continue
-                    held = qty[name].get(o.asset_id, 0.0)
-                    if o.side == "buy":
-                        value = min(o.value_eur, cash[name])
-                        if value <= 0:
-                            continue
-                        fee = value * cost_rate
-                        qty[name][o.asset_id] = held + (value - fee) / price
-                        cash[name] -= value
-                    else:
-                        sold = held if o.close else min(held, o.value_eur / price)
-                        if sold <= 0:
-                            continue
-                        value = sold * price
-                        fee = value * cost_rate
-                        qty[name][o.asset_id] = held - sold
-                        cash[name] += value - fee
-                    trades[name] += 1
-                    costs[name] += fee
-                values = {a: q * px[a] for a, q in qty[name].items() if q > 0 and not math.isnan(px[a])}
-                equity = cash[name] + sum(values.values())
-            row[name] = equity
+                sleeve = cfg["sleeves"][name]
+                key = (name, sleeve["variant"], day)
+                if key not in targets:
+                    # Strictement avant le jour de l'ordre : aucun cours du jour dans le signal.
+                    raw = prices[name]
+                    history = raw[(raw.index < day) & (raw.index >= day - pd.Timedelta(days=HISTORY_DAYS))]
+                    targets[key] = target_weights(history, sleeve, cfg["strategy"], buffer)[0] if not history.empty else {}
+                equity = book.cash + sum(values.values())
+                for order in plan_orders(name, targets[key], equity, values, book.cash, risk, book.cost_rate):
+                    price = px.get(order.asset_id, math.nan)
+                    fill = book.fill(order, 0.0 if math.isnan(price) else price)
+                    if fill.status == "filled":
+                        trades += 1
+                        costs += fill.fee_eur
+                values = _values(book, px)
+            row[name] = book.cash + sum(values.values())
         row["total"] = sum(row.values())
         rows.append(row)
 
-    return {
-        "equity": pd.DataFrame(rows, index=calendar),
-        "trades": sum(trades.values()),
-        "costs": sum(costs.values()),
-    }
+    return {"equity": pd.DataFrame(rows, index=calendar), "trades": trades, "costs": costs}
+
+
+def _values(book: PaperBroker, px: dict[str, float]) -> dict[str, float]:
+    return {a: q * px[a] for a, q in book.quantities.items() if not math.isnan(px[a])}
 
 
 def metrics(equity: pd.Series) -> dict:
@@ -144,21 +127,18 @@ def yearly_returns(equity: pd.Series) -> pd.Series:
     return pd.concat([first, yearly]).pct_change().dropna()
 
 
-def sleeve_curves(cfg: dict, prices: dict, capital: dict, start, end=None) -> dict:
+def sleeve_curves(cfg: dict, prices: dict, capital: dict, start, end=None, targets: dict | None = None) -> dict:
     """Courbe de chaque poche pour chaque règle : {poche: {règle: résultat}}."""
-    out: dict[str, dict] = {}
-    for name in prices:
-        out[name] = {
-            v: simulate(cfg, {name: prices[name]}, capital, start, end, {name: v}) for v in VARIANTS
-        }
-    return out
+    return {name: {v: simulate(cfg, {name: prices[name]}, capital, start, end, {name: v}, targets) for v in VARIANTS}
+            for name in prices}
 
 
 def profile_total(curves: dict, profile: dict[str, str]) -> pd.Series:
     return sum(curves[name][variant]["equity"][name] for name, variant in profile.items())
 
 
-def rolling_windows(cfg: dict, prices: dict, capital: dict, start: pd.Timestamp, last: pd.Timestamp) -> dict:
+def rolling_windows(cfg: dict, prices: dict, capital: dict, start: pd.Timestamp, last: pd.Timestamp,
+                    targets: dict | None = None) -> dict:
     """Pour chaque profil : résultat et point le plus bas de chaque période de 12 mois."""
     stake = sum(capital.values())
     finals = {label: [] for label in PROFILES}
@@ -166,7 +146,7 @@ def rolling_windows(cfg: dict, prices: dict, capital: dict, start: pd.Timestamp,
     starts = pd.date_range(start, last - pd.DateOffset(years=1), freq="MS")
     for s in starts:
         end = s + pd.DateOffset(years=1) - pd.Timedelta(days=1)
-        curves = sleeve_curves(cfg, prices, capital, s, end)
+        curves = sleeve_curves(cfg, prices, capital, s, end, targets)
         for label, profile in PROFILES.items():
             total = profile_total(curves, profile)
             finals[label].append(float(total.iloc[-1]) / stake - 1.0)
@@ -187,8 +167,9 @@ def write_results(out: Path, cfg: dict, prices: dict, capital: dict, start: pd.T
     last = max(p.index.max() for p in prices.values())
     stake = sum(capital.values())
     floor = float(cfg["risk"]["kill_switch_floor"])
-    full = sleeve_curves(cfg, prices, capital, start)
-    windows = rolling_windows(cfg, prices, capital, start, last)
+    targets: dict = {}
+    full = sleeve_curves(cfg, prices, capital, start, None, targets)
+    windows = rolling_windows(cfg, prices, capital, start, last, targets)
     n = len(windows["starts"])
 
     lines = [

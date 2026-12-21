@@ -20,7 +20,6 @@ payé une fois par aller-retour. Si le stop et l'objectif tombent dans la même 
 """
 from __future__ import annotations
 
-import argparse
 import math
 from pathlib import Path
 
@@ -28,12 +27,13 @@ import numpy as np
 import pandas as pd
 
 from . import explore, fvg, scan, universe
-from .universe import LONDON, NY, PARIS
+from .files import publish
+from .fvg import dates, endings, fr
+from .universe import LONDON, NY, PARIS, minutes
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "RESULTATS-orb.md"
 SUMMARY = ROOT / "data" / "orb.csv"
-MINUTE_DIR = fvg.MINUTE_DIR
 
 RANGE_MIN = 15     # la plage d'ouverture : les 15 premières minutes de la séance
 STEP = 5           # le déclenchement se lit à la clôture d'une bougie de 5 minutes
@@ -66,11 +66,6 @@ def sessions(epic: str, kind: str) -> list[tuple[str, str, str, str]]:
     if kind == "INDICES":
         return [INDEX_SESSIONS[epic]] if epic in INDEX_SESSIONS else []
     return ALL_HOURS
-
-
-def _minutes(clock: str) -> int:
-    hours, minutes = clock.split(":")
-    return int(hours) * 60 + int(minutes)
 
 
 def _utc(index: pd.DatetimeIndex) -> pd.DatetimeIndex:
@@ -137,7 +132,7 @@ def trades_of(bars: pd.DataFrame, bar: int, plan: list[tuple[str, str, str, str]
         local = stamps.tz_convert(zone).tz_localize(None)
         minute = (local.hour * 60 + local.minute).to_numpy()
         day = local.to_numpy().astype("datetime64[D]").astype(np.int64)
-        opens, ends = _minutes(first), _minutes(last)
+        opens, ends = minutes(first), minutes(last)
         inside = np.flatnonzero((minute >= opens) & (minute < ends))
         if not len(inside):
             continue
@@ -164,7 +159,7 @@ def trades_of(bars: pd.DataFrame, bar: int, plan: list[tuple[str, str, str, str]
 
 def half_hour_plan(epic: str) -> list[tuple[str, str, str, str]]:
     """Les séances du tour des marchés pour les bougies de 30 minutes. La fin est celle de la dernière bougie."""
-    end = lambda clock: f"{(_minutes(clock) + 30) // 60:02d}:{(_minutes(clock) + 30) % 60:02d}"
+    end = lambda clock: f"{(minutes(clock) + 30) // 60:02d}:{(minutes(clock) + 30) % 60:02d}"
     _, _, _, zone, first, last = universe.BY_EPIC[epic]
     plan = {scan.HOME[zone]: (zone, first, end(last))}
     if epic in scan.ALL_HOURS:
@@ -209,76 +204,22 @@ def measure(trades: pd.DataFrame, review: dict, split: pd.Timestamp) -> dict:
     """Bilan d'un groupe de trades. Le t porte sur le résultat de chaque jour (somme des trades du jour, à mise égale) :
     une cassure d'ouverture se joue une fois par séance et les marchés cassent leur plage ensemble, les trades d'un
     même jour ne sont donc pas des essais séparés."""
-    daily = trades.groupby(trades["ouverture_utc"].dt.floor("D"))["resultat_pct"].sum()
-    spread = daily.std(ddof=1) if len(daily) > 1 else float("nan")
-    t = daily.mean() / (spread / math.sqrt(len(daily))) if spread == spread and spread > 0 else float("nan")
-    if len(daily) < review["min_groups"] or t != t:
-        verdict = "trop tôt"
-    elif t <= review["cut_t"]:
-        verdict = "à couper"
-    elif t >= review["keep_t"]:
-        verdict = "à confirmer"
-    else:
-        verdict = "rien de net"
-    early, late = trades[trades["ouverture_utc"] < split], trades[trades["ouverture_utc"] >= split]
-    row = {"trades": int(len(trades)), "groupes": int(len(daily)), "net_pct": float(trades["resultat_pct"].mean()),
-           "brut_pct": float(trades["brut_pct"].mean()), "ecart_pct": float(trades["ecart_pct"].mean()),
-           "gagnants": float((trades["resultat_pct"] > 0).mean()), "r": float(trades["r"].mean()), "t": float(t), "verdict": verdict,
-           "net_debut_pct": float(early["resultat_pct"].mean()) if len(early) else float("nan"),
-           "net_fin_pct": float(late["resultat_pct"].mean()) if len(late) else float("nan")}
-    row["tient"] = bool(verdict == "à confirmer" and row["net_debut_pct"] > 0 and row["net_fin_pct"] > 0)
-    return row
-
-
-def table(trades: pd.DataFrame, by: list[str], review: dict, split: pd.Timestamp) -> list[dict]:
-    if trades.empty:
-        return []
-    return [{**dict(zip(by, key if isinstance(key, tuple) else (key,))), **measure(group, review, split)}
-            for key, group in trades.groupby(by, sort=False)]
-
-
-def outcomes(trades: pd.DataFrame, by: list[str]) -> list[dict]:
-    """Part des trades sortis au stop, à l'objectif ou à la fin de séance, par groupe."""
-    if trades.empty:
-        return []
-    return [{**dict(zip(by, key if isinstance(key, tuple) else (key,))), "trades": int(len(group)),
-             **{name: float((group["issue"] == name).mean()) for name in ("stop", "objectif", "fin de séance")}}
-            for key, group in trades.groupby(by, sort=False)]
+    return fvg.cell(trades, review, split, trades.groupby(trades["ouverture_utc"].dt.floor("D"))["resultat_pct"].sum())
 
 
 # --- Rapport ---
 
-TITLES = {"idee": "Version", "sens": "Sens", "classe": "Classe", "seance": "Séance", "marche": "Marché"}
-fr = fvg.fr
-
-
-def _rows(rows: list[dict], first: list[str], split_names: tuple[str, str]) -> list[str]:
-    head = " | ".join(TITLES[n] for n in first)
-    lines = [f"| {head} | Trades | Jours | Net moyen | Avant frais | Écart payé | Gagnants | Gain en risques | t | {split_names[0]} | {split_names[1]} | Verdict |",
-             "|" + "---|" * len(first) + "---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|"]
-    for r in sorted(rows, key=lambda r: -(r["t"] if r["t"] == r["t"] else -99)):
-        verdict = "tient sur les deux périodes" if r["tient"] else ("une seule période" if r["verdict"] == "à confirmer" else r["verdict"])
-        names = " | ".join(explore.CLASS_NAMES.get(r[n], r[n]) if n == "classe" else str(r[n]) for n in first)
-        lines.append(f"| {names} | {r['trades']} | {r['groupes']} | {fr(r['net_pct'])} % | {fr(r['brut_pct'])} % | {fr(r['ecart_pct'], 3, False)} % | "
-                     f"{r['gagnants'] * 100:.0f} % | {fr(r['r'], 2)} | {fr(r['t'], 1)} | {fr(r['net_debut_pct'])} % | {fr(r['net_fin_pct'])} % | {verdict} |")
-    return lines
-
-
-def _section(trades: pd.DataFrame, review: dict, split: pd.Timestamp, names: tuple[str, str]) -> list[str]:
+def _section(trades: pd.DataFrame, review: dict, periods: tuple[pd.Timestamp, str, str]) -> list[str]:
     """Les tableaux communs aux deux jeux de cours : les actions d'abord (ce que vise le pack), puis chaque classe."""
+    board = lambda part, by: fvg.markdown_table(part, by, review, periods, "Jours", measure)
     lines = []
     shares = trades[trades["classe"] == "SHARES"]
     if len(shares):
-        lines += ["Les actions, ce que vise le pack :", ""] + _rows(table(shares, ["idee", "sens"], review, split), ["idee", "sens"], names) + [""]
+        lines += ["Les actions, ce que vise le pack :", "", *board(shares, ["idee", "sens"])]
         video = shares[(shares["idee"] == VIDEO_RULE) & (shares["sens"] == "achat")]
         if len(video):
-            lines += ["Action par action, la règle de la vidéo (achat, objectif à une fois le risque) :", ""]
-            lines += _rows(table(video, ["marche"], review, split), ["marche"], names) + [""]
-    lines += ["Par classe d'actifs :", ""] + _rows(table(trades, ["idee", "sens", "classe"], review, split), ["idee", "sens", "classe"], names) + [""]
-    lines += ["Comment les trades se terminent :", "", "| Version | Sens | Trades | Au stop | À l'objectif | À la fin de séance |", "|---|---|---:|---:|---:|---:|"]
-    lines += [f"| {r['idee']} | {r['sens']} | {r['trades']} | {r['stop'] * 100:.0f} % | {r['objectif'] * 100:.0f} % | {r['fin de séance'] * 100:.0f} % |"
-              for r in outcomes(trades, ["idee", "sens"])] + [""]
-    return lines
+            lines += ["Action par action, la règle de la vidéo (achat, objectif à une fois le risque) :", "", *board(video, ["marche"])]
+    return lines + ["Par classe d'actifs :", "", *board(trades, ["idee", "sens", "classe"]), *endings(trades, ["idee", "sens"], "fin de séance")]
 
 
 def to_markdown(half: pd.DataFrame, minute: pd.DataFrame, check: dict | None, review: dict, counts: dict) -> str:
@@ -331,13 +272,10 @@ def to_markdown(half: pd.DataFrame, minute: pd.DataFrame, check: dict | None, re
                   f"| Issue | non dite | {check['issue']} à {clock(check['fermeture_utc'])}, sortie à {fr(check['sortie'], 2, False)} |",
                   f"| Résultat net | non dit | {fr(check['resultat_pct'], 2)} % ({fr(check['r'], 2)} fois le risque) |", ""]
     if len(minute):
-        first, last = minute["ouverture_utc"].min(), minute["ouverture_utc"].max()
         lines += ["## La règle exacte, cours à la minute du rejeu", "",
-                  f"{counts.get('minute', 0)} marchés, du {first:%d/%m/%Y} au {last:%d/%m/%Y} : {len(minute)} trades. "
-                  "Périodes : première et deuxième moitié.", ""]
-        lines += _section(minute, review, first + (last - first) / 2, ("1re moitié", "2e moitié"))
+                  f"{counts.get('minute', 0)} marchés, {dates(minute)} : {len(minute)} trades. "
+                  "Périodes : première et deuxième moitié.", "", *_section(minute, review, fvg.halves(minute))]
     if len(half):
-        first, last = half["ouverture_utc"].min(), half["ouverture_utc"].max()
         video = half[half["idee"] == VIDEO_RULE]
         lines += ["## Version approchée en bougies de 30 minutes, depuis 2024", "",
                   "Les cours à la minute ne remontent qu'à trois mois. Sur les bougies de 30 minutes du dépôt, la même idée en plus "
@@ -345,10 +283,9 @@ def to_markdown(half: pd.DataFrame, minute: pd.DataFrame, check: dict | None, re
                   "au milieu de la plage, même objectif, fermeture à la fin de la dernière bougie de la séance. Ce n'est pas la règle "
                   "de la vidéo, c'est sa cousine sur trois ans.",
                   "",
-                  f"{counts.get('half', 0)} marchés, du {first:%d/%m/%Y} au {last:%d/%m/%Y} : {len(half)} trades. Périodes : 2024-2025 puis 2026. "
-                  f"Stop et objectif dans la même bougie (compté comme un stop) : {fr(float(video['ambigu'].mean()) * 100 if len(video) else float('nan'), 1, False)} % "
-                  "des trades avec objectif.", ""]
-        lines += _section(half, review, pd.Timestamp(scan.CONTROL_FROM, tz="UTC"), ("2024-2025", "2026"))
+                  f"{counts.get('half', 0)} marchés, {dates(half)} : {len(half)} trades. Périodes : 2024-2025 puis 2026. "
+                  f"Stop et objectif dans la même bougie (compté comme un stop) : {fr(float(video['ambigu'].mean()) * 100, 1, False)} % "
+                  "des trades avec objectif.", "", *_section(half, review, fvg.YEARS)]
     if not len(minute) and not len(half):
         lines += ["Aucun trade.", ""]
     lines += ["## Limites", "",
@@ -360,40 +297,14 @@ def to_markdown(half: pd.DataFrame, minute: pd.DataFrame, check: dict | None, re
     return "\n".join(lines)
 
 
-def summary(half: pd.DataFrame, minute: pd.DataFrame, review: dict) -> pd.DataFrame:
-    rows, by = [], ["idee", "sens", "classe"]
-    if len(minute):
-        first, last = minute["ouverture_utc"].min(), minute["ouverture_utc"].max()
-        rows += [{"cours": "minute", **r} for r in table(minute, by, review, first + (last - first) / 2)]
-    if len(half):
-        rows += [{"cours": "30 min", **r} for r in table(half, by, review, pd.Timestamp(scan.CONTROL_FROM, tz="UTC"))]
-    return pd.DataFrame(rows)
-
-
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--minute", action="store_true", help="ajoute la règle exacte sur les cours à la minute du rejeu")
-    parser.add_argument("--data", default=str(MINUTE_DIR))
-    args = parser.parse_args()
+    half_markets, minute_data = fvg.load_markets(__doc__)
     review = explore.load_config()["review"]
-    half_markets = fvg.half_hour_markets()
-    half, skipped = study(half_markets, minute=False)
-    minute, check, counts = pd.DataFrame(), None, {"half": len(half_markets), "ecartes_half": skipped}
-    if args.minute:
-        minute_data = fvg.minute_markets(Path(args.data))
-        if not minute_data:
-            print("Aucun cours à la minute avec plus haut et plus bas dans", args.data)
-            return 1
-        counts["minute"] = len(minute_data)
-        check = video_check(minute_data)
-        minute, counts["ecartes_minute"] = study(minute_data, minute=True)
-    text = to_markdown(half, minute, check, review, counts)
-    OUT.write_text(text, encoding="utf-8")
-    table = summary(half, minute, review)
-    if len(table):
-        SUMMARY.parent.mkdir(parents=True, exist_ok=True)
-        table.round(4).to_csv(SUMMARY, index=False)
-    print(text)
+    half, half_skipped = study(half_markets, minute=False)
+    minute, minute_skipped = study(minute_data, minute=True)
+    counts = {"half": len(half_markets), "ecartes_half": half_skipped, "minute": len(minute_data), "ecartes_minute": minute_skipped}
+    text = to_markdown(half, minute, video_check(minute_data), review, counts)
+    publish(OUT, text, SUMMARY, fvg.summary({"minute": minute, "30 min": half}, ["idee", "sens", "classe"], review, measure))
     return 0
 
 

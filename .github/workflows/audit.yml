@@ -37,44 +37,28 @@ permissions:
 
 jobs:
   audit:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.BOTS_RUNNER || 'ubuntu-latest' }}   # serveur/LISEZ-MOI.md
     timeout-minutes: 40   # la sonde en direct lit une bougie par minute
+    env:
+      ACCOUNT: ${{ inputs.account }}
+      EPICS: ${{ inputs.epics }}
+      HOURS: ${{ inputs.hours }}
+      CLOSE: ${{ inputs.close && '--close' || '' }}
+      PROBE: ${{ inputs.probe }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt
+      - uses: ./.github/actions/python
       - name: Audit
-        env:
+        env: &compte
           CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
-          ACCOUNT: ${{ inputs.account }}
-          EPICS: ${{ inputs.epics }}
-          HOURS: ${{ inputs.hours }}
-          CLOSE: ${{ inputs.close }}
-        run: |
-          if [ "$CLOSE" = "true" ]; then
-            python -u -m fast.audit --account "$ACCOUNT" --epics "$EPICS" --hours "$HOURS" --close
-          else
-            python -u -m fast.audit --account "$ACCOUNT" --epics "$EPICS" --hours "$HOURS"
-          fi
+        run: python -u -m fast.audit --account "$ACCOUNT" --epics "$EPICS" --hours "$HOURS" $CLOSE
       - name: Protections (lecture seule)
         if: ${{ inputs.protections }}
-        env:
-          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
-          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
-          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
-          ACCOUNT: ${{ inputs.account }}
+        env: *compte
         run: python -u -m fast.guard --account "$ACCOUNT"
       - name: Sonde de l'historique des cours (lecture seule)
         if: ${{ inputs.probe != '' }}
-        env:
-          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
-          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
-          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
-          EPICS: ${{ inputs.epics }}
-          PROBE: ${{ inputs.probe }}
+        env: *compte
         run: python -u -m fast.probe --epic "${EPICS%%,*}" --at "$PROBE"

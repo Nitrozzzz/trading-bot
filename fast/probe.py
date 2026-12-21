@@ -12,12 +12,11 @@ les bougies des douze dernières heures. Sert à comprendre une décision prise 
 from __future__ import annotations
 
 import argparse
-import os
 import time
 
 import pandas as pd
 
-from .capital import MAX_BARS, RESOLUTION_MINUTES, CapitalClient
+from .capital import MAX_BARS, RESOLUTION_MINUTES, client_from_env
 
 
 def windows(client, epic: str, resolution: str, end: pd.Timestamp, days: int, size: int = 900) -> list[dict]:
@@ -59,11 +58,7 @@ def main() -> int:
     parser.add_argument("--resolution", default="MINUTE_30")
     parser.add_argument("--days", type=int, default=35)
     args = parser.parse_args()
-    keys = [os.environ.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")]
-    if not all(keys):
-        print("Clé démo Capital.com absente des secrets")
-        return 1
-    client = CapitalClient(*keys)
+    client = client_from_env()
     if args.at.startswith("live"):   # live:20:MINUTE : vingt lectures en direct, une par clôture de bougie d'une minute
         _, reads, *resolution = args.at.split(":")
         live(client, args.epic, resolution[0] if resolution else args.resolution, int(reads))

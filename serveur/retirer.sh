@@ -2,7 +2,7 @@
 # Débranche cette machine : arrête les runners posés par serveur/installer.sh et efface leurs dossiers.
 #
 # À faire une fois que les bots tournent ailleurs (nouvelle machine branchée, ou workflows remis sur les
-# machines de GitHub par serveur/basculer.py). Le script refuse de continuer si un job tourne ici : arrêter
+# machines de GitHub en retirant la variable BOTS_RUNNER). Le script refuse de continuer si un job tourne ici : arrêter
 # un runner en pleine séance couperait un bot avec des positions ouvertes.
 #
 # Usage, sur un serveur Linux :  sudo bash retirer.sh [JETON]

@@ -19,7 +19,7 @@ import time
 
 import pandas as pd
 
-from fast.capital import COLUMNS, AccessRefused, CapitalClient, CapitalError
+from fast.capital import COLUMNS, CapitalClient, CapitalError
 
 DEMO_URL = "https://demo-api.ig.com/gateway/deal"
 LIVE_URL = "https://api.ig.com/gateway/deal"
@@ -39,6 +39,7 @@ def _version(method: str, path: str) -> str:
 
 
 class IGClient(CapitalClient):
+    broker = "IG"
     demo_url = DEMO_URL
 
     def __init__(self, api_key: str, identifier: str, password: str, base_url: str = DEMO_URL, gap: float = 2.1, **kwargs):
@@ -57,23 +58,10 @@ class IGClient(CapitalClient):
     def _headers(self, version: str) -> dict:
         return {"X-IG-API-KEY": self.api_key, "Version": version, "Accept": "application/json; charset=UTF-8", **self.tokens}
 
-    def login(self) -> None:
+    def _open_session(self):
         self._pace()
-        response = self.http.post(f"{self.base_url}/session", headers=self._headers("2"),
-                                  json={"identifier": self.identifier, "password": self.password}, timeout=30)
-        try:
-            body = response.json() or {}
-        except Exception:
-            body = {}
-        if response.status_code != 200:
-            reason = str(body.get("errorCode", ""))[:120]
-            # Dépassement de quota (error.public-api.exceeded-...) : passager, pas un refus du compte.
-            refusal = AccessRefused if response.status_code in (401, 403) and "exceeded" not in reason else CapitalError
-            raise refusal(f"Connexion refusée par IG (HTTP {response.status_code}{' ' + reason if reason else ''})")
-        self.access = {"comptes": len(body.get("accounts") or [])}
-        self.tokens = {"CST": response.headers["CST"], "X-SECURITY-TOKEN": response.headers["X-SECURITY-TOKEN"]}
-        if self.account:
-            self._use_account()
+        return self.http.post(f"{self.base_url}/session", headers=self._headers("2"),
+                              json={"identifier": self.identifier, "password": self.password}, timeout=30)
 
     def _request(self, method: str, path: str, params: dict | None = None, body: dict | None = None):
         path = path.removeprefix("/api/v1")
@@ -82,34 +70,10 @@ class IGClient(CapitalClient):
             method, headers["_method"] = "POST", "DELETE"
         if path.startswith("/prices/"):
             params = {k: v for k, v in (params or {}).items() if k != "max"} | {"pageSize": 0}
+        if method == "PUT" and body:   # bascule de compte (CapitalClient._use_account)
+            body = {**body, "defaultAccount": False}
         self._pace()
         return self.http.request(method, f"{self.base_url}{path}", headers=headers, params=params, json=body, timeout=30)
-
-    def _raw(self, method: str, path: str, body: dict | None = None) -> dict:
-        if method == "PUT" and body:   # bascule de compte (CapitalClient._use_account) : IG demande aussi defaultAccount
-            body = {**body, "defaultAccount": False}
-        response = self._request(method, path, body=body)
-        try:
-            payload = response.json() or {}
-        except Exception:
-            payload = {}
-        if response.status_code != 200:
-            raise CapitalError(f"{method} {path} : HTTP {response.status_code} {str(payload.get('errorCode', ''))[:80]}".strip())
-        for name in ("CST", "X-SECURITY-TOKEN"):
-            if response.headers.get(name):
-                self.tokens[name] = response.headers[name]
-        return payload
-
-    def _send(self, method: str, path: str, params: dict | None = None, body: dict | None = None):
-        for attempt in range(2):
-            if not self.tokens:
-                self.login()
-            response = self._request(method, path, params, body)
-            if response.status_code == 401 and attempt == 0:
-                self.tokens = {}
-                continue
-            return response
-        raise CapitalError(f"{method} {path} : session refusée")
 
     def _get(self, path, params=None, empty_statuses=()):
         data = super()._get(path, params, empty_statuses)
@@ -121,23 +85,13 @@ class IGClient(CapitalClient):
         data = super().confirm(deal_reference)
         return {**data, "rejectReason": data.get("reason")} if data.get("dealStatus") == "REJECTED" else data
 
-    def open_position(self, epic, direction, size, stop_distance=None, guaranteed_stop=False, stop_level=None) -> dict:
-        if self.base_url != self.demo_url:
-            raise CapitalError("Ordres réservés au serveur de démonstration")
-        if direction not in ("BUY", "SELL"):
-            raise ValueError(direction)
-        currency = (((self.market(epic).get("instrument") or {}).get("currencies") or [{}])[0]).get("code")
-        body = {"epic": epic, "expiry": "-", "direction": direction, "size": size, "orderType": "MARKET",
-                "currencyCode": currency, "forceOpen": True, "guaranteedStop": bool(guaranteed_stop)}
-        if stop_level:
-            body["stopLevel"] = stop_level
-        elif stop_distance:
-            body["stopDistance"] = stop_distance
-        reference = self._write("POST", "/positions/otc", body)["dealReference"]
-        return self.confirm(reference)
-
     def _write(self, method: str, path: str, body: dict | None = None) -> dict:
-        if method == "DELETE" and path.startswith("/api/v1/positions/"):   # appel de CapitalClient.close_position
+        """Traduit l'ouverture et la fermeture d'une position demandées par CapitalClient."""
+        if method == "POST" and path == "/api/v1/positions":
+            currency = (((self.market(body["epic"]).get("instrument") or {}).get("currencies") or [{}])[0]).get("code")
+            path, body = "/positions/otc", {"expiry": "-", "orderType": "MARKET", "currencyCode": currency, "forceOpen": True,
+                                            "guaranteedStop": False, **body}
+        elif method == "DELETE" and path.startswith("/api/v1/positions/"):
             held = self._held(path.rsplit("/", 1)[1])
             if held is None:
                 raise CapitalError("position introuvable sur le compte")
@@ -185,7 +139,7 @@ if __name__ == "__main__":   # lecture seule : connexion, comptes, codes des mar
     if client is None:
         raise SystemExit("Secrets IG_API_KEY, IG_IDENTIFIER, IG_PASSWORD absents")
     client.login()
-    print("Connexion acceptée :", client.access)
+    print("Connexion acceptée")
     print("Comptes :", client.account_tags())
     for ours, term in PROBE_TERMS.items():
         found = client.markets(term)[:6]

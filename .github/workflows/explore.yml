@@ -33,17 +33,13 @@ concurrency:
 
 jobs:
   relais-1:
-    runs-on: ubuntu-latest
+    runs-on: &machine ${{ vars.BOTS_RUNNER || 'ubuntu-latest' }}   # serveur/LISEZ-MOI.md
     timeout-minutes: 350
-    steps:
+    steps: &relais
       - uses: actions/checkout@v5
         with:
           ref: main
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt
+      - uses: ./.github/actions/python
       # Les cours des dernières heures passent d'un relais au suivant par le cache : sans eux chaque relais repart à
       # l'aveugle (pas de mouvement sur une heure avant une heure, pas de record franchi avant deux heures).
       - name: Reprendre les cours récents
@@ -73,218 +69,43 @@ jobs:
       - name: Enregistrer le journal
         if: always()
         run: |
-          git config user.name "trading-bot"
-          git config user.email "trading-bot@users.noreply.github.com"
-          git add fast/state/explore fast/RESULTATS-exploration.md || true
-          git diff --cached --quiet || git commit -m "Explorateur : journal du $(date -u +%F)"
-          for attempt in 1 2 3 4 5; do
-            if git pull --rebase && git push; then break; fi
-            sleep $((attempt * 7))
-          done
-          test -z "$(git log origin/main..HEAD --oneline)"
+          bash .github/enregistrer.sh "Explorateur : journal" fast/state/explore fast/RESULTATS-exploration.md
+      # Dernier relais. Le passage suivant attend dans le groupe de concurrence que celui-ci soit fini : quelques secondes.
+      # Un passage annulé ne relance rien : c'est la façon d'arrêter l'explorateur. Un dernier relais qui a planté non plus,
+      # pour qu'une panne du programme ne tourne pas en boucle. Par curl : la commande gh n'existe pas sur notre machine.
+      - name: Relancer pour les vingt-quatre heures suivantes
+        if: ${{ !cancelled() && github.job == 'relais-5' && steps.explorateur.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsS --retry 5 --retry-delay 30 --retry-all-errors -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/explore.yml/dispatches" -d '{"ref":"main","inputs":{"mode":"session"}}' \
+            || { echo "Relance impossible : l'explorateur s'arrête ici, à relancer à la main"; exit 1; }
 
   relais-2:
     needs: relais-1
     if: ${{ !cancelled() && inputs.mode == 'session' }}
-    runs-on: ubuntu-latest
+    runs-on: *machine
     timeout-minutes: 350
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: main
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt
-      - name: Reprendre les cours récents
-        continue-on-error: true
-        uses: actions/cache/restore@v4
-        with:
-          path: fast/data/explore-tape
-          key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-depart   # jamais trouvée : le cache le plus récent est pris
-          restore-keys: explorateur-cours-
-      - name: Explorateur
-        id: explorateur
-        env:
-          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
-          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
-          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
-        run: python -u -m fast.explore --mode session
-      - name: Garder les cours récents
-        if: always()
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: fast/data/explore-tape
-          key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
-      - name: Enregistrer le journal
-        if: always()
-        run: |
-          git config user.name "trading-bot"
-          git config user.email "trading-bot@users.noreply.github.com"
-          git add fast/state/explore fast/RESULTATS-exploration.md || true
-          git diff --cached --quiet || git commit -m "Explorateur : journal du $(date -u +%F)"
-          for attempt in 1 2 3 4 5; do
-            if git pull --rebase && git push; then break; fi
-            sleep $((attempt * 7))
-          done
-          test -z "$(git log origin/main..HEAD --oneline)"
+    steps: *relais
 
   relais-3:
     needs: relais-2
     if: ${{ !cancelled() && inputs.mode == 'session' }}
-    runs-on: ubuntu-latest
+    runs-on: *machine
     timeout-minutes: 350
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: main
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt
-      - name: Reprendre les cours récents
-        continue-on-error: true
-        uses: actions/cache/restore@v4
-        with:
-          path: fast/data/explore-tape
-          key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-depart   # jamais trouvée : le cache le plus récent est pris
-          restore-keys: explorateur-cours-
-      - name: Explorateur
-        id: explorateur
-        env:
-          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
-          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
-          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
-        run: python -u -m fast.explore --mode session
-      - name: Garder les cours récents
-        if: always()
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: fast/data/explore-tape
-          key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
-      - name: Enregistrer le journal
-        if: always()
-        run: |
-          git config user.name "trading-bot"
-          git config user.email "trading-bot@users.noreply.github.com"
-          git add fast/state/explore fast/RESULTATS-exploration.md || true
-          git diff --cached --quiet || git commit -m "Explorateur : journal du $(date -u +%F)"
-          for attempt in 1 2 3 4 5; do
-            if git pull --rebase && git push; then break; fi
-            sleep $((attempt * 7))
-          done
-          test -z "$(git log origin/main..HEAD --oneline)"
+    steps: *relais
 
   relais-4:
     needs: relais-3
     if: ${{ !cancelled() && inputs.mode == 'session' }}
-    runs-on: ubuntu-latest
+    runs-on: *machine
     timeout-minutes: 350
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: main
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt
-      - name: Reprendre les cours récents
-        continue-on-error: true
-        uses: actions/cache/restore@v4
-        with:
-          path: fast/data/explore-tape
-          key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-depart   # jamais trouvée : le cache le plus récent est pris
-          restore-keys: explorateur-cours-
-      - name: Explorateur
-        id: explorateur
-        env:
-          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
-          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
-          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
-        run: python -u -m fast.explore --mode session
-      - name: Garder les cours récents
-        if: always()
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: fast/data/explore-tape
-          key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
-      - name: Enregistrer le journal
-        if: always()
-        run: |
-          git config user.name "trading-bot"
-          git config user.email "trading-bot@users.noreply.github.com"
-          git add fast/state/explore fast/RESULTATS-exploration.md || true
-          git diff --cached --quiet || git commit -m "Explorateur : journal du $(date -u +%F)"
-          for attempt in 1 2 3 4 5; do
-            if git pull --rebase && git push; then break; fi
-            sleep $((attempt * 7))
-          done
-          test -z "$(git log origin/main..HEAD --oneline)"
+    steps: *relais
 
   relais-5:
     needs: relais-4
     if: ${{ !cancelled() && inputs.mode == 'session' }}
-    runs-on: ubuntu-latest
+    runs-on: *machine
     timeout-minutes: 350
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: main
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt
-      - name: Reprendre les cours récents
-        continue-on-error: true
-        uses: actions/cache/restore@v4
-        with:
-          path: fast/data/explore-tape
-          key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-depart   # jamais trouvée : le cache le plus récent est pris
-          restore-keys: explorateur-cours-
-      - name: Explorateur
-        id: explorateur
-        env:
-          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
-          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
-          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
-        run: python -u -m fast.explore --mode session
-      - name: Garder les cours récents
-        if: always()
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: fast/data/explore-tape
-          key: explorateur-cours-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}
-      - name: Enregistrer le journal
-        if: always()
-        run: |
-          git config user.name "trading-bot"
-          git config user.email "trading-bot@users.noreply.github.com"
-          git add fast/state/explore fast/RESULTATS-exploration.md || true
-          git diff --cached --quiet || git commit -m "Explorateur : journal du $(date -u +%F)"
-          for attempt in 1 2 3 4 5; do
-            if git pull --rebase && git push; then break; fi
-            sleep $((attempt * 7))
-          done
-          test -z "$(git log origin/main..HEAD --oneline)"
-      # Le passage suivant attend dans le groupe de concurrence que celui-ci soit fini : quelques secondes.
-      # Un passage annulé ne relance rien : c'est la façon d'arrêter l'explorateur. Un dernier relais qui a planté non plus,
-      # pour qu'une panne du programme ne tourne pas en boucle.
-      - name: Relancer pour les vingt-quatre heures suivantes
-        if: ${{ !cancelled() && steps.explorateur.outcome == 'success' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for attempt in 1 2 3 4 5; do
-            if gh workflow run explore.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=session; then exit 0; fi
-            sleep $((attempt * 15))
-          done
-          echo "Relance impossible : l'explorateur s'arrête ici, à relancer à la main"
-          exit 1
+    steps: *relais

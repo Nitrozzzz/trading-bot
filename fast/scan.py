@@ -15,8 +15,6 @@ sur des cours que la sélection n'a jamais vus. Lecture seule côté compte : au
 from __future__ import annotations
 
 import argparse
-import json
-import os
 from pathlib import Path
 
 import numpy as np
@@ -24,6 +22,8 @@ import pandas as pd
 
 from . import rules, universe
 from .backtest import num, pct, trades
+from .capital import client_from_env
+from .files import publish, read_bars, read_json, save_bars
 from .universe import BY_EPIC, LONDON, NY, PARIS, UNIVERSE
 
 DATA_DIR = Path(__file__).resolve().parent / "data" / "tour"
@@ -44,108 +44,20 @@ EXTRA = {  # séances ajoutées à celle du marché, pour les marchés cotés jo
 }
 
 
-# --- Règles propres à cette étude (les autres viennent de rules.py) ---
-
-def _day_slices(index: pd.DatetimeIndex) -> list[tuple[int, int]]:
-    dates = index.date
-    cuts = [0, *(np.flatnonzero(dates[1:] != dates[:-1]) + 1), len(dates)]
-    return list(zip(cuts[:-1], cuts[1:]))
-
-
-def range_breakout(bars: pd.DataFrame, range_bars: int = 1, flat_last: bool = True) -> pd.Series:
-    """Cassure de la plage des `range_bars` premières bougies du jour : un seul
-    trade par jour, dans le sens de la première sortie, coupé si le prix repasse
-    de l'autre côté. Avec une seule bougie, c'est rules.opening_range.
-    `flat_last=False` sert au bot en séance, qui coupe lui-même à la clôture."""
-    high, low, close = (bars[c].to_numpy() for c in ("high", "low", "close"))
-    out = np.zeros(len(bars))
-    for a, b in _day_slices(bars.index):
-        end = b - 1 if flat_last else b
-        if end - a < range_bars + 1:
-            continue
-        top, bottom = high[a:a + range_bars].max(), low[a:a + range_bars].min()
-        side, done = 0.0, False
-        for i in range(a + range_bars, end):
-            if side == 0.0 and not done:
-                side = 1.0 if close[i] > top else -1.0 if close[i] < bottom else 0.0
-            elif (side > 0 and close[i] < bottom) or (side < 0 and close[i] > top):
-                side, done = 0.0, True
-            out[i] = side
-    return pd.Series(out, index=bars.index)
-
-
-def open_drive(bars: pd.DataFrame, flat_last: bool = True) -> pd.Series:
-    """Le sens pris depuis la clôture de la séance précédente jusqu'à la fin de la
-    première bougie est gardé toute la séance, à plat sur la dernière bougie.
-    `flat_last=False` sert au bot en séance, qui coupe lui-même à la clôture."""
-    close = bars["close"].to_numpy()
-    out = np.zeros(len(bars))
-    previous = None
-    for a, b in _day_slices(bars.index):
-        if previous is not None and (b - a >= 3 or not flat_last):
-            out[a:b - 1 if flat_last else b] = np.sign(close[a] / previous - 1)
-        previous = close[b - 1]
-    return pd.Series(out, index=bars.index)
-
-
-def channel(bars: pd.DataFrame, entry: int = 48, exit_: int = 24) -> pd.Series:
-    """Cassure de canal dans les deux sens : entrée au-delà de l'extrême des
-    `entry` bougies précédentes, sortie au-delà de l'extrême opposé des `exit_` précédentes."""
-    close = bars["close"].to_numpy()
-    top = bars["high"].rolling(entry).max().shift(1).to_numpy()
-    bottom = bars["low"].rolling(entry).min().shift(1).to_numpy()
-    leave_long = bars["low"].rolling(exit_).min().shift(1).to_numpy()
-    leave_short = bars["high"].rolling(exit_).max().shift(1).to_numpy()
-    out = np.zeros(len(bars))
-    held = 0.0
-    for i in range(len(bars)):
-        if (held > 0 and close[i] < leave_long[i]) or (held < 0 and close[i] > leave_short[i]):
-            held = 0.0
-        if held == 0.0:
-            held = 1.0 if close[i] > top[i] else -1.0 if close[i] < bottom[i] else 0.0
-        out[i] = held
-    return pd.Series(out, index=bars.index)
-
-
-def ema_cross(bars: pd.DataFrame, fast: int = 12, slow: int = 48) -> pd.Series:
-    """Acheteur quand la moyenne courte est au-dessus de la longue, vendeur sinon."""
-    close = bars["close"]
-    position = np.sign(close.ewm(span=fast, adjust=False).mean() - close.ewm(span=slow, adjust=False).mean())
-    position.iloc[:slow] = 0.0
-    return position
-
-
-def band_fade(bars: pd.DataFrame, window: int = 48, width: float = 2.0) -> pd.Series:
-    """Retour à la moyenne : contre le mouvement quand le cours sort de la bande à
-    `width` écarts-types autour de la moyenne de `window` bougies, sortie à la moyenne."""
-    close = bars["close"]
-    mean = close.rolling(window).mean()
-    deviation = close.rolling(window).std()
-    c, m = close.to_numpy(), mean.to_numpy()
-    hi, lo = (mean + width * deviation).to_numpy(), (mean - width * deviation).to_numpy()
-    out = np.zeros(len(bars))
-    held = 0.0
-    for i in range(len(bars)):
-        if (held > 0 and c[i] >= m[i]) or (held < 0 and c[i] <= m[i]):
-            held = 0.0
-        if held == 0.0:
-            held = 1.0 if c[i] < lo[i] else -1.0 if c[i] > hi[i] else 0.0
-        out[i] = held
-    return pd.Series(out, index=bars.index)
-
+# --- Règles essayées ---
 
 SESSION_RULES = {  # à plat à la fin de la séance
     "Momentum (sortie de la zone de bruit)": rules.noise_area,
     "Contre la sortie de la zone de bruit": lambda b: -rules.noise_area(b),
-    "Cassure de la première demi-heure": range_breakout,
-    "Sens de l'ouverture gardé toute la séance": open_drive,
-    "Contre le sens de l'ouverture": lambda b: -open_drive(b),
+    "Cassure de la première demi-heure": rules.range_breakout,
+    "Sens de l'ouverture gardé toute la séance": rules.open_drive,
+    "Contre le sens de l'ouverture": lambda b: -rules.open_drive(b),
     "Première demi-heure reprise sur la dernière": rules.first_to_last,
 }
 SWING_RULES = {  # tenues la nuit ; fenêtres en bougies par journée de cotation du marché
-    "Cassure de canal, un jour / un demi-jour": lambda b, day: channel(b, day, max(day // 2, 2)),
-    "Moyennes mobiles, un quart de jour / un jour": lambda b, day: ema_cross(b, max(day // 4, 2), day),
-    "Retour à la moyenne, bande de 2 écarts-types sur un jour": lambda b, day: band_fade(b, day),
+    "Cassure de canal, un jour / un demi-jour": lambda b, day: rules.channel(b, day, max(day // 2, 2)),
+    "Moyennes mobiles, un quart de jour / un jour": lambda b, day: rules.ema_cross(b, max(day // 4, 2), day),
+    "Retour à la moyenne, bande de 2 écarts-types sur un jour": lambda b, day: rules.band_fade(b, day),
 }
 
 
@@ -159,11 +71,16 @@ def _clean(frame: pd.DataFrame) -> pd.DataFrame:
 
 def load_all_hours(epic: str, data_dir: Path = DATA_DIR) -> pd.DataFrame | None:
     path = data_dir / f"{epic}.csv.gz"
-    if not path.exists():
-        return None
-    frame = pd.read_csv(path, index_col=0)
-    frame.index = pd.to_datetime(frame.index, utc=True)
-    return _clean(frame)
+    return _clean(read_bars(path)) if path.exists() else None
+
+
+def half_hours(epic: str, data_dir: Path = DATA_DIR, session_dir: Path = universe.DATA_DIR) -> tuple[pd.DataFrame | None, bool]:
+    """Bougies de 30 minutes du dépôt, et si elles couvrent jour et nuit : c'est le cas des marchés du tour ; les autres
+    n'ont que leur séance, à l'heure locale. None si le marché n'y est pas."""
+    full = load_all_hours(epic, data_dir) if epic in ALL_HOURS else None
+    if full is not None:
+        return full, True
+    return (_clean(universe.load(epic, session_dir)) if (session_dir / f"{epic}.csv").exists() else None), False
 
 
 def clock(frame: pd.DataFrame) -> pd.DataFrame:
@@ -177,37 +94,22 @@ def frames(epic: str, data_dir: Path = DATA_DIR, session_dir: Path = universe.DA
     """Rend (séances, bougies des règles tenues la nuit) pour un marché. Chaque
     séance est un couple (nom, bougies à l'heure locale)."""
     _, _, _, zone, first, last = BY_EPIC[epic]
-    full = load_all_hours(epic, data_dir) if epic in ALL_HOURS else None
-    if full is None:
-        if not (session_dir / f"{epic}.csv").exists():
-            return [], None
-        home = _clean(universe.load(epic, session_dir))
-        return [(HOME[zone], home)], home
+    bars, all_day = half_hours(epic, data_dir, session_dir)
+    if bars is None:
+        return [], None
+    if not all_day:
+        return [(HOME[zone], bars)], bars
     plan = {**EXTRA, HOME[zone]: (zone, first, last)}
-    return [(label, full.tz_convert(z).between_time(a, b)) for label, (z, a, b) in plan.items()], clock(full)
+    return [(label, bars.tz_convert(z).between_time(a, b)) for label, (z, a, b) in plan.items()], clock(bars)
 
 
 def fetch(client, out: Path, now: pd.Timestamp, days: int = 1100, only: list[str] | None = None) -> int:
-    out.mkdir(parents=True, exist_ok=True)
-    failures = 0
-    for epic in ALL_HOURS:
-        if only and epic not in only:
-            continue
-        try:
-            frame = client.candles(epic, "MINUTE_30", now - pd.Timedelta(days=days), now)
-        except Exception as exc:
-            print(f"{epic}: échec ({exc})")
-            failures += 1
-            continue
-        client.misses = {}
-        if frame.empty:
-            print(f"{epic}: aucune donnée")
-            failures += 1
-            continue
-        frame.index = frame.index.strftime("%Y-%m-%d %H:%M")
-        frame.drop(columns=["volume"]).to_csv(out / f"{epic}.csv.gz", float_format="%.7g")
-        print(f"{epic}: {len(frame)} bougies, du {frame.index[0]} au {frame.index[-1]}")
-    return failures
+    """Bougies de 30 minutes, jour et nuit. Rend le nombre d'échecs."""
+    def read(epic: str) -> pd.DataFrame:
+        frame = client.candles(epic, "MINUTE_30", now - pd.Timedelta(days=days), now).drop(columns=["volume"])
+        return frame.set_axis(frame.index.strftime("%Y-%m-%d %H:%M"))
+
+    return sum(save_bars(out / f"{epic}.csv.gz", lambda: read(epic)) for epic in ALL_HOURS if not only or epic in only)
 
 
 # --- Mesure ---
@@ -263,8 +165,21 @@ def alpha_t(daily: pd.Series, market: pd.Series) -> float:
     return float(coef[0] / np.sqrt(variance)) if variance > 0 else 0.0
 
 
-def evaluate(bars: pd.DataFrame, position: pd.Series, rates: tuple[float, float] | None = None,
-             control_from: pd.Timestamp = CONTROL_FROM) -> dict:
+def periods(daily: pd.Series) -> dict:
+    """Gain, gain par an et t de la période de sélection puis de la période de contrôle, et pire baisse sur l'ensemble."""
+    row = {"fall": _fall(daily)}
+    for label, keep in (("sel", daily.index < CONTROL_FROM), ("ctl", daily.index >= CONTROL_FROM)):
+        part = daily[keep]
+        row |= {f"{label}_net": float(part.sum()), f"{label}_year": float(part.sum() / _years(part)), f"{label}_t": t_stat(part)}
+    return row
+
+
+def _fall(daily: pd.Series) -> float:
+    total = daily.cumsum()
+    return float((total - total.cummax()).min()) if len(total) else 0.0
+
+
+def evaluate(bars: pd.DataFrame, position: pd.Series, rates: tuple[float, float] | None = None) -> dict:
     """Mesure une règle : gains par jour à taille fixe (somme des rendements), sur
     la période de sélection puis sur la période de contrôle."""
     close = bars["close"]
@@ -282,24 +197,16 @@ def evaluate(bars: pd.DataFrame, position: pd.Series, rates: tuple[float, float]
         "avg_trade": float(per_trade.mean()) if len(per_trade) else 0.0,
         "win_rate": float((per_trade > 0).mean()) if len(per_trade) else 0.0,
         "paid": float(((bars["spread"] / close) * changes).sum() / max(changes.sum(), 1e-9)),
-        "daily": daily,
+        "daily": daily, **periods(daily),
     }
-    for label, keep in (("sel", daily.index < control_from), ("ctl", daily.index >= control_from)):
-        part = daily[keep]
-        row[f"{label}_days"] = int(len(part))
-        row[f"{label}_net"] = float(part.sum())
-        row[f"{label}_year"] = float(part.sum() / _years(part))
-        row[f"{label}_t"] = t_stat(part)
-        row[f"{label}_alpha_t"] = alpha_t(part, market)
-        row[f"{label}_net2"] = float(doubled[keep].sum())
-    total = daily.cumsum()
-    row["fall"] = float((total - total.cummax()).min()) if len(total) else 0.0
+    for label, keep in (("sel", daily.index < CONTROL_FROM), ("ctl", daily.index >= CONTROL_FROM)):
+        row |= {f"{label}_days": int(keep.sum()), f"{label}_alpha_t": alpha_t(daily[keep], market), f"{label}_net2": float(doubled[keep].sum())}
     return row
 
 
 def night_rates(epic: str, path: Path | None = None) -> tuple[float, float]:
     try:
-        fee = json.loads((path or universe.DATA_DIR / "marches.json").read_text(encoding="utf-8"))[epic]["frais_nuit"]
+        fee = read_json(path or universe.DATA_DIR / "marches.json")[epic]["frais_nuit"]
         return float(fee["longRate"]), float(fee["shortRate"])
     except (OSError, KeyError, TypeError, ValueError):
         return (-0.02, 0.0)
@@ -337,21 +244,15 @@ def watched(results: list[dict]) -> list[dict]:
     return [r for r in results if id(r) not in kept and min(r["sel_alpha_t"], r["sel_t"]) >= T_WATCH and r["sel_net2"] > 0]
 
 
-def together(rows: list[dict], control_from: pd.Timestamp = CONTROL_FROM) -> dict | None:
+def together(rows: list[dict]) -> dict | None:
     """Les règles données tenues ensemble, une position de même taille chacune.
     Les gains sont en fraction de la taille d'une position."""
     if not rows:
         return None
     daily = pd.DataFrame({i: r["daily"] for i, r in enumerate(rows)}).fillna(0.0).sum(axis=1).sort_index()
-    out = {"rules": len(rows), "daily": daily}
-    for label, keep in (("sel", daily.index < control_from), ("ctl", daily.index >= control_from)):
-        part = daily[keep]
-        out[f"{label}_net"] = float(part.sum())
-        out[f"{label}_year"] = float(part.sum() / _years(part))
-        out[f"{label}_t"] = t_stat(part)
-        total = part.cumsum()
-        out[f"{label}_fall"] = float((total - total.cummax()).min()) if len(total) else 0.0
-        out[f"{label}_worst_day"] = float(part.min()) if len(part) else 0.0
+    out = {"rules": len(rows), "daily": daily, **periods(daily)}
+    for label, keep in (("sel", daily.index < CONTROL_FROM), ("ctl", daily.index >= CONTROL_FROM)):
+        out |= {f"{label}_fall": _fall(daily[keep]), f"{label}_worst_day": float(daily[keep].min()) if keep.any() else 0.0}
     return out
 
 
@@ -479,20 +380,14 @@ def main() -> int:
     data_dir = Path(args.data)
     only = [e for e in args.only.split(",") if e]
     if args.mode == "fetch":
-        client = universe._client(dict(os.environ))
-        if client is None:
-            print("Clé démo Capital.com absente des secrets")
-            return 1
-        return 1 if fetch(client, data_dir, pd.Timestamp.now(tz="UTC").floor("h"), only=only or None) else 0
+        return 1 if fetch(client_from_env(), data_dir, pd.Timestamp.now(tz="UTC").floor("h"), only=only or None) else 0
     results = run(data_dir, only=only or None)
     if not results:
         print("Aucun cours à tester")
         return 1
     data_dir.mkdir(parents=True, exist_ok=True)
     table(results).to_csv(data_dir / "resultats.csv", index=False, float_format="%.6g")
-    text = to_markdown(results)
-    OUT.write_text(text, encoding="utf-8")
-    print(text)
+    publish(OUT, to_markdown(results))
     return 0
 
 

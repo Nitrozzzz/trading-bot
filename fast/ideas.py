@@ -19,15 +19,16 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import rules, scan, universe
+from . import explore, rules, scan
+from .files import publish
 
 OUT = Path(__file__).resolve().parent / "RESULTATS-idees.md"
 INDICES = ["US500", "US100", "US30", "RTY", "DE40", "FR40", "EU50", "UK100"]
 HELD = [  # les quatre règles du compte Règles : marché, séance, règle
     ("US100", "New York", "zone de bruit", rules.noise_area),
     ("DE40", "Europe", "zone de bruit", rules.noise_area),
-    ("GOLD", "New York", "sens de l'ouverture", scan.open_drive),
-    ("USDJPY", "Londres", "cassure de la première demi-heure", scan.range_breakout),
+    ("GOLD", "New York", "sens de l'ouverture", rules.open_drive),
+    ("USDJPY", "Londres", "cassure de la première demi-heure", rules.range_breakout),
 ]
 
 
@@ -94,13 +95,8 @@ NEW_YORK = "America/New_York"
 
 def macro_frame(epic: str) -> pd.DataFrame | None:
     """Bougies à 30 minutes à l'heure de New York : toutes les heures quand le dépôt les a, sinon la séance."""
-    frame = scan.load_all_hours(epic) if epic in scan.ALL_HOURS else None
-    if frame is None:
-        try:
-            frame = scan._clean(universe.load(epic))
-        except (OSError, KeyError, ValueError):
-            return None
-    return frame.tz_convert(NEW_YORK)
+    frame, _ = scan.half_hours(epic)
+    return None if frame is None else frame.tz_convert(NEW_YORK)
 
 
 def reaction_trades(frame: pd.DataFrame, days: list[date], at: str, until: str = "16:00") -> pd.Series:
@@ -171,27 +167,12 @@ def macro_study() -> dict:
                       "ecart_t": float((on.mean() - off.mean()) / spread) if spread == spread and spread > 0 else float("nan"),
                       "annonce_t": scan.t_stat(on),
                       "annonce_sel": float(on[on.index < scan.CONTROL_FROM].mean()), "annonce_ctl": float(on[on.index >= scan.CONTROL_FROM].mean()),
-                      "tous": measure(daily), "sans": measure(off)})
+                      "tous": scan.periods(daily), "sans": scan.periods(off)})
     return {"follow": follow, "avoid": avoid}
 
 
 def session(epic: str, label: str | None = None) -> pd.DataFrame | None:
-    found, _ = scan.frames(epic)
-    for name, bars in found:
-        if label is None or name == label:
-            return bars
-    return None
-
-
-def measure(daily: pd.Series) -> dict:
-    out = {}
-    for key, keep in (("sel", daily.index < scan.CONTROL_FROM), ("ctl", daily.index >= scan.CONTROL_FROM)):
-        part = daily[keep]
-        out[f"{key}_year"] = float(part.sum() / scan._years(part)) if len(part) else float("nan")
-        out[f"{key}_t"] = scan.t_stat(part) if len(part) else float("nan")
-    total = daily.cumsum()
-    out["fall"] = float((total - total.cummax()).min()) if len(total) else 0.0
-    return out
+    return next((bars for name, bars in scan.frames(epic)[0] if label in (None, name)), None)
 
 
 def run() -> dict:
@@ -211,7 +192,7 @@ def run() -> dict:
         weights = volatility_weights(bars).reindex(daily.index).fillna(1.0)
         for variant, series in (("taille fixe", daily), ("taille selon la volatilité", daily * weights)):
             sizing.append({"epic": epic, "regle": name, "variante": variant, "poids_moyen": float(weights.mean()) if variant != "taille fixe" else 1.0,
-                           **measure(series)})
+                           **scan.periods(series)})
     exits = []
     for epic, label in (("DE40", "Europe"), ("US100", "New York")):
         bars = session(epic, label)
@@ -231,9 +212,7 @@ def run() -> dict:
 
 
 def fr(value: float, digits: int = 1, sign: bool = True) -> str:
-    if value != value:
-        return "n. d."
-    return (f"{value:+.{digits}f}" if sign else f"{value:.{digits}f}").replace(".", ",")
+    return explore._fr(value, digits, sign)
 
 
 def to_markdown(result: dict) -> str:
@@ -321,9 +300,7 @@ def to_markdown(result: dict) -> str:
 
 
 def main() -> int:
-    text = to_markdown(run())
-    OUT.write_text(text, encoding="utf-8")
-    print(text)
+    publish(OUT, to_markdown(run()))
     return 0
 
 

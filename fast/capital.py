@@ -7,6 +7,8 @@ tout autre serveur. Documentation : https://open-api.capital.com/
 from __future__ import annotations
 
 import hashlib
+import os
+import threading
 import time
 from pathlib import Path
 
@@ -20,8 +22,7 @@ RESOLUTION_MINUTES = {"MINUTE": 1, "MINUTE_5": 5, "MINUTE_15": 15, "MINUTE_30": 
 MAX_BARS = 1000
 TRANSIENT = (429, 500, 502, 503, 504)
 COLUMNS = ["open", "high", "low", "close", "volume", "spread"]
-
-
+ENV_KEYS = ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")
 ACCOUNT_FILE = Path(__file__).resolve().parent / "compte.yaml"
 
 
@@ -51,7 +52,22 @@ def chosen_account(path: Path | None = None) -> str | None:
     return str(data["account"]) if data.get("account") else None
 
 
+def _body(response) -> dict:
+    """Corps de la réponse, vide s'il est absent ou illisible."""
+    try:
+        data = response.json()
+    except Exception:
+        data = None
+    return data if isinstance(data, dict) else {}
+
+
+def _reason(response) -> str:
+    """Motif du courtier (identifiants, clé, compte bloqué...) : sans lui un refus ne s'explique pas."""
+    return str(_body(response).get("errorCode", ""))[:120]
+
+
 class CapitalClient:
+    broker = "Capital.com"
     demo_url = DEMO_URL   # seul serveur où les ordres partent
 
     def __init__(
@@ -79,45 +95,42 @@ class CapitalClient:
         self.login_waits: tuple[float, ...] = (1.5, 3, 6)     # attentes avant de retenter une connexion refusée pour cadence
         self.settle_waits: tuple[float, ...] = (0.5, 1, 1.5, 2, 3)  # attentes avant de relire le compte après une fermeture
 
+    def _open_session(self):
+        return self.http.post(
+            f"{self.base_url}/api/v1/session",
+            headers={"X-CAP-API-KEY": self.api_key},
+            json={"identifier": self.identifier, "password": self.password, "encryptedPassword": False},
+            timeout=30,
+        )
+
     def login(self) -> None:
         # Une connexion par seconde et par clé au plus : deux bots qui se connectent en même temps reçoivent un 429.
         for wait in (*self.login_waits, None):
-            response = self.http.post(
-                f"{self.base_url}/api/v1/session",
-                headers={"X-CAP-API-KEY": self.api_key},
-                json={"identifier": self.identifier, "password": self.password, "encryptedPassword": False},
-                timeout=30,
-            )
+            response = self._open_session()
             if response.status_code != 429 or wait is None:
                 break
             time.sleep(wait)
-        try:
-            body = response.json() or {}
-        except Exception:
-            body = {}
         if response.status_code != 200:
-            # Le motif du courtier (identifiants, clé, compte bloqué...) : sans lui un refus ne s'explique pas.
-            reason = str(body.get("errorCode", ""))[:120]
-            refusal = AccessRefused if response.status_code in (401, 403) else CapitalError
-            raise refusal(f"Connexion refusée par Capital.com (HTTP {response.status_code}{' ' + reason if reason else ''})")
-        self.access = {k: body.get(k) for k in ("hasActiveDemoAccounts", "hasActiveLiveAccounts")}
-        self.tokens = {"CST": response.headers["CST"], "X-SECURITY-TOKEN": response.headers["X-SECURITY-TOKEN"]}
+            reason = _reason(response)
+            # Dépassement de quota chez IG (403 error.public-api.exceeded-...) : passager, pas un refus du compte.
+            refusal = AccessRefused if response.status_code in (401, 403) and "exceeded" not in reason else CapitalError
+            raise refusal(f"Connexion refusée par {self.broker} (HTTP {response.status_code} {reason}".strip() + ")")
+        self.access = {k: _body(response).get(k) for k in ("hasActiveDemoAccounts", "hasActiveLiveAccounts")}
+        self.tokens = {k: response.headers[k] for k in ("CST", "X-SECURITY-TOKEN")}
         if self.account:
             self._use_account()
 
+    def _request(self, method: str, path: str, params: dict | None = None, body: dict | None = None):
+        return self.http.request(method, f"{self.base_url}{path}", headers=self.tokens, params=params, json=body, timeout=30)
+
     def _raw(self, method: str, path: str, body: dict | None = None) -> dict:
         """Requête de mise en place de la session, sans reconnexion automatique."""
-        response = self.http.request(method, f"{self.base_url}{path}", headers=self.tokens, params=None, json=body, timeout=30)
-        try:
-            payload = response.json() or {}
-        except Exception:
-            payload = {}
+        response = self._request(method, path, body=body)
         if response.status_code != 200:
-            raise CapitalError(f"{method} {path} : HTTP {response.status_code} {str(payload.get('errorCode', ''))[:80]}".strip())
-        for name in ("CST", "X-SECURITY-TOKEN"):   # un changement de compte peut renouveler les jetons
-            if response.headers.get(name):
-                self.tokens[name] = response.headers[name]
-        return payload
+            raise CapitalError(f"{method} {path} : HTTP {response.status_code} {_reason(response)}".strip())
+        # Un changement de compte peut renouveler les jetons.
+        self.tokens.update({k: response.headers[k] for k in ("CST", "X-SECURITY-TOKEN") if response.headers.get(k)})
+        return _body(response)
 
     def _use_account(self) -> None:
         """Place la session sur le compte choisi. Seule la lecture de la session
@@ -143,9 +156,7 @@ class CapitalClient:
         for attempt in range(2):
             if not self.tokens:
                 self.login()
-            response = self.http.request(
-                method, f"{self.base_url}{path}", headers=self.tokens, params=params, json=body, timeout=30
-            )
+            response = self._request(method, path, params, body)
             if response.status_code == 401 and attempt == 0:
                 self.tokens = {}
                 continue
@@ -161,13 +172,8 @@ class CapitalClient:
             time.sleep(wait)
             response = self._send("GET", path, params=params)
         if response.status_code in empty_statuses:
-            try:
-                reason = str(response.json().get("errorCode", ""))[:80]
-            except Exception:
-                reason = ""
-            key = f"HTTP {response.status_code} {reason}".strip()
+            key = self.last_miss = f"HTTP {response.status_code} {_reason(response)}".strip()
             self.misses[key] = self.misses.get(key, 0) + 1
-            self.last_miss = key
             return None
         if response.status_code != 200:
             raise CapitalError(f"GET {path} : HTTP {response.status_code}")
@@ -176,11 +182,7 @@ class CapitalClient:
     def _write(self, method: str, path: str, body: dict | None = None) -> dict:
         response = self._send(method, path, body=body)
         if response.status_code != 200:
-            try:
-                reason = str(response.json().get("errorCode", ""))[:120]
-            except Exception:
-                reason = ""
-            raise CapitalError(f"{method} {path} : HTTP {response.status_code} {reason}".strip())
+            raise CapitalError(f"{method} {path} : HTTP {response.status_code} {_reason(response)}".strip())
         return response.json()
 
     def market(self, epic: str) -> dict:
@@ -402,10 +404,51 @@ class CapitalClient:
         return frame.drop_duplicates("ts").set_index("ts").sort_index().astype(float)
 
 
-if __name__ == "__main__":   # lecture seule : le courtier accepte-t-il la connexion, et dans quel état sont les comptes ?
-    import os
+def shared(clients: list, jobs: list, work, budget_minutes: float | None = None, stagger: float = 2.0, retry_wait: float = 10.0) -> list:
+    """Répartit des tâches entre plusieurs clients, chacun dans son fil. Rend les tâches non commencées faute de temps."""
+    lock, began, left = threading.Lock(), time.monotonic(), []
+    jobs = list(jobs)
 
-    probe = CapitalClient(*(os.environ[k] for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")), account=None)
+    def loop(client) -> None:
+        while True:
+            with lock:
+                if not jobs:
+                    return
+                job = jobs.pop(0)
+                if budget_minutes is not None and time.monotonic() - began > budget_minutes * 60:
+                    left.append(job)
+                    continue
+            for attempt in (1, 2, 3):   # une coupure réseau ne doit pas arrêter des heures de lecture
+                try:
+                    work(client, job)
+                    break
+                except CapitalError as exc:
+                    print(f"{job} : {exc}")
+                    break
+                except Exception as exc:
+                    print(f"{job} : {type(exc).__name__} {exc} (essai {attempt} sur 3)")
+                    time.sleep(retry_wait * attempt)
+
+    threads = [threading.Thread(target=loop, args=(client,)) for client in clients]
+    for thread in threads:
+        thread.start()
+        if len(threads) > 1:
+            time.sleep(stagger)
+    for thread in threads:
+        thread.join()
+    return left
+
+
+def client_from_env(**kwargs) -> CapitalClient:
+    """Client de la clé posée dans l'environnement ; sans elle, le programme s'arrête là."""
+    keys = [os.environ.get(k) for k in ENV_KEYS]
+    if not all(keys):
+        raise SystemExit("Clé démo Capital.com absente des secrets")
+    return CapitalClient(*keys, **kwargs)
+
+
+if __name__ == "__main__":   # lecture seule : le courtier accepte-t-il la connexion, et dans quel état sont les comptes ?
+    probe = client_from_env(account=None)
     probe.login()
     print("Connexion acceptée :", probe.access)
     print("Comptes :", probe.account_tags())

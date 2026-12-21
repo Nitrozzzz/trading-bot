@@ -65,11 +65,7 @@ jobs:
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt
+      - uses: ./.github/actions/python
       # Les cours déjà téléchargés par un passage récent sont repris : seul le rejeu est refait.
       - uses: actions/cache/restore@v4
         with:
@@ -136,21 +132,11 @@ jobs:
           if-no-files-found: ignore
       - name: Enregistrer
         if: always()
-        run: |
-          git config user.name "trading-bot"
-          git config user.email "trading-bot@users.noreply.github.com"
-          for file in fast/RESULTATS-exploration-historique.md fast/RESULTATS-sorties.md fast/data/exploration-historique.csv \
-            fast/data/exploration-historique-contextes.csv fast/RESULTATS-exploration-historique-chers.md \
-            fast/data/exploration-historique-chers.csv fast/data/exploration-historique-chers-contextes.csv \
-            fast/RESULTATS-labo.md fast/data/labo/minute.md fast/data/labo/retenues-minute.csv \
-            fast/RESULTATS-fvg.md fast/data/fvg.csv fast/RESULTATS-orb.md fast/data/orb.csv \
-            fast/RESULTATS-killzone.md fast/data/killzone.csv fast/data/traders/minute.csv.gz fast/data/traders/minute.json; do
-            git add "$file" || true   # un fichier absent ne doit pas empêcher d'enregistrer les autres
-          done
-          git diff --cached --quiet || git commit -m "Explorateur : rejeu sur l'historique du $(date -u +%F)"
-          git checkout -- .   # un fichier suivi réécrit mais non enregistré (le rapport des techniques, refait ailleurs) bloquerait le rebase
-          for attempt in 1 2 3 4 5; do
-            if git pull --rebase && git push; then break; fi
-            sleep $((attempt * 7))
-          done
-          test -z "$(git log @{u}..HEAD --oneline)"   # tout est poussé, sur la branche du passage
+        run: >-
+          bash .github/enregistrer.sh "Explorateur : rejeu sur l'historique"
+          fast/RESULTATS-exploration-historique.md fast/RESULTATS-sorties.md fast/data/exploration-historique.csv
+          fast/data/exploration-historique-contextes.csv fast/RESULTATS-exploration-historique-chers.md
+          fast/data/exploration-historique-chers.csv fast/data/exploration-historique-chers-contextes.csv
+          fast/RESULTATS-labo.md fast/data/labo/minute.md fast/data/labo/retenues-minute.csv
+          fast/RESULTATS-fvg.md fast/data/fvg.csv fast/RESULTATS-orb.md fast/data/orb.csv
+          fast/RESULTATS-killzone.md fast/data/killzone.csv fast/data/traders/minute.csv.gz fast/data/traders/minute.json

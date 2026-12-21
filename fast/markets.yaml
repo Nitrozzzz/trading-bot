@@ -1,5 +1,5 @@
 # Marchés du bot complet, en démo. Depuis le 15 décembre 2026 l'US Tech 100 est ici
-# (choix de Ben du 14) : le test de base à 150 € (fast/config.yaml) ne prend plus de position.
+# (choix de Ben du 14) ; le bot du test de base à 150 € n'existe plus.
 #
 # Chaque marché vient du tour des marchés (fast/RESULTATS-tour.md) : seules les
 # combinaisons positives sur 2024-2025 puis sur 2026 sont ici. Depuis le

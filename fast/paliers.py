@@ -27,6 +27,8 @@ import pandas as pd
 import yaml
 
 from . import ideas, rules, scan
+from .files import publish
+from .ideas import fr
 from .killzone import BREAKEVEN, PARTIAL, PARTIAL_AT
 
 ROOT = Path(__file__).resolve().parent
@@ -35,8 +37,8 @@ LOOKBACK = 14
 SCALES = [0.2, 1 / 3, 0.5]
 HELD = [   # les trois règles du bot complet (fast/markets.yaml) : marché, séance, nom, règle
     ("DE40", "Europe", "zone de bruit, gardée jusqu'à la fin de séance", lambda bars: rules.noise_area_exit(bars, hold=True)),
-    ("GOLD", "New York", "sens de l'ouverture", scan.open_drive),
-    ("USDJPY", "Londres", "cassure de la première demi-heure", scan.range_breakout),
+    ("GOLD", "New York", "sens de l'ouverture", rules.open_drive),
+    ("USDJPY", "Londres", "cassure de la première demi-heure", rules.range_breakout),
 ]
 
 
@@ -98,19 +100,13 @@ def study() -> list[dict]:
             daily = found.groupby("jour")["net"].sum().reindex(days, fill_value=0.0)
             base = daily if base is None else base
             gap = daily - base
-            total = daily.cumsum()
-            early, late = gap[gap.index < scan.CONTROL_FROM], gap[gap.index >= scan.CONTROL_FROM]
             out.append({"epic": epic, "regle": name, "variante": variant, "trades": int(len(found)),
-                        "gagnants": float((found["net"] > 0).mean()), **ideas.measure(daily),
-                        "pire_jour": float(daily.min()), "ecart_t_sel": scan.t_stat(early), "ecart_t_ctl": scan.t_stat(late),
+                        "gagnants": float((found["net"] > 0).mean()), **scan.periods(daily),
+                        "pire_jour": float(daily.min()), "ecart_t_sel": scan.t_stat(gap[gap.index < scan.CONTROL_FROM]), "ecart_t_ctl": scan.t_stat(gap[gap.index >= scan.CONTROL_FROM]),
                         "a_l_entree": float(found["issue"].isin(["entrée", "partiel puis entrée"]).mean()),
                         "partiel": float(found["issue"].str.startswith("partiel").mean()),
                         "risque_moyen": float(np.nanmean(np.where(np.isfinite(unit), unit, np.nan))) if np.isfinite(unit).any() else float("nan")})
     return out
-
-
-def fr(value: float, digits: int = 1, sign: bool = True) -> str:
-    return ideas.fr(value, digits, sign)
 
 
 def to_markdown(rows: list[dict]) -> str:
@@ -149,9 +145,7 @@ def to_markdown(rows: list[dict]) -> str:
 
 
 def main() -> int:
-    text = to_markdown(study())
-    OUT.write_text(text, encoding="utf-8")
-    print(text)
+    publish(OUT, to_markdown(study()))
     return 0
 
 

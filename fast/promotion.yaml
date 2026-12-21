@@ -27,5 +27,3 @@ demotion:                           # sur le compte Règles, idée promue ou rè
   min_trades: 30                    # à partir de 30 trades réels,
   cut_t: -2.0                       # un t du résultat réel par trade à ce niveau ou en dessous la rétrograde
   back_to: explorateur              # elle retourne sur l'Explorateur à 200 € ; une nouvelle promotion repart de zéro, sur les seuls trades postérieurs
-
-frozen_until: 2026-12-14            # le test de base US Tech 100 ne bouge pas avant cette date incluse

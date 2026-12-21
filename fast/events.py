@@ -23,7 +23,6 @@ from __future__ import annotations
 import argparse
 import html
 import json
-import os
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -36,6 +35,8 @@ import pandas as pd
 import requests
 
 from .backtest import num, pct
+from .capital import client_from_env
+from .files import publish
 
 ARCHIVES = {  # archives publiques candidates des posts Truth Social de Donald Trump
     "cnn_json": "https://ix.cnn.io/data/truth-social/truth_archive.json",
@@ -66,13 +67,21 @@ THEMES = {
 }
 
 
+PLACEHOLDER = re.compile(r"^(\w+ )?post from [a-z]+ \d{1,2}, \d{4}$", re.IGNORECASE)
+
+
+def plain(markup: str | None) -> str:
+    """Texte d'un contenu HTML, espaces resserrés."""
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", markup or ""))).strip()
+
+
 def load_posts(url: str = ARCHIVES["cnn_json"], start: str = START, raw: list | None = None) -> pd.DataFrame:
     """Posts datés (UTC), texte nettoyé, un seul par rafale de posts rapprochés."""
-    rows = raw if raw is not None else requests.get(url, timeout=120, headers={"User-Agent": "trading-bot-research"}).json()
+    rows = raw if raw is not None else requests.get(url, timeout=120, headers=AGENT).json()
     frame = pd.DataFrame({
         "id": [str(r.get("id")) for r in rows],
         "time": pd.to_datetime([r.get("created_at") for r in rows], utc=True, errors="coerce"),
-        "text": [re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", r.get("content") or ""))).strip() for r in rows],
+        "text": [plain(r.get("content")) for r in rows],
     }).dropna(subset=["time"])
     frame = frame[(frame["time"] >= pd.Timestamp(start, tz="UTC")) & (frame["text"].str.len() >= 20)]
     frame = frame.sort_values("time").reset_index(drop=True)
@@ -202,10 +211,8 @@ def to_markdown(results: list[dict], posts: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
-def minute_bars(env: dict, epic: str, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
-    from .capital import CapitalClient
-
-    client = CapitalClient(*[env[k] for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")])
+def minute_bars(epic: str, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
+    client = client_from_env()
     try:
         for wait in LOGIN_WAITS:  # l'ouverture de session est limitée à une par seconde : on réessaie
             try:
@@ -221,10 +228,8 @@ def minute_bars(env: dict, epic: str, start: pd.Timestamp, end: pd.Timestamp) ->
     return frame
 
 
-def study(env: dict) -> int:
-    if not all(env.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")):
-        print("Clé démo Capital.com absente des secrets")
-        return 1
+def study() -> int:
+    client_from_env()   # sans clé, on s'arrête avant de télécharger les posts
     posts = load_posts()
     print(f"{len(posts)} événements depuis le {START}")
     placebo = pd.DataFrame({"time": placebo_times(posts["time"], np.random.default_rng(7))})
@@ -233,7 +238,7 @@ def study(env: dict) -> int:
     DATA.mkdir(parents=True, exist_ok=True)
     (DATA / "minutes").mkdir(exist_ok=True)
     with ThreadPoolExecutor(max_workers=2) as pool:  # une session par marché, loin de la limite de 10 requêtes par seconde
-        frames = dict(zip(MARKETS, pool.map(lambda epic: minute_bars(env, epic, start, end), MARKETS)))
+        frames = dict(zip(MARKETS, pool.map(lambda epic: minute_bars(epic, start, end), MARKETS)))
     for epic, bars in frames.items():
         if bars.empty:
             continue
@@ -244,10 +249,36 @@ def study(env: dict) -> int:
                 target[column] = measured[column].to_numpy()
     posts.assign(text=posts["text"].str.slice(0, 200)).to_csv(DATA / "posts_trump.csv", index=False, float_format="%.6g")
     placebo.to_csv(DATA / "repere.csv", index=False, float_format="%.6g")
-    text = to_markdown(summarize(posts, placebo), posts)
-    OUT.write_text(text, encoding="utf-8")
-    print(text)
+    publish(OUT, to_markdown(summarize(posts, placebo), posts))
     return 0
+
+
+def feed_posts(content: bytes) -> list[dict]:
+    """Posts du flux RSS, du plus ancien au plus récent : identifiant, heure (UTC), texte."""
+    posts = []
+    for item in ElementTree.fromstring(content).iter("item"):
+        raw = ElementTree.tostring(item, encoding="unicode")
+        match = re.search(r"truthsocial\.com/@realDonaldTrump/(?:posts/)?(\d+)", raw)
+        key = match.group(1) if match else (item.findtext("guid") or item.findtext("link") or "").strip()
+        when = item.findtext("pubDate")
+        if not key or not when:
+            continue
+        # Le texte du post est dans la description. Pour un post sans texte (image, vidéo), la source met
+        # une étiquette à la place (« Image post from December 8, 2026 ») : l'étude n'a pas compté ces posts.
+        text = field_text(item, "description") or field_text(item, "title")
+        posts.append({"id": key, "time": pd.Timestamp(parsedate_to_datetime(when)).tz_convert("UTC"),
+                      "text": "" if PLACEHOLDER.match(text) else text})
+    return sorted(posts, key=lambda p: p["time"])
+
+
+def field_text(item, name: str) -> str:
+    return plain(html.unescape(item.findtext(name) or ""))   # le flux RSS échappe le HTML du post
+
+
+def conditions(response) -> dict:
+    """En-têtes de la lecture suivante : une source inchangée ne renvoie alors rien (HTTP 304)."""
+    return {ask: response.headers[given] for given, ask in (("ETag", "If-None-Match"), ("Last-Modified", "If-Modified-Since"))
+            if given in response.headers}
 
 
 def feed_items(name: str, response) -> dict[str, pd.Timestamp]:
@@ -255,15 +286,7 @@ def feed_items(name: str, response) -> dict[str, pd.Timestamp]:
     if name.endswith("json"):
         return {str(r["id"]): pd.Timestamp(r["created_at"]).tz_convert("UTC")
                 for r in response.json() if r.get("id") and r.get("created_at")}
-    items = {}
-    for item in ElementTree.fromstring(response.content).iter("item"):
-        raw = ElementTree.tostring(item, encoding="unicode")
-        match = re.search(r"truthsocial\.com/@realDonaldTrump/(?:posts/)?(\d+)", raw)
-        key = match.group(1) if match else (item.findtext("guid") or item.findtext("link") or "").strip()
-        when = item.findtext("pubDate")
-        if key and when:
-            items[key] = pd.Timestamp(parsedate_to_datetime(when)).tz_convert("UTC")
-    return items
+    return {post["id"]: post["time"] for post in feed_posts(response.content)}
 
 
 def latency(hours: float, sources: dict | None = None, get=requests.get, sleep=time.sleep,
@@ -296,8 +319,7 @@ def latency(hours: float, sources: dict | None = None, get=requests.get, sleep=t
                 print(f"{name}: HTTP {response.status_code}")
                 continue
             conditional = bool(cache[name])
-            cache[name] = {ask: response.headers[given] for given, ask in (("ETag", "If-None-Match"), ("Last-Modified", "If-Modified-Since"))
-                           if given in response.headers}
+            cache[name] = conditions(response)
             try:
                 items = feed_items(name, response)
             except Exception as exc:
@@ -353,16 +375,14 @@ def run_latency(hours: float) -> int:
     path = DATA / "retard.csv"
     frame.to_csv(path, mode="a", header=not path.exists(), index=False)
     print(f"{len(frame)} nouveaux posts pendant cette écoute")
-    text = latency_markdown(pd.read_csv(path), hours, start)   # toutes les écoutes, pas seulement la dernière
-    OUT_LATENCY.write_text(text, encoding="utf-8")
-    print(text)
+    publish(OUT_LATENCY, latency_markdown(pd.read_csv(path), hours, start))   # toutes les écoutes, pas seulement la dernière
     return 0
 
 
 def probe_archives() -> None:
     for name, url in ARCHIVES.items():
         try:
-            response = requests.get(url, timeout=60, headers={"User-Agent": "trading-bot-research"})
+            response = requests.get(url, timeout=60, headers=AGENT)
         except Exception as exc:
             print(f"{name}: échec ({exc})")
             continue
@@ -383,14 +403,8 @@ def probe_archives() -> None:
             print(f"{name}: exemple : {json.dumps(rows[-1], ensure_ascii=False)[:400]}")
 
 
-def probe_minutes(env: dict) -> None:
-    from .capital import CapitalClient
-
-    keys = [env.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")]
-    if not all(keys):
-        print("Clé démo Capital.com absente des secrets")
-        return
-    client = CapitalClient(*keys)
+def probe_minutes() -> None:
+    client = client_from_env()
     for epic in PROBE_MARKETS:
         for resolution in ("MINUTE", "MINUTE_5"):
             found = []
@@ -408,11 +422,11 @@ def main() -> int:
     parser.add_argument("--hours", type=float, default=5.5, help="durée de l'écoute en mode latency")
     args = parser.parse_args()
     if args.mode == "study":
-        return study(dict(os.environ))
+        return study()
     if args.mode == "latency":
         return run_latency(args.hours)
     probe_archives()
-    probe_minutes(dict(os.environ))
+    probe_minutes()
     return 0
 
 

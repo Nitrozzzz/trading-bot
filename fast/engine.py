@@ -7,14 +7,12 @@ Usage : python -m fast.engine --mode check|session|flatten [--until HH:MM]
            de chaque marché, tout fermé à la clôture de sa séance
   flatten  ferme les positions ouvertes par ce bot
 
---until est une heure de Paris. Ce bot est séparé du test de base
-(fast/demo.py) : autres marchés, autres dossiers d'état sous fast/state/v2/.
+--until est une heure de Paris. L'état de chaque marché est sous fast/state/v2/.
 """
 
 from __future__ import annotations
 
 import argparse
-import os
 import time
 from datetime import date, datetime, time as clock_time, timedelta
 from pathlib import Path
@@ -24,12 +22,11 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from . import demo, guard as protections, rules, scan
-from .capital import CapitalClient, CapitalError
+from . import demo, guard as protections, rules
+from .capital import CapitalError, client_from_env
 
 PARIS = ZoneInfo("Europe/Paris")
 STATE_ROOT = demo.ROOT / "state" / "v2"
-MARKETS_FILE = demo.ROOT / "markets.yaml"
 EARLY_MINUTES = 120   # un passage ne démarre pas plus tôt que cela avant la première décision
 HISTORY_DAYS = 35     # profondeur de l'historique lu avant chaque décision
 MIN_SESSIONS = 0.7    # part des jours ouvrés de cet historique qui doivent avoir une séance, jours fériés déduits
@@ -45,14 +42,13 @@ EXITS = {
 RULES = {
     "noise_area": lambda bars, market: rules.noise_area_exit(bars, market["lookback_days"], flat_overnight=False,
                                                              **EXITS[market.get("exit") or "zone"]),
-    "open_drive": lambda bars, market: scan.open_drive(bars, flat_last=False),
-    "range_breakout": lambda bars, market: scan.range_breakout(bars, market.get("range_bars", 1), flat_last=False),
+    "open_drive": lambda bars, market: rules.open_drive(bars, flat_last=False),
+    "range_breakout": lambda bars, market: rules.range_breakout(bars, market.get("range_bars", 1), flat_last=False),
 }
 
 
-def load_markets(path: Path = MARKETS_FILE, today: date | None = None) -> list[dict]:
-    """Marchés du bot complet, réglages par défaut fusionnés. Un marché daté (`start`) n'est pas pris avant ce jour-là.
-    Le test de base (fast/demo.py) refuse de son côté tout marché listé ici : un seul bot par marché."""
+def load_markets(path: Path = demo.MARKETS_FILE, today: date | None = None) -> list[dict]:
+    """Marchés du bot complet, réglages par défaut fusionnés. Un marché daté (`start`) n'est pas pris avant ce jour-là."""
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     today = today or datetime.now(PARIS).date()
     markets = []
@@ -82,7 +78,8 @@ def session_bars(client, market: dict, now: datetime, days: int = HISTORY_DAYS) 
 
 
 def decide(bars: pd.DataFrame, now: datetime, market: dict, expected_bar: pd.Timestamp | None = None) -> dict:
-    """Même décision que le test de base (demo.decide), sur la séance propre au marché."""
+    """Position voulue après la dernière bougie close, sur la séance propre au marché. `target` vaut None quand la donnée
+    manque : le bot garde alors ce qu'il a."""
     width = pd.Timedelta(minutes=market["bar_minutes"])
     closed = bars[bars.index + width <= pd.Timestamp(now)] if len(bars) else bars
     if closed.empty or closed.index[-1].date() != pd.Timestamp(now).tz_convert(_zone(market)).date():
@@ -179,7 +176,7 @@ def last_sessions(bars: pd.DataFrame, count: int = 3) -> list[dict]:
     """Lecture seule : les dernières séances telles que la règle les voit (première et dernière bougie, clôtures).
     Sert à vérifier les repères d'une règle : clôture de la veille, première bougie du jour."""
     rows = []
-    for a, b in scan._day_slices(bars.index)[-count:]:
+    for a, b in rules.day_slices(bars.index)[-count:]:
         rows.append({"jour": f"{bars.index[a]:%Y-%m-%d}", "bougies": b - a, "premiere": f"{bars.index[a]:%H:%M}", "derniere": f"{bars.index[b - 1]:%H:%M}",
                      "cloture_premiere": round(float(bars["close"].iloc[a]), 4), "cloture_derniere": round(float(bars["close"].iloc[b - 1]), 4)})
     return rows
@@ -200,7 +197,7 @@ def show_accounts(client, keys: list[str], watched: set[str] | None = None) -> N
     for row in tags:
         time.sleep(1.5)   # une connexion par seconde au plus
         try:
-            other = CapitalClient(*keys, account=row["empreinte"])
+            other = client_from_env(account=row["empreinte"])
             other.login()
             held = [p.get("market", {}).get("epic") for p in other.positions()]
             print("   bascule vers", row["empreinte"], ": possible" if other.active_account() == row["empreinte"] else ": la session reste ailleurs",
@@ -305,15 +302,11 @@ def main() -> int:
     parser.add_argument("--state-dir", default=str(STATE_ROOT))
     args = parser.parse_args()
     markets = load_markets(today=date.max if args.mode == "check" else None)   # la lecture montre aussi les marchés pas encore démarrés
-    keys = [os.environ.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")]
-    if not all(keys):
-        print("Clé démo Capital.com absente des secrets")
-        return 1
-    client = CapitalClient(*keys)
+    client = client_from_env()
     root = Path(args.state_dir)
     now = datetime.now(PARIS)
     if args.mode == "check":
-        show_accounts(client, keys, {demo.load_config()["epic"], "US500", *(m["epic"] for m in markets)})
+        show_accounts(client, {"US500", *(m["epic"] for m in markets)})
     if args.mode == "session":
         run_session(client, markets, root, clock_time.fromisoformat(args.until) if args.until else None,
                     watch=protections.start(client, root))   # None en démo : protections coupées (fast/protections.yaml)

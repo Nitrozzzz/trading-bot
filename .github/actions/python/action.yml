@@ -1,0 +1,16 @@
+name: Python et paquets
+description: Python 3.12 et les paquets du dépôt
+inputs:
+  paquets:
+    description: Fichier des paquets à installer
+    default: requirements.txt
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v6
+      if: runner.environment == 'github-hosted'   # sur notre machine, serveur/installer.sh a déjà mis Python en tête du PATH
+      with:
+        python-version: "3.12"
+        cache: pip
+    - run: pip install -r ${{ inputs.paquets }}
+      shell: bash

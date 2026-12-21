@@ -30,29 +30,24 @@ jobs:
   univers:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.mode == 'tri' && 300 || 45 }}
+    env:
+      MODE: ${{ inputs.mode }}
+      ONLY: ${{ inputs.only }}
+      WORKERS: ${{ inputs.workers }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt
+      - uses: ./.github/actions/python
       # Marchés jamais regardés pendant la mise au point des techniques de traders : ils servent de contre-épreuve.
       - name: Marchés hors univers
         if: ${{ inputs.mode == 'ailleurs' }}
-        env:
+        env: &compte
           CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
         run: python -u -m fast.traders --extra
       - name: Marchés
         if: ${{ inputs.mode != 'tri' && inputs.mode != 'ailleurs' }}
-        env:
-          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
-          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
-          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
-          MODE: ${{ inputs.mode }}
-          ONLY: ${{ inputs.only }}
+        env: *compte
         run: python -u -m fast.universe --mode "$MODE" --only "$ONLY"
       - name: Backtest
         if: ${{ inputs.mode == 'fetch' }}
@@ -68,11 +63,7 @@ jobs:
           restore-keys: tri-
       - name: Actions en mouvement, cours
         if: ${{ inputs.mode == 'tri' }}
-        env:
-          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
-          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
-          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
-          WORKERS: ${{ inputs.workers }}
+        env: *compte
         run: python -u -m fast.tri --mode fetch --workers "$WORKERS" --budget 240
       - name: Garder les cours du tri
         if: ${{ always() && inputs.mode == 'tri' }}
@@ -86,12 +77,6 @@ jobs:
         run: python -u -m fast.tri --mode study | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Enregistrer
         if: always()
-        run: |
-          git config user.name "trading-bot"
-          git config user.email "trading-bot@users.noreply.github.com"
-          git add fast/data/univers fast/RESULTATS-univers.md || true
-          git add fast/RESULTATS-tri.md fast/data/labo/tri.csv || true
-          git add fast/data/traders/jour || true
-          git diff --cached --quiet || git commit -m "Univers : marchés et backtest du $(date -u +%F)"
-          git pull --rebase
-          git push
+        run: >-
+          bash .github/enregistrer.sh "Univers : marchés et backtest"
+          fast/data/univers fast/RESULTATS-univers.md fast/RESULTATS-tri.md fast/data/labo/tri.csv fast/data/traders/jour

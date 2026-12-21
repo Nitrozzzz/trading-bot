@@ -1,6 +1,6 @@
 """Explorateurs par angle (fast/explore.py) : filtres d'idée, meneur et suiveurs, horloge, niveaux, idées sur le papier, revue."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pandas as pd
 import pytest
@@ -279,6 +279,14 @@ def test_recent_prices_pass_from_one_relay_to_the_next(tmp_path):
     assert late.resume_recent(tmp_path / "absent", relay) == 0
     (tmp_path / "recent.json.gz").write_bytes(b"pas un fichier")
     assert late.resume_recent(tmp_path, relay) == 0 and not late.series and not late.was_open
+
+
+def test_a_past_price_is_found_across_the_clock_change():
+    tape, start = explore.Tape([60]), datetime(2026, 10, 25, 0, 0, tzinfo=explore.UTC)   # à 1 h UTC, Paris passe de 3 h à 2 h
+    for minute in range(91):
+        price = 100.0 + 0.01 * minute
+        seen = tape.add(explore.quote(market_row("BTCUSD", price)), (start + timedelta(minutes=minute)).astimezone(explore.PARIS))
+    assert seen["moves"][60][0] == pytest.approx(100.9 / 100.3 - 1, rel=1e-6)
 
 
 def test_day_records_start_again_when_the_day_changes():

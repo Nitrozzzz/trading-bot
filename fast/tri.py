@@ -29,17 +29,15 @@ sur le dernier. Lecture seule : aucun ordre.
 from __future__ import annotations
 
 import argparse
-import json
-import os
 import threading
-import time
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from . import explore, lab
-from .capital import CapitalClient, CapitalError
+from .capital import client_from_env, shared
+from .files import publish, read_bars, read_json, write_json
 
 ROOT = explore.ROOT
 DATA_DIR = ROOT / "data" / "tri"                 # bougies : hors du dépôt
@@ -60,55 +58,13 @@ SORTS = {"volume": "volume anormal", "ecart": "écart à l'ouverture", "les deux
 
 # --- Cours -----------------------------------------------------------------------
 
-def _clients(workers: int) -> list | None:
-    keys = [os.environ.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")]
-    return [CapitalClient(*keys, account=None) for _ in range(max(1, workers))] if all(keys) else None
-
-
-def shared(clients: list, jobs: list, work, budget_minutes: float | None = None, stagger: float = 2.0, retry_wait: float = 10.0) -> list:
-    """Répartit des tâches entre plusieurs clients, chacun dans son fil. Rend les tâches non commencées faute de temps."""
-    lock, began, left = threading.Lock(), time.monotonic(), []
-    jobs = list(jobs)
-
-    def loop(client) -> None:
-        while True:
-            with lock:
-                if not jobs:
-                    return
-                job = jobs.pop(0)
-                if budget_minutes is not None and time.monotonic() - began > budget_minutes * 60:
-                    left.append(job)
-                    continue
-            for attempt in (1, 2, 3):   # une coupure réseau ne doit pas arrêter des heures de lecture
-                try:
-                    work(client, job)
-                    break
-                except CapitalError as exc:
-                    print(f"{job} : {exc}")
-                    break
-                except Exception as exc:
-                    print(f"{job} : {type(exc).__name__} {exc} (essai {attempt} sur 3)")
-                    time.sleep(retry_wait * attempt)
-
-    threads = [threading.Thread(target=loop, args=(client,)) for client in clients]
-    for thread in threads:
-        thread.start()
-        if len(threads) > 1:
-            time.sleep(stagger)
-    for thread in threads:
-        thread.join()
-    return left
-
-
 def save(frame: pd.DataFrame, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     frame[KEPT].to_csv(path, compression="gzip", float_format="%.7g")
 
 
 def read(path: Path) -> pd.DataFrame:
-    frame = pd.read_csv(path, index_col=0)
-    frame.index = pd.to_datetime(frame.index, utc=True)
-    return clean(frame)
+    return clean(read_bars(path))
 
 
 def clean(frame: pd.DataFrame) -> pd.DataFrame:
@@ -126,7 +82,7 @@ def pick(daily_dir: Path, top: int) -> list[str]:
         recent = frame[(frame["close"] > 0) & (frame["spread"] > 0)].tail(60)
         if len(frame) < 250 or len(recent) < 40 or recent["close"].median() < MIN_PRICE or (recent["volume"] <= 0).mean() > 0.2:
             continue
-        found.append((float((recent["spread"] / recent["close"]).median()), path.name[:-len(".csv.gz")]))
+        found.append((float((recent["spread"] / recent["close"]).median()), path.name.removesuffix(".csv.gz")))
     return [epic for cost, epic in sorted(found)[:top] if cost <= MAX_SPREAD]
 
 
@@ -150,8 +106,7 @@ def fetch(clients: list, out: Path, now: pd.Timestamp, top: int = 400, months: i
     if left:
         return 0
     chosen = pick(out / "jour", top)
-    cards_path = out / "marches.json"
-    cards = json.loads(cards_path.read_text(encoding="utf-8")) if cards_path.exists() else {}
+    cards = read_json(out / "marches.json")
     lock = threading.Lock()
 
     def card(client, epic):
@@ -161,7 +116,7 @@ def fetch(clients: list, out: Path, now: pd.Timestamp, top: int = 400, months: i
             cards[epic] = {"nom": instrument.get("name"), "devise": instrument.get("currency"), "type": instrument.get("type")}
 
     shared(clients, [epic for epic in chosen if epic not in cards], card, budget_minutes, stagger)
-    cards_path.write_text(json.dumps(cards, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    write_json(out / "marches.json", cards)
     kept = [epic for epic in chosen if (cards.get(epic) or {}).get("devise") in SESSIONS]
     print(f"{len(chosen)} actions sous {MAX_SPREAD * 100:g} % d'écart, dont {len(kept)} sur une séance connue : "
           f"{pd.Series([cards[e]['devise'] for e in kept]).value_counts().to_dict()}")
@@ -180,11 +135,10 @@ def fetch(clients: list, out: Path, now: pd.Timestamp, top: int = 400, months: i
 
 def load(data_dir: Path = DATA_DIR) -> dict[str, tuple[pd.DataFrame, str]]:
     """Bougies de 30 minutes de chaque action choisie, avec sa devise."""
-    cards_path = data_dir / "marches.json"
-    cards = json.loads(cards_path.read_text(encoding="utf-8")) if cards_path.exists() else {}
+    cards = read_json(data_dir / "marches.json")
     out = {}
     for path in sorted((data_dir / "30min").glob("*.csv.gz")):
-        epic = path.name[:-len(".csv.gz")]
+        epic = path.name.removesuffix(".csv.gz")
         currency = (cards.get(epic) or {}).get("devise")
         if currency in SESSIONS:
             out[epic] = (read(path), currency)
@@ -388,10 +342,7 @@ def main() -> int:
     args = parser.parse_args()
     data = Path(args.data)
     if args.mode == "fetch":
-        clients = _clients(args.workers)
-        if clients is None:
-            print("Clé démo Capital.com absente des secrets")
-            return 1
+        clients = [client_from_env(account=None) for _ in range(max(1, args.workers))]
         return fetch(clients, data, pd.Timestamp.now(tz="UTC").floor("min"), args.top, args.months, args.budget)
     stocks = load(data)
     if not stocks:
@@ -399,11 +350,7 @@ def main() -> int:
         return 1
     days = table(stocks)
     result, info = study(days)
-    text = to_markdown(result, info, days)
-    REPORT.write_text(text, encoding="utf-8")
-    TABLE.parent.mkdir(parents=True, exist_ok=True)
-    result.round(4).to_csv(TABLE, index=False)
-    print(text)
+    publish(REPORT, to_markdown(result, info, days), TABLE, result)
     return 0
 
 

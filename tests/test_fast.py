@@ -34,7 +34,7 @@ def test_rules_never_hold_overnight_on_sessions():
     bars = session_bars()
     last_of_day = pd.Series(bars.index.date, index=bars.index)
     last_of_day = last_of_day != last_of_day.shift(-1)
-    for rule in (rules.noise_area, rules.first_to_last, rules.opening_range):
+    for rule in (rules.noise_area, rules.first_to_last, rules.range_breakout):
         position = rule(bars)
         assert (position[last_of_day] == 0).all(), rule.__name__
         assert set(position.unique()) <= {-1.0, 0.0, 1.0}
@@ -57,7 +57,7 @@ def test_rules_do_not_look_ahead():
     cut = len(bars) - 7 * 5
     changed = bars.copy()
     changed.iloc[cut:, :4] *= 1.5
-    for rule in (rules.noise_area, rules.first_to_last, rules.opening_range, rules.donchian, rules.ema_trend):
+    for rule in (rules.noise_area, rules.first_to_last, rules.range_breakout, *backtest.CRYPTO_RULES.values()):
         before = rule(bars).iloc[: cut - 1]
         after = rule(changed).iloc[: cut - 1]
         pd.testing.assert_series_equal(before, after, check_names=False)
@@ -74,7 +74,7 @@ def test_first_to_last_trades_only_the_last_bar():
 
 def test_donchian_and_ema_are_long_only():
     bars = session_bars(days=60, drift=0.0005)
-    for rule in (rules.donchian, rules.ema_trend):
+    for rule in backtest.CRYPTO_RULES.values():
         position = rule(bars)
         assert set(position.unique()) <= {0.0, 1.0}
         assert position.sum() > 0
@@ -82,7 +82,7 @@ def test_donchian_and_ema_are_long_only():
 
 def test_summary_net_falls_as_costs_rise():
     bars = session_bars(days=60, seed=5)
-    row = backtest.summarize(bars, rules.opening_range(bars), {"a": 0.0, "b": 0.001})
+    row = backtest.summarize(bars, rules.range_breakout(bars), {"a": 0.0, "b": 0.001})
     assert row["trades"] > 0
     assert row["net"]["b"] < row["net"]["a"]
 
@@ -239,10 +239,11 @@ def test_capital_client_renews_an_expired_session():
     assert session.logins == 2
 
 
-def test_fetch_capital_is_skipped_without_secrets(tmp_path, capsys):
+def test_fetch_capital_is_skipped_without_secrets(tmp_path, capsys, monkeypatch):
     from fast.fetch import fetch_capital
 
-    assert fetch_capital(tmp_path, {}, pd.Timestamp("2026-12-07", tz="UTC")) == 0
+    monkeypatch.delenv("CAPITAL_API_KEY", raising=False)
+    assert fetch_capital(tmp_path, pd.Timestamp("2026-12-07", tz="UTC")) == 0
     assert "étape sautée" in capsys.readouterr().out
     assert list(tmp_path.iterdir()) == []
 
@@ -370,29 +371,6 @@ class FakeBroker:
         return {"dealStatus": "ACCEPTED", "level": self.price}
 
 
-def test_demo_decision_matches_the_backtest_rule():
-    bars = half_hour_bars()
-    expected = rules.noise_area(bars)
-    day = bars.index[-1].date()
-    checked = 0
-    for bar in bars.index[bars.index.date == day][:-1]:
-        now = (bar + pd.Timedelta(minutes=30, seconds=5)).to_pydatetime()
-        info = demo.decide(bars, now, CFG, expected_bar=bar)
-        assert info["target"] == expected.loc[bar], bar
-        checked += 1
-    assert checked == 12
-    last = bars.index[-1]
-    assert demo.decide(bars, (last + pd.Timedelta(minutes=31)).to_pydatetime(), CFG)["target"] == 0.0
-
-
-def test_demo_waits_when_the_expected_bar_is_missing():
-    bars = half_hour_bars()
-    bar = bars.index[-5]
-    now = (bar + pd.Timedelta(minutes=30, seconds=5)).to_pydatetime()
-    info = demo.decide(bars.drop(bar), now, CFG, expected_bar=bar)
-    assert info["target"] is None and "pas encore publiée" in info["reason"]
-
-
 def test_demo_sync_opens_flips_and_closes_only_its_own_positions(tmp_path):
     broker = FakeBroker(price=20000.0)
     broker.held["manuel"] = {"direction": "BUY", "size": 1.0, "level": 1.0, "epic": "US100"}
@@ -428,77 +406,12 @@ def test_demo_refuses_oversized_positions_and_halts_at_the_floor(tmp_path):
     assert broker.held == {}
 
 
-def test_demo_session_follows_the_clock_and_ends_flat(tmp_path):
-    bars = half_hour_bars()
-    day = bars.index[-1]
-    broker = FakeBroker(bars=bars, price=float(bars["close"].iloc[-1]))
-    current = {"now": datetime(day.year, day.month, day.day, 9, 50, tzinfo=NY)}
-    naps = []
-
-    def sleep(seconds):
-        naps.append(seconds)
-        current["now"] += timedelta(seconds=seconds)
-
-    demo.run_session(broker, CFG, tmp_path, clock=lambda: current["now"], sleep=sleep)
-    journal = pd.read_csv(tmp_path / "journal.csv")
-    decisions = journal[journal["action"].isin(["rien", "achat", "vente", "attente"])]
-    assert len(journal) >= 13 and broker.held == {}
-    assert current["now"].time() >= demo.SESSION_CLOSE
-    assert demo.load_state(tmp_path)["deals"] == {}
-    assert len(decisions) >= 12
-
-
 def test_demo_position_size_follows_stake_and_market_step():
     details = {"dealingRules": {"minDealSize": {"value": 0.001}, "minSizeIncrement": {"value": 0.001}}}
     assert demo.position_size(CFG, details, 26590.0, 1.17) == pytest.approx(0.006)  # 150 EUR, sans levier
     assert demo.position_size({**CFG, "leverage": 2.0}, details, 26590.0, 1.17) == pytest.approx(0.013)
     assert demo.position_size({**CFG, "stake_eur": 5}, details, 26590.0, 1.17) == pytest.approx(0.001)  # plancher du marché
     assert demo.position_size({**CFG, "size": 0.01}, details, 26590.0, 1.17) == 0.01
-
-
-def test_demo_selftest_opens_and_closes_the_smallest_position(tmp_path):
-    class Tradeable(FakeBroker):
-        def market(self, epic):
-            return {**super().market(epic), "snapshot": {"marketStatus": "TRADEABLE", "bid": 19999.0, "offer": 20001.0}}
-
-    broker = Tradeable(price=20001.0)
-    now = datetime(2026, 12, 7, 11, 0, 5, tzinfo=NY)
-    assert demo.selftest(broker, CFG, tmp_path, now) == 0
-    assert broker.held == {} and broker.stops == [500.0]
-    journal = (tmp_path / "journal.csv").read_text(encoding="utf-8")
-    assert "essai : achat" in journal and "essai : fermeture" in journal
-    assert not (tmp_path / "demo.json").exists()  # l'essai ne touche pas aux comptes du bot
-
-
-def test_demonstration_trades_another_market_and_leaves_the_bot_alone(tmp_path):
-    class Tradeable(FakeBroker):
-        def market(self, epic):
-            return {**super().market(epic), "snapshot": {"marketStatus": "TRADEABLE", "bid": self.price - 1, "offer": self.price + 1}}
-
-    broker = Tradeable(price=6800.0)
-    broker.held["bot"] = {"direction": "BUY", "size": 0.006, "level": 26500.0, "epic": "US100"}
-    clock = {"now": datetime(2026, 12, 7, 11, 40, 0, tzinfo=NY)}
-    seen = []
-
-    def sleep(seconds):
-        seen.append({k: v["epic"] for k, v in broker.held.items() if k != "bot"})
-        clock["now"] += pd.Timedelta(seconds=seconds)
-        broker.price -= 2.0  # le cours baisse : les ordres suivants sont des ventes
-
-    assert demo.demonstration(broker, CFG, tmp_path, datetime(2026, 12, 7, 12, 0).time(), clock=lambda: clock["now"], sleep=sleep) == 0
-    assert set(broker.held) == {"bot"}  # tout est refermé, la position du bot est intacte
-    assert all(epic == "US500" for held in seen for epic in held.values())
-    journal = (tmp_path / "demonstration.csv").read_text(encoding="utf-8")
-    assert journal.count("démonstration : achat") == 1 and journal.count("démonstration : vente") == 1
-    assert journal.count("démonstration : fermeture") == 2  # 11 h 40 et 11 h 48 ; un troisième dépasserait midi
-    assert not (tmp_path / "journal.csv").exists() and not (tmp_path / "demo.json").exists()
-    assert clock["now"] <= datetime(2026, 12, 7, 12, 0, tzinfo=NY)
-
-
-def test_demonstration_refuses_the_bot_market(tmp_path):
-    with pytest.raises(demo.CapitalError):
-        demo.demonstration(FakeBroker(), {**CFG, "show_epic": CFG["epic"]}, tmp_path)
-
 
 
 def test_status_reads_without_trading_and_hides_other_markets(capsys):
@@ -519,7 +432,7 @@ def test_status_reads_without_trading_and_hides_other_markets(capsys):
     broker = Reader()
     broker.held["d9"] = {"direction": "BUY", "size": 0.01, "level": 6800.0, "epic": "US500"}
     broker.held["manuel"] = {"direction": "BUY", "size": 836, "level": 35.71, "epic": "ABCD"}
-    assert demo.status(broker, {**CFG, "show_epic": "US500"}) == 0
+    assert demo.status(broker, {"US100", "US500"}) == 0
     out = capsys.readouterr().out
     assert "marchés du bot : 1 (autres marchés : 1)" in out and "US500" in out and broker.count == 0
     assert "ABCD" not in out and "354" not in out and "836" not in out  # rien des trades manuels
@@ -579,16 +492,13 @@ def paris_bars(days=25, seed=2):
     return pd.DataFrame(rows, index=pd.DatetimeIndex(index), columns=["open", "high", "low", "close", "volume", "spread"])
 
 
-def test_engine_markets_took_over_the_base_test_market(tmp_path, monkeypatch, capsys):
+def test_engine_markets_took_over_the_base_test_market(tmp_path):
     from fast import engine
 
     markets = engine.load_markets()
     # Choix de Ben du 14 décembre 2026 : l'US Tech 100 à la taille des autres, avec la règle du test de base.
-    us100 = next(m for m in markets if m["epic"] == demo.load_config()["epic"])
+    us100 = next(m for m in markets if m["epic"] == "US100")
     assert (us100["rule"], us100["exit"], us100["stake_eur"] * us100["leverage"]) == ("noise_area", "zone", 2000)
-    # Un seul bot par marché : lancé en séance, le test de base ne prend plus de position.
-    monkeypatch.setattr("sys.argv", ["demo", "--mode", "session"])
-    assert demo.main() == 0 and "passé dans le bot complet" in capsys.readouterr().out
     assert all({"zone", "open", "last_bar", "close", "stake_eur", "stop_distance_pct"} <= set(m) for m in markets)
     assert all(m["rule"] in engine.RULES for m in markets)
     dated = tmp_path / "dated.yaml"
@@ -610,6 +520,8 @@ def test_engine_decision_matches_the_backtest_rule_on_a_european_session():
         assert engine.decide(bars, now, DE40, expected_bar=bar)["target"] == expected.loc[bar], bar
         checked += 1
     assert checked == 16
+    waiting = engine.decide(bars.drop(bar), now, DE40, expected_bar=bar)
+    assert waiting["target"] is None and "pas encore publiée" in waiting["reason"]
     last = bars.index[-1]
     assert engine.decide(bars, (last + pd.Timedelta(minutes=31)).to_pydatetime(), DE40)["target"] == 0.0
     times = engine.decision_times(last.to_pydatetime(), DE40)
@@ -617,11 +529,11 @@ def test_engine_decision_matches_the_backtest_rule_on_a_european_session():
 
 
 def test_engine_other_rules_match_their_backtest_bar_by_bar(tmp_path):
-    from fast import engine, scan
+    from fast import engine
 
     bars = paris_bars()
     day = bars.index[-1].date()
-    for name, expected in (("open_drive", scan.open_drive(bars)), ("range_breakout", scan.range_breakout(bars))):
+    for name, expected in (("open_drive", rules.open_drive(bars)), ("range_breakout", rules.range_breakout(bars))):
         market = {**DE40, "rule": name}
         targets = []
         for bar in bars.index[bars.index.date == day][:-1]:
@@ -639,7 +551,7 @@ def test_engine_other_rules_match_their_backtest_bar_by_bar(tmp_path):
 
 def test_engine_refuses_to_decide_on_a_history_with_holes():
     """Le 11 décembre 2026, l'or s'est retourné quatre fois : la règle ne recevait pas les repères que le courtier rend après coup."""
-    from fast import engine, scan
+    from fast import engine
 
     bars = paris_bars()
     day = bars.index[-1].date()
@@ -651,7 +563,7 @@ def test_engine_refuses_to_decide_on_a_history_with_holes():
     bars.loc[first, "close"], bars.loc[today[1], "close"] = previous * 0.999, previous * 1.002   # ouverture en baisse, deuxième bougie au-dessus de la veille
     assert engine.decide(bars, now, drive, expected_bar=bar)["target"] == -1.0
     holed = bars.drop(first)
-    assert scan.open_drive(holed[holed.index <= bar], flat_last=False).iloc[-1] == 1.0     # sans la première bougie, la règle dit l'inverse
+    assert rules.open_drive(holed[holed.index <= bar], flat_last=False).iloc[-1] == 1.0     # sans la première bougie, la règle dit l'inverse
     info = engine.decide(holed, now, drive, expected_bar=bar)
     assert info["target"] is None and info["reason"] == "bougies manquantes aujourd'hui : 09:00 (1 sur 7)"
     assert "aujourd'hui 09:30 à 12:00 (6 bougies" in info["vu"]
@@ -672,7 +584,7 @@ def test_engine_refuses_to_decide_on_a_history_with_holes():
     assert engine.decide(holed, now, {**DE40, "rule": "range_breakout"}, expected_bar=bar)["target"] is not None   # cette règle ne dépend pas de la veille
     assert engine.decide(holed, now, DE40, expected_bar=bar)["target"] is not None
     early = bars.drop(eve[-4:])                                                              # veille écourtée (jour de fête) : repère valable, comme dans le backtest
-    assert engine.decide(early, now, drive, expected_bar=bar)["target"] == scan.open_drive(early[early.index <= bar], flat_last=False).iloc[-1]
+    assert engine.decide(early, now, drive, expected_bar=bar)["target"] == rules.open_drive(early[early.index <= bar], flat_last=False).iloc[-1]
     old = bars[~np.isin(bars.index.date, days[-5:-1])]                                       # quatre séances de suite absentes : la « veille » a une semaine
     assert engine.decide(old, now, drive, expected_bar=bar)["reason"].startswith("séance précédente trop ancienne (")
     assert engine.missing(bars[bars.index <= bar], now, drive) == ""
@@ -872,8 +784,9 @@ def test_events_minute_bars_retries_a_refused_login(monkeypatch):
 
     monkeypatch.setattr(capital, "CapitalClient", Client)
     monkeypatch.setattr(events.time, "sleep", lambda seconds: None)
-    env = {"CAPITAL_API_KEY": "k", "CAPITAL_IDENTIFIER": "i", "CAPITAL_API_PASSWORD": "p"}
-    bars = events.minute_bars(env, "US500", pd.Timestamp("2025-03-04", tz="UTC"), pd.Timestamp("2025-03-05", tz="UTC"))
+    for name in capital.ENV_KEYS:
+        monkeypatch.setenv(name, "x")
+    bars = events.minute_bars("US500", pd.Timestamp("2025-03-04", tz="UTC"), pd.Timestamp("2025-03-05", tz="UTC"))
     assert calls["login"] == 3 and len(bars) == 1
 
 
@@ -1163,14 +1076,13 @@ def test_scan_session_rules_are_flat_when_the_session_ends():
     from fast import scan
 
     bars = all_hours_bars().tz_convert("America/New_York").between_time("09:30", "15:30")
-    assert scan.range_breakout(bars).equals(rules.opening_range(bars))
     last = pd.Series(bars.index.date, index=bars.index)
     last = last != last.shift(-1)
     for label, rule in scan.SESSION_RULES.items():
         position = rule(bars)
         assert set(position.unique()) <= {-1.0, 0.0, 1.0} and (position[last] == 0).all(), label
         assert rule(bars.iloc[:400]).iloc[:380].equals(position.iloc[:380]), label     # rien ne dépend de la suite
-    drive = scan.open_drive(bars)
+    drive = rules.open_drive(bars)
     first_day = bars.index.date == bars.index.date[0]
     assert (drive[first_day] == 0).all()                                   # pas de clôture précédente le premier jour
     second = bars[bars.index.date == sorted(set(bars.index.date))[1]]
@@ -1182,13 +1094,13 @@ def test_scan_two_way_rules_take_both_sides_without_looking_ahead():
     from fast import scan
 
     bars = scan.clock(all_hours_bars())
-    for rule in (scan.channel, scan.ema_cross, scan.band_fade):
+    for rule in (rules.channel, rules.ema_cross, rules.band_fade):
         position = rule(bars)
         assert set(position.unique()) <= {-1.0, 0.0, 1.0} and (position > 0).any() and (position < 0).any()
         assert rule(bars.iloc[:1500]).equals(position.iloc[:1500])
     rising = scan.clock(all_hours_bars(drift=0.001))
-    assert scan.channel(rising).iloc[-1] == 1.0 and scan.ema_cross(rising).iloc[-1] == 1.0
-    assert (scan.band_fade(rising) <= 0).all()                             # contre une hausse continue : jamais acheteur
+    assert rules.channel(rising).iloc[-1] == 1.0 and rules.ema_cross(rising).iloc[-1] == 1.0
+    assert (rules.band_fade(rising) <= 0).all()                             # contre une hausse continue : jamais acheteur
 
 
 def test_scan_simulation_pays_the_quoted_spread_and_the_nights():
@@ -1823,7 +1735,7 @@ def test_explore_journal_started_with_fewer_columns_is_kept(tmp_path):
 
 def replay_markets():
     """Trois jours de cours à la minute : un indice calme qui saute le deuxième jour, une action qui rouvre 4 % plus haut."""
-    from fast import replay
+    from fast import lab
 
     index_rows, share_rows = [], []
     for d, day in enumerate(pd.date_range("2026-12-08", periods=3, freq="D", tz="UTC")):
@@ -1836,7 +1748,7 @@ def replay_markets():
             if 14 * 60 + 30 <= i < 21 * 60:
                 share_rows.append((stamp, (50.0 if d == 0 else 52.0) * (1 + 0.0001 * (i % 2)), 0.05))
     frame = lambda rows: pd.DataFrame(rows, columns=["ts", "close", "spread"]).set_index("ts")
-    return {"US100": replay.market(frame(index_rows), "INDICES"), "AAPL": replay.market(frame(share_rows), "SHARES")}
+    return {"US100": lab.market(frame(index_rows), "INDICES"), "AAPL": lab.market(frame(share_rows), "SHARES")}
 
 
 def test_replay_runs_the_explorer_minute_by_minute_on_history(tmp_path):
@@ -2346,7 +2258,6 @@ def test_review_report_has_the_promotion_section(tmp_path):
 # --- Zone de bruit : sorties plus larges (demande de Ben du 10 décembre) ---
 
 def test_noise_area_exit_defaults_to_the_rule_in_place_and_wider_exits_hold_longer():
-    from fast import ideas
     bars = half_hour_bars()
     base = rules.noise_area(bars)
     assert (rules.noise_area_exit(bars) == base).all()
@@ -2418,7 +2329,6 @@ def test_exit_table_and_group_cap(tmp_path):
     from fast import exits, explore
     cfg = explore.load_config()
     market = exit_market()
-    stamp = lambda minute: pd.Timestamp(minute * 60, unit="s", tz="UTC")
     trades = pd.DataFrame([exit_trade(), exit_trade("vente", "retour-5")])
     compared = exits.compare_exits(trades, {"US500": market}, cfg)
     assert list(compared["idee"]) == ["elan-5", "retour-5"] and set(exits.VARIANTS) <= set(compared.columns)

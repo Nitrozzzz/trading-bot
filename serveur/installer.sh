@@ -15,7 +15,7 @@
 #   JETON   jeton d'enregistrement donné par GitHub : dépôt > Settings > Actions > Runners >
 #           New self-hosted runner (c'est la valeur après --token). Il est valable une heure.
 #   NOMBRE  nombre de jobs qui peuvent tourner en même temps (6 par défaut : explorateur, bot complet,
-#           test de base, posts, plus deux pour les contrôles). Un runner n'exécute qu'un job à la fois.
+#           posts, plus trois pour les contrôles). Un runner n'exécute qu'un job à la fois.
 #
 # Ce que le script pose : les runners (un dossier chacun), et pour chacun son Python (3.12, le même que sur
 # les machines de GitHub) dans un environnement à lui, placé en tête du PATH des jobs. Les workflows n'ont

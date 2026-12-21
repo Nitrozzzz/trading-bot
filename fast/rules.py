@@ -7,6 +7,8 @@ une donnée postérieure à la bougie où elle décide.
 
 from __future__ import annotations
 
+from itertools import pairwise
+
 import numpy as np
 import pandas as pd
 
@@ -27,16 +29,14 @@ def noise_bounds(bars: pd.DataFrame, lookback: int = 14) -> pd.DataFrame:
     mesuré sur les `lookback` jours précédents, jamais sur le jour même.
     """
     days = _days(bars)
-    slots = pd.Series(bars.index.strftime("%H:%M"), index=bars.index)
+    slots = bars.index.hour * 60 + bars.index.minute
     day_open = bars["open"].groupby(days).transform("first")
     last_close = bars["close"].groupby(days).last()
     prev_close = days.map(last_close.shift(1)).fillna(day_open)
     move = (bars["close"] / day_open - 1).abs()
     table = pd.DataFrame({"day": days, "slot": slots, "move": move}).pivot(index="day", columns="slot", values="move")
     usual = table.rolling(lookback, min_periods=lookback).mean().shift(1)
-    sigma = pd.Series(
-        [usual.at[d, s] if s in usual.columns else np.nan for d, s in zip(days, slots)], index=bars.index
-    )
+    sigma = usual.to_numpy()[usual.index.get_indexer(days), usual.columns.get_indexer(slots)]
     return pd.DataFrame(
         {"upper": np.maximum(day_open, prev_close) * (1 + sigma), "lower": np.minimum(day_open, prev_close) * (1 - sigma)}
     )
@@ -90,62 +90,100 @@ def noise_area_exit(bars: pd.DataFrame, lookback: int = 14, confirm: int = 1, ma
     return _flat_on_last_bar(position, _days(bars)) if flat_overnight else position
 
 
-def first_to_last(bars: pd.DataFrame) -> pd.Series:
-    """Gao, Han, Li et Zhou (2018) : le sens de la première bougie du jour,
-    mesuré depuis la clôture de la veille, est repris sur la dernière bougie."""
-    days = _days(bars)
-    position = pd.Series(0.0, index=bars.index)
-    prev_close = None
-    for _, day in bars.groupby(days.values, sort=True):
-        if prev_close is not None and len(day) >= 3:
-            signal = np.sign(day["close"].iloc[0] / prev_close - 1)
-            position.loc[day.index[-2]] = float(signal)
-        prev_close = day["close"].iloc[-1]
-    return position
+def day_slices(index: pd.DatetimeIndex) -> list[tuple[int, int]]:
+    dates = index.date
+    cuts = [0, *(np.flatnonzero(dates[1:] != dates[:-1]) + 1), len(dates)]
+    return list(pairwise(cuts))
 
 
-def opening_range(bars: pd.DataFrame) -> pd.Series:
-    """Cassure de la première bougie du jour : un seul trade par jour, dans le
-    sens de la première sortie, coupé si le prix repasse de l'autre côté."""
-    days = _days(bars)
-    position = pd.Series(0.0, index=bars.index)
-    for _, day in bars.groupby(days.values, sort=True):
-        if len(day) < 3:
+def range_breakout(bars: pd.DataFrame, range_bars: int = 1, flat_last: bool = True) -> pd.Series:
+    """Cassure de la plage des `range_bars` premières bougies du jour : un seul
+    trade par jour, dans le sens de la première sortie, coupé si le prix repasse
+    de l'autre côté.
+    `flat_last=False` sert au bot en séance, qui coupe lui-même à la clôture."""
+    high, low, close = (bars[c].to_numpy() for c in ("high", "low", "close"))
+    out = np.zeros(len(bars))
+    for a, b in day_slices(bars.index):
+        end = b - 1 if flat_last else b
+        if end - a < range_bars + 1:
             continue
-        high, low = day["high"].iloc[0], day["low"].iloc[0]
+        top, bottom = high[a:a + range_bars].max(), low[a:a + range_bars].min()
         side, done = 0.0, False
-        for ts, close in day["close"].iloc[1:-1].items():
+        for i in range(a + range_bars, end):
             if side == 0.0 and not done:
-                side = 1.0 if close > high else -1.0 if close < low else 0.0
-            elif (side > 0 and close < low) or (side < 0 and close > high):
+                side = 1.0 if close[i] > top else -1.0 if close[i] < bottom else 0.0
+            elif (side > 0 and close[i] < bottom) or (side < 0 and close[i] > top):
                 side, done = 0.0, True
-            position.loc[ts] = side
-    return position
+            out[i] = side
+    return pd.Series(out, index=bars.index)
 
 
-def donchian(bars: pd.DataFrame, entry: int = 24, exit_: int = 12) -> pd.Series:
-    """Cassure de canal, acheteur seulement : entrée au-dessus du plus haut des
-    `entry` bougies précédentes, sortie sous le plus bas des `exit_` précédentes."""
-    top = bars["high"].rolling(entry).max().shift(1)
-    bottom = bars["low"].rolling(exit_).min().shift(1)
+def open_drive(bars: pd.DataFrame, flat_last: bool = True) -> pd.Series:
+    """Le sens pris depuis la clôture de la séance précédente jusqu'à la fin de la
+    première bougie est gardé toute la séance, à plat sur la dernière bougie.
+    `flat_last=False` sert au bot en séance, qui coupe lui-même à la clôture."""
     close = bars["close"].to_numpy()
-    top_v, bottom_v = top.to_numpy(), bottom.to_numpy()
+    out = np.zeros(len(bars))
+    previous = None
+    for a, b in day_slices(bars.index):
+        if previous is not None and (b - a >= 3 or not flat_last):
+            out[a:b - 1 if flat_last else b] = np.sign(close[a] / previous - 1)
+        previous = close[b - 1]
+    return pd.Series(out, index=bars.index)
+
+
+def channel(bars: pd.DataFrame, entry: int = 48, exit_: int = 24) -> pd.Series:
+    """Cassure de canal dans les deux sens : entrée au-delà de l'extrême des
+    `entry` bougies précédentes, sortie au-delà de l'extrême opposé des `exit_` précédentes."""
+    close = bars["close"].to_numpy()
+    top = bars["high"].rolling(entry).max().shift(1).to_numpy()
+    bottom = bars["low"].rolling(entry).min().shift(1).to_numpy()
+    leave_long = bars["low"].rolling(exit_).min().shift(1).to_numpy()
+    leave_short = bars["high"].rolling(exit_).max().shift(1).to_numpy()
     out = np.zeros(len(bars))
     held = 0.0
     for i in range(len(bars)):
-        if held == 0.0 and close[i] > top_v[i]:
-            held = 1.0
-        elif held == 1.0 and close[i] < bottom_v[i]:
+        if (held > 0 and close[i] < leave_long[i]) or (held < 0 and close[i] > leave_short[i]):
             held = 0.0
+        if held == 0.0:
+            held = 1.0 if close[i] > top[i] else -1.0 if close[i] < bottom[i] else 0.0
         out[i] = held
     return pd.Series(out, index=bars.index)
 
 
-def ema_trend(bars: pd.DataFrame, fast: int = 12, slow: int = 48) -> pd.Series:
-    """Acheteur quand la moyenne courte passe au-dessus de la longue, sinon hors marché."""
+def ema_cross(bars: pd.DataFrame, fast: int = 12, slow: int = 48) -> pd.Series:
+    """Acheteur quand la moyenne courte est au-dessus de la longue, vendeur sinon."""
     close = bars["close"]
-    quick = close.ewm(span=fast, adjust=False).mean()
-    base = close.ewm(span=slow, adjust=False).mean()
-    position = (quick > base).astype(float)
+    position = np.sign(close.ewm(span=fast, adjust=False).mean() - close.ewm(span=slow, adjust=False).mean())
     position.iloc[:slow] = 0.0
     return position
+
+
+def band_fade(bars: pd.DataFrame, window: int = 48, width: float = 2.0) -> pd.Series:
+    """Retour à la moyenne : contre le mouvement quand le cours sort de la bande à
+    `width` écarts-types autour de la moyenne de `window` bougies, sortie à la moyenne."""
+    close = bars["close"]
+    mean = close.rolling(window).mean()
+    deviation = close.rolling(window).std()
+    c, m = close.to_numpy(), mean.to_numpy()
+    hi, lo = (mean + width * deviation).to_numpy(), (mean - width * deviation).to_numpy()
+    out = np.zeros(len(bars))
+    held = 0.0
+    for i in range(len(bars)):
+        if (held > 0 and c[i] >= m[i]) or (held < 0 and c[i] <= m[i]):
+            held = 0.0
+        if held == 0.0:
+            held = 1.0 if c[i] < lo[i] else -1.0 if c[i] > hi[i] else 0.0
+        out[i] = held
+    return pd.Series(out, index=bars.index)
+
+
+def first_to_last(bars: pd.DataFrame) -> pd.Series:
+    """Gao, Han, Li et Zhou (2018) : le sens de la première bougie du jour,
+    mesuré depuis la clôture de la veille, est repris sur la dernière bougie."""
+    close = bars["close"].to_numpy()
+    out = np.zeros(len(bars))
+    for (_, previous), (a, b) in pairwise(day_slices(bars.index)):
+        if b - a >= 3:
+            out[b - 2] = np.sign(close[a] / close[previous - 1] - 1)
+    return pd.Series(out, index=bars.index)

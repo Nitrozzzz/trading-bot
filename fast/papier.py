@@ -10,13 +10,14 @@ banc : écart achat-vente et nuits.
 """
 from __future__ import annotations
 
-import os
 import tempfile
 from pathlib import Path
 
 import pandas as pd
 
-from . import explore, traders, universe
+from . import explore, lab, traders, universe
+from .capital import client_from_env
+from .files import publish
 from .techniques import CATALOGUE
 
 START = pd.Timestamp("2026-12-16", tz="UTC")   # première bougie suivie : une position ouverte avant ne compte pas
@@ -33,7 +34,7 @@ def positions(markets: dict[str, traders.Bars], start: pd.Timestamp = START) -> 
     rows = []
     for epic, book in traders.books_of(technique, markets, PARAMS).items():
         b = markets[epic]
-        parts = pd.DataFrame({"first": book["first"], "exit": book["exit"], "weight": book["weight"], "price": book["price_in"], "net": traders.net(book)})
+        parts = pd.DataFrame({"first": book["first"], "exit": book["exit"], "weight": book["weight"], "price": book["price_in"], "net": lab.net(book)})
         for first, g in parts.groupby("first"):
             last = int(g["exit"].iloc[0])
             if b.index[first] >= start:
@@ -64,18 +65,12 @@ def journal(markets: dict[str, traders.Bars], start: pd.Timestamp = START, stake
 
 
 def main() -> int:
-    client = universe._client(dict(os.environ))
-    if client is None:
-        print("Clé démo Capital.com absente des secrets")
-        return 1
+    client = client_from_env()
     with tempfile.TemporaryDirectory() as folder:   # les bougies ne sont pas gardées : seul le journal l'est
         if universe.fetch_daily(client, Path(folder), pd.Timestamp.now(tz="UTC").floor("h"), years=2, only=list(EPICS)):
             return 1
         markets = traders.load_daily(Path(folder))
-    text = journal(markets)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(text, encoding="utf-8")
-    print(text)
+    publish(OUT, journal(markets))
     return 0
 
 

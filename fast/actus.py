@@ -23,16 +23,19 @@ https://finnhub.io/docs/api/company-news
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import os
 import random
-import threading
 import time
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import requests
+
+from .capital import client_from_env, shared
+from .files import publish
 
 REST = "https://data.alpaca.markets/v1beta1/news"
 STREAM = "wss://stream.data.alpaca.markets/v1beta1/news"
@@ -91,34 +94,37 @@ def frame(articles: list[dict]) -> pd.DataFrame:
     return out
 
 
+def _connect(key: str, secret: str, wait: float):
+    """Ouvre le flux en direct, toutes dépêches. `wait` : secondes d'attente au plus par lecture."""
+    import websocket   # paquet websocket-client, absent de requirements.txt : seuls ces modes s'en servent
+
+    link = websocket.create_connection(STREAM, timeout=20)
+    link.recv()
+    link.send(json.dumps({"action": "auth", "key": key, "secret": secret}))
+    answer = json.loads(link.recv())
+    if not any(item.get("msg") == "authenticated" for item in answer):
+        link.close()
+        raise NewsError(f"flux en direct refusé : {str(answer)[:160]}")
+    link.send(json.dumps({"action": "subscribe", "news": ["*"]}))
+    link.recv()
+    link.settimeout(wait)
+    return link
+
+
 def stream_check(key: str, secret: str, listen_seconds: float = 45.0) -> str:
     """Le flux en direct accepte-t-il ces clés ? Rend une phrase. Rien n'est gardé de ce qui est reçu."""
     try:
-        import websocket   # paquet websocket-client, installé seulement pour ce contrôle
-    except ImportError:
-        return "flux en direct non testé (paquet websocket-client absent)"
-    try:
-        link = websocket.create_connection(STREAM, timeout=20)
-        hello = link.recv()
-        link.send(json.dumps({"action": "auth", "key": key, "secret": secret}))
-        answer = json.loads(link.recv())
-        if not any(item.get("msg") == "authenticated" for item in answer):
-            link.close()
-            return f"flux en direct refusé : {str(answer)[:160]}"
-        link.send(json.dumps({"action": "subscribe", "news": ["*"]}))
-        subscribed = json.loads(link.recv())
-        got, until = 0, time.monotonic() + listen_seconds
-        link.settimeout(5)
-        while time.monotonic() < until:
-            try:
-                got += sum(item.get("T") == "n" for item in json.loads(link.recv()))
-            except Exception:
-                continue
-        link.close()
-        return (f"flux en direct accepté (accueil {str(hello)[:60]}, abonnement {str(subscribed)[:80]}), "
-                f"{got} dépêches reçues en {listen_seconds:.0f} secondes")
+        link = _connect(key, secret, 5)
     except Exception as exc:
-        return f"flux en direct illisible : {type(exc).__name__} {str(exc)[:160]}"
+        return f"flux en direct non lu : {type(exc).__name__} {str(exc)[:200]}"
+    got, until = 0, time.monotonic() + listen_seconds
+    while time.monotonic() < until:
+        try:
+            got += sum(item.get("T") == "n" for item in json.loads(link.recv()))
+        except Exception:
+            continue
+    link.close()
+    return f"flux en direct accepté, {got} dépêches reçues en {listen_seconds:.0f} secondes"
 
 
 def check(client: AlpacaNews, now: pd.Timestamp, key: str = "", secret: str = "", say=print) -> int:
@@ -148,7 +154,7 @@ def check(client: AlpacaNews, now: pd.Timestamp, key: str = "", secret: str = ""
         except NewsError as exc:
             say(f"Lecture {label} : refusée ({exc})")
     if len(week):
-        hosts = pd.Series([(item.get("url") or "").split("/")[2] if "//" in (item.get("url") or "") else "sans lien" for item in week])
+        hosts = pd.Series([_host(item.get("url")) or "sans lien" for item in week])
         say("Sites des liens : " + ", ".join(f"{host} {count}" for host, count in hosts.value_counts().head(6).items()))
         per_stock = pd.Series([len(item.get("symbols") or []) for item in week])
         say(f"Actions par dépêche : {per_stock.median():.0f} au milieu, {int((per_stock == 1).mean() * 100)} % n'en citent qu'une")
@@ -249,11 +255,13 @@ def latency_summary(table: pd.DataFrame) -> dict:
     table["publie"] = pd.to_datetime(table["publie_utc"], utc=True, errors="coerce")
     table["retard"] = (table["recu"] - table["publie"]).dt.total_seconds()
     timed = table[table["retard"].notna() & (table["retard"] > -120)]   # sans plafond : le 14/12/2026 il cachait 46 des 61 dépêches Benzinga de Finnhub
-    delays = [{"flux": feed, "source": source, "depeches": int(len(group)), "median_s": float(group["retard"].median()),
-               "p90_s": float(group["retard"].quantile(0.9)), "sous_une_minute": float((group["retard"] < 60).mean())}
-              for (feed, source), group in timed.groupby(["flux", "source"]) if len(group) >= 5]
-    by_feed = [{"flux": feed, "depeches": int(len(group)), "median_s": float(group["retard"].median()), "p90_s": float(group["retard"].quantile(0.9)),
-                "sous_une_minute": float((group["retard"] < 60).mean())} for feed, group in timed.groupby("flux")]
+
+    def delay(group: pd.DataFrame) -> dict:
+        late = group["retard"]
+        return {"depeches": int(len(late)), "median_s": float(late.median()), "p90_s": float(late.quantile(0.9)), "sous_une_minute": float((late < 60).mean())}
+
+    delays = [{"flux": feed, "source": source, **delay(group)} for (feed, source), group in timed.groupby(["flux", "source"]) if len(group) >= 5]
+    by_feed = [{"flux": feed, **delay(group)} for feed, group in timed.groupby("flux")]
     events = []
     rows = [(row.recu, symbol, row.flux) for row in table.itertuples() for symbol in str(row.actions).split() if symbol in WATCH]
     last: dict[str, pd.Timestamp] = {}
@@ -311,22 +319,7 @@ def listen(key: str, secret: str, token: str, hours: float, out: Path = LATENCY_
            connect=None, http=None, clock=lambda: pd.Timestamp.now(tz="UTC"), sleep=time.sleep) -> int:
     """Écoute les deux flux pendant `hours` heures et note l'heure d'arrivée de chaque dépêche (jamais son texte).
     Le fichier est écrit au fil de l'eau : une coupure ne perd rien. Le flux Alpaca est repris s'il tombe."""
-    import csv
-
-    if connect is None:
-        import websocket   # paquet websocket-client
-
-        def connect():
-            link = websocket.create_connection(STREAM, timeout=20)
-            link.recv()
-            link.send(json.dumps({"action": "auth", "key": key, "secret": secret}))
-            if not any(item.get("msg") == "authenticated" for item in json.loads(link.recv())):
-                raise NewsError("flux en direct refusé")
-            link.send(json.dumps({"action": "subscribe", "news": ["*"]}))
-            link.recv()
-            link.settimeout(2)
-            return link
-
+    connect = connect or (lambda: _connect(key, secret, 2))
     http = http or requests.Session()
     started = clock()
     until = started + pd.Timedelta(hours=hours)
@@ -378,10 +371,7 @@ def listen(key: str, secret: str, token: str, hours: float, out: Path = LATENCY_
             link.close()
         except Exception:
             pass
-    table = pd.read_csv(path)
-    text = latency_markdown(latency_summary(table), started, clock(), counts)
-    report.write_text(text, encoding="utf-8")
-    say(text)
+    publish(report, latency_markdown(latency_summary(pd.read_csv(path)), started, clock(), counts))
     return 0
 
 
@@ -409,37 +399,23 @@ def session_news(articles: list[dict], shares: set[str]) -> pd.DataFrame:
     return table[keep].assign(recu=table["publie"] + ARRIVAL, jour=local.dt.strftime("%Y-%m-%d")).reset_index(drop=True)
 
 
-def session_bars(clients: list, pairs: list[tuple[str, str]], budget_minutes: float, pause: float = 0.25, say=print) -> tuple[dict, int]:
+def session_bars(clients: list, pairs: list[tuple[str, str]], budget_minutes: float, pause: float = 0.25) -> tuple[dict, int]:
     """Cours à la minute de chaque couple (action, jour), de 9 h à 16 h 05 à New York : une lecture par couple, chaque
     client prenant sa part en même temps que les autres (deux clients restent loin des dix lectures par seconde admises).
     Passé le temps imparti, plus aucun couple n'est commencé. Rend les cours par action et le nombre de couples laissés."""
-    todo, lock, began, found = list(pairs), threading.Lock(), time.monotonic(), {}
+    found: dict[str, list] = {}
 
-    def work(client) -> None:
-        while True:
-            with lock:
-                if not todo or time.monotonic() - began > budget_minutes * 60:
-                    return
-                epic, day = todo.pop()
-            start = pd.Timestamp(f"{day} 09:00", tz=NEW_YORK).tz_convert("UTC")
-            try:
-                bars = client.candles(epic, "MINUTE", start, start + pd.Timedelta(minutes=425))
-            except Exception as exc:   # une action en panne ne fait pas perdre les autres
-                say(f"{epic} {day} : {type(exc).__name__}")
-                bars = []
-            if len(bars):
-                with lock:
-                    found.setdefault(epic, []).append(bars[["close", "spread"]])
-            time.sleep(pause)
+    def work(client, pair) -> None:
+        epic, day = pair
+        start = pd.Timestamp(f"{day} 09:00", tz=NEW_YORK).tz_convert("UTC")
+        bars = client.candles(epic, "MINUTE", start, start + pd.Timedelta(minutes=425))
+        if len(bars):
+            found.setdefault(epic, []).append(bars[["close", "spread"]])
+        time.sleep(pause)
 
-    threads = [threading.Thread(target=work, args=(client,)) for client in clients]
-    for thread in threads:
-        thread.start()
-        time.sleep(2 if len(threads) > 1 else 0)   # une connexion par seconde et par clé au plus
-    for thread in threads:
-        thread.join()
+    left = shared(clients, pairs, work, budget_minutes)
     merged = {epic: pd.concat(parts).sort_index() for epic, parts in found.items()}
-    return {epic: frame[~frame.index.duplicated()] for epic, frame in merged.items()}, len(todo)
+    return {epic: frame[~frame.index.duplicated()] for epic, frame in merged.items()}, len(left)
 
 
 def reactions(table: pd.DataFrame, bars: dict[str, pd.DataFrame], rng) -> pd.DataFrame:
@@ -581,7 +557,7 @@ def study(news: AlpacaNews, clients: list, now: pd.Timestamp, days: float, budge
     if not pairs:
         return 1
     random.Random(7).shuffle(pairs)   # un téléchargement coupé par le temps imparti reste un échantillon tiré au hasard
-    bars, left = session_bars(clients, pairs, budget_minutes, say=say)
+    bars, left = session_bars(clients, pairs, budget_minutes)
     moves = reactions(table, bars, np.random.default_rng(7))
     say(f"Cours lus pour {len(bars)} actions, {left} couples laissés, {int((moves['sorte'] == 'depeche').sum())} événements mesurés")
     if moves.empty:
@@ -589,9 +565,7 @@ def study(news: AlpacaNews, clients: list, now: pd.Timestamp, days: float, budge
     out.mkdir(parents=True, exist_ok=True)
     moves.to_csv(out / f"cours-{now:%Y-%m-%d}.csv.gz", index=False, float_format="%.6g")
     counts = {"lues": len(articles), "evenements": len(table), "couples": len(pairs), "laisses": left}
-    text = study_markdown(study_summary(moves), counts, history_check(news, out))
-    report.write_text(text, encoding="utf-8")
-    say(text)
+    publish(report, study_markdown(study_summary(moves), counts, history_check(news, out)))
     return 0
 
 
@@ -602,31 +576,19 @@ def main() -> int:
     parser.add_argument("--days", type=float, default=150, help="mode etude : profondeur de l'historique des dépêches, en jours")
     parser.add_argument("--budget", type=float, default=200, help="mode etude : minutes de téléchargement des cours au plus")
     args = parser.parse_args()
-    key, secret = os.environ.get("ALPACA_API_KEY_ID"), os.environ.get("ALPACA_API_SECRET_KEY")
-    if args.mode == "check" and (not key or not secret):
-        print("Clés Alpaca absentes des secrets (ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY)")
-        return 1
+    key, secret, token = ((os.environ.get(k) or "").strip() for k in ("ALPACA_API_KEY_ID", "ALPACA_API_SECRET_KEY", "FINNHUB_API_KEY"))
     now = pd.Timestamp.now(tz="UTC").floor("s")
-    if args.mode == "etude":
-        from .capital import CapitalClient
-
-        broker = [os.environ.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")]
-        if not key or not secret or not all(broker):
-            print("Clés Alpaca ou clé démo Capital.com absentes des secrets")
-            return 1
-        return study(AlpacaNews(key.strip(), secret.strip()), [CapitalClient(*broker, account=None) for _ in range(2)], now, args.days, args.budget)
-    if args.mode == "retard":
-        if not key or not secret:
-            print("Clés Alpaca absentes des secrets (ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY)")
-            return 1
-        return listen(key.strip(), secret.strip(), (os.environ.get("FINNHUB_API_KEY") or "").strip(), args.hours)
     if args.mode == "finnhub":
-        token = (os.environ.get("FINNHUB_API_KEY") or "").strip()
         if not token:
-            print("Clé Finnhub absente des secrets (FINNHUB_API_KEY)")
-            return 1
+            raise SystemExit("Clé Finnhub absente des secrets (FINNHUB_API_KEY)")
         return finnhub_check(token, now)
-    return check(AlpacaNews(key.strip(), secret.strip()), now, key.strip(), secret.strip())
+    if not key or not secret:
+        raise SystemExit("Clés Alpaca absentes des secrets (ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY)")
+    if args.mode == "retard":
+        return listen(key, secret, token, args.hours)
+    if args.mode == "etude":
+        return study(AlpacaNews(key, secret), [client_from_env(account=None) for _ in range(2)], now, args.days, args.budget)
+    return check(AlpacaNews(key, secret), now, key, secret)
 
 
 if __name__ == "__main__":

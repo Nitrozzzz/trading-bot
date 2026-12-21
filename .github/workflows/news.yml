@@ -23,70 +23,30 @@ concurrency:
 
 jobs:
   matin:
-    runs-on: ubuntu-latest
+    runs-on: &machine ${{ vars.BOTS_RUNNER || 'ubuntu-latest' }}   # serveur/LISEZ-MOI.md
     timeout-minutes: 350
-    steps:
+    env:
+      UNTIL: "12:45"
+    steps: &relais
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt
+          ref: ${{ github.ref_name }}   # la branche telle que le job d'avant l'a laissée
+      - uses: ./.github/actions/python
       - name: Suivi des posts
         env:
           CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
           MODE: ${{ inputs.mode || 'session' }}
-        run: |
-          if [ "$MODE" = "session" ]; then
-            python -u -m fast.news --mode session --until 12:45
-          else
-            python -u -m fast.news --mode "$MODE"
-          fi
-      - name: Enregistrer l'état
+        run: python -u -m fast.news --mode "$MODE" ${UNTIL:+--until "$UNTIL"}
+      - name: Enregistrer l'état   # il sert au passage suivant : position ouverte, heure de sortie
         if: always()
         run: |
-          git config user.name "trading-bot"
-          git config user.email "trading-bot@users.noreply.github.com"
-          if [ -d fast/state/v2/posts ]; then git add fast/state/v2/posts; fi
-          git diff --cached --quiet || git commit -m "Posts : journal du $(date -u +%F)"
-          # L'état sert au passage suivant (position ouverte, heure de sortie) : on insiste si un autre job pousse en même temps.
-          for attempt in 1 2 3 4 5; do
-            if git pull --rebase && git push; then break; fi
-            sleep $((attempt * 7))
-          done
-          test -z "$(git log origin/main..HEAD --oneline)"
+          bash .github/enregistrer.sh "Posts : journal" fast/state/v2/posts
 
   apres-midi:
     needs: matin
     if: ${{ !cancelled() && inputs.mode == 'session' }}   # reprend même si le premier job a échoué, pas si la séance est annulée
-    runs-on: ubuntu-latest
+    runs-on: *machine
     timeout-minutes: 350
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: main
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt
-      - name: Suivi des posts
-        env:
-          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
-          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
-          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
-        run: python -u -m fast.news --mode session
-      - name: Enregistrer l'état
-        if: always()
-        run: |
-          git config user.name "trading-bot"
-          git config user.email "trading-bot@users.noreply.github.com"
-          if [ -d fast/state/v2/posts ]; then git add fast/state/v2/posts; fi
-          git diff --cached --quiet || git commit -m "Posts : journal du $(date -u +%F)"
-          for attempt in 1 2 3 4 5; do
-            if git pull --rebase && git push; then break; fi
-            sleep $((attempt * 7))
-          done
-          test -z "$(git log origin/main..HEAD --oneline)"
+    steps: *relais

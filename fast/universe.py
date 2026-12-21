@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +22,8 @@ import pandas as pd
 
 from . import rules
 from .backtest import max_drawdown, num, pct, simulate, trades
+from .capital import client_from_env
+from .files import publish, read_bars, save_bars, write_json
 
 DATA_DIR = Path(__file__).resolve().parent / "data" / "univers"
 OUT = Path(__file__).resolve().parent / "RESULTATS-univers.md"
@@ -55,14 +56,16 @@ UNIVERSE = [  # (epic, nom, classe, fuseau, première bougie, dernière bougie)
     ("SMCI", "Super Micro Computer", "Actions", NY, "09:30", "15:30"),
     ("SHOP", "Shopify", "Actions", NY, "09:30", "15:30"),
 ]
+INDICES, SHARES = (tuple(row[0] for row in UNIVERSE if row[2] == kind) for kind in ("Indices", "Actions"))
+US = INDICES[:4]
 BY_EPIC = {row[0]: row for row in UNIVERSE}
+KINDS = {"Indices": "INDICES", "Devises": "CURRENCIES", "Matières premières": "COMMODITIES", "Crypto": "CRYPTOCURRENCIES", "Actions": "SHARES"}
+CLASSES = tuple(KINDS.values())
 
 
-def _client(env: dict):
-    from .capital import CapitalClient
-
-    keys = [env.get(k) for k in ("CAPITAL_API_KEY", "CAPITAL_IDENTIFIER", "CAPITAL_API_PASSWORD")]
-    return CapitalClient(*keys) if all(keys) else None
+def minutes(clock: str) -> int:
+    """« 09:30 » en minutes depuis minuit."""
+    return int(clock[:2]) * 60 + int(clock[3:])
 
 
 def discover(client, out: Path) -> dict:
@@ -95,8 +98,7 @@ def discover(client, out: Path) -> dict:
         }
         found[epic] = row
         print(f"{epic}: {json.dumps(row, ensure_ascii=False)}")
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "marches.json").write_text(json.dumps(found, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    write_json(out / "marches.json", found)
     return found
 
 
@@ -107,59 +109,20 @@ def session_only(frame: pd.DataFrame, zone: str, first: str, last: str) -> pd.Da
 
 
 def fetch(client, out: Path, now: pd.Timestamp, days: int = 1100, only: list[str] | None = None) -> int:
-    out.mkdir(parents=True, exist_ok=True)
-    failures = 0
-    for epic, name, _, zone, first, last in UNIVERSE:
-        if only and epic not in only:
-            continue
-        try:
-            frame = client.candles(epic, "MINUTE_30", now - pd.Timedelta(days=days), now)
-        except Exception as exc:
-            print(f"{epic}: échec ({exc})")
-            failures += 1
-            continue
-        client.misses = {}
-        if frame.empty:
-            print(f"{epic}: aucune donnée")
-            failures += 1
-            continue
-        kept = session_only(frame, zone, first, last)
-        kept.to_csv(out / f"{epic}.csv", float_format="%.7g")
-        spread = (kept["spread"] / kept["close"]).median() * 100
-        print(f"{epic}: {len(kept)} bougies de séance sur {len(frame)}, du {kept.index[0]} au {kept.index[-1]}, spread médian {spread:.4f} %")
-    return failures
+    """Bougies de 30 minutes de la séance de chaque marché. Rend le nombre d'échecs."""
+    return sum(save_bars(out / f"{epic}.csv", lambda: session_only(client.candles(epic, "MINUTE_30", now - pd.Timedelta(days=days), now), zone, first, last))
+               for epic, _, _, zone, first, last in UNIVERSE if not only or epic in only)
 
 
 def fetch_daily(client, out: Path, now: pd.Timestamp, years: int = 12, only: list[str] | None = None) -> int:
-    """Bougies journalières de chaque marché, aussi loin que l'API remonte, dans jour/."""
-    target = out / "jour"
-    target.mkdir(parents=True, exist_ok=True)
-    failures = 0
-    for epic, *_ in UNIVERSE:
-        if only and epic not in only:
-            continue
-        try:
-            frame = client.candles(epic, "DAY", now - pd.Timedelta(days=365 * years), now)
-        except Exception as exc:
-            print(f"{epic}: échec ({exc})")
-            failures += 1
-            continue
-        client.misses = {}
-        if frame.empty:
-            print(f"{epic}: aucune donnée journalière")
-            failures += 1
-            continue
-        frame.to_csv(target / f"{epic}.csv", float_format="%.7g")
-        spread = (frame["spread"] / frame["close"]).median() * 100
-        print(f"{epic}: {len(frame)} jours, du {frame.index[0]:%Y-%m-%d} au {frame.index[-1]:%Y-%m-%d}, spread médian en clôture {spread:.4f} %")
-    return failures
+    """Bougies journalières de chaque marché, aussi loin que l'API remonte, dans jour/. Rend le nombre d'échecs."""
+    return sum(save_bars(out / "jour" / f"{epic}.csv", lambda: client.candles(epic, "DAY", now - pd.Timedelta(days=365 * years), now))
+               for epic, *_ in UNIVERSE if not only or epic in only)
 
 
 def load(epic: str, data_dir: Path = DATA_DIR) -> pd.DataFrame:
-    frame = pd.read_csv(data_dir / f"{epic}.csv", index_col=0)
-    frame.index = pd.to_datetime(frame.index, utc=True)
     _, _, _, zone, first, last = BY_EPIC[epic]
-    return frame.tz_convert(zone).between_time(first, last)
+    return read_bars(data_dir / f"{epic}.csv").tz_convert(zone).between_time(first, last)
 
 
 def evaluate(bars: pd.DataFrame, lookback: int = 14) -> dict:
@@ -278,15 +241,9 @@ def main() -> int:
     args = parser.parse_args()
     data_dir = Path(args.data)
     if args.mode == "backtest":
-        results = run(data_dir)
-        text = to_markdown(results)
-        OUT.write_text(text, encoding="utf-8")
-        print(text)
+        publish(OUT, to_markdown(run(data_dir)))
         return 0
-    client = _client(dict(os.environ))
-    if client is None:
-        print("Clé démo Capital.com absente des secrets")
-        return 1
+    client = client_from_env()
     if args.mode == "markets":
         discover(client, data_dir)
         return 0
