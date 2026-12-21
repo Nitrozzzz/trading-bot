@@ -54,9 +54,9 @@ class Trading212Broker:
 
     # --- HTTP -----------------------------------------------------------------
 
-    def _request(self, method: str, path: str, body: dict | None = None, retry: bool = True):
+    def _request(self, method: str, path: str, body: dict | None = None):
         url = self.base_url + path
-        attempts = 3 if (retry and method == "GET") else 1
+        attempts = 3 if method == "GET" else 1   # un ordre n'est jamais relancé
         for attempt in range(attempts):
             resp = self.session.request(method, url, json=body, timeout=30)
             if resp.status_code == 429 and attempt < attempts - 1:
@@ -74,16 +74,16 @@ class Trading212Broker:
     # --- Instruments ----------------------------------------------------------
 
     def instruments(self) -> list[dict]:
+        wanted = sorted({a["isin"] for a in self.assets})
         if self.cache_path and self.cache_path.exists():
             cached = json.loads(self.cache_path.read_text(encoding="utf-8"))
             age_days = (time.time() - cached.get("fetched_at", 0)) / 86400
-            if cached.get("mode") == self.mode and age_days < INSTRUMENT_CACHE_DAYS:
+            if cached.get("mode") == self.mode and cached.get("isins") == wanted and age_days < INSTRUMENT_CACHE_DAYS:
                 return cached["instruments"]
-        wanted = {a["isin"] for a in self.assets}
         data = [i for i in self._get("/equity/metadata/instruments") if i.get("isin") in wanted]
         if self.cache_path:
             self.cache_path.parent.mkdir(parents=True, exist_ok=True)
-            payload = {"fetched_at": time.time(), "mode": self.mode, "instruments": data}
+            payload = {"fetched_at": time.time(), "mode": self.mode, "isins": wanted, "instruments": data}
             self.cache_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         return data
 
@@ -169,7 +169,6 @@ class Trading212Broker:
                     "POST",
                     "/equity/orders/market",
                     {"ticker": ticker, "quantity": sign * qty, "extendedHours": False},
-                    retry=False,
                 )
             except requests.RequestException as exc:
                 # Réponse perdue : l'ordre est peut-être passé. On ne relance pas.

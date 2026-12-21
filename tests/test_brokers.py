@@ -191,6 +191,14 @@ def test_t212_resolves_the_euro_line_matching_the_expected_symbol():
     assert resolve_tickers(T212_ASSETS, INSTRUMENTS) == {"WORLD": "EUNLd_EQ", "GOLD": "4GLDd_EQ"}
 
 
+def test_t212_reads_the_instruments_again_when_an_etf_is_added(tmp_path):
+    routes = {("GET", "/equity/metadata/instruments"): [FakeResponse(payload=INSTRUMENTS)]}
+    for assets, calls in ((T212_ASSETS[:1], 1), (T212_ASSETS, 1), (T212_ASSETS, 0)):
+        session = FakeSession(routes)
+        broker = Trading212Broker("k", "s", "demo", assets, tmp_path / "i.json", session=session)
+        assert set(broker.tickers()) == {a["id"] for a in assets} and len(session.calls) == calls
+
+
 def test_t212_ticker_override_wins():
     assets = [dict(T212_ASSETS[0], t212_ticker="IWDAa_EQ")]
     assert resolve_tickers(assets, INSTRUMENTS) == {"WORLD": "IWDAa_EQ"}

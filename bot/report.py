@@ -44,10 +44,11 @@ def write_report(
     if state.get("halted"):
         lines += [f"Le bot est à l'arrêt : {state.get('halt_reason')}", ""]
 
-    lines += ["| | |", "| --- | --- |", f"| Valeur totale | {_eur(total)} |"]
-    if initial > 0:
+    whole = len(snapshot) == len(cfg["sleeves"])   # une poche manque : sa valeur manque aussi, comparer ferait croire à une perte
+    lines += ["| | |", "| --- | --- |", f"| Valeur {'totale' if whole else 'des comptes lus'} | {_eur(total)} |"]
+    if whole and initial > 0:
         lines.append(f"| Depuis le départ ({state.get('started')}) | {_pct(total / initial - 1)} |")
-    if peak > 0:
+    if whole and peak > 0:
         lines.append(f"| Écart au plus haut | {_pct(total / peak - 1)} |")
     stake = state.get("stake") or 0.0
     if stake > 0:

@@ -82,13 +82,11 @@ def target_weights(
             signals[aid] = sig
 
     weights = {aid: 0.0 for aid in asset_ids}
-    variant = sleeve.get("variant") or strat.get("variant")
+    variant = sleeve["variant"]
     if variant == "hold":
         for aid, share in (sleeve.get("hold") or {}).items():
             if aid in prices.columns and prices[aid].notna().any():
                 weights[aid] = float(share)
-    elif not signals:
-        return weights, signals
     elif variant == "trend_all":
         inv_vol = {aid: 1.0 / sig["vol"] for aid, sig in signals.items()}
         total_inv = sum(inv_vol.values())

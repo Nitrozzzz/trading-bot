@@ -6,7 +6,7 @@ Usage : python -m fast.news --mode check|session|flatten [--until HH:MM]
   session  suit la séance du jour (heures de New York), jusqu'à --until
   flatten  ferme la position du bot
 
-La règle est celle de l'étude (fast/events.py, fast/RESULTATS-evenements.md).
+La règle est celle de l'étude (fast/RESULTATS-evenements.md).
 Quand un post paraît, le bot regarde de combien le marché a bougé depuis la
 minute qui précède le post. Si ce mouvement dépasse le seuil, il entre dans le
 même sens, à la deuxième minute après le post, et sort une heure plus tard.
@@ -22,9 +22,13 @@ Compte démo uniquement, sans levier, à plat à la clôture.
 from __future__ import annotations
 
 import argparse
+import html
+import re
 import time
 from datetime import datetime, time as clock_time, timedelta
+from email.utils import parsedate_to_datetime
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pandas as pd
 import requests
@@ -32,7 +36,6 @@ import yaml
 
 from . import demo
 from .capital import CapitalError, client_from_env
-from .events import AGENT, conditions, feed_posts
 from .files import append_row, read_json, write_json
 
 NY = demo.NY
@@ -41,6 +44,8 @@ STATE_DIR = demo.ROOT / "state" / "v2" / "posts"
 POST_FIELDS = ["post_utc", "vu_utc", "retard_s", "id", "avant", "cours", "reaction_pct", "ecart_pct", "decision", "texte"]
 KEEP_SEEN = 400
 EARLY_MINUTES = 90   # un passage ne démarre pas plus tôt que cela avant l'ouverture
+AGENT = {"User-Agent": "trading-bot-research"}
+PLACEHOLDER = re.compile(r"^(\w+ )?post from [a-z]+ \d{1,2}, \d{4}$", re.IGNORECASE)
 
 
 def load_config(path: Path = CONFIG) -> dict:
@@ -49,6 +54,40 @@ def load_config(path: Path = CONFIG) -> dict:
         # Le compte compense deux ordres opposés sur un même marché : chaque bot garde le sien.
         raise CapitalError(f"{cfg['epic']} est déjà le marché d'un autre bot")
     return cfg
+
+
+def plain(markup: str | None) -> str:
+    """Texte d'un contenu HTML, espaces resserrés."""
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", markup or ""))).strip()
+
+
+def feed_posts(content: bytes) -> list[dict]:
+    """Posts du flux RSS, du plus ancien au plus récent : identifiant, heure (UTC), texte."""
+    posts = []
+    for item in ElementTree.fromstring(content).iter("item"):
+        # Le texte en dernier : il peut citer le lien d'un autre post de Trump.
+        raw = "".join(ElementTree.tostring(part, encoding="unicode") for part in sorted(item, key=lambda e: e.tag in ("title", "description")))
+        match = re.search(r"truthsocial\.com/@realDonaldTrump/(?:posts/)?(\d+)", raw)
+        key = match.group(1) if match else (item.findtext("guid") or item.findtext("link") or "").strip()
+        when = item.findtext("pubDate")
+        if not key or not when:
+            continue
+        # Le texte du post est dans la description. Pour un post sans texte (image, vidéo), la source met
+        # une étiquette à la place (« Image post from December 8, 2026 ») : l'étude n'a pas compté ces posts.
+        text = field_text(item, "description") or field_text(item, "title")
+        posts.append({"id": key, "time": pd.Timestamp(parsedate_to_datetime(when)).tz_convert("UTC"),
+                      "text": "" if PLACEHOLDER.match(text) else text})
+    return sorted(posts, key=lambda p: p["time"])
+
+
+def field_text(item, name: str) -> str:
+    return plain(html.unescape(item.findtext(name) or ""))   # le flux RSS échappe le HTML du post
+
+
+def conditions(response) -> dict:
+    """En-têtes de la lecture suivante : une source inchangée ne renvoie alors rien (HTTP 304)."""
+    return {ask: response.headers[given] for given, ask in (("ETag", "If-None-Match"), ("Last-Modified", "If-Modified-Since"))
+            if given in response.headers}
 
 
 def read_feed(cfg: dict, cache: dict, get=requests.get) -> list[dict]:

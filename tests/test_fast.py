@@ -815,154 +815,9 @@ def test_engine_stops_at_the_until_time(tmp_path):
     assert current["now"].astimezone(paris).strftime("%H:%M") < "13:30"
 
 
-def test_events_posts_are_cleaned_and_bursts_count_once():
-    from fast import events
-
-    raw = [
-        {"id": "1", "created_at": "2025-03-03T14:00:10.000Z", "content": "<p>Tariffs on China start tomorrow &amp; will be BIG!</p>"},
-        {"id": "2", "created_at": "2025-03-03T14:06:00.000Z", "content": "<p>More to come on trade, stay tuned everyone.</p>"},
-        {"id": "3", "created_at": "2025-03-03T15:30:00.000Z", "content": "<p>Oil prices are coming down very fast!</p>"},
-        {"id": "4", "created_at": "2025-03-03T16:00:00.000Z", "content": "<p>MAGA</p>"},  # trop court
-        {"id": "5", "created_at": "2024-12-01T16:00:00.000Z", "content": "<p>Avant la période étudiée, à écarter.</p>"},
-    ]
-    posts = events.load_posts(raw=raw)
-    assert list(posts["id"]) == ["1", "3"] and list(posts["posts"]) == [2, 1]
-    assert posts["text"].iloc[0] == "Tariffs on China start tomorrow & will be BIG!"
-    assert str(posts["time"].dt.tz) == "UTC"
-
-
-def test_events_measure_reads_before_reaction_and_after():
-    from fast import events
-
-    index = pd.date_range("2025-03-03 12:00", periods=240, freq="min", tz="UTC")
-    close = pd.Series(100.0, index=index)
-    post = pd.Timestamp("2025-03-03 14:00:20", tz="UTC")
-    close[index >= pd.Timestamp("2025-03-03 13:55", tz="UTC")] = 100.5      # ça bouge déjà cinq minutes avant
-    close[index >= pd.Timestamp("2025-03-03 14:00", tz="UTC")] = 101.5      # réaction dans la minute du post
-    close[index >= pd.Timestamp("2025-03-03 14:20", tz="UTC")] = 102.0      # suite dans l'heure
-    bars = pd.DataFrame({"close": close, "spread": 0.05})
-    out = events.measure(pd.Series([post, pd.Timestamp("2025-03-04 03:00", tz="UTC")]), bars)
-    first = out.iloc[0]
-    assert first["pre5"] == pytest.approx(100.5 / 100.0 - 1)
-    assert first["r1"] == pytest.approx(101.5 / 100.5 - 1)
-    assert first["c5"] == pytest.approx(0.0) and first["c30"] == pytest.approx(102.0 / 101.5 - 1)
-    assert first["spread"] == pytest.approx(0.05 / 101.5)
-    assert out.iloc[1].isna().all()  # marché sans cotation à cette heure-là
-
-
-def test_events_follow_pays_the_spread_and_needs_a_reaction():
-    from fast import events
-
-    frame = pd.DataFrame({"pre5": 0.001, "r1": [0.004, -0.004, 0.0001, 0.004, -0.004, 0.004],
-                          "c5": 0.0, "c15": 0.0, "c30": 0.0, "c60": [0.002, -0.002, 0.05, 0.002, -0.002, 0.002], "spread": 0.0005})
-    row = events.follow(frame, threshold=0.001)
-    assert row["n"] == 5  # le petit mouvement n'est pas une réaction
-    assert row["c60"] == pytest.approx(0.002) and row["net60"] == pytest.approx(0.0015)
-    assert row["net15"] == pytest.approx(-0.0005) and row["win60"] == 1.0
-    assert events.follow(frame, threshold=0.01) == {"n": 0}
-
-
-def test_events_follow_shows_the_result_without_its_best_entry():
-    from fast import events
-
-    frame = pd.DataFrame({"pre5": 0.0, "r1": 0.004, "c5": 0.0, "c15": 0.0, "c30": 0.0,
-                          "c60": [0.05, 0.0, 0.0, 0.0, 0.0, 0.0], "spread": 0.0})
-    row = events.follow(frame, threshold=0.001)
-    assert row["net60"] == pytest.approx(0.05 / 6) and row["sans_meilleure"] == pytest.approx(0.0)
-
-
-def test_events_minute_bars_retries_a_refused_login(monkeypatch):
-    from fast import capital, events
-
-    class Busy(CapitalSession):
-        def post(self, *args, **kwargs):
-            answer = super().post(*args, **kwargs)
-            return CapitalResponse(429) if self.logins < 5 else answer
-
-    server, waits = Busy(), []
-    monkeypatch.setattr(capital.requests, "Session", lambda: server)
-    monkeypatch.setattr(capital.time, "sleep", waits.append)
-    for name in capital.ENV_KEYS:
-        monkeypatch.setenv(name, "key")
-    bars = events.minute_bars("US500", pd.Timestamp("2025-03-04", tz="UTC"), pd.Timestamp("2025-03-04 12:00", tz="UTC"))
-    assert waits[:4] == list(events.LOGIN_WAITS) and len(bars) == 1
-
-
-def test_events_report_names_the_markets_it_could_not_measure():
-    from fast import events
-
-    posts = pd.DataFrame({"time": pd.to_datetime(["2025-03-04 15:00"], utc=True)})
-    text = events.to_markdown([], posts)
-    assert "Non mesuré" in text and "Pétrole WTI" in text
-
-
 class FakeFeed:
-    def __init__(self, status=200, content=b"", payload=None, headers=None):
-        self.status_code, self.content, self.payload, self.headers = status, content, payload, headers or {}
-
-    def json(self):
-        return self.payload
-
-
-def test_events_feed_items_reads_both_sources():
-    from fast import events
-
-    rss = b"""<?xml version="1.0"?><rss version="2.0"><channel>
-      <item><title>a</title><link>https://trumpstruth.org/statuses/1</link><guid>https://trumpstruth.org/statuses/1</guid>
-        <pubDate>Mon, 07 Dec 2026 15:00:10 +0000</pubDate><description>https://truthsocial.com/@realDonaldTrump/115</description></item>
-      <item><title>b</title><guid>g2</guid><pubDate>Mon, 07 Dec 2026 10:01:00 -0500</pubDate></item>
-    </channel></rss>"""
-    items = events.feed_items("trumpstruth_rss", FakeFeed(content=rss))
-    assert items == {"115": pd.Timestamp("2026-12-07 15:00:10", tz="UTC"), "g2": pd.Timestamp("2026-12-07 15:01:00", tz="UTC")}
-    payload = [{"id": 115, "created_at": "2026-12-07T15:00:00.000Z"}, {"id": None, "created_at": "x"}]
-    assert events.feed_items("cnn_json", FakeFeed(payload=payload)) == {"115": pd.Timestamp("2026-12-07 15:00:00", tz="UTC")}
-
-
-def test_events_latency_times_new_posts_and_skips_those_already_there():
-    from fast import events
-
-    clock = {"now": pd.Timestamp("2026-12-07 15:00:00", tz="UTC")}
-    calls = []
-
-    def post(key, when):
-        return {"id": key, "created_at": when}
-
-    def get(url, timeout, headers):
-        calls.append(headers)
-        minute = clock["now"].minute
-        if "If-None-Match" in headers and minute < 3:
-            return FakeFeed(status=304)
-        posts = [post("1", "2026-12-07T14:00:00Z")] + ([post("2", "2026-12-07T15:01:30Z")] if minute >= 3 else [])
-        return FakeFeed(payload=posts, content=b"x", headers={"ETag": "v1"})
-
-    def sleep(seconds):
-        clock["now"] += pd.Timedelta(seconds=30)
-
-    frame = events.latency(0.1, sources={"cnn_json": "u"}, get=get, sleep=sleep, now=lambda: clock["now"])
-    assert list(frame["id"]) == ["2"]                     # le post déjà là au départ ne compte pas
-    assert frame["delay_s"].iloc[0] == 90                 # publié à 15:01:30, vu à 15:03:00
-    assert calls[0] == events.AGENT and calls[1]["If-None-Match"] == "v1"
-    text = events.latency_markdown(frame, 0.1, pd.Timestamp("2026-12-07 15:00", tz="UTC"))
-    assert "| cnn_json | 1 | 1.5 min | 1.5 min | 1.5 min | 100 % | 100 % |" in text
-    empty = events.latency(0.01, sources={"cnn_json": "u"}, get=lambda *a, **k: FakeFeed(status=500), sleep=sleep, now=lambda: clock["now"])
-    assert empty.empty and "rien à mesurer" in events.latency_markdown(empty, 0.01, clock["now"])
-
-
-def test_events_latency_report_adds_up_every_listening(tmp_path, monkeypatch):
-    from fast import events
-
-    monkeypatch.setattr(events, "DATA", tmp_path)
-    monkeypatch.setattr(events, "OUT_LATENCY", tmp_path / "retard.md")
-    runs = iter([
-        pd.DataFrame({"source": ["rss"], "id": ["1"], "created_at": [pd.Timestamp("2026-12-08 12:00", tz="UTC")],
-                      "first_seen": [pd.Timestamp("2026-12-08 12:01", tz="UTC")], "delay_s": [60.0]}),
-        pd.DataFrame({"source": ["rss"], "id": ["2"], "created_at": [pd.Timestamp("2026-12-08 15:00", tz="UTC")],
-                      "first_seen": [pd.Timestamp("2026-12-08 15:04", tz="UTC")], "delay_s": [240.0]}),
-    ])
-    monkeypatch.setattr(events, "latency", lambda hours: next(runs))
-    events.run_latency(1.0)
-    events.run_latency(1.0)
-    assert "| rss | 2 | 1.0 min | 2.5 min | 4.0 min | 50 % | 100 % |" in (tmp_path / "retard.md").read_text(encoding="utf-8")
+    def __init__(self, status=200, content=b"", headers=None):
+        self.status_code, self.content, self.headers = status, content, headers or {}
 
 
 NEWS = {"epic": "US500", "feed": "u", "poll_seconds": 30, "burst_minutes": 15, "min_text": 20, "entry_after_seconds": 120,
@@ -1051,6 +906,9 @@ def test_news_feed_posts_are_read_cleaned_and_sorted():
         <pubDate>Tue, 08 Dec 2026 18:46:00 +0000</pubDate></item>
     </channel></rss>"""
     assert [p["text"] for p in news.feed_posts(labels)] == ["", "", "https://www.foxnews.com/politics/some-article"]  # un lien seul compte, comme dans l'étude
+    quoting = b"""<rss><channel><item><description>As I said: https://truthsocial.com/@realDonaldTrump/111 TARIFFS</description>
+      <pubDate>Mon, 07 Dec 2026 15:00:10 +0000</pubDate><link>https://truthsocial.com/@realDonaldTrump/222</link></item></channel></rss>"""
+    assert [p["id"] for p in news.feed_posts(quoting)] == ["222"]   # le post lui-même, pas celui qu'il cite
 
 
 def test_news_config_refuses_a_market_another_bot_holds(tmp_path):
