@@ -180,7 +180,7 @@ def compare(walked: pd.DataFrame, cfg: dict) -> list[dict]:
         part = walked[mask]
         rows.append({"regle": name, "trades": len(part), "net_pct": float(part["resultat_pct"].mean()), "brut_pct": float(part["brut_pct"].mean()),
                      "ecart_pct": float(part["ecart_pct"].mean()), "gagnants": float((part["resultat_pct"] > 0).mean()),
-                     "t": explore.t_stat(part.groupby("jour")["resultat_pct"].mean()),
+                     "t": explore.t_stat(part.groupby("jour")["resultat_pct"].mean()), "t_brut": explore.t_stat(part.groupby("jour")["brut_pct"].mean()),
                      "debut": float(part.loc[part["jour"] < middle, "resultat_pct"].mean()), "fin": float(part.loc[part["jour"] >= middle, "resultat_pct"].mean())})
     return rows
 
@@ -201,8 +201,9 @@ def report_lines(trades: pd.DataFrame, cfg: dict) -> list[str]:
     if table:
         lines += ["", "## Parcours : ce que les trades ont valu en route", "",
                   "« Jamais gagnant » : le trade n'a à aucun moment couvert son écart, l'entrée était mauvaise. « Gain rendu » : il a été "
-                  "gagnant puis a fini perdant, la sortie est en cause. Même au hasard une partie des trades rend son gain ; ce qui dit si "
-                  "l'entrée vaut quelque chose, c'est le rapport entre le meilleur et le pire moment : 1 au hasard, plus de 1 si elle voit juste.", "",
+                  "gagnant puis a fini perdant, la sortie est en cause. Même au hasard une partie des trades rend son gain, et le "
+                  "miroir d'une idée a le rapport inverse. Le rapport entre le meilleur et le pire moment dit de quel côté penchent les entrées : "
+                  "1 si elles ne disent rien. Il se lit avant frais et ne suffit pas : seul le net tranche.", "",
                   "| Idée | Trades | Perdants | dont jamais gagnants | dont gain rendu | Gardé par les gagnants | Meilleur moment | Pire moment | Rapport |",
                   "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
         lines += [f"| {r['idee']} | {r['trades']} | {r['perdants'] * 100:.0f} % | {r['jamais'] * 100:.0f} % | {r['rendu'] * 100:.0f} % | {r['garde'] * 100:.0f} % | "
@@ -212,10 +213,12 @@ def report_lines(trades: pd.DataFrame, cfg: dict) -> list[str]:
         return lines
     lines += ["", "## Adaptation : ce qu'apprendre des trades passés aurait donné", "",
               "Chaque jour est joué avec ce qu'on savait le matin même, d'après les seuls trades déjà clos. « Leçons » prévoit le gain de "
-              "chaque trade d'après son idée, sa classe et son contexte, et ne garde que ceux dont le gain prévu dépasse l'écart. Le t compte un essai par jour.", "",
-              "| Choix | Trades | Net moyen | Brut moyen | Écart moyen | Gagnants | t | 1re moitié | 2e moitié |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
-    lines += [f"| {POLICIES[r['regle']]} | {r['trades']} | " + (f"{fr(r['net_pct'])} % | {fr(r['brut_pct'])} % | {fr(r['ecart_pct'], 3, False)} % | {r['gagnants'] * 100:.0f} % | "
-              f"{fr(r['t'], 1)} | {fr(r['debut'])} % | {fr(r['fin'])} % |" if r["trades"] else "| | | | | | |") for r in compare(walked, cfg)]
+              "chaque trade d'après son idée, sa classe et son contexte, et ne garde que ceux dont le gain prévu dépasse l'écart. "
+              "Chaque idée ayant son miroir, choisir au hasard donne un brut nul : un brut nettement positif veut dire que les leçons devinent le sens, "
+              "un net qui remonte avec un brut nul qu'elles évitent seulement les marchés chers. Le t compte un essai par jour.", "",
+              "| Choix | Trades | Net moyen | t | Brut moyen | t du brut | Écart moyen | Gagnants | Net, 1re moitié | Net, 2e moitié |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    lines += [f"| {POLICIES[r['regle']]} | {r['trades']} | " + (f"{fr(r['net_pct'])} % | {fr(r['t'], 1)} | {fr(r['brut_pct'])} % | {fr(r['t_brut'], 1)} | {fr(r['ecart_pct'], 3, False)} % | "
+              f"{r['gagnants'] * 100:.0f} % | {fr(r['debut'])} % | {fr(r['fin'])} % |" if r["trades"] else "| | | | | | | |") for r in compare(walked, cfg)]
     if len(walked) >= 50:
         lines += ["", "Les mêmes trades rangés du pire au meilleur gain net prévu, en cinq parts égales. Si la prévision sait classer, le net réel monte de haut en bas.", "",
                   "| Net prévu | Net réel | Brut prévu | Brut réel | Écart moyen | Trades |", "|---:|---:|---:|---:|---:|---:|"]

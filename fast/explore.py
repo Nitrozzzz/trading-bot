@@ -41,9 +41,10 @@ aussi en ordres réels sur le compte démo de l'explorateur : une position par
 marché, dix au plus, avec stop garanti. La revue compare alors le résultat
 noté et le résultat servi.
 
-Ce n'est pas une règle prouvée, c'est un banc d'essai. Le bot n'apprend pas
-tout seul : il mesure, la revue classe, et les idées sont corrigées d'après
-ce classement.
+Ce n'est pas une règle prouvée, c'est un banc d'essai. À la fin de chaque
+passage, la revue apprend des trades clos (fast/apprendre.py) : au passage
+suivant, chaque trade porte un gain prévu et les ordres réels vont d'abord aux
+plus prometteurs. Rien n'est interdit pour autant : les autres restent notés.
 """
 
 from __future__ import annotations

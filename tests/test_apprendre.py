@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from fast import apprendre, explore
-from tests.test_fast import EXPLORE_START, explore_config, market_row
+from tests.test_fast import EXPLORE_START, explore_config, explore_desk, market_row
 
 
 def journal(days=40, per_day=30, seed=1, edge=0.3):
@@ -70,3 +70,22 @@ def test_a_trade_keeps_its_best_and_worst_moment(tmp_path):
     assert (row["mieux_pct"], row["mieux_min"]) == (pytest.approx(1.98, abs=0.01), 10) and row["pire_pct"] == pytest.approx(-0.99, abs=0.01)
     paths = apprendre.paths(explore.pd.DataFrame(trades))
     assert paths[0]["perdants"] == 1.0 and paths[0]["rendu"] == 1.0 and paths[0]["jamais"] == 0.0       # gagnant en route, perdant à la fin
+
+
+def test_real_orders_go_first_to_the_trades_the_lessons_rate_best(tmp_path):
+    ex, cfg, broker, desk = explore_desk(tmp_path, orders_per_cycle=1)
+    quotes = {name: ex.quote(market_row(name, 100.0, 0.02)) for name in ("US100", "DE40")}
+    broker.price.update(US100=100.0, DE40=100.0)
+    signal = {"idea": "elan-5", "direction": 1, "strength": 5.0, "move": 0.01, "hold": 30}
+    fresh = [ex.open_trade(signal, quotes[name], EXPLORE_START) | {"prevu_pct": value} for name, value in (("US100", -0.1), ("DE40", 0.2))]
+    assert ex.send_orders(cfg, desk, {}, fresh, quotes, EXPLORE_START) == 1
+    assert [t["marche"] for t in fresh if t["reel"]] == ["DE40"]
+
+
+def test_paper_trades_left_open_by_a_long_stop_are_dropped_not_judged(tmp_path):
+    ex, cfg, broker, _ = explore_desk(tmp_path)
+    old = ex.open_trade({"idea": "elan-5", "direction": 1, "strength": 5.0, "move": 0.01, "hold": 30}, ex.quote(market_row("US100", 100.0)), EXPLORE_START - timedelta(days=5))
+    recent = old | {"marche": "DE40", "sortie_prevue": (EXPLORE_START + timedelta(minutes=20)).isoformat()}
+    ex.save_book(tmp_path, {1: old, 2: recent})
+    ex.run_session(broker, cfg | {"orders": False}, tmp_path, until=EXPLORE_START, clock=lambda: EXPLORE_START, sleep=lambda _: None)
+    assert [t["marche"] for t in ex.load_book(tmp_path).values()] == ["DE40"] and not len(ex.load_trades(tmp_path))

@@ -1,0 +1,8254 @@
+{
+ "poids": {
+  "COMMODITIES|achat": -0.00813,
+  "COMMODITIES|vente": 0.00795,
+  "CRYPTOCURRENCIES|achat": -0.1516,
+  "CRYPTOCURRENCIES|vente": 0.15162,
+  "CURRENCIES|achat": 0.0017,
+  "CURRENCIES|vente": -0.0017,
+  "INDICES|achat": -0.00017,
+  "INDICES|vente": 0.00014,
+  "SHARES|achat": -0.01005,
+  "SHARES|vente": 0.01007,
+  "cassure": -0.01037,
+  "cassure|COMMODITIES": -0.00229,
+  "cassure|CRYPTOCURRENCIES": -0.02579,
+  "cassure|CURRENCIES": 0.00249,
+  "cassure|INDICES": 0.00304,
+  "cassure|SHARES": 0.01218,
+  "cassure|ampleur|5 à 20 écarts": -0.00046,
+  "cassure|ampleur|moins de 5 écarts": -0.00993,
+  "cassure|ampleur|plus de 20 écarts": 2e-05,
+  "cassure|ecart|0,05 % au plus": 0.00659,
+  "cassure|ecart|0,05 à 0,5 %": 0.00023,
+  "cassure|ecart|0,5 à 1 %": -0.00395,
+  "cassure|ecart|plus de 1 %": -0.01323,
+  "cassure|force|?": -0.01037,
+  "cassure|jour|?": 0.00275,
+  "cassure|jour|contre le jour": 0.00027,
+  "cassure|jour|dans le sens du jour": -0.01339,
+  "cassure|moment|après-midi": -0.00163,
+  "cassure|moment|matin": -0.01371,
+  "cassure|moment|nuit": 0.00353,
+  "cassure|moment|soir": 0.00144,
+  "contre-btc": 0.00285,
+  "contre-btc|CRYPTOCURRENCIES": 0.00285,
+  "contre-btc|ampleur|5 à 20 écarts": 0.00029,
+  "contre-btc|ampleur|moins de 5 écarts": 0.00256,
+  "contre-btc|ecart|0,05 à 0,5 %": 0.00285,
+  "contre-btc|force|moins de 6 fois l'habituel": 0.00285,
+  "contre-btc|jour|contre le jour": 0.00047,
+  "contre-btc|jour|dans le sens du jour": 0.00238,
+  "contre-btc|moment|après-midi": -0.001,
+  "contre-btc|moment|matin": 6e-05,
+  "contre-btc|moment|nuit": 0.00294,
+  "contre-btc|moment|soir": 0.00084,
+  "contre-dax": -0.00033,
+  "contre-dax|INDICES": -0.00033,
+  "contre-dax|ampleur|5 à 20 écarts": -0.00019,
+  "contre-dax|ampleur|plus de 20 écarts": -0.00014,
+  "contre-dax|ecart|0,05 % au plus": -0.00033,
+  "contre-dax|force|moins de 6 fois l'habituel": -0.00033,
+  "contre-dax|jour|contre le jour": -0.00078,
+  "contre-dax|jour|dans le sens du jour": 0.00045,
+  "contre-dax|moment|matin": -0.00033,
+  "contre-euro": 0.00025,
+  "contre-euro|CURRENCIES": 0.00025,
+  "contre-euro|ampleur|5 à 20 écarts": 0.00025,
+  "contre-euro|ecart|0,05 % au plus": 0.00025,
+  "contre-euro|force|moins de 6 fois l'habituel": 0.00025,
+  "contre-euro|jour|contre le jour": 1e-05,
+  "contre-euro|jour|dans le sens du jour": 0.00024,
+  "contre-euro|moment|après-midi": 0.00023,
+  "contre-euro|moment|matin": -0.00012,
+  "contre-euro|moment|nuit": 0.00015,
+  "contre-or": 0.00077,
+  "contre-or|COMMODITIES": 0.00077,
+  "contre-or|ampleur|moins de 5 écarts": 0.00077,
+  "contre-or|ecart|0,05 à 0,5 %": 0.00077,
+  "contre-or|force|moins de 6 fois l'habituel": 0.00077,
+  "contre-or|jour|dans le sens du jour": 0.00077,
+  "contre-or|moment|après-midi": 0.00029,
+  "contre-or|moment|matin": 0.00047,
+  "contre-us500": 0.00033,
+  "contre-us500|INDICES": -0.00034,
+  "contre-us500|SHARES": 0.00067,
+  "contre-us500|ampleur|5 à 20 écarts": -0.00103,
+  "contre-us500|ampleur|moins de 5 écarts": 0.00148,
+  "contre-us500|ampleur|plus de 20 écarts": -0.00011,
+  "contre-us500|ecart|0,05 % au plus": -0.00034,
+  "contre-us500|ecart|0,05 à 0,5 %": 0.00067,
+  "contre-us500|force|moins de 6 fois l'habituel": 0.00033,
+  "contre-us500|jour|contre le jour": 0.00088,
+  "contre-us500|jour|dans le sens du jour": -0.00055,
+  "contre-us500|moment|après-midi": -0.00113,
+  "contre-us500|moment|matin": -8e-05,
+  "contre-us500|moment|nuit": 0.00018,
+  "contre-us500|moment|soir": 0.00137,
+  "creux-ordre": 0.00024,
+  "creux-ordre-suivi": -0.00048,
+  "creux-ordre-suivi|COMMODITIES": -0.00048,
+  "creux-ordre-suivi|ampleur|plus de 20 écarts": -0.00048,
+  "creux-ordre-suivi|ecart|0,05 % au plus": -0.00048,
+  "creux-ordre-suivi|force|?": -0.00048,
+  "creux-ordre-suivi|jour|dans le sens du jour": -0.00048,
+  "creux-ordre-suivi|moment|après-midi": 1e-05,
+  "creux-ordre-suivi|moment|matin": -0.00049,
+  "creux-ordre|COMMODITIES": 0.00024,
+  "creux-ordre|ampleur|plus de 20 écarts": 0.00024,
+  "creux-ordre|ecart|0,05 % au plus": 0.00024,
+  "creux-ordre|force|?": 0.00024,
+  "creux-ordre|jour|contre le jour": 0.00024,
+  "creux-ordre|moment|après-midi": -0.00046,
+  "creux-ordre|moment|matin": 0.0007,
+  "creux-reprise": 0.00045,
+  "creux-reprise-suivi": -0.00048,
+  "creux-reprise-suivi|COMMODITIES": -0.00048,
+  "creux-reprise-suivi|ampleur|5 à 20 écarts": -3e-05,
+  "creux-reprise-suivi|ampleur|plus de 20 écarts": -0.00044,
+  "creux-reprise-suivi|ecart|0,05 % au plus": -0.00048,
+  "creux-reprise-suivi|force|?": -0.00048,
+  "creux-reprise-suivi|jour|dans le sens du jour": -0.00048,
+  "creux-reprise-suivi|moment|après-midi": 0.00031,
+  "creux-reprise-suivi|moment|matin": -0.00079,
+  "creux-reprise|COMMODITIES": 0.00045,
+  "creux-reprise|ampleur|5 à 20 écarts": -0.00019,
+  "creux-reprise|ampleur|plus de 20 écarts": 0.00064,
+  "creux-reprise|ecart|0,05 % au plus": 0.00045,
+  "creux-reprise|force|?": 0.00045,
+  "creux-reprise|jour|contre le jour": 0.00045,
+  "creux-reprise|moment|après-midi": -0.00019,
+  "creux-reprise|moment|matin": 0.00064,
+  "ecart-retour": -0.00519,
+  "ecart-retour|SHARES": -0.00519,
+  "ecart-retour|ampleur|5 à 20 écarts": -0.00327,
+  "ecart-retour|ampleur|moins de 5 écarts": -0.00198,
+  "ecart-retour|ampleur|plus de 20 écarts": 6e-05,
+  "ecart-retour|ecart|0,05 à 0,5 %": -0.0005,
+  "ecart-retour|ecart|0,5 à 1 %": -0.00144,
+  "ecart-retour|ecart|plus de 1 %": -0.00325,
+  "ecart-retour|force|?": -0.00519,
+  "ecart-retour|jour|?": -0.00074,
+  "ecart-retour|jour|contre le jour": -0.00445,
+  "ecart-retour|moment|après-midi": -0.00329,
+  "ecart-retour|moment|matin": 0.00291,
+  "ecart-retour|moment|nuit": -0.0048,
+  "ecart-suivi": 0.00519,
+  "ecart-suivi|SHARES": 0.00519,
+  "ecart-suivi|ampleur|5 à 20 écarts": 0.00327,
+  "ecart-suivi|ampleur|moins de 5 écarts": 0.00198,
+  "ecart-suivi|ampleur|plus de 20 écarts": -6e-05,
+  "ecart-suivi|ecart|0,05 à 0,5 %": 0.0005,
+  "ecart-suivi|ecart|0,5 à 1 %": 0.00144,
+  "ecart-suivi|ecart|plus de 1 %": 0.00325,
+  "ecart-suivi|force|?": 0.00519,
+  "ecart-suivi|jour|?": 0.00074,
+  "ecart-suivi|jour|dans le sens du jour": 0.00445,
+  "ecart-suivi|moment|après-midi": 0.00329,
+  "ecart-suivi|moment|matin": -0.00291,
+  "ecart-suivi|moment|nuit": 0.0048,
+  "elan-15": -0.0332,
+  "elan-15|COMMODITIES": 0.00106,
+  "elan-15|CRYPTOCURRENCIES": -0.04933,
+  "elan-15|CURRENCIES": 0.00571,
+  "elan-15|INDICES": 0.0017,
+  "elan-15|SHARES": 0.00767,
+  "elan-15|ampleur|5 à 20 écarts": -0.01685,
+  "elan-15|ampleur|moins de 5 écarts": -0.01548,
+  "elan-15|ampleur|plus de 20 écarts": -0.00087,
+  "elan-15|ecart|0,05 % au plus": 0.0065,
+  "elan-15|ecart|0,05 à 0,5 %": 0.01725,
+  "elan-15|ecart|0,5 à 1 %": -0.01048,
+  "elan-15|ecart|plus de 1 %": -0.04647,
+  "elan-15|force|6 à 12 fois l'habituel": -0.00713,
+  "elan-15|force|?": 0.00976,
+  "elan-15|force|moins de 6 fois l'habituel": -0.00681,
+  "elan-15|force|plus de 12 fois l'habituel": -0.02902,
+  "elan-15|jour|?": 0.00982,
+  "elan-15|jour|contre le jour": 0.00378,
+  "elan-15|jour|dans le sens du jour": -0.0468,
+  "elan-15|moment|après-midi": 0.00966,
+  "elan-15|moment|matin": -0.00907,
+  "elan-15|moment|nuit": -0.02046,
+  "elan-15|moment|soir": -0.01334,
+  "elan-5": -0.01704,
+  "elan-5|COMMODITIES": 0.0022,
+  "elan-5|CRYPTOCURRENCIES": -0.0222,
+  "elan-5|CURRENCIES": 0.00393,
+  "elan-5|INDICES": 0.00118,
+  "elan-5|SHARES": -0.00215,
+  "elan-5|ampleur|5 à 20 écarts": -0.00975,
+  "elan-5|ampleur|moins de 5 écarts": -0.0071,
+  "elan-5|ampleur|plus de 20 écarts": -0.00018,
+  "elan-5|ecart|0,05 % au plus": 0.00454,
+  "elan-5|ecart|0,05 à 0,5 %": 0.00298,
+  "elan-5|ecart|0,5 à 1 %": -0.01304,
+  "elan-5|ecart|plus de 1 %": -0.01152,
+  "elan-5|force|6 à 12 fois l'habituel": 0.00014,
+  "elan-5|force|?": 0.00604,
+  "elan-5|force|moins de 6 fois l'habituel": -0.00975,
+  "elan-5|force|plus de 12 fois l'habituel": -0.01347,
+  "elan-5|jour|?": 0.00674,
+  "elan-5|jour|contre le jour": 0.00109,
+  "elan-5|jour|dans le sens du jour": -0.02486,
+  "elan-5|moment|après-midi": 0.0026,
+  "elan-5|moment|matin": -0.00888,
+  "elan-5|moment|nuit": -0.01036,
+  "elan-5|moment|soir": -0.0004,
+  "elan-60": -0.05936,
+  "elan-60|COMMODITIES": -0.00515,
+  "elan-60|CRYPTOCURRENCIES": -0.07172,
+  "elan-60|CURRENCIES": 0.00407,
+  "elan-60|INDICES": 0.00112,
+  "elan-60|SHARES": 0.01232,
+  "elan-60|ampleur|5 à 20 écarts": -0.03876,
+  "elan-60|ampleur|moins de 5 écarts": -0.0153,
+  "elan-60|ampleur|plus de 20 écarts": -0.0053,
+  "elan-60|ecart|0,05 % au plus": 0.004,
+  "elan-60|ecart|0,05 à 0,5 %": 0.00547,
+  "elan-60|ecart|0,5 à 1 %": -0.02104,
+  "elan-60|ecart|plus de 1 %": -0.04779,
+  "elan-60|force|6 à 12 fois l'habituel": -0.0174,
+  "elan-60|force|?": -0.02541,
+  "elan-60|force|moins de 6 fois l'habituel": -0.00734,
+  "elan-60|force|plus de 12 fois l'habituel": -0.00921,
+  "elan-60|jour|?": -0.02751,
+  "elan-60|jour|contre le jour": 6e-05,
+  "elan-60|jour|dans le sens du jour": -0.03191,
+  "elan-60|moment|après-midi": -0.02622,
+  "elan-60|moment|matin": -0.02801,
+  "elan-60|moment|nuit": 0.0065,
+  "elan-60|moment|soir": -0.01163,
+  "europe-9h05-achat": 0.00021,
+  "europe-9h05-achat|INDICES": 0.00021,
+  "europe-9h05-achat|ampleur|?": 0.00021,
+  "europe-9h05-achat|ecart|0,05 % au plus": 0.00021,
+  "europe-9h05-achat|force|?": 0.00021,
+  "europe-9h05-achat|jour|contre le jour": 0.0001,
+  "europe-9h05-achat|jour|dans le sens du jour": 0.00011,
+  "europe-9h05-achat|moment|matin": 0.00021,
+  "europe-9h05-vente": -0.00021,
+  "europe-9h05-vente|INDICES": -0.00021,
+  "europe-9h05-vente|ampleur|?": -0.00021,
+  "europe-9h05-vente|ecart|0,05 % au plus": -0.00021,
+  "europe-9h05-vente|force|?": -0.00021,
+  "europe-9h05-vente|jour|contre le jour": -0.00011,
+  "europe-9h05-vente|jour|dans le sens du jour": -0.0001,
+  "europe-9h05-vente|moment|matin": -0.00021,
+  "fausse-cassure": 0.01061,
+  "fausse-cassure|COMMODITIES": 0.00231,
+  "fausse-cassure|CRYPTOCURRENCIES": 0.02572,
+  "fausse-cassure|CURRENCIES": -0.00256,
+  "fausse-cassure|INDICES": -0.00308,
+  "fausse-cassure|SHARES": -0.01179,
+  "fausse-cassure|ampleur|5 à 20 écarts": 0.00045,
+  "fausse-cassure|ampleur|moins de 5 écarts": 0.01018,
+  "fausse-cassure|ampleur|plus de 20 écarts": -2e-05,
+  "fausse-cassure|ecart|0,05 % au plus": -0.00671,
+  "fausse-cassure|ecart|0,05 à 0,5 %": 0.0003,
+  "fausse-cassure|ecart|0,5 à 1 %": 0.00389,
+  "fausse-cassure|ecart|plus de 1 %": 0.01313,
+  "fausse-cassure|force|?": 0.01061,
+  "fausse-cassure|jour|?": -0.00286,
+  "fausse-cassure|jour|contre le jour": 0.01375,
+  "fausse-cassure|jour|dans le sens du jour": -0.00028,
+  "fausse-cassure|moment|après-midi": 0.00153,
+  "fausse-cassure|moment|matin": 0.01427,
+  "fausse-cassure|moment|nuit": -0.00364,
+  "fausse-cassure|moment|soir": -0.00156,
+  "lent-elan-240": -0.02946,
+  "lent-elan-240|COMMODITIES": 0.00089,
+  "lent-elan-240|CRYPTOCURRENCIES": -0.03081,
+  "lent-elan-240|CURRENCIES": 0.0013,
+  "lent-elan-240|INDICES": 0.00013,
+  "lent-elan-240|SHARES": -0.00097,
+  "lent-elan-240|ampleur|5 à 20 écarts": -0.00309,
+  "lent-elan-240|ampleur|moins de 5 écarts": -0.02083,
+  "lent-elan-240|ampleur|plus de 20 écarts": -0.00555,
+  "lent-elan-240|ecart|0,05 % au plus": 0.00143,
+  "lent-elan-240|ecart|0,05 à 0,5 %": 0.00857,
+  "lent-elan-240|ecart|0,5 à 1 %": -0.01758,
+  "lent-elan-240|ecart|plus de 1 %": -0.02187,
+  "lent-elan-240|force|6 à 12 fois l'habituel": -0.01087,
+  "lent-elan-240|force|moins de 6 fois l'habituel": -0.0188,
+  "lent-elan-240|force|plus de 12 fois l'habituel": 0.00021,
+  "lent-elan-240|jour|?": 0.00182,
+  "lent-elan-240|jour|contre le jour": 0.00317,
+  "lent-elan-240|jour|dans le sens du jour": -0.03446,
+  "lent-elan-240|moment|après-midi": -0.00527,
+  "lent-elan-240|moment|matin": -0.00364,
+  "lent-elan-240|moment|nuit": -0.00529,
+  "lent-elan-240|moment|soir": -0.01526,
+  "lent-elan-60": -0.04362,
+  "lent-elan-60|COMMODITIES": -0.00062,
+  "lent-elan-60|CRYPTOCURRENCIES": -0.04323,
+  "lent-elan-60|CURRENCIES": 0.00022,
+  "lent-elan-60|SHARES": 1e-05,
+  "lent-elan-60|ampleur|5 à 20 écarts": -0.03198,
+  "lent-elan-60|ampleur|moins de 5 écarts": -0.00954,
+  "lent-elan-60|ampleur|plus de 20 écarts": -0.0021,
+  "lent-elan-60|ecart|0,05 % au plus": -0.00023,
+  "lent-elan-60|ecart|0,05 à 0,5 %": 0.0099,
+  "lent-elan-60|ecart|0,5 à 1 %": -0.0144,
+  "lent-elan-60|ecart|plus de 1 %": -0.03888,
+  "lent-elan-60|force|6 à 12 fois l'habituel": -0.03157,
+  "lent-elan-60|force|plus de 12 fois l'habituel": -0.01204,
+  "lent-elan-60|jour|?": -0.00548,
+  "lent-elan-60|jour|contre le jour": 0.00296,
+  "lent-elan-60|jour|dans le sens du jour": -0.0411,
+  "lent-elan-60|moment|après-midi": -0.00628,
+  "lent-elan-60|moment|matin": -0.00681,
+  "lent-elan-60|moment|nuit": -0.02568,
+  "lent-elan-60|moment|soir": -0.00485,
+  "lent-retour-240": 0.02946,
+  "lent-retour-240|COMMODITIES": -0.00089,
+  "lent-retour-240|CRYPTOCURRENCIES": 0.03081,
+  "lent-retour-240|CURRENCIES": -0.0013,
+  "lent-retour-240|INDICES": -0.00013,
+  "lent-retour-240|SHARES": 0.00097,
+  "lent-retour-240|ampleur|5 à 20 écarts": 0.00309,
+  "lent-retour-240|ampleur|moins de 5 écarts": 0.02083,
+  "lent-retour-240|ampleur|plus de 20 écarts": 0.00555,
+  "lent-retour-240|ecart|0,05 % au plus": -0.00142,
+  "lent-retour-240|ecart|0,05 à 0,5 %": -0.00857,
+  "lent-retour-240|ecart|0,5 à 1 %": 0.01758,
+  "lent-retour-240|ecart|plus de 1 %": 0.02187,
+  "lent-retour-240|force|6 à 12 fois l'habituel": 0.01087,
+  "lent-retour-240|force|moins de 6 fois l'habituel": 0.0188,
+  "lent-retour-240|force|plus de 12 fois l'habituel": -0.00021,
+  "lent-retour-240|jour|?": -0.00182,
+  "lent-retour-240|jour|contre le jour": 0.03446,
+  "lent-retour-240|jour|dans le sens du jour": -0.00317,
+  "lent-retour-240|moment|après-midi": 0.00527,
+  "lent-retour-240|moment|matin": 0.00364,
+  "lent-retour-240|moment|nuit": 0.00529,
+  "lent-retour-240|moment|soir": 0.01526,
+  "lent-retour-60": 0.04361,
+  "lent-retour-60|COMMODITIES": 0.00062,
+  "lent-retour-60|CRYPTOCURRENCIES": 0.04323,
+  "lent-retour-60|CURRENCIES": -0.00022,
+  "lent-retour-60|SHARES": -1e-05,
+  "lent-retour-60|ampleur|5 à 20 écarts": 0.03198,
+  "lent-retour-60|ampleur|moins de 5 écarts": 0.00953,
+  "lent-retour-60|ampleur|plus de 20 écarts": 0.0021,
+  "lent-retour-60|ecart|0,05 % au plus": 0.00023,
+  "lent-retour-60|ecart|0,05 à 0,5 %": -0.0099,
+  "lent-retour-60|ecart|0,5 à 1 %": 0.0144,
+  "lent-retour-60|ecart|plus de 1 %": 0.03888,
+  "lent-retour-60|force|6 à 12 fois l'habituel": 0.03157,
+  "lent-retour-60|force|plus de 12 fois l'habituel": 0.01204,
+  "lent-retour-60|jour|?": 0.00548,
+  "lent-retour-60|jour|contre le jour": 0.0411,
+  "lent-retour-60|jour|dans le sens du jour": -0.00296,
+  "lent-retour-60|moment|après-midi": 0.00628,
+  "lent-retour-60|moment|matin": 0.00681,
+  "lent-retour-60|moment|nuit": 0.02567,
+  "lent-retour-60|moment|soir": 0.00485,
+  "meneurs": -0.00847,
+  "meneurs|COMMODITIES": 0.00132,
+  "meneurs|CRYPTOCURRENCIES": -0.01084,
+  "meneurs|CURRENCIES": 0.0001,
+  "meneurs|INDICES": -0.00066,
+  "meneurs|SHARES": 0.00161,
+  "meneurs|ampleur|5 à 20 écarts": -0.00725,
+  "meneurs|ampleur|moins de 5 écarts": -0.0008,
+  "meneurs|ampleur|plus de 20 écarts": -0.00042,
+  "meneurs|ecart|0,05 % au plus": 0.00028,
+  "meneurs|ecart|0,05 à 0,5 %": 0.00179,
+  "meneurs|ecart|0,5 à 1 %": -0.00263,
+  "meneurs|ecart|plus de 1 %": -0.00791,
+  "meneurs|force|?": -0.00847,
+  "meneurs|jour|?": -0.00407,
+  "meneurs|jour|dans le sens du jour": -0.0044,
+  "meneurs|moment|après-midi": -0.00063,
+  "meneurs|moment|matin": -0.00195,
+  "meneurs|moment|nuit": -0.00364,
+  "meneurs|moment|soir": -0.00225,
+  "rare-elan-15": -0.05907,
+  "rare-elan-15|COMMODITIES": -0.00019,
+  "rare-elan-15|CRYPTOCURRENCIES": -0.04821,
+  "rare-elan-15|CURRENCIES": 0.00108,
+  "rare-elan-15|SHARES": -0.01176,
+  "rare-elan-15|ampleur|5 à 20 écarts": -0.02367,
+  "rare-elan-15|ampleur|moins de 5 écarts": -0.03301,
+  "rare-elan-15|ampleur|plus de 20 écarts": -0.00239,
+  "rare-elan-15|ecart|0,05 % au plus": 0.0009,
+  "rare-elan-15|ecart|0,05 à 0,5 %": 0.00333,
+  "rare-elan-15|ecart|0,5 à 1 %": -0.01886,
+  "rare-elan-15|ecart|plus de 1 %": -0.04444,
+  "rare-elan-15|force|6 à 12 fois l'habituel": -0.0197,
+  "rare-elan-15|force|plus de 12 fois l'habituel": -0.03937,
+  "rare-elan-15|jour|?": -0.00283,
+  "rare-elan-15|jour|contre le jour": -0.00074,
+  "rare-elan-15|jour|dans le sens du jour": -0.0555,
+  "rare-elan-15|moment|après-midi": -0.01535,
+  "rare-elan-15|moment|matin": -0.00386,
+  "rare-elan-15|moment|nuit": -0.03375,
+  "rare-elan-15|moment|soir": -0.00612,
+  "rare-retour-15": 0.05907,
+  "rare-retour-15|COMMODITIES": 0.00019,
+  "rare-retour-15|CRYPTOCURRENCIES": 0.04821,
+  "rare-retour-15|CURRENCIES": -0.00108,
+  "rare-retour-15|SHARES": 0.01175,
+  "rare-retour-15|ampleur|5 à 20 écarts": 0.02367,
+  "rare-retour-15|ampleur|moins de 5 écarts": 0.03301,
+  "rare-retour-15|ampleur|plus de 20 écarts": 0.00239,
+  "rare-retour-15|ecart|0,05 % au plus": -0.0009,
+  "rare-retour-15|ecart|0,05 à 0,5 %": -0.00334,
+  "rare-retour-15|ecart|0,5 à 1 %": 0.01886,
+  "rare-retour-15|ecart|plus de 1 %": 0.04444,
+  "rare-retour-15|force|6 à 12 fois l'habituel": 0.0197,
+  "rare-retour-15|force|plus de 12 fois l'habituel": 0.03937,
+  "rare-retour-15|jour|?": 0.00283,
+  "rare-retour-15|jour|contre le jour": 0.0555,
+  "rare-retour-15|jour|dans le sens du jour": 0.00074,
+  "rare-retour-15|moment|après-midi": 0.01535,
+  "rare-retour-15|moment|matin": 0.00386,
+  "rare-retour-15|moment|nuit": 0.03375,
+  "rare-retour-15|moment|soir": 0.00612,
+  "rattrapage": 0.00847,
+  "rattrapage|COMMODITIES": -0.00131,
+  "rattrapage|CRYPTOCURRENCIES": 0.01083,
+  "rattrapage|CURRENCIES": -0.0001,
+  "rattrapage|INDICES": 0.00066,
+  "rattrapage|SHARES": -0.00161,
+  "rattrapage|ampleur|5 à 20 écarts": 0.00725,
+  "rattrapage|ampleur|moins de 5 écarts": 0.0008,
+  "rattrapage|ampleur|plus de 20 écarts": 0.00042,
+  "rattrapage|ecart|0,05 % au plus": -0.00028,
+  "rattrapage|ecart|0,05 à 0,5 %": -0.00179,
+  "rattrapage|ecart|0,5 à 1 %": 0.00263,
+  "rattrapage|ecart|plus de 1 %": 0.00791,
+  "rattrapage|force|?": 0.00847,
+  "rattrapage|jour|?": 0.00407,
+  "rattrapage|jour|contre le jour": 0.0044,
+  "rattrapage|moment|après-midi": 0.00063,
+  "rattrapage|moment|matin": 0.00195,
+  "rattrapage|moment|nuit": 0.00364,
+  "rattrapage|moment|soir": 0.00225,
+  "retour-15": 0.03336,
+  "retour-15|COMMODITIES": -0.00106,
+  "retour-15|CRYPTOCURRENCIES": 0.04928,
+  "retour-15|CURRENCIES": -0.00573,
+  "retour-15|INDICES": -0.0017,
+  "retour-15|SHARES": -0.00743,
+  "retour-15|ampleur|5 à 20 écarts": 0.01746,
+  "retour-15|ampleur|moins de 5 écarts": 0.01503,
+  "retour-15|ampleur|plus de 20 écarts": 0.00087,
+  "retour-15|ecart|0,05 % au plus": -0.00652,
+  "retour-15|ecart|0,05 à 0,5 %": -0.01738,
+  "retour-15|ecart|0,5 à 1 %": 0.01116,
+  "retour-15|ecart|plus de 1 %": 0.04611,
+  "retour-15|force|6 à 12 fois l'habituel": 0.0071,
+  "retour-15|force|?": -0.00948,
+  "retour-15|force|moins de 6 fois l'habituel": 0.00672,
+  "retour-15|force|plus de 12 fois l'habituel": 0.02902,
+  "retour-15|jour|?": -0.00953,
+  "retour-15|jour|contre le jour": 0.04675,
+  "retour-15|jour|dans le sens du jour": -0.00386,
+  "retour-15|moment|après-midi": -0.00929,
+  "retour-15|moment|matin": 0.00902,
+  "retour-15|moment|nuit": 0.02043,
+  "retour-15|moment|soir": 0.0132,
+  "retour-5": 0.01673,
+  "retour-5|COMMODITIES": -0.00216,
+  "retour-5|CRYPTOCURRENCIES": 0.02235,
+  "retour-5|CURRENCIES": -0.00385,
+  "retour-5|INDICES": -0.00117,
+  "retour-5|SHARES": 0.00155,
+  "retour-5|ampleur|5 à 20 écarts": 0.0091,
+  "retour-5|ampleur|moins de 5 écarts": 0.00744,
+  "retour-5|ampleur|plus de 20 écarts": 0.00018,
+  "retour-5|ecart|0,05 % au plus": -0.00444,
+  "retour-5|ecart|0,05 à 0,5 %": -0.00277,
+  "retour-5|ecart|0,5 à 1 %": 0.01234,
+  "retour-5|ecart|plus de 1 %": 0.01159,
+  "retour-5|force|6 à 12 fois l'habituel": -0.0001,
+  "retour-5|force|?": -0.00657,
+  "retour-5|force|moins de 6 fois l'habituel": 0.00989,
+  "retour-5|force|plus de 12 fois l'habituel": 0.01351,
+  "retour-5|jour|?": -0.00726,
+  "retour-5|jour|contre le jour": 0.02501,
+  "retour-5|jour|dans le sens du jour": -0.00102,
+  "retour-5|moment|après-midi": -0.00245,
+  "retour-5|moment|matin": 0.00821,
+  "retour-5|moment|nuit": 0.01041,
+  "retour-5|moment|soir": 0.00055,
+  "retour-60": 0.05936,
+  "retour-60|COMMODITIES": 0.00516,
+  "retour-60|CRYPTOCURRENCIES": 0.07172,
+  "retour-60|CURRENCIES": -0.00407,
+  "retour-60|INDICES": -0.00112,
+  "retour-60|SHARES": -0.01233,
+  "retour-60|ampleur|5 à 20 écarts": 0.03876,
+  "retour-60|ampleur|moins de 5 écarts": 0.01529,
+  "retour-60|ampleur|plus de 20 écarts": 0.0053,
+  "retour-60|ecart|0,05 % au plus": -0.004,
+  "retour-60|ecart|0,05 à 0,5 %": -0.00547,
+  "retour-60|ecart|0,5 à 1 %": 0.02104,
+  "retour-60|ecart|plus de 1 %": 0.04779,
+  "retour-60|force|6 à 12 fois l'habituel": 0.0174,
+  "retour-60|force|?": 0.02541,
+  "retour-60|force|moins de 6 fois l'habituel": 0.00734,
+  "retour-60|force|plus de 12 fois l'habituel": 0.00921,
+  "retour-60|jour|?": 0.0275,
+  "retour-60|jour|contre le jour": 0.03191,
+  "retour-60|jour|dans le sens du jour": -6e-05,
+  "retour-60|moment|après-midi": 0.02622,
+  "retour-60|moment|matin": 0.02801,
+  "retour-60|moment|nuit": -0.0065,
+  "retour-60|moment|soir": 0.01163,
+  "sillage-btc": -0.00285,
+  "sillage-btc|CRYPTOCURRENCIES": -0.00285,
+  "sillage-btc|ampleur|5 à 20 écarts": -0.00029,
+  "sillage-btc|ampleur|moins de 5 écarts": -0.00256,
+  "sillage-btc|ecart|0,05 à 0,5 %": -0.00285,
+  "sillage-btc|force|moins de 6 fois l'habituel": -0.00285,
+  "sillage-btc|jour|contre le jour": -0.00238,
+  "sillage-btc|jour|dans le sens du jour": -0.00047,
+  "sillage-btc|moment|après-midi": 0.001,
+  "sillage-btc|moment|matin": -6e-05,
+  "sillage-btc|moment|nuit": -0.00294,
+  "sillage-btc|moment|soir": -0.00084,
+  "sillage-dax": 0.00033,
+  "sillage-dax|INDICES": 0.00033,
+  "sillage-dax|ampleur|5 à 20 écarts": 0.00019,
+  "sillage-dax|ampleur|plus de 20 écarts": 0.00014,
+  "sillage-dax|ecart|0,05 % au plus": 0.00033,
+  "sillage-dax|force|moins de 6 fois l'habituel": 0.00033,
+  "sillage-dax|jour|contre le jour": -0.00045,
+  "sillage-dax|jour|dans le sens du jour": 0.00078,
+  "sillage-dax|moment|matin": 0.00033,
+  "sillage-euro": -0.00025,
+  "sillage-euro|CURRENCIES": -0.00025,
+  "sillage-euro|ampleur|5 à 20 écarts": -0.00025,
+  "sillage-euro|ecart|0,05 % au plus": -0.00025,
+  "sillage-euro|force|moins de 6 fois l'habituel": -0.00025,
+  "sillage-euro|jour|contre le jour": -0.00024,
+  "sillage-euro|jour|dans le sens du jour": -1e-05,
+  "sillage-euro|moment|après-midi": -0.00023,
+  "sillage-euro|moment|matin": 0.00012,
+  "sillage-euro|moment|nuit": -0.00015,
+  "sillage-or": -0.00077,
+  "sillage-or|COMMODITIES": -0.00077,
+  "sillage-or|ampleur|moins de 5 écarts": -0.00077,
+  "sillage-or|ecart|0,05 à 0,5 %": -0.00077,
+  "sillage-or|force|moins de 6 fois l'habituel": -0.00077,
+  "sillage-or|jour|contre le jour": -0.00077,
+  "sillage-or|moment|après-midi": -0.00029,
+  "sillage-or|moment|matin": -0.00047,
+  "sillage-us500": -0.00033,
+  "sillage-us500|INDICES": 0.00034,
+  "sillage-us500|SHARES": -0.00067,
+  "sillage-us500|ampleur|5 à 20 écarts": 0.00103,
+  "sillage-us500|ampleur|moins de 5 écarts": -0.00148,
+  "sillage-us500|ampleur|plus de 20 écarts": 0.00011,
+  "sillage-us500|ecart|0,05 % au plus": 0.00034,
+  "sillage-us500|ecart|0,05 à 0,5 %": -0.00067,
+  "sillage-us500|force|moins de 6 fois l'habituel": -0.00033,
+  "sillage-us500|jour|contre le jour": 0.00055,
+  "sillage-us500|jour|dans le sens du jour": -0.00088,
+  "sillage-us500|moment|après-midi": 0.00113,
+  "sillage-us500|moment|matin": 8e-05,
+  "sillage-us500|moment|nuit": -0.00018,
+  "sillage-us500|moment|soir": -0.00137,
+  "us-15h35-achat": -0.00092,
+  "us-15h35-achat|INDICES": -0.00036,
+  "us-15h35-achat|SHARES": -0.00057,
+  "us-15h35-achat|ampleur|?": -0.00092,
+  "us-15h35-achat|ecart|0,05 % au plus": -0.00036,
+  "us-15h35-achat|ecart|0,05 à 0,5 %": -0.00057,
+  "us-15h35-achat|force|?": -0.00092,
+  "us-15h35-achat|jour|contre le jour": -0.00034,
+  "us-15h35-achat|jour|dans le sens du jour": -0.00059,
+  "us-15h35-achat|moment|après-midi": -0.00092,
+  "us-15h35-vente": 0.00092,
+  "us-15h35-vente|INDICES": 0.00036,
+  "us-15h35-vente|SHARES": 0.00057,
+  "us-15h35-vente|ampleur|?": 0.00092,
+  "us-15h35-vente|ecart|0,05 % au plus": 0.00036,
+  "us-15h35-vente|ecart|0,05 à 0,5 %": 0.00057,
+  "us-15h35-vente|force|?": 0.00092,
+  "us-15h35-vente|jour|contre le jour": 0.00059,
+  "us-15h35-vente|jour|dans le sens du jour": 0.00034,
+  "us-15h35-vente|moment|après-midi": 0.00092
+ },
+ "ampleurs": {
+  "EVD": [
+   0.48530951999999994,
+   2
+  ],
+  "": [
+   126941.74835189078,
+   17950
+  ],
+  "TUI1": [
+   0.72852282,
+   4
+  ],
+  "LRC": [
+   22.712750360000005,
+   22
+  ],
+  "CADSGD": [
+   0.0649666,
+   16
+  ],
+  "CADJPY": [
+   0.08433456,
+   14
+  ],
+  "USDCAD": [
+   0.12242998000000002,
+   8
+  ],
+  "CADHKD": [
+   0.10740424,
+   12
+  ],
+  "SG25": [
+   5.819300580000001,
+   46
+  ],
+  "UKSUGAR": [
+   3.5481407999999988,
+   20
+  ],
+  "SB": [
+   10.724054439999996,
+   52
+  ],
+  "NCC": [
+   28.553626299999998,
+   20
+  ],
+  "EURCAD": [
+   0.030057680000000003,
+   16
+  ],
+  "NZDCAD": [
+   0.17476576000000002,
+   14
+  ],
+  "BTCUSD": [
+   84.72685003999997,
+   182
+  ],
+  "ENRUS": [
+   2.2918721,
+   6
+  ],
+  "USDNOK": [
+   1.5234693200000007,
+   34
+  ],
+  "CCH": [
+   5.9740178,
+   4
+  ],
+  "SPXL": [
+   10.50442468,
+   8
+  ],
+  "AGQ": [
+   36.245281720000015,
+   36
+  ],
+  "CHG": [
+   0.0032967199999999995,
+   2
+  ],
+  "NATURALGAS": [
+   116.89335184000007,
+   100
+  ],
+  "SILVER": [
+   25.454488799999993,
+   108
+  ],
+  "PLATINUM": [
+   8.608568559999995,
+   58
+  ],
+  "USCOCOA": [
+   16.509843819999997,
+   52
+  ],
+  "ETHUSD": [
+   55.77552546000004,
+   122
+  ],
+  "SOYBEANOIL": [
+   10.989021900000001,
+   38
+  ],
+  "UHS": [
+   11.14234694,
+   16
+  ],
+  "SRP": [
+   0.35600963999999996,
+   8
+  ],
+  "EURSEK": [
+   0.7389788199999999,
+   34
+  ],
+  "DKKSEK": [
+   0.49238242000000004,
+   18
+  ],
+  "GBPSEK": [
+   0.9787052399999999,
+   36
+  ],
+  "PRY": [
+   0.9315092399999998,
+   6
+  ],
+  "COFFEEARABICA": [
+   5.88939324,
+   16
+  ],
+  "NET": [
+   264.30939880000005,
+   52
+  ],
+  "PANW": [
+   275.59381412,
+   34
+  ],
+  "CRWD": [
+   175.95533454,
+   32
+  ],
+  "GBPJPY": [
+   0.17110556,
+   22
+  ],
+  "AUDZAR": [
+   0.04442556,
+   12
+  ],
+  "SYNUSD": [
+   409.67384666,
+   60
+  ],
+  "IWM": [
+   0.29506356,
+   8
+  ],
+  "RTY": [
+   8.875348479999996,
+   42
+  ],
+  "TNA": [
+   2.66593274,
+   10
+  ],
+  "CAT": [
+   27.388807400000005,
+   16
+  ],
+  "IVV": [
+   0.05153668,
+   4
+  ],
+  "US30": [
+   10.17448086,
+   58
+  ],
+  "VOO": [
+   0.06644488000000001,
+   4
+  ],
+  "US500": [
+   6.7264009599999985,
+   32
+  ],
+  "GOLD": [
+   1.9918918499999996,
+   43
+  ],
+  "CADZAR": [
+   0.49392643999999997,
+   24
+  ],
+  "CHFJPY": [
+   0.15213653999999996,
+   22
+  ],
+  "SOYBEANMEAL": [
+   1.0641306999999998,
+   26
+  ],
+  "USCOTTON": [
+   3.3809555600000003,
+   4
+  ],
+  "GBPCAD": [
+   0.19590374000000002,
+   34
+  ],
+  "NOKDKK": [
+   0.2570396,
+   20
+  ],
+  "MU": [
+   47.96309408000001,
+   32
+  ],
+  "AUDNOK": [
+   0.2903782799999998,
+   16
+  ],
+  "EURNOK": [
+   0.23336827999999998,
+   20
+  ],
+  "WDC": [
+   154.29584593999994,
+   32
+  ],
+  "USDZAR": [
+   1.0316469400000003,
+   32
+  ],
+  "AUDNZD": [
+   0.06587714,
+   20
+  ],
+  "NZDSGD": [
+   0.17869574000000005,
+   16
+  ],
+  "NZDHKD": [
+   0.38577671999999996,
+   12
+  ],
+  "NZDCNH": [
+   0.22645078000000002,
+   10
+  ],
+  "NZDUSD": [
+   0.44738067999999986,
+   20
+  ],
+  "CHFSGD": [
+   0.21330884,
+   24
+  ],
+  "CHFCNH": [
+   0.29675293999999997,
+   26
+  ],
+  "CADCHF": [
+   0.10795856000000001,
+   10
+  ],
+  "SP35": [
+   1.56246376,
+   20
+  ],
+  "AUDMXN": [
+   0.8327875000000001,
+   24
+  ],
+  "PLNSEK": [
+   0.5701351800000001,
+   28
+  ],
+  "HEATINGOIL": [
+   3.3701074000000006,
+   24
+  ],
+  "GNRC": [
+   10.31733866,
+   8
+  ],
+  "CPOOLUSD": [
+   2070.60585234,
+   108
+  ],
+  "USDDKK": [
+   0.1322163,
+   20
+  ],
+  "EURHKD": [
+   0.0967151,
+   22
+  ],
+  "EURUSD": [
+   0.17647200000000005,
+   24
+  ],
+  "UMAUSD": [
+   617.4291680200006,
+   40
+  ],
+  "OHL": [
+   13.20524228,
+   6
+  ],
+  "WOOUSD": [
+   2126.541116380001,
+   120
+  ],
+  "UBIP": [
+   18.17028052,
+   12
+  ],
+  "SDY": [
+   26.014609959999998,
+   8
+  ],
+  "APEUSD": [
+   269.6060426799999,
+   18
+  ],
+  "FXPO": [
+   0.10451592,
+   2
+  ],
+  "SOXL": [
+   224.34579782000003,
+   30
+  ],
+  "FRAS": [
+   2.2326688800000003,
+   6
+  ],
+  "XPEV": [
+   9.01815044,
+   12
+  ],
+  "VIX": [
+   415.20440362,
+   70
+  ],
+  "STRKUSD": [
+   731.5689089200002,
+   50
+  ],
+  "BLZUSD": [
+   112.62068070000001,
+   16
+  ],
+  "BTCEUR": [
+   18.26853826,
+   54
+  ],
+  "XLMUSD": [
+   13.233361119999998,
+   26
+  ],
+  "US100": [
+   16.709745939999998,
+   62
+  ],
+  "EURTRY": [
+   0.08752395999999998,
+   12
+  ],
+  "EURSGD": [
+   0.0256602,
+   8
+  ],
+  "AUDUSD": [
+   0.51342536,
+   38
+  ],
+  "AUDHKD": [
+   0.4439577199999999,
+   24
+  ],
+  "AUDCNH": [
+   0.6874338600000001,
+   16
+  ],
+  "DXY": [
+   0.1469562,
+   8
+  ],
+  "GBPUSD": [
+   0.19330554,
+   18
+  ],
+  "GBPHKD": [
+   0.16633408,
+   24
+  ],
+  "IDR": [
+   3.7384749200000007,
+   6
+  ],
+  "IBM": [
+   16.903873220000005,
+   28
+  ],
+  "TIT": [
+   3.4876768999999994,
+   6
+  ],
+  "ISRG": [
+   16.28136268,
+   26
+  ],
+  "HONEYUSD": [
+   268.73393104,
+   20
+  ],
+  "ADBE": [
+   96.85000555999997,
+   28
+  ],
+  "AVGO": [
+   130.2149952,
+   24
+  ],
+  "RKLB": [
+   96.9071373,
+   30
+  ],
+  "COHR": [
+   20.73905982,
+   22
+  ],
+  "SHOP": [
+   55.25558752000002,
+   30
+  ],
+  "HOOD": [
+   43.73494932000001,
+   16
+  ],
+  "CIFR": [
+   509.12201086,
+   30
+  ],
+  "LITE": [
+   46.520427479999995,
+   26
+  ],
+  "INTC": [
+   20.923958079999995,
+   18
+  ],
+  "XLK": [
+   21.96831892000001,
+   12
+  ],
+  "IONQ": [
+   175.21462686,
+   34
+  ],
+  "J225": [
+   7.3921895000000015,
+   42
+  ],
+  "GBPAUD": [
+   0.32864568000000005,
+   22
+  ],
+  "NYFANG": [
+   28.31731716000001,
+   48
+  ],
+  "LOVE": [
+   1152.57738206,
+   12
+  ],
+  "CENN": [
+   294.0598286,
+   16
+  ],
+  "PLBY": [
+   725.0301603600001,
+   12
+  ],
+  "TECL": [
+   48.69686372,
+   6
+  ],
+  "MATW": [
+   38.90596112000001,
+   16
+  ],
+  "PFE": [
+   57.840498040000014,
+   24
+  ],
+  "KOLD": [
+   2.39421956,
+   4
+  ],
+  "BOIL": [
+   2.9157097800000003,
+   6
+  ],
+  "COIN": [
+   61.7641057,
+   24
+  ],
+  "MSTR": [
+   92.19661758,
+   28
+  ],
+  "UNG": [
+   0.0,
+   2
+  ],
+  "MRNA": [
+   116.50361219999999,
+   28
+  ],
+  "DUST": [
+   106.21886184000002,
+   6
+  ],
+  "GM": [
+   28.76603918,
+   28
+  ],
+  "F": [
+   15.808830960000003,
+   18
+  ],
+  "ARM": [
+   59.93846333999998,
+   30
+  ],
+  "CFG": [
+   3.7254679000000004,
+   6
+  ],
+  "RBLX": [
+   99.36729363999999,
+   36
+  ],
+  "CLSK": [
+   225.72149478,
+   22
+  ],
+  "UVXY": [
+   279.5595265400001,
+   22
+  ],
+  "SPOT": [
+   3.0556596800000007,
+   4
+  ],
+  "MELI": [
+   12.962772700000002,
+   12
+  ],
+  "AZNL": [
+   2.668764499999999,
+   4
+  ],
+  "GBPZAR": [
+   0.8042782199999997,
+   30
+  ],
+  "ZARJPY": [
+   0.7837963800000001,
+   6
+  ],
+  "BTBT": [
+   168.44324596,
+   26
+  ],
+  "TTWO": [
+   93.42998642,
+   20
+  ],
+  "RTX": [
+   6.61434208,
+   14
+  ],
+  "AXTI": [
+   298.7770671999999,
+   28
+  ],
+  "SPCX": [
+   18.182181399999994,
+   26
+  ],
+  "WULF": [
+   222.45714650000002,
+   20
+  ],
+  "ORCL": [
+   179.08067366000006,
+   42
+  ],
+  "MRVL": [
+   82.02264213999999,
+   26
+  ],
+  "SAPD": [
+   7.337383720000001,
+   6
+  ],
+  "SMSN": [
+   6.610380900000002,
+   26
+  ],
+  "MARA": [
+   356.56335348000005,
+   22
+  ],
+  "REGN": [
+   3.01796432,
+   10
+  ],
+  "MSFT": [
+   10.36921776,
+   28
+  ],
+  "CN50": [
+   5.652693720000002,
+   50
+  ],
+  "AAPL": [
+   5.706002160000001,
+   34
+  ],
+  "BWLPG": [
+   13.2693806,
+   8
+  ],
+  "COST": [
+   4.78690802,
+   32
+  ],
+  "BA": [
+   15.204342959999998,
+   24
+  ],
+  "AMC": [
+   55.76874619999998,
+   24
+  ],
+  "CPRT": [
+   1.4902284799999999,
+   2
+  ],
+  "NFLX": [
+   107.15324927999995,
+   32
+  ],
+  "ANET": [
+   54.26190084,
+   26
+  ],
+  "AMZN": [
+   27.72841792,
+   28
+  ],
+  "EURZAR": [
+   0.5600954600000001,
+   28
+  ],
+  "ABNB": [
+   6.663029280000001,
+   10
+  ],
+  "LUMI": [
+   1.0202756000000002,
+   4
+  ],
+  "FDX": [
+   2.2372225600000006,
+   6
+  ],
+  "CRM": [
+   26.4379641,
+   24
+  ],
+  "PLTR": [
+   59.12222222,
+   26
+  ],
+  "UBER": [
+   39.07401212,
+   22
+  ],
+  "URA": [
+   1.02044898,
+   2
+  ],
+  "APP": [
+   140.55914278000006,
+   32
+  ],
+  "V": [
+   21.517123659999996,
+   18
+  ],
+  "MA": [
+   17.959181079999997,
+   12
+  ],
+  "AEO": [
+   45.80730936,
+   18
+  ],
+  "GSK": [
+   2.2564041599999998,
+   12
+  ],
+  "GSKL": [
+   0.72607986,
+   8
+  ],
+  "WDAY": [
+   27.390757579999992,
+   22
+  ],
+  "NOW": [
+   52.33871091999997,
+   26
+  ],
+  "JNUG": [
+   124.84257051999995,
+   26
+  ],
+  "JNJ": [
+   23.787175319999992,
+   30
+  ],
+  "RR.": [
+   0.82879218,
+   4
+  ],
+  "EURJPY": [
+   0.10272783999999999,
+   18
+  ],
+  "EURCNH": [
+   0.020442500000000002,
+   4
+  ],
+  "BTDR": [
+   106.12112841999999,
+   14
+  ],
+  "RCL": [
+   24.23412076,
+   12
+  ],
+  "BKNG": [
+   276.71004664,
+   20
+  ],
+  "NKE": [
+   10.49151518,
+   12
+  ],
+  "BAC": [
+   4.59367956,
+   8
+  ],
+  "WHEAT": [
+   5.237426340000001,
+   22
+  ],
+  "META": [
+   36.952005019999994,
+   44
+  ],
+  "ROP": [
+   19.615482719999992,
+   10
+  ],
+  "C": [
+   4.4960605000000005,
+   4
+  ],
+  "NBIS": [
+   378.64348152000014,
+   26
+  ],
+  "ASTS": [
+   161.39395465999993,
+   18
+  ],
+  "VST": [
+   15.459793439999999,
+   16
+  ],
+  "SMCI": [
+   62.50261726000001,
+   18
+  ],
+  "TSM": [
+   4.368613,
+   6
+  ],
+  "ASMLNL": [
+   4.976333220000002,
+   8
+  ],
+  "PL": [
+   1436.533581860001,
+   36
+  ],
+  "U": [
+   66.54188628,
+   24
+  ],
+  "TSLA": [
+   20.462143240000003,
+   44
+  ],
+  "CEG": [
+   100.85989923999999,
+   28
+  ],
+  "GS": [
+   8.05855524,
+   6
+  ],
+  "AEHR": [
+   98.60005274,
+   20
+  ],
+  "FSLR": [
+   135.57732383,
+   28
+  ],
+  "IREN": [
+   285.29830332,
+   24
+  ],
+  "ASML": [
+   5.533168200000001,
+   18
+  ],
+  "NCLH": [
+   0.9019363400000001,
+   4
+  ],
+  "DELL": [
+   113.13688508,
+   26
+  ],
+  "QCOM": [
+   41.878740939999986,
+   14
+  ],
+  "BARC": [
+   0.5447592200000001,
+   2
+  ],
+  "VRT": [
+   57.05775842,
+   18
+  ],
+  "AAL": [
+   30.295100040000005,
+   12
+  ],
+  "PDD": [
+   13.52925176,
+   16
+  ],
+  "UBSG": [
+   1.49368328,
+   2
+  ],
+  "WFC": [
+   16.907145699999997,
+   6
+  ],
+  "LCID": [
+   795.6695439400002,
+   24
+  ],
+  "OKLO": [
+   93.77515023999999,
+   30
+  ],
+  "RUN": [
+   42.86383758000001,
+   18
+  ],
+  "JPM": [
+   21.577289620000002,
+   14
+  ],
+  "BE": [
+   62.42383906000001,
+   14
+  ],
+  "RDDT": [
+   116.60073951999999,
+   16
+  ],
+  "RGTI": [
+   121.21371686,
+   24
+  ],
+  "SNOW": [
+   157.28008255999995,
+   26
+  ],
+  "LUNR": [
+   169.73588468000003,
+   26
+  ],
+  "BYND": [
+   4085.467990839999,
+   44
+  ],
+  "MCD": [
+   7.479381,
+   16
+  ],
+  "KO": [
+   1.45245296,
+   12
+  ],
+  "HD": [
+   1.74957838,
+   12
+  ],
+  "ZM": [
+   8.990001719999999,
+   8
+  ],
+  "FUBO": [
+   36.10994916,
+   8
+  ],
+  "SHW": [
+   4.09351558,
+   10
+  ],
+  "EL": [
+   5.718848020000001,
+   6
+  ],
+  "AG": [
+   9.270173220000002,
+   8
+  ],
+  "BATS": [
+   0.587528,
+   2
+  ],
+  "BTI": [
+   0.5960136200000001,
+   2
+  ],
+  "BUD": [
+   0.46638482,
+   2
+  ],
+  "SNAP": [
+   76.31665554000004,
+   22
+  ],
+  "BRKB": [
+   3.9904471999999993,
+   16
+  ],
+  "WMT": [
+   2.3419054000000004,
+   10
+  ],
+  "AZNS": [
+   0.35916948000000004,
+   6
+  ],
+  "B": [
+   9.51610388,
+   6
+  ],
+  "VZ": [
+   0.57116672,
+   2
+  ],
+  "SNPS": [
+   82.18568265999997,
+   28
+  ],
+  "MBLY": [
+   78.12275044000003,
+   24
+  ],
+  "NOVN": [
+   0.02562848,
+   2
+  ],
+  "SANFR": [
+   0.11539208,
+   2
+  ],
+  "LLY": [
+   3.5754586999999987,
+   22
+  ],
+  "NVO": [
+   23.702670159999997,
+   12
+  ],
+  "PYPL": [
+   17.370521019999998,
+   12
+  ],
+  "SQ": [
+   5.06105796,
+   6
+  ],
+  "TEM": [
+   94.11207546,
+   30
+  ],
+  "AU200": [
+   0.74391612,
+   10
+  ],
+  "GE": [
+   9.24099692,
+   12
+  ],
+  "IP": [
+   10.7393198,
+   8
+  ],
+  "ELF": [
+   44.56013898,
+   22
+  ],
+  "DOW": [
+   3.7534656599999994,
+   6
+  ],
+  "HPQ": [
+   33.648172699999996,
+   26
+  ],
+  "MP": [
+   48.88866906,
+   12
+  ],
+  "CLF": [
+   12.819306200000002,
+   8
+  ],
+  "LULU": [
+   41.68637160000001,
+   22
+  ],
+  "TTD": [
+   36.97351654,
+   12
+  ],
+  "DPZ": [
+   3.1508384599999997,
+   20
+  ],
+  "SBUX": [
+   0.7594009999999999,
+   4
+  ],
+  "RIG": [
+   31.133802619999997,
+   10
+  ],
+  "EBAY": [
+   28.320677840000002,
+   14
+  ],
+  "DOCU": [
+   45.93085380000001,
+   22
+  ],
+  "CVX": [
+   0.11329202,
+   6
+  ],
+  "TEAM": [
+   23.058494500000002,
+   14
+  ],
+  "XLE": [
+   0.5986669,
+   6
+  ],
+  "PRQR": [
+   52.244258159999994,
+   8
+  ],
+  "BIRK": [
+   19.087706899999997,
+   10
+  ],
+  "USDPLN": [
+   1.0129924199999998,
+   36
+  ],
+  "USDSEK": [
+   0.11745788,
+   10
+  ],
+  "USDCHF": [
+   0.37097388,
+   34
+  ],
+  "PLNTRY": [
+   0.78036578,
+   16
+  ],
+  "SEKMXN": [
+   2.27809588,
+   18
+  ],
+  "SIRI": [
+   2.508129319999999,
+   4
+  ],
+  "LUMN": [
+   46.41362109000002,
+   24
+  ],
+  "MZN3": [
+   8.324169839999998,
+   40
+  ],
+  "AUDJPY": [
+   0.50745316,
+   22
+  ],
+  "NZDJPY": [
+   0.08103161999999997,
+   8
+  ],
+  "NVDA": [
+   24.441756920000003,
+   28
+  ],
+  "GBPPLN": [
+   0.23038248000000006,
+   26
+  ],
+  "GNFTFR": [
+   11.4985,
+   4
+  ],
+  "SOLUSD": [
+   15.320209520000006,
+   32
+  ],
+  "ETHEUR": [
+   36.17301541999999,
+   42
+  ],
+  "LINKUSD": [
+   14.386442560000003,
+   32
+  ],
+  "DOGEUSD": [
+   20.732519440000004,
+   36
+  ],
+  "UNIUSD": [
+   49.49179665999998,
+   48
+  ],
+  "AVAXUSD": [
+   7.61038158,
+   22
+  ],
+  "SOFI": [
+   8.48663772,
+   6
+  ],
+  "ON": [
+   31.053576000000003,
+   18
+  ],
+  "AMAT": [
+   21.131257599999998,
+   12
+  ],
+  "RDW": [
+   20.55274052,
+   12
+  ],
+  "UAL": [
+   14.992273079999999,
+   10
+  ],
+  "GDWN": [
+   4.54120272,
+   4
+  ],
+  "IQ": [
+   38.92188444,
+   8
+  ],
+  "CFRZ": [
+   0.04712528,
+   6
+  ],
+  "BRBY": [
+   0.73057876,
+   6
+  ],
+  "HK50": [
+   1.8747819399999996,
+   40
+  ],
+  "ROAD": [
+   2.49359112,
+   2
+  ],
+  "AAF": [
+   2.4134045,
+   4
+  ],
+  "ASPI": [
+   76.92219019999999,
+   6
+  ],
+  "HBH": [
+   0.0,
+   2
+  ],
+  "IMCD": [
+   0.004608,
+   2
+  ],
+  "PSM": [
+   2.18154272,
+   8
+  ],
+  "GAW": [
+   0.057936079999999994,
+   2
+  ],
+  "PSG": [
+   0.0,
+   2
+  ],
+  "MOVRUSD": [
+   354.3016330000002,
+   48
+  ],
+  "DAKT": [
+   3.48430546,
+   4
+  ],
+  "JDST": [
+   10.8187657,
+   10
+  ],
+  "WBTCUSD": [
+   1.25199488,
+   2
+  ],
+  "ALUMINUM": [
+   2.3724065999999997,
+   10
+  ],
+  "ALGS": [
+   26.129220500000002,
+   2
+  ],
+  "OCUL": [
+   60.626591860000005,
+   10
+  ],
+  "HNTUSD": [
+   198.00179471999996,
+   24
+  ],
+  "GFRD": [
+   0.039987919999999996,
+   4
+  ],
+  "TPFG": [
+   0.0,
+   2
+  ],
+  "MOONGB": [
+   2.9335882,
+   6
+  ],
+  "COCO": [
+   0.512072,
+   2
+  ],
+  "AUDCAD": [
+   0.12133674,
+   18
+  ],
+  "HTT": [
+   0.0,
+   10
+  ],
+  "VKTX": [
+   76.32150917999998,
+   14
+  ],
+  "SMMT": [
+   39.186963139999996,
+   8
+  ],
+  "PCAR": [
+   2.088109,
+   4
+  ],
+  "JMIA": [
+   10.07934112,
+   4
+  ],
+  "JBHT": [
+   0.19694088000000004,
+   2
+  ],
+  "UPLD": [
+   0.7085260799999998,
+   2
+  ],
+  "PINS": [
+   23.469845079999992,
+   20
+  ],
+  "FULC": [
+   2.5066995400000005,
+   6
+  ],
+  "IMXI": [
+   0.31936032000000003,
+   2
+  ],
+  "EEFT": [
+   0.77918084,
+   4
+  ],
+  "HYFM": [
+   2450.8480345,
+   22
+  ],
+  "OLMA": [
+   14.08072204,
+   6
+  ],
+  "UVIX": [
+   86.34131866,
+   10
+  ],
+  "ZEXUSD": [
+   13.292011280000004,
+   20
+  ],
+  "PALLADIUM": [
+   5.319578879999999,
+   40
+  ],
+  "CASH": [
+   0.13509602,
+   2
+  ],
+  "ETR": [
+   0.030258,
+   2
+  ],
+  "MLP": [
+   26.52279929999999,
+   18
+  ],
+  "SCRTUSD": [
+   8479.188641859997,
+   38
+  ],
+  "CVRX": [
+   30.1631445,
+   4
+  ],
+  "NANOUSD": [
+   374.22142585999984,
+   20
+  ],
+  "CELH": [
+   4.29148116,
+   4
+  ],
+  "WELL": [
+   3.2324,
+   4
+  ],
+  "PLUR": [
+   83.23693164,
+   6
+  ],
+  "PEGA": [
+   5.66420692,
+   4
+  ],
+  "USDHUF": [
+   0.015030740000000003,
+   4
+  ],
+  "FEEDERCATTLE": [
+   0.09804962,
+   4
+  ],
+  "AQST": [
+   134.90934780000003,
+   20
+  ],
+  "ALL": [
+   0.06836386,
+   4
+  ],
+  "DHC": [
+   1.63959848,
+   4
+  ],
+  "PBI": [
+   1.51417674,
+   4
+  ],
+  "GASOIL": [
+   1.98896052,
+   20
+  ],
+  "COPPER": [
+   18.123085839999998,
+   62
+  ],
+  "XRPUSD": [
+   13.461153560000001,
+   30
+  ],
+  "SBGIUS": [
+   0.47627332,
+   4
+  ],
+  "USDJPY": [
+   0.10540994000000004,
+   24
+  ],
+  "BEAMUSD": [
+   10.816089459999999,
+   6
+  ],
+  "AHCO": [
+   0.008871120000000001,
+   2
+  ],
+  "WSBF": [
+   0.17275442,
+   2
+  ],
+  "MYGN": [
+   0.6025824200000002,
+   2
+  ],
+  "CRMD": [
+   32.577705519999995,
+   14
+  ],
+  "SLM": [
+   3.01400352,
+   2
+  ],
+  "DWDP": [
+   0.40194578,
+   2
+  ],
+  "ROCK": [
+   10.21383622,
+   6
+  ],
+  "AMD": [
+   87.09267518,
+   30
+  ],
+  "NL25": [
+   0.7292348599999996,
+   18
+  ],
+  "SMH": [
+   1.7763681400000002,
+   12
+  ],
+  "MNDY": [
+   0.00011858,
+   2
+  ],
+  "LRCX": [
+   2.6603282599999996,
+   6
+  ],
+  "CRUS": [
+   0.016964820000000002,
+   2
+  ],
+  "BLBD": [
+   15.15177282,
+   10
+  ],
+  "ANDE": [
+   0.0,
+   2
+  ],
+  "OPEN": [
+   129.77594048,
+   26
+  ],
+  "SQQQ": [
+   31.83896040000001,
+   18
+  ],
+  "SPXS": [
+   0.03841540000000001,
+   4
+  ],
+  "BP": [
+   25.00729498000002,
+   20
+  ],
+  "IT40": [
+   5.156066739999999,
+   20
+  ],
+  "FR40": [
+   1.6654652399999994,
+   48
+  ],
+  "L3USD": [
+   892.6126876,
+   16
+  ],
+  "PORTALUSD": [
+   1410.9144698600003,
+   54
+  ],
+  "JTOUSD": [
+   2.2927467400000006,
+   4
+  ],
+  "GME": [
+   92.45706043999995,
+   34
+  ],
+  "SUNB": [
+   0.6370520400000002,
+   8
+  ],
+  "SOI": [
+   48.098302959999984,
+   24
+  ],
+  "ATT.L": [
+   0.7195225,
+   4
+  ],
+  "LIUS": [
+   7.0889323399999995,
+   22
+  ],
+  "CWR": [
+   8.01673616,
+   4
+  ],
+  "NIO": [
+   87.22010622,
+   10
+  ],
+  "PCT": [
+   0.15927368,
+   2
+  ],
+  "NOKIA": [
+   2.2206082599999997,
+   8
+  ],
+  "STAN": [
+   3.4145501199999995,
+   6
+  ],
+  "MT": [
+   2.1278365000000004,
+   4
+  ],
+  "GLE": [
+   0.27005768,
+   4
+  ],
+  "OIL_CRUDE": [
+   21.413924700000003,
+   56
+  ],
+  "OIL_BRENT": [
+   15.632586539999995,
+   50
+  ],
+  "GASOLINE": [
+   15.192323320000005,
+   50
+  ],
+  "AWXSG": [
+   19.70894478,
+   22
+  ],
+  "S68SG": [
+   18.74260354,
+   16
+  ],
+  "C2PUSG": [
+   0.12781568000000001,
+   2
+  ],
+  "EU50": [
+   0.7930692600000002,
+   22
+  ],
+  "XOM": [
+   4.53822034,
+   4
+  ],
+  "CHFCZK": [
+   0.21121712000000004,
+   30
+  ],
+  "CHFNOK": [
+   0.26621641999999995,
+   20
+  ],
+  "NZDCHF": [
+   0.2888777,
+   18
+  ],
+  "FHZN": [
+   5.13837716,
+   6
+  ],
+  "VUSAA": [
+   9.988753039999999,
+   24
+  ],
+  "DB1": [
+   2.57559994,
+   6
+  ],
+  "FRA": [
+   8.19977544,
+   4
+  ],
+  "SIE": [
+   4.99855836,
+   6
+  ],
+  "ALVD": [
+   1.9277787799999997,
+   6
+  ],
+  "BASD": [
+   3.2569911400000002,
+   6
+  ],
+  "WCH": [
+   1.1108589199999999,
+   4
+  ],
+  "PETSGBP": [
+   3.1676444999999998,
+   2
+  ],
+  "LXS": [
+   3.2069001199999994,
+   6
+  ],
+  "GBPCHF": [
+   0.17564524000000012,
+   28
+  ],
+  "G1A": [
+   0.43449842000000005,
+   2
+  ],
+  "DBK": [
+   5.980116780000001,
+   8
+  ],
+  "CBK": [
+   3.0730574600000002,
+   10
+  ],
+  "MRKD": [
+   0.20001052,
+   6
+  ],
+  "DHL": [
+   0.09874568,
+   2
+  ],
+  "CHFPLN": [
+   0.18359898000000002,
+   28
+  ],
+  "NOKJPY": [
+   0.17412644000000002,
+   4
+  ],
+  "CADNOK": [
+   0.07418952,
+   2
+  ],
+  "BAYN": [
+   58.72372055999999,
+   18
+  ],
+  "HEN3": [
+   1.88290408,
+   4
+  ],
+  "MTXDE": [
+   5.387166660000002,
+   20
+  ],
+  "SHL": [
+   0.19620874000000002,
+   4
+  ],
+  "GBPNOK": [
+   0.44421852,
+   22
+  ],
+  "CHFSEK": [
+   0.85333466,
+   24
+  ],
+  "EURCHF": [
+   0.12795588,
+   26
+  ],
+  "CHFDKK": [
+   0.13006253999999998,
+   22
+  ],
+  "HAL": [
+   36.152396180000004,
+   18
+  ],
+  "RMS": [
+   1.7684605599999998,
+   8
+  ],
+  "AUDCHF": [
+   0.16850852,
+   24
+  ],
+  "TRSTGBP": [
+   9.39076898,
+   4
+  ],
+  "CHFHKD": [
+   0.16236666,
+   26
+  ],
+  "GFM": [
+   72.86589190000001,
+   6
+  ],
+  "TGA": [
+   11.405464420000001,
+   6
+  ],
+  "SUNZ": [
+   5.280759880000001,
+   8
+  ],
+  "COTN": [
+   6.616514780000001,
+   6
+  ],
+  "IPO": [
+   8.0576622,
+   6
+  ],
+  "ALLFG": [
+   0.37459706,
+   4
+  ],
+  "SYNT": [
+   9.67536448,
+   4
+  ],
+  "IFX": [
+   5.0047209200000005,
+   8
+  ],
+  "CCC": [
+   3.9255840399999995,
+   4
+  ],
+  "OXIG": [
+   3.2034124999999998,
+   4
+  ],
+  "NXI": [
+   45.59011835999999,
+   18
+  ],
+  "ATYM": [
+   0.052812500000000005,
+   2
+  ],
+  "SAABB": [
+   0.24385753999999998,
+   6
+  ],
+  "DIDAE": [
+   6.782068279999999,
+   8
+  ],
+  "CRE": [
+   0.53892962,
+   2
+  ],
+  "BURF": [
+   52.02052844000001,
+   8
+  ],
+  "G24": [
+   0.4810666400000001,
+   4
+  ],
+  "HEID": [
+   11.90074278,
+   20
+  ],
+  "CLN": [
+   0.88524818,
+   2
+  ],
+  "VLX": [
+   5.81634162,
+   8
+  ],
+  "BP.": [
+   12.302674360000003,
+   10
+  ],
+  "HBR": [
+   1.1415925,
+   6
+  ],
+  "QLT": [
+   0.005618,
+   2
+  ],
+  "ENOG": [
+   0.030751999999999998,
+   2
+  ],
+  "SHELA": [
+   4.4458356399999985,
+   6
+  ],
+  "ONT": [
+   11.99141832,
+   6
+  ],
+  "PAGE": [
+   4.012949699999999,
+   4
+  ],
+  "NZDSEK": [
+   0.7746004799999999,
+   10
+  ],
+  "WIXGB": [
+   1.5765256399999998,
+   4
+  ],
+  "WOSG": [
+   2.79562,
+   4
+  ],
+  "ABDN": [
+   0.0,
+   2
+  ],
+  "MPE": [
+   10.808355859999999,
+   8
+  ],
+  "JUP": [
+   5.639572360000001,
+   4
+  ],
+  "IHP": [
+   0.03364418,
+   2
+  ],
+  "SHELGB": [
+   2.07153698,
+   4
+  ],
+  "AV.": [
+   0.18349682,
+   2
+  ],
+  "TTEF": [
+   4.06097122,
+   4
+  ],
+  "FDJUPUP": [
+   0.00855432,
+   2
+  ],
+  "BGSGB": [
+   0.032665679999999996,
+   2
+  ],
+  "ALO": [
+   1.3530911399999996,
+   6
+  ],
+  "SBRY": [
+   1.0836464799999999,
+   6
+  ],
+  "BMED": [
+   0.536648,
+   2
+  ],
+  "ENI": [
+   3.1012752800000003,
+   4
+  ],
+  "SPM": [
+   1.40381768,
+   2
+  ],
+  "RUI": [
+   0.80847164,
+   6
+  ],
+  "LANDL": [
+   0.04084082,
+   2
+  ],
+  "AC": [
+   0.0007840800000000002,
+   2
+  ],
+  "EURHUF": [
+   0.3038611200000001,
+   28
+  ],
+  "SAF": [
+   0.9220612999999998,
+   4
+  ],
+  "IAG": [
+   1.6130834,
+   4
+  ],
+  "MXNJPY": [
+   0.48817898000000004,
+   12
+  ],
+  "USDMXN": [
+   0.8128753800000001,
+   20
+  ],
+  "HKDMXN": [
+   0.7228044400000002,
+   18
+  ],
+  "CADMXN": [
+   1.6559101600000006,
+   24
+  ],
+  "ADPP": [
+   0.488072,
+   2
+  ],
+  "LTCUSD": [
+   57.611763800000006,
+   54
+  ],
+  "LTCEUR": [
+   44.67175554,
+   60
+  ],
+  "LMT": [
+   1.7555066599999998,
+   4
+  ],
+  "CHFHUF": [
+   0.31398484000000004,
+   4
+  ],
+  "CBGL": [
+   16.015931239999997,
+   12
+  ],
+  "YAR": [
+   0.18,
+   2
+  ],
+  "TEVA": [
+   9.193303300000002,
+   30
+  ],
+  "OVH": [
+   4.46772692,
+   4
+  ],
+  "LPK": [
+   15.41675978,
+   8
+  ],
+  "EVOKGB": [
+   0.026915360000000003,
+   4
+  ],
+  "CLAB": [
+   0.04904711999999999,
+   2
+  ],
+  "CHFTRY": [
+   0.18502796000000005,
+   8
+  ],
+  "NZDTRY": [
+   0.039517619999999996,
+   6
+  ],
+  "AXB": [
+   0.03205511999999999,
+   2
+  ],
+  "KOA": [
+   1.1139273799999998,
+   2
+  ],
+  "DNBO": [
+   0.5240885,
+   4
+  ],
+  "PHP": [
+   2.70420768,
+   2
+  ],
+  "HGT": [
+   0.64025928,
+   2
+  ],
+  "TRY": [
+   1.37407762,
+   6
+  ],
+  "SEQI": [
+   0.0325125,
+   2
+  ],
+  "GENG": [
+   3.4943104800000007,
+   2
+  ],
+  "TENG": [
+   2.8174632200000005,
+   2
+  ],
+  "KLRGB": [
+   3.1005480200000006,
+   2
+  ],
+  "AJB": [
+   10.473309400000003,
+   14
+  ],
+  "MAB1": [
+   0.23392800000000002,
+   2
+  ],
+  "TFIP": [
+   0.09418986000000001,
+   4
+  ],
+  "RS1": [
+   2.94322322,
+   2
+  ],
+  "CNAL": [
+   0.007762580000000001,
+   2
+  ],
+  "OPM": [
+   1.9109779399999998,
+   6
+  ],
+  "UNI": [
+   0.65619968,
+   2
+  ],
+  "CHRY": [
+   2.96960098,
+   6
+  ],
+  "BRSC": [
+   3.0484743199999995,
+   2
+  ],
+  "PGHN": [
+   4.68547102,
+   16
+  ],
+  "RWE": [
+   0.23379121999999997,
+   2
+  ],
+  "CHFZAR": [
+   0.31004254,
+   18
+  ],
+  "RCH": [
+   7.693630819999999,
+   6
+  ],
+  "DRX": [
+   0.04084082,
+   2
+  ],
+  "STORJUSD": [
+   1271.12099824,
+   26
+  ],
+  "NVTS": [
+   56.160814939999995,
+   16
+  ],
+  "RYA": [
+   19.16864208,
+   10
+  ],
+  "UNH": [
+   174.08476786,
+   28
+  ],
+  "SPELLUSD": [
+   61.38964670000001,
+   12
+  ],
+  "BARUSD": [
+   875.3866992399998,
+   50
+  ],
+  "TLW": [
+   15.03069012,
+   10
+  ],
+  "DNO": [
+   1.4170253199999998,
+   8
+  ],
+  "TGS": [
+   3.8667876,
+   8
+  ],
+  "DE40": [
+   1.7324878999999997,
+   28
+  ],
+  "BCHUSD": [
+   14.084286600000002,
+   26
+  ],
+  "IMB": [
+   16.30868414,
+   10
+  ],
+  "CNHJPY": [
+   0.04018432000000001,
+   14
+  ],
+  "ASAIGB": [
+   3.36804516,
+   6
+  ],
+  "TOM": [
+   2.54278552,
+   6
+  ],
+  "GBPMXN": [
+   0.78064396,
+   20
+  ],
+  "CLNXE": [
+   1.94029796,
+   6
+  ],
+  "AEGN": [
+   0.09142088,
+   2
+  ],
+  "NZDPLN": [
+   0.20722594000000003,
+   14
+  ],
+  "WIZZ": [
+   1.7317250599999998,
+   4
+  ],
+  "ZROUSD": [
+   90.27382514,
+   4
+  ],
+  "SEKTRY": [
+   0.007056720000000001,
+   2
+  ],
+  "KEEL": [
+   56.062720840000004,
+   22
+  ],
+  "INTRUM": [
+   9.23226406,
+   8
+  ],
+  "EEE": [
+   51.17770478000001,
+   8
+  ],
+  "GOOGL": [
+   11.976192739999998,
+   32
+  ],
+  "GOOG": [
+   6.93208824,
+   22
+  ],
+  "S": [
+   89.05724638000002,
+   22
+  ],
+  "UPST": [
+   15.997721560000002,
+   6
+  ],
+  "ZEG": [
+   3.7934908000000007,
+   16
+  ],
+  "LHA": [
+   0.37914632000000004,
+   2
+  ],
+  "VBKDE": [
+   15.35819652,
+   6
+  ],
+  "JBLU": [
+   46.90427064,
+   16
+  ],
+  "ELIX": [
+   165.0566805,
+   12
+  ],
+  "DOTUSD": [
+   37.326145739999994,
+   46
+  ],
+  "XRPEUR": [
+   14.02288292,
+   28
+  ],
+  "MKS": [
+   0.12480008,
+   2
+  ],
+  "ITUB": [
+   5.77430796,
+   6
+  ],
+  "OATS": [
+   0.64467028,
+   4
+  ],
+  "NZDMXN": [
+   0.55772052,
+   8
+  ],
+  "EURMXN": [
+   1.13593272,
+   24
+  ],
+  "MCU3": [
+   9.76909396,
+   22
+  ],
+  "FRONO": [
+   16.08207308,
+   8
+  ],
+  "PEPEUSD": [
+   28.373548460000002,
+   48
+  ],
+  "PHAR": [
+   0.9077433799999999,
+   2
+  ],
+  "TPK": [
+   8.811674579999998,
+   8
+  ],
+  "KGF": [
+   1.8430565199999998,
+   4
+  ],
+  "CVNA": [
+   15.878767019999998,
+   10
+  ],
+  "DDOG": [
+   631.69863728,
+   34
+  ],
+  "ACN": [
+   13.72404514,
+   18
+  ],
+  "BLNK": [
+   767.0630414399999,
+   22
+  ],
+  "SFIX": [
+   406.3578695,
+   18
+  ],
+  "JOUT": [
+   227.8344827,
+   14
+  ],
+  "OPTU": [
+   208.38309066,
+   12
+  ],
+  "NXTG": [
+   0.9789332799999999,
+   4
+  ],
+  "SCO": [
+   8.88720482,
+   4
+  ],
+  "SUCA": [
+   0.72581188,
+   6
+  ],
+  "CWEB": [
+   1.3392297800000001,
+   6
+  ],
+  "CNQ": [
+   2.2067426,
+   4
+  ],
+  "VOD": [
+   12.275306279999999,
+   12
+  ],
+  "RZLV": [
+   550.44736558,
+   14
+  ],
+  "ETSY": [
+   12.85069674,
+   12
+  ],
+  "PTON": [
+   8.75455604,
+   6
+  ],
+  "ALIVSDB": [
+   8.45664382,
+   12
+  ],
+  "NU": [
+   8.775256660000002,
+   12
+  ],
+  "BIDU": [
+   9.086767259999998,
+   10
+  ],
+  "HPE": [
+   65.42823046000001,
+   12
+  ],
+  "BNY": [
+   4.466521999999999,
+   4
+  ],
+  "TLRY": [
+   75.86081339999998,
+   10
+  ],
+  "W": [
+   23.883209079999997,
+   6
+  ],
+  "KHC": [
+   32.071403200000006,
+   22
+  ],
+  "SLB": [
+   8.42990324,
+   10
+  ],
+  "ZS": [
+   251.55281512000005,
+   26
+  ],
+  "BILI": [
+   9.22363682,
+   8
+  ],
+  "GPS": [
+   5.80249332,
+   6
+  ],
+  "LOW": [
+   0.8347322000000001,
+   4
+  ],
+  "STLAM": [
+   91.18554121999999,
+   8
+  ],
+  "BABA": [
+   2.4480817200000002,
+   8
+  ],
+  "MO": [
+   5.467567,
+   10
+  ],
+  "MRO.L": [
+   3.3418259999999993,
+   6
+  ],
+  "FER": [
+   0.22525472000000002,
+   2
+  ],
+  "JOBY": [
+   1.34742528,
+   6
+  ],
+  "RKT": [
+   43.111984119999995,
+   14
+  ],
+  "FNKO": [
+   5.286126239999999,
+   6
+  ],
+  "GTE": [
+   0.9128837200000001,
+   4
+  ],
+  "AXS": [
+   0.18886658000000003,
+   2
+  ],
+  "OXLC": [
+   35.2377761,
+   4
+  ],
+  "VITL": [
+   6.68975042,
+   2
+  ],
+  "EBC": [
+   1.7742433599999998,
+   4
+  ],
+  "DOC": [
+   0.36023072,
+   2
+  ],
+  "JETS": [
+   1.5926076199999997,
+   6
+  ],
+  "DIS": [
+   2.2477683400000004,
+   6
+  ],
+  "RIOT": [
+   79.56695685999999,
+   14
+  ],
+  "CDE": [
+   7.55940938,
+   6
+  ],
+  "WPC": [
+   0.43189218,
+   2
+  ],
+  "MITK": [
+   61.28852948000001,
+   8
+  ],
+  "SW": [
+   0.38737602,
+   2
+  ],
+  "HURN": [
+   6.5026123600000005,
+   4
+  ],
+  "AR": [
+   2.3531760399999997,
+   4
+  ],
+  "MMM": [
+   1.1813574999999998,
+   6
+  ],
+  "MLM": [
+   1.0617159200000001,
+   2
+  ],
+  "CHWY": [
+   7.30995848,
+   2
+  ],
+  "INVH": [
+   0.63687636,
+   8
+  ],
+  "APTV": [
+   31.817498900000007,
+   12
+  ],
+  "DECK": [
+   5.157102620000001,
+   10
+  ],
+  "CCL": [
+   2.19335322,
+   6
+  ],
+  "ATEX": [
+   1018.5519841400002,
+   10
+  ],
+  "BHF": [
+   40.33095975999999,
+   14
+  ],
+  "PG": [
+   2.20917168,
+   8
+  ],
+  "TRMB": [
+   0.4892938,
+   4
+  ],
+  "EXE": [
+   3.1277220400000005,
+   6
+  ],
+  "TAP": [
+   0.7730217800000001,
+   2
+  ],
+  "ALK": [
+   5.692340640000001,
+   6
+  ],
+  "BODENUSD": [
+   3813.2394526400003,
+   12
+  ],
+  "LEN": [
+   0.5343974799999999,
+   4
+  ],
+  "FCX": [
+   7.7916802,
+   4
+  ],
+  "IESC": [
+   0.058345280000000006,
+   2
+  ],
+  "CURI": [
+   7.160728420000001,
+   8
+  ],
+  "USLM": [
+   45.73415406000001,
+   12
+  ],
+  "CLX": [
+   1.04331894,
+   8
+  ],
+  "GRAB": [
+   1.962801,
+   10
+  ],
+  "CORT": [
+   18.46352836,
+   6
+  ],
+  "SSL": [
+   16.67657732,
+   4
+  ],
+  "PFG": [
+   20.98389926,
+   8
+  ],
+  "CTSH": [
+   8.558655520000002,
+   6
+  ],
+  "LYFT": [
+   22.425933399999998,
+   12
+  ],
+  "FFIV": [
+   9.06006748,
+   8
+  ],
+  "TSLY": [
+   3.43623184,
+   6
+  ],
+  "QFIN": [
+   22.60386748,
+   16
+  ],
+  "ULVR": [
+   0.037702580000000006,
+   2
+  ],
+  "INTU": [
+   10.519447959999999,
+   12
+  ],
+  "UFPI": [
+   5.138853399999999,
+   6
+  ],
+  "COMP": [
+   6.74326088,
+   2
+  ],
+  "SCHW": [
+   8.27566066,
+   6
+  ],
+  "BBAI": [
+   184.01361032000008,
+   14
+  ],
+  "DVN": [
+   4.70967714,
+   4
+  ],
+  "TMO": [
+   1.5454970599999998,
+   4
+  ],
+  "RBCAA": [
+   6.9222568199999985,
+   6
+  ],
+  "RERE": [
+   1.12770162,
+   2
+  ],
+  "KRNY": [
+   0.12882888000000003,
+   2
+  ],
+  "CPB": [
+   1.56079112,
+   2
+  ],
+  "LNG": [
+   0.16706897999999998,
+   4
+  ],
+  "HBAN": [
+   30.026330180000002,
+   8
+  ],
+  "FNVCA": [
+   0.34729424,
+   6
+  ],
+  "LIVECATTLE": [
+   0.7323687400000001,
+   4
+  ],
+  "STX": [
+   85.55059830000002,
+   18
+  ],
+  "ATHM": [
+   2.5016371200000003,
+   2
+  ],
+  "FLGT": [
+   0.06124999999999999,
+   2
+  ],
+  "WING": [
+   23.68500714,
+   4
+  ],
+  "HBCP": [
+   0.15356882000000002,
+   2
+  ],
+  "GLPI": [
+   0.6663196800000001,
+   2
+  ],
+  "RGLD": [
+   0.8770517200000002,
+   4
+  ],
+  "HUN": [
+   4.308043219999999,
+   4
+  ],
+  "HYMC": [
+   15.12151354,
+   8
+  ],
+  "CRBG": [
+   6.52616192,
+   2
+  ],
+  "EGBN": [
+   12.59638658,
+   4
+  ],
+  "FCBC": [
+   0.10506527999999998,
+   2
+  ],
+  "JKHY": [
+   9.596001000000001,
+   8
+  ],
+  "AMT": [
+   2.2197245000000003,
+   2
+  ],
+  "HUT": [
+   28.226672900000004,
+   4
+  ],
+  "CCI": [
+   2.3224435199999993,
+   2
+  ],
+  "NRG": [
+   2.0072064800000002,
+   2
+  ],
+  "GOOY": [
+   1.2726505799999999,
+   2
+  ],
+  "DNOW": [
+   0.6105125,
+   2
+  ],
+  "IRDM": [
+   8.195234420000002,
+   12
+  ],
+  "FTNT": [
+   192.222127,
+   24
+  ],
+  "GSBC": [
+   0.19145672,
+   2
+  ],
+  "NRIM": [
+   0.46118408000000005,
+   2
+  ],
+  "MUX": [
+   0.7805001800000001,
+   2
+  ],
+  "PBYI": [
+   0.085698,
+   2
+  ],
+  "BKSY": [
+   2.94546554,
+   4
+  ],
+  "VLY": [
+   2.61015552,
+   2
+  ],
+  "OCEANUSD": [
+   5.065227619999999,
+   10
+  ],
+  "FRST": [
+   1.476629,
+   8
+  ],
+  "GDYN": [
+   2.7165646399999996,
+   4
+  ],
+  "EBS": [
+   0.34577928,
+   2
+  ],
+  "HSAI": [
+   47.86659528,
+   22
+  ],
+  "DASH": [
+   36.110545099999996,
+   18
+  ],
+  "MOS": [
+   13.639365920000003,
+   4
+  ],
+  "CNP": [
+   2.2381298200000006,
+   6
+  ],
+  "GRPN": [
+   145.47601808000002,
+   6
+  ],
+  "PNFP": [
+   3.1075245,
+   2
+  ],
+  "OTIS": [
+   0.349448,
+   2
+  ],
+  "FIZZ": [
+   60.56603744000002,
+   14
+  ],
+  "AFRM": [
+   18.63060002,
+   8
+  ],
+  "STMPA": [
+   11.43616484,
+   8
+  ],
+  "SOXX": [
+   1.3299568800000001,
+   6
+  ],
+  "ICFI": [
+   8.38674954,
+   4
+  ],
+  "LX": [
+   54.19013158,
+   6
+  ],
+  "SOYBEAN": [
+   2.7649487,
+   12
+  ],
+  "TARS": [
+   1.34068868,
+   4
+  ],
+  "MPWR": [
+   18.21538896,
+   16
+  ],
+  "PDM": [
+   5.94504162,
+   2
+  ],
+  "RH": [
+   105.57799657999999,
+   10
+  ],
+  "BTSG": [
+   71.4904793,
+   8
+  ],
+  "SDGR": [
+   12.767070879999999,
+   4
+  ],
+  "VFC": [
+   1.1469933800000003,
+   4
+  ],
+  "NEXT": [
+   3.16091152,
+   4
+  ],
+  "ACI": [
+   10.310438340000001,
+   6
+  ],
+  "CAKE": [
+   1.7067804999999998,
+   4
+  ],
+  "TRGP": [
+   0.79354802,
+   2
+  ],
+  "EPD": [
+   0.22124552,
+   2
+  ],
+  "OKE": [
+   0.990245,
+   4
+  ],
+  "YOU": [
+   17.128104420000003,
+   8
+  ],
+  "ERIE": [
+   1.22117192,
+   2
+  ],
+  "MPLX": [
+   0.038475379999999997,
+   2
+  ],
+  "ENB": [
+   0.0,
+   2
+  ],
+  "SHOO": [
+   9.28025616,
+   6
+  ],
+  "PPLCA": [
+   0.45811592000000007,
+   2
+  ],
+  "PAA": [
+   0.11054402,
+   2
+  ],
+  "KMI": [
+   0.00203522,
+   2
+  ],
+  "LFUS": [
+   3.6872416799999996,
+   2
+  ],
+  "SKYW": [
+   1.45794888,
+   2
+  ],
+  "CASY": [
+   3.60300168,
+   2
+  ],
+  "SMTC": [
+   13.922309119999998,
+   2
+  ],
+  "WASH": [
+   0.4259645,
+   2
+  ],
+  "IBRX": [
+   30.59387061999999,
+   18
+  ],
+  "DJT": [
+   281.27922421999995,
+   18
+  ],
+  "GOGO": [
+   24.371369280000003,
+   2
+  ],
+  "AEP": [
+   0.25162418000000003,
+   2
+  ],
+  "KLAC": [
+   9.145577160000002,
+   6
+  ],
+  "TTMI": [
+   22.57469602,
+   6
+  ],
+  "EURNZD": [
+   0.35207844,
+   14
+  ],
+  "DXPE": [
+   0.99658962,
+   2
+  ],
+  "EURAUD": [
+   0.1580791,
+   18
+  ],
+  "NDX1": [
+   0.16370642000000002,
+   2
+  ],
+  "AUDSGD": [
+   0.24486984,
+   12
+  ],
+  "ZETAUSD": [
+   6.63353888,
+   2
+  ],
+  "ERX": [
+   0.20621042,
+   2
+  ],
+  "NAT": [
+   1.3903565199999999,
+   6
+  ],
+  "LEANHOGS": [
+   7.015839320000001,
+   18
+  ],
+  "HXL": [
+   1.25349544,
+   4
+  ],
+  "ZG": [
+   9.66856338,
+   2
+  ],
+  "PONKEUSD": [
+   1633.0672851800002,
+   34
+  ],
+  "ABBV": [
+   7.98101856,
+   12
+  ],
+  "FHB": [
+   0.0,
+   2
+  ],
+  "RGEN": [
+   0.11722482000000001,
+   2
+  ],
+  "KOPN": [
+   0.0,
+   2
+  ],
+  "AUR": [
+   1.7323793800000002,
+   4
+  ],
+  "CI": [
+   0.7573307600000001,
+   4
+  ],
+  "ULTA": [
+   4.7567585,
+   4
+  ],
+  "OLLI": [
+   2.15619784,
+   4
+  ],
+  "KELYA": [
+   2.4107072200000004,
+   4
+  ],
+  "CSIQ": [
+   158.41678305999997,
+   18
+  ],
+  "CAG": [
+   1.1710441999999999,
+   4
+  ],
+  "CVSG": [
+   0.18731984000000002,
+   4
+  ],
+  "PLNT": [
+   9.595926760000001,
+   4
+  ],
+  "PENG": [
+   63.43758100000001,
+   10
+  ],
+  "NFE": [
+   23.163628499999998,
+   4
+  ],
+  "NNDM": [
+   0.0,
+   2
+  ],
+  "CVS": [
+   2.6240324799999994,
+   6
+  ],
+  "TSCO": [
+   2.32589312,
+   2
+  ],
+  "DCTH": [
+   2.93547396,
+   10
+  ],
+  "PBF": [
+   6.934299620000001,
+   4
+  ],
+  "VLO": [
+   29.570895159999996,
+   8
+  ],
+  "TROW": [
+   0.5253125,
+   2
+  ],
+  "OTTR": [
+   0.02933042,
+   2
+  ],
+  "CCOI": [
+   1.44783106,
+   6
+  ],
+  "ALFASE": [
+   0.13603327999999998,
+   2
+  ],
+  "MDLZ": [
+   0.38953792,
+   4
+  ],
+  "TMUS": [
+   5.37740206,
+   14
+  ],
+  "PTGX": [
+   0.65563552,
+   4
+  ],
+  "OSUR": [
+   11.69534266,
+   10
+  ],
+  "XBI": [
+   0.5164709999999999,
+   6
+  ],
+  "UTHR": [
+   3.1710789199999994,
+   4
+  ],
+  "BIIB": [
+   0.482162,
+   2
+  ],
+  "IPGP": [
+   1.1847366799999999,
+   4
+  ],
+  "EOSE": [
+   107.04107914,
+   16
+  ],
+  "BMY": [
+   86.75387454000003,
+   26
+  ],
+  "ARQT": [
+   18.45524258,
+   2
+  ],
+  "HRL": [
+   0.6533034400000001,
+   4
+  ],
+  "BDTX": [
+   4.48860722,
+   4
+  ],
+  "NRIX": [
+   0.09262208,
+   2
+  ],
+  "IBB": [
+   0.0946125,
+   2
+  ],
+  "TMDX": [
+   0.7797507199999999,
+   2
+  ],
+  "IVZ": [
+   0.09142088,
+   2
+  ],
+  "LXEO": [
+   0.390626,
+   4
+  ],
+  "CRVS": [
+   21.46959392,
+   2
+  ],
+  "TVTX": [
+   22.67885612,
+   12
+  ],
+  "WT": [
+   0.6681679999999999,
+   2
+  ],
+  "EVO": [
+   3.68229336,
+   8
+  ],
+  "FORTHUSD": [
+   359.0039667599999,
+   4
+  ],
+  "CHTR": [
+   34.71203673999999,
+   16
+  ],
+  "SE": [
+   13.461678999999997,
+   8
+  ],
+  "ALGT": [
+   17.05578716,
+   8
+  ],
+  "MNRO": [
+   46.46189013999999,
+   6
+  ],
+  "ATEC": [
+   0.21068209999999998,
+   4
+  ],
+  "CELU": [
+   12.314691919999998,
+   2
+  ],
+  "BATRK": [
+   0.7884151200000001,
+   4
+  ],
+  "CARR": [
+   0.7059096199999999,
+   2
+  ],
+  "DAL": [
+   12.710279960000001,
+   10
+  ],
+  "SHOE": [
+   55.858054579999994,
+   4
+  ],
+  "KRX": [
+   2.5633705000000004,
+   4
+  ],
+  "LORD": [
+   0.0,
+   2
+  ],
+  "ZBH": [
+   0.22311200000000003,
+   2
+  ],
+  "CSL": [
+   0.62849,
+   4
+  ],
+  "GIL": [
+   0.8767528200000001,
+   2
+  ],
+  "TENB": [
+   0.0026644999999999998,
+   2
+  ],
+  "LPX": [
+   6.75795848,
+   2
+  ],
+  "MMSI": [
+   0.43207808,
+   2
+  ],
+  "KMX": [
+   2.48807428,
+   4
+  ],
+  "GMED": [
+   5.00101938,
+   2
+  ],
+  "PATK": [
+   2.00680578,
+   2
+  ],
+  "TJX": [
+   1.17075602,
+   2
+  ],
+  "LASR": [
+   11.444418879999999,
+   4
+  ],
+  "BAG": [
+   0.014826419999999998,
+   2
+  ],
+  "RPD": [
+   11.759278179999999,
+   4
+  ],
+  "DORM": [
+   1.2836672,
+   4
+  ],
+  "MIDD": [
+   7.46529856,
+   4
+  ],
+  "ASLE": [
+   1.1907307400000002,
+   8
+  ],
+  "MGA": [
+   14.02679616,
+   12
+  ],
+  "AOS": [
+   3.56177744,
+   8
+  ],
+  "WWD": [
+   1.03003058,
+   4
+  ],
+  "CVCO": [
+   1.33426306,
+   6
+  ],
+  "UFPT": [
+   7.8013876,
+   4
+  ],
+  "CNXN": [
+   0.62764808,
+   2
+  ],
+  "BATRAUS": [
+   0.49282592000000003,
+   2
+  ],
+  "BDX": [
+   0.09697608,
+   2
+  ],
+  "TREX": [
+   0.089042,
+   2
+  ],
+  "RL": [
+   0.43077762,
+   2
+  ],
+  "SYK": [
+   7.42570594,
+   6
+  ],
+  "BZU": [
+   0.49960008000000006,
+   2
+  ],
+  "KIEGB": [
+   3.46866404,
+   6
+  ],
+  "SRCE": [
+   0.41096177999999994,
+   2
+  ],
+  "DQ": [
+   0.023936719999999998,
+   2
+  ],
+  "EXP": [
+   6.30182228,
+   4
+  ],
+  "PFSI": [
+   0.47297538,
+   2
+  ],
+  "IBOC": [
+   0.59973152,
+   2
+  ],
+  "AN": [
+   0.00985608,
+   2
+  ],
+  "DLTR": [
+   0.00502002,
+   2
+  ],
+  "VCEL": [
+   1.5696376200000002,
+   2
+  ],
+  "SGO": [
+   0.48361787999999994,
+   6
+  ],
+  "LU": [
+   12.347077819999999,
+   6
+  ],
+  "WCN": [
+   0.00585362,
+   2
+  ],
+  "VIPS": [
+   6.516772019999999,
+   2
+  ],
+  "WB": [
+   1.1765780000000001,
+   2
+  ],
+  "AVA": [
+   0.08769672,
+   2
+  ],
+  "LMAT": [
+   5.0356400400000005,
+   4
+  ],
+  "ARVN": [
+   1.52460722,
+   2
+  ],
+  "CWH": [
+   1.88917922,
+   2
+  ],
+  "STZ": [
+   0.95994368,
+   2
+  ],
+  "CYTK": [
+   26.378948740000006,
+   14
+  ],
+  "DAN": [
+   0.061740979999999994,
+   2
+  ],
+  "ALGN": [
+   0.018895679999999998,
+   2
+  ],
+  "BLMN": [
+   18.64617156,
+   4
+  ],
+  "TASK": [
+   0.18519698,
+   2
+  ],
+  "EIX": [
+   0.11654572,
+   6
+  ],
+  "AA": [
+   0.07675362,
+   2
+  ],
+  "ECC": [
+   1.2450420000000002,
+   2
+  ],
+  "MDWD": [
+   0.10913792,
+   2
+  ],
+  "HAPN": [
+   1.3881112199999999,
+   2
+  ],
+  "ARKO": [
+   0.7596513799999999,
+   2
+  ],
+  "FTMUSD": [
+   132.34779460000001,
+   6
+  ],
+  "PRIMEUSD": [
+   3223.927474760001,
+   42
+  ],
+  "MNTUSD": [
+   159.99815802,
+   18
+  ],
+  "RPAY": [
+   18.818255080000007,
+   14
+  ],
+  "ZECUSD": [
+   11.818240979999999,
+   24
+  ],
+  "ARWR": [
+   7.2124523400000005,
+   6
+  ],
+  "MATICUSD": [
+   22.554648439999998,
+   18
+  ],
+  "BNTC": [
+   26.8253965,
+   8
+  ],
+  "ATER": [
+   282.27434515999994,
+   8
+  ],
+  "SW20": [
+   0.2208349,
+   12
+  ],
+  "TFW": [
+   5.38451858,
+   8
+  ],
+  "GBPNZD": [
+   0.16177534000000002,
+   26
+  ],
+  "MDT": [
+   0.36379135999999995,
+   4
+  ],
+  "ETHWUSD": [
+   19.5540607,
+   10
+  ],
+  "HELE": [
+   8.970440199999999,
+   4
+  ],
+  "SHIGB": [
+   0.0,
+   4
+  ],
+  "IMVT": [
+   5.84426428,
+   6
+  ],
+  "DYAI": [
+   0.002116,
+   6
+  ],
+  "ODD": [
+   35.98067706,
+   8
+  ],
+  "LGHL": [
+   913.96425806,
+   24
+  ],
+  "CGEN": [
+   25.438015880000002,
+   4
+  ],
+  "NTNX": [
+   1.5498204799999997,
+   4
+  ],
+  "SGBUSD": [
+   0.1097273,
+   4
+  ],
+  "FDMT": [
+   10.888577779999999,
+   2
+  ],
+  "PCTUS": [
+   2.34954362,
+   4
+  ],
+  "GUSH": [
+   0.53934498,
+   2
+  ],
+  "SRAD": [
+   4.137413779999999,
+   2
+  ],
+  "CMPS": [
+   27.33226422,
+   10
+  ],
+  "NAVI": [
+   0.06845,
+   2
+  ],
+  "ILPT": [
+   3.8083666000000003,
+   10
+  ],
+  "NXST": [
+   29.394854620000004,
+   6
+  ],
+  "MCRB": [
+   75.61753185999999,
+   6
+  ],
+  "DMAC": [
+   12.0623252,
+   4
+  ],
+  "GENK": [
+   23.376386880000002,
+   2
+  ],
+  "CDNS": [
+   58.924848739999995,
+   22
+  ],
+  "DUOL": [
+   0.08144648,
+   2
+  ],
+  "LAZIOUSD": [
+   1305.50219174,
+   36
+  ],
+  "LMB": [
+   6.36057482,
+   4
+  ],
+  "RYM": [
+   2.2417217000000003,
+   6
+  ],
+  "GFIUSD": [
+   74.57758264,
+   14
+  ],
+  "RXST": [
+   452.10876184,
+   20
+  ],
+  "AFCG": [
+   2.7279808199999995,
+   2
+  ],
+  "JUVUSD": [
+   886.2768063799999,
+   64
+  ],
+  "CRCT": [
+   2.9081333799999993,
+   4
+  ],
+  "QBTS": [
+   79.93187080000001,
+   24
+  ],
+  "BAND": [
+   0.022599380000000002,
+   2
+  ],
+  "STXS": [
+   6.534112500000001,
+   2
+  ],
+  "PGY": [
+   3.9884507200000003,
+   4
+  ],
+  "TLS": [
+   50.77872545999999,
+   10
+  ],
+  "CNSP": [
+   241.11495553999998,
+   8
+  ],
+  "GSHD": [
+   0.25675778,
+   2
+  ],
+  "GERN": [
+   3.5710605,
+   8
+  ],
+  "ACTG": [
+   5.24072826,
+   6
+  ],
+  "OCGN": [
+   165.39056334,
+   22
+  ],
+  "AKBA": [
+   1.703858,
+   2
+  ],
+  "IMMR": [
+   35.4508522,
+   10
+  ],
+  "VMC": [
+   0.63728818,
+   4
+  ],
+  "HSY": [
+   0.7063849800000002,
+   2
+  ],
+  "NXPI": [
+   1.06708552,
+   6
+  ],
+  "AMGN": [
+   0.025583220000000004,
+   2
+  ],
+  "PROK": [
+   5.894117779999999,
+   2
+  ],
+  "MPAA": [
+   2.72517858,
+   2
+  ],
+  "PRCH": [
+   1.0469829800000001,
+   4
+  ],
+  "NWS": [
+   0.037264500000000006,
+   2
+  ],
+  "NWSA": [
+   0.07357448,
+   2
+  ],
+  "SBRA": [
+   0.00421362,
+   2
+  ],
+  "SANM": [
+   1.92765316,
+   8
+  ],
+  "CLOV": [
+   0.655156,
+   4
+  ],
+  "IRWD": [
+   6.304765600000001,
+   14
+  ],
+  "BLNE": [
+   121.22490631999997,
+   8
+  ],
+  "FTRE": [
+   0.06581192000000001,
+   2
+  ],
+  "CTKB": [
+   0.05030791999999999,
+   2
+  ],
+  "FNF": [
+   0.04936081999999999,
+   2
+  ],
+  "EOLS": [
+   0.037812500000000006,
+   2
+  ],
+  "NNN": [
+   0.00275282,
+   2
+  ],
+  "AGYS": [
+   0.13178978,
+   2
+  ],
+  "WHG": [
+   20.702038579999996,
+   6
+  ],
+  "SMPL": [
+   0.048609620000000006,
+   2
+  ],
+  "IONS": [
+   0.5556688200000001,
+   2
+  ],
+  "VRSK": [
+   0.270848,
+   2
+  ],
+  "ADM": [
+   0.0005248799999999999,
+   2
+  ],
+  "OFLX": [
+   1.7476565399999997,
+   6
+  ],
+  "PLMR": [
+   3.48084208,
+   6
+  ],
+  "CMCO": [
+   0.0,
+   2
+  ],
+  "GYRE": [
+   24.004239260000002,
+   6
+  ],
+  "CGEM": [
+   41.000667480000004,
+   8
+  ],
+  "HDSN": [
+   0.13117441999999999,
+   4
+  ],
+  "KRYS": [
+   2.7874244200000002,
+   8
+  ],
+  "BIGC": [
+   0.0,
+   2
+  ],
+  "RMR": [
+   0.0,
+   4
+  ],
+  "APPN": [
+   3.2908186599999993,
+   8
+  ],
+  "INGR": [
+   0.0,
+   2
+  ],
+  "ETCUSD": [
+   405.9390120799999,
+   36
+  ],
+  "LITUSD": [
+   2858.05362488,
+   52
+  ],
+  "ENAUSD": [
+   5.04200072,
+   4
+  ],
+  "MLNUSD": [
+   241.24811092000004,
+   14
+  ],
+  "CITYUSD": [
+   657.9518991799998,
+   18
+  ],
+  "PORTOUSD": [
+   459.6371970800001,
+   10
+  ],
+  "PONDUSD": [
+   303.614082,
+   2
+  ],
+  "TNSRUSD": [
+   905.6847399399994,
+   58
+  ],
+  "DYMUSD": [
+   468.2616937199999,
+   16
+  ],
+  "ASRUSD": [
+   0.6589519999999999,
+   2
+  ],
+  "KAIAUSD": [
+   609.1852033200001,
+   64
+  ],
+  "TRACUSD": [
+   486.27884388000007,
+   80
+  ],
+  "KAVAUSD": [
+   1.6232416200000002,
+   2
+  ],
+  "PERPUSD": [
+   572.00927308,
+   40
+  ],
+  "PUFFERUSD": [
+   3.1555744199999998,
+   2
+  ],
+  "QNTUSD": [
+   353.5555553600003,
+   46
+  ],
+  "CLOUDUSD": [
+   49.47996000000001,
+   14
+  ],
+  "FLOWUSD": [
+   2.66538276,
+   6
+  ],
+  "TAOUSD": [
+   37.548118380000005,
+   10
+  ],
+  "SHIBUSD": [
+   3.59797224,
+   12
+  ],
+  "EULUSD": [
+   466.55448604000014,
+   8
+  ],
+  "ENSUSD": [
+   31.617285179999996,
+   20
+  ],
+  "ACHUSD": [
+   169.2177628,
+   18
+  ],
+  "GMTUSD": [
+   167.94942233999993,
+   22
+  ],
+  "USDSGD": [
+   0.00102596,
+   6
+  ],
+  "STGUSD": [
+   1335.3130443199998,
+   12
+  ],
+  "DVP": [
+   45.39805272000001,
+   18
+  ],
+  "SGDJPY": [
+   0.011971640000000002,
+   8
+  ],
+  "POPCATUSD": [
+   25.078332060000005,
+   6
+  ],
+  "CROUSD": [
+   580.5384808800001,
+   64
+  ],
+  "CTT": [
+   54.44252551999999,
+   12
+  ],
+  "BOE": [
+   3.100436920000001,
+   14
+  ],
+  "CHN": [
+   100.80265926000003,
+   14
+  ],
+  "8802": [
+   6.16786608,
+   6
+  ],
+  "5108": [
+   0.13665992000000002,
+   2
+  ],
+  "6501": [
+   3.9438091800000006,
+   10
+  ],
+  "7974": [
+   2.5563173000000003,
+   8
+  ],
+  "8358": [
+   15.04028476,
+   10
+  ],
+  "YGGUSD": [
+   0.14375522000000002,
+   2
+  ],
+  "9984": [
+   20.649206900000003,
+   24
+  ],
+  "9501": [
+   10.478384080000001,
+   22
+  ],
+  "WA1": [
+   15.60183966,
+   12
+  ],
+  "1605": [
+   0.15339194000000006,
+   8
+  ],
+  "9532": [
+   4.61533714,
+   4
+  ],
+  "U11SG": [
+   7.3355253199999995,
+   6
+  ],
+  "O39SG": [
+   0.6317766600000001,
+   6
+  ],
+  "0960": [
+   9.992934279999998,
+   10
+  ],
+  "0753": [
+   0.0,
+   2
+  ],
+  "0175": [
+   92.86218740000002,
+   30
+  ],
+  "1024": [
+   2.2434265999999994,
+   8
+  ],
+  "C6LSG": [
+   8.31596026,
+   16
+  ],
+  "6752": [
+   9.36645034,
+   10
+  ],
+  "0813": [
+   0.0,
+   2
+  ],
+  "1211": [
+   7.3710689999999985,
+   22
+  ],
+  "0939": [
+   1.8351307399999999,
+   4
+  ],
+  "3328": [
+   0.21927369999999996,
+   4
+  ],
+  "7011": [
+   0.39267522,
+   2
+  ],
+  "TIAUSD": [
+   15.194643300000001,
+   10
+  ],
+  "THETAUSD": [
+   1.3774680199999998,
+   2
+  ],
+  "PMTAU": [
+   45.8634986,
+   8
+  ],
+  "CIAAU": [
+   13.695198759999997,
+   18
+  ],
+  "0772": [
+   0.59721642,
+   8
+  ],
+  "0316": [
+   4.890744839999999,
+   12
+  ],
+  "7261": [
+   0.46995657999999996,
+   4
+  ],
+  "7201": [
+   3.15713486,
+   8
+  ],
+  "6753": [
+   95.54117488000004,
+   24
+  ],
+  "6702": [
+   6.2302658,
+   10
+  ],
+  "5901": [
+   0.06602978,
+   2
+  ],
+  "6367": [
+   0.049109780000000006,
+   2
+  ],
+  "0017": [
+   9.527699360000002,
+   8
+  ],
+  "3606": [
+   1.30784986,
+   6
+  ],
+  "968": [
+   1.3135561,
+   4
+  ],
+  "3311": [
+   0.9524760200000001,
+   2
+  ],
+  "2313": [
+   0.9090912800000001,
+   4
+  ],
+  "GMXUSD": [
+   207.77619249999998,
+   10
+  ],
+  "UK100": [
+   1.1220984400000005,
+   56
+  ],
+  "MS": [
+   0.42947911999999994,
+   2
+  ],
+  "GBPSGD": [
+   0.09604996000000003,
+   22
+  ],
+  "UPRO": [
+   3.5866425999999993,
+   8
+  ],
+  "SLV": [
+   1.21008532,
+   4
+  ],
+  "J91USG": [
+   0.0,
+   2
+  ],
+  "SIFG": [
+   143.58921315999999,
+   20
+  ],
+  "P911": [
+   1.4478219600000006,
+   8
+  ],
+  "ADEN": [
+   8.717181819999999,
+   12
+  ],
+  "LKFTA": [
+   228.99268316000004,
+   28
+  ],
+  "PBB": [
+   5.784121479999999,
+   8
+  ],
+  "WLN": [
+   4.03725322,
+   6
+  ],
+  "KER": [
+   4.64054788,
+   10
+  ],
+  "COND": [
+   0.019051520000000002,
+   2
+  ],
+  "RIOGB": [
+   0.47860611999999997,
+   4
+  ],
+  "RACEM": [
+   8.10042152,
+   14
+  ],
+  "EN": [
+   0.45348669999999996,
+   8
+  ],
+  "SSABB": [
+   0.9972369,
+   6
+  ],
+  "NEMDE": [
+   1.3733681,
+   4
+  ],
+  "AMS1": [
+   0.6118697,
+   4
+  ],
+  "NASO": [
+   0.0005985799999999999,
+   2
+  ],
+  "SGRO": [
+   0.5267033999999999,
+   12
+  ],
+  "KGX": [
+   2.09183058,
+   2
+  ],
+  "WLSNC": [
+   0.007938,
+   2
+  ],
+  "AG1": [
+   23.431587580000006,
+   16
+  ],
+  "VITR": [
+   0.11319282,
+   2
+  ],
+  "BMW": [
+   3.4887841600000002,
+   4
+  ],
+  "NEXI": [
+   0.4629101,
+   4
+  ],
+  "GBFDE": [
+   15.0951642,
+   8
+  ],
+  "GBPDKK": [
+   0.16420986,
+   28
+  ],
+  "SESG": [
+   4.005507040000001,
+   12
+  ],
+  "BN": [
+   1.1274012800000002,
+   2
+  ],
+  "OCDO": [
+   0.55333858,
+   6
+  ],
+  "A3M": [
+   3.8203486000000004,
+   16
+  ],
+  "SFR": [
+   2.58417222,
+   10
+  ],
+  "HOC": [
+   5.211437800000001,
+   10
+  ],
+  "GFC": [
+   0.66322948,
+   4
+  ],
+  "OXB": [
+   3.78827946,
+   6
+  ],
+  "COV": [
+   4.5061178,
+   4
+  ],
+  "HWDN": [
+   2.0669511199999997,
+   2
+  ],
+  "SRGIT": [
+   0.0078125,
+   2
+  ],
+  "VEND": [
+   0.12893042000000002,
+   2
+  ],
+  "BEI": [
+   2.60467702,
+   12
+  ],
+  "UTDI": [
+   0.808992,
+   2
+  ],
+  "DIAM": [
+   4.56830738,
+   6
+  ],
+  "CARD": [
+   2.21888178,
+   2
+  ],
+  "USO": [
+   4.708962380000001,
+   16
+  ],
+  "CLASB": [
+   0.3922801,
+   4
+  ],
+  "DOCS.L": [
+   1.97473112,
+   6
+  ],
+  "RWA": [
+   0.0,
+   2
+  ],
+  "GIVN": [
+   0.12352149999999998,
+   6
+  ],
+  "SFER": [
+   34.515406860000006,
+   18
+  ],
+  "WIL": [
+   2.9434784599999997,
+   10
+  ],
+  "ATOP": [
+   0.23804999999999996,
+   2
+  ],
+  "EO": [
+   58.874514819999995,
+   12
+  ],
+  "VOW3": [
+   1.0500730400000002,
+   4
+  ],
+  "8TRA": [
+   1.6522194599999998,
+   4
+  ],
+  "PAH3": [
+   0.42351508000000004,
+   4
+  ],
+  "SFQ": [
+   1.90008018,
+   2
+  ],
+  "EVT": [
+   5.45140812,
+   8
+  ],
+  "MASKUSD": [
+   20.97403594,
+   6
+  ],
+  "YOUGB": [
+   3.3070776200000003,
+   2
+  ],
+  "VALE": [
+   0.0828245,
+   2
+  ],
+  "AIXA": [
+   1.35816624,
+   6
+  ],
+  "CLIG": [
+   0.07038752,
+   2
+  ],
+  "CADCNH": [
+   0.03041576,
+   4
+  ],
+  "CADSEK": [
+   0.36611507999999987,
+   16
+  ],
+  "BIGB": [
+   7.066544179999999,
+   2
+  ],
+  "HIMS": [
+   63.45848175999999,
+   14
+  ],
+  "JD": [
+   10.1860026,
+   12
+  ],
+  "CMCSA": [
+   14.677544279999996,
+   14
+  ],
+  "SFM": [
+   28.002387819999996,
+   16
+  ],
+  "KWEB": [
+   1.1465653,
+   4
+  ],
+  "TWLO": [
+   16.905744700000003,
+   14
+  ],
+  "CSCO": [
+   35.51663568,
+   16
+  ],
+  "GFSUS": [
+   14.131872439999999,
+   7
+  ],
+  "GILD": [
+   6.664244339999998,
+   16
+  ],
+  "SNDX": [
+   418.4917612999999,
+   12
+  ],
+  "KURA": [
+   266.79525934000003,
+   14
+  ],
+  "OKTA": [
+   17.459199020000003,
+   8
+  ],
+  "CIEN": [
+   10.242773479999999,
+   4
+  ],
+  "LVS": [
+   3.6750475599999994,
+   4
+  ],
+  "TGT": [
+   1.46988816,
+   6
+  ],
+  "FSLY": [
+   3.16070724,
+   8
+  ],
+  "SMR": [
+   80.94695720000001,
+   4
+  ],
+  "ACS": [
+   0.07912242,
+   2
+  ],
+  "BBY": [
+   2.33043926,
+   6
+  ],
+  "VIK": [
+   0.6716405000000001,
+   2
+  ],
+  "DE": [
+   7.83711686,
+   6
+  ],
+  "CABA": [
+   2121.3248789800004,
+   28
+  ],
+  "AMPL": [
+   101.84016602000004,
+   14
+  ],
+  "CMG": [
+   16.30612684,
+   16
+  ],
+  "LEGN": [
+   53.9503416,
+   10
+  ],
+  "VC": [
+   0.9867315200000001,
+   2
+  ],
+  "RPI": [
+   14.51063302,
+   6
+  ],
+  "AXONUS": [
+   2.7951458,
+   8
+  ],
+  "HRZN": [
+   4.9666361199999995,
+   6
+  ],
+  "SLRC": [
+   1.4032663200000002,
+   4
+  ],
+  "MORN": [
+   6.55414378,
+   4
+  ],
+  "NOK": [
+   19.50472342,
+   6
+  ],
+  "CORN": [
+   2.8539827200000008,
+   18
+  ],
+  "FLNC": [
+   33.67885392,
+   6
+  ],
+  "CCEP": [
+   1.1479155200000002,
+   2
+  ],
+  "BB": [
+   12.88265476,
+   4
+  ],
+  "TQQQ": [
+   12.86319248,
+   6
+  ],
+  "PEP": [
+   12.860275799999997,
+   6
+  ],
+  "BYSI": [
+   7705.897993480001,
+   28
+  ],
+  "MLKN": [
+   35.65100054,
+   14
+  ],
+  "VRTX": [
+   1.41321672,
+   2
+  ],
+  "TWST": [
+   2.3475111199999996,
+   2
+  ],
+  "RCKT": [
+   0.9123296799999999,
+   4
+  ],
+  "BKR": [
+   16.84351114,
+   4
+  ],
+  "ARKG": [
+   0.6265849999999998,
+   4
+  ],
+  "NTRA": [
+   0.01524258,
+   2
+  ],
+  "RIVN": [
+   0.052488,
+   2
+  ],
+  "SAGA": [
+   22.856912719999997,
+   2
+  ],
+  "TER": [
+   0.26647364,
+   4
+  ],
+  "RBRK": [
+   39.331333859999994,
+   8
+  ],
+  "WVE": [
+   18.0048623,
+   10
+  ],
+  "MTSI": [
+   0.19269632,
+   2
+  ],
+  "GLW": [
+   15.519828720000003,
+   10
+  ],
+  "QQQ": [
+   2.5955517200000005,
+   10
+  ],
+  "ETN": [
+   10.124100019999998,
+   2
+  ],
+  "BEAM": [
+   16.055720859999997,
+   10
+  ],
+  "POOL": [
+   0.03596562,
+   2
+  ],
+  "ALHC": [
+   0.10360351999999999,
+   2
+  ],
+  "ARCB": [
+   0.8276697799999999,
+   2
+  ],
+  "TAC": [
+   0.37966897999999993,
+   2
+  ],
+  "MVIS": [
+   266.8985622,
+   10
+  ],
+  "LENZ": [
+   4.521433319999999,
+   4
+  ],
+  "VNET": [
+   12.8023981,
+   4
+  ],
+  "AREC": [
+   19.305234379999998,
+   10
+  ],
+  "FMCA": [
+   1.3159291399999997,
+   6
+  ],
+  "ASMI": [
+   0.14272756,
+   4
+  ],
+  "FORM": [
+   12.67359858,
+   2
+  ],
+  "CHFMXN": [
+   0.9571423800000001,
+   14
+  ],
+  "INCY": [
+   11.775691480000003,
+   8
+  ],
+  "NSSC": [
+   18.29838508,
+   8
+  ],
+  "CGBD": [
+   0.11239491999999998,
+   6
+  ],
+  "CLOU": [
+   3.8637600999999995,
+   4
+  ],
+  "WCLD": [
+   7.658038360000001,
+   8
+  ],
+  "SPGI": [
+   0.7577091,
+   8
+  ],
+  "BBWI": [
+   2.3453448199999998,
+   2
+  ],
+  "WU": [
+   0.2823754399999999,
+   4
+  ],
+  "HTHT": [
+   0.6221220399999999,
+   6
+  ],
+  "NMFC": [
+   1.40382492,
+   8
+  ],
+  "VISN": [
+   2.3353284000000003,
+   8
+  ],
+  "BCSF": [
+   0.18740479999999998,
+   4
+  ],
+  "AFL": [
+   1.9475317999999997,
+   6
+  ],
+  "AGNC": [
+   5.42719458,
+   2
+  ],
+  "KBWD": [
+   0.08088242,
+   2
+  ],
+  "ACAD": [
+   12.657477319999998,
+   10
+  ],
+  "DOCN": [
+   0.36074018,
+   2
+  ],
+  "STWD": [
+   2.7607800200000003,
+   2
+  ],
+  "SYRE": [
+   1.9936051199999998,
+   2
+  ],
+  "BSX": [
+   14.282046359999999,
+   6
+  ],
+  "LR": [
+   0.00633938,
+   2
+  ],
+  "STMMI": [
+   10.94132888,
+   8
+  ],
+  "FFAI": [
+   1197.74242226,
+   32
+  ],
+  "GRND": [
+   2.3645249,
+   4
+  ],
+  "MLTX": [
+   170.95056569999994,
+   12
+  ],
+  "CFR": [
+   2.3888494999999996,
+   6
+  ],
+  "XPER": [
+   17.928072000000004,
+   2
+  ],
+  "GNL": [
+   0.85857408,
+   2
+  ],
+  "ALB": [
+   3.62666312,
+   2
+  ],
+  "COF": [
+   2.8547197600000005,
+   4
+  ],
+  "UAA": [
+   105.91452898,
+   8
+  ],
+  "UA": [
+   101.17024181999997,
+   8
+  ],
+  "FDUS": [
+   0.8757753800000001,
+   4
+  ],
+  "SGMT": [
+   4.52088036,
+   4
+  ],
+  "RARE": [
+   12.46161922,
+   6
+  ],
+  "MSI": [
+   0.00438048,
+   2
+  ],
+  "SVV": [
+   99.87545223999999,
+   4
+  ],
+  "DSGN": [
+   70.78834098,
+   2
+  ],
+  "EWTX": [
+   1.99240722,
+   2
+  ],
+  "BOOM": [
+   23.44481288,
+   2
+  ],
+  "CNC": [
+   0.0022177800000000004,
+   2
+  ],
+  "CRNC": [
+   6.2977004999999995,
+   2
+  ],
+  "XENE": [
+   1.94478642,
+   2
+  ],
+  "TXRH": [
+   1.5225417599999997,
+   8
+  ],
+  "NKTR": [
+   2.0353033000000003,
+   4
+  ],
+  "MRVI": [
+   54.729552340000005,
+   4
+  ],
+  "MOMO": [
+   0.11897442000000001,
+   2
+  ],
+  "KE": [
+   3.03466248,
+   2
+  ],
+  "ADNT": [
+   9.236402,
+   2
+  ],
+  "JJSF": [
+   0.14429192000000002,
+   2
+  ],
+  "SRPT": [
+   25.27889408,
+   2
+  ],
+  "YINN": [
+   3.1100180000000006,
+   2
+  ],
+  "CCOCA": [
+   0.11780658,
+   2
+  ],
+  "ORIC": [
+   6.2977004999999995,
+   2
+  ],
+  "ADAUSD": [
+   7.0692263,
+   12
+  ],
+  "ENPH": [
+   1.9488052000000002,
+   4
+  ],
+  "ACHR": [
+   46.0100072,
+   4
+  ],
+  "LAR": [
+   0.712818,
+   2
+  ],
+  "LWLG": [
+   0.053399119999999994,
+   2
+  ],
+  "ASAN": [
+   5.05495808,
+   4
+  ],
+  "CPRI": [
+   5.71017218,
+   2
+  ],
+  "WFRD": [
+   0.38772818000000003,
+   2
+  ],
+  "NUE": [
+   1.91609888,
+   2
+  ],
+  "OXY": [
+   5.761360999999999,
+   4
+  ],
+  "GTLB": [
+   1.8046422999999998,
+   6
+  ],
+  "FIVN": [
+   1.4243344199999999,
+   2
+  ],
+  "ZETA": [
+   0.00040898000000000003,
+   2
+  ],
+  "FRSH": [
+   2.6537472199999996,
+   2
+  ],
+  "IDXX": [
+   2.87858768,
+   4
+  ],
+  "WWW": [
+   57.147845880000006,
+   6
+  ],
+  "TROX": [
+   2.2045800200000003,
+   2
+  ],
+  "GRMN": [
+   2.09293906,
+   6
+  ],
+  "SVC": [
+   12.043422099999999,
+   6
+  ],
+  "SONO": [
+   13.609182500000001,
+   10
+  ],
+  "CRIS": [
+   4931.6220084000015,
+   22
+  ],
+  "TWG": [
+   181.93162751999998,
+   2
+  ],
+  "LNC": [
+   4.0448641,
+   6
+  ],
+  "CROX": [
+   4.29596672,
+   2
+  ],
+  "HON": [
+   1.5633741800000003,
+   8
+  ],
+  "OSCR": [
+   10.63404266,
+   10
+  ],
+  "QSI": [
+   43.124699299999996,
+   4
+  ],
+  "NWL": [
+   1.37348738,
+   2
+  ],
+  "KODK": [
+   93.69517077999998,
+   14
+  ],
+  "ALKT": [
+   2.05801964,
+   8
+  ],
+  "MCHP": [
+   0.7147228399999997,
+   6
+  ],
+  "AVBP": [
+   26.581872500000003,
+   4
+  ],
+  "GT": [
+   8.209351999999999,
+   2
+  ],
+  "WSM": [
+   15.461710580000002,
+   8
+  ],
+  "DYN": [
+   14.81421312,
+   2
+  ],
+  "PSX": [
+   13.821301680000001,
+   8
+  ],
+  "FNTL": [
+   0.04458097999999999,
+   2
+  ],
+  "FWDI": [
+   1.054152,
+   2
+  ],
+  "FWRG": [
+   0.09821311999999999,
+   2
+  ],
+  "RELYUS": [
+   0.05030791999999999,
+   2
+  ],
+  "BHVN": [
+   15.4558793,
+   4
+  ],
+  "REAL": [
+   7.54039778,
+   2
+  ],
+  "M": [
+   12.024316979999998,
+   4
+  ],
+  "PODD": [
+   4.73317704,
+   4
+  ],
+  "PZZA": [
+   33.64844648,
+   10
+  ],
+  "ABCL": [
+   2.58735752,
+   2
+  ],
+  "HCA": [
+   0.361433,
+   4
+  ],
+  "SENS": [
+   1.56503432,
+   2
+  ],
+  "VOR": [
+   0.24374162000000002,
+   2
+  ],
+  "NDSN": [
+   0.5457329999999999,
+   6
+  ],
+  "PLAY": [
+   185.16551841999996,
+   18
+  ],
+  "GLD": [
+   0.0246116,
+   4
+  ],
+  "UNIT": [
+   2.3000835200000003,
+   4
+  ],
+  "CRSP": [
+   1.670792,
+   2
+  ],
+  "CTHT": [
+   0.95296644,
+   6
+  ],
+  "AAON": [
+   0.26396138,
+   4
+  ],
+  "PEPG": [
+   16.29578408,
+   4
+  ],
+  "DKNG": [
+   0.11926728,
+   2
+  ],
+  "ORRON": [
+   1.4504451200000001,
+   2
+  ],
+  "GO": [
+   0.016562,
+   2
+  ],
+  "BNTX": [
+   0.018701779999999998,
+   2
+  ],
+  "THRM": [
+   1.7543302399999998,
+   4
+  ],
+  "LEA": [
+   10.73436872,
+   4
+  ],
+  "TSLX": [
+   0.9967617000000002,
+   4
+  ],
+  "BBDC": [
+   0.030801620000000002,
+   2
+  ],
+  "CATY": [
+   4.347710719999999,
+   2
+  ],
+  "CCAP": [
+   2.03836396,
+   6
+  ],
+  "UVSP": [
+   2.0337411199999997,
+   2
+  ],
+  "SMBC": [
+   1.56255842,
+   2
+  ],
+  "SCM": [
+   0.90075042,
+   2
+  ],
+  "MNST": [
+   4.13717386,
+   4
+  ],
+  "DXCM": [
+   4.628707380000001,
+   2
+  ],
+  "ASO": [
+   3.26007848,
+   4
+  ],
+  "AEYE": [
+   2.2816752200000003,
+   2
+  ],
+  "CBOE": [
+   0.75763274,
+   8
+  ],
+  "HLN": [
+   0.47855911999999995,
+   4
+  ],
+  "EW": [
+   3.4800496199999995,
+   2
+  ],
+  "CLBUS": [
+   28.710010880000002,
+   2
+  ],
+  "EXPE": [
+   7.0663168999999995,
+   4
+  ],
+  "SHEN": [
+   0.01936512,
+   2
+  ],
+  "MKC": [
+   0.39926048,
+   2
+  ],
+  "SIGA": [
+   6.935577680000001,
+   2
+  ],
+  "OPAL": [
+   1237.95478858,
+   8
+  ],
+  "CDZI": [
+   3.6644659199999996,
+   2
+  ],
+  "KR": [
+   1.3771360799999999,
+   2
+  ],
+  "CTBI": [
+   2.2850944199999996,
+   2
+  ],
+  "UL": [
+   0.5870944799999999,
+   2
+  ],
+  "SBLK": [
+   5.43048968,
+   2
+  ],
+  "BNED": [
+   1.5802864200000002,
+   2
+  ],
+  "COTY": [
+   4.234607779999999,
+   4
+  ],
+  "FUTR": [
+   7.854289080000003,
+   6
+  ],
+  "LSCC": [
+   0.00428738,
+   2
+  ],
+  "NEARUSD": [
+   9.38484488,
+   2
+  ],
+  "WDFC": [
+   0.76335368,
+   2
+  ],
+  "ALGOUSD": [
+   8.9642996,
+   4
+  ],
+  "ENVX": [
+   1.73054408,
+   2
+  ],
+  "MLCO": [
+   22.8534569,
+   10
+  ],
+  "EQT": [
+   6.427753880000001,
+   8
+  ],
+  "CRST": [
+   0.0,
+   2
+  ],
+  "WAXLUSD": [
+   1355.11136144,
+   10
+  ],
+  "MPC": [
+   9.004376660000002,
+   8
+  ],
+  "DINO": [
+   0.06639368,
+   2
+  ],
+  "MKSI": [
+   45.59258436000001,
+   6
+  ],
+  "DRIO": [
+   20.81157128,
+   2
+  ],
+  "SVXY": [
+   6.3214929,
+   6
+  ],
+  "TNDM": [
+   1.0754577799999998,
+   2
+  ],
+  "SEIC": [
+   0.00739328,
+   2
+  ],
+  "HCSG": [
+   0.81230258,
+   2
+  ],
+  "WINA": [
+   0.32205226,
+   4
+  ],
+  "TCPC": [
+   0.9905768000000001,
+   4
+  ],
+  "LVO": [
+   0.1978205,
+   2
+  ],
+  "KAI": [
+   0.03364418,
+   2
+  ],
+  "SSP": [
+   6.2834353,
+   6
+  ],
+  "EXFY": [
+   4.95963962,
+   4
+  ],
+  "LFMD": [
+   274.79527998,
+   10
+  ],
+  "ARAY": [
+   25.22267042,
+   4
+  ],
+  "IIIV": [
+   0.00524288,
+   2
+  ],
+  "FLXS": [
+   0.13634642,
+   2
+  ],
+  "FI": [
+   0.23456000000000002,
+   4
+  ],
+  "DVA": [
+   1.1636300199999998,
+   8
+  ],
+  "COGT": [
+   0.43804800000000005,
+   2
+  ],
+  "MDXG": [
+   13.42099326,
+   8
+  ],
+  "SOC": [
+   28.48011392,
+   2
+  ],
+  "DNUT": [
+   10.870508860000003,
+   12
+  ],
+  "PNNT": [
+   1.13386522,
+   6
+  ],
+  "GBOX": [
+   89.85826978,
+   16
+  ],
+  "GOVX": [
+   0.07777567999999999,
+   2
+  ],
+  "WOOF": [
+   3.266568,
+   2
+  ],
+  "CERS": [
+   0.33734898,
+   4
+  ],
+  "DXLG": [
+   3.0484743199999995,
+   2
+  ],
+  "BETR": [
+   35.539942599999996,
+   4
+  ],
+  "DMRC": [
+   16.62799112,
+   2
+  ],
+  "BKKT": [
+   1.5298503200000002,
+   2
+  ],
+  "JANX": [
+   0.04298312000000001,
+   2
+  ],
+  "NCMI": [
+   188.4774732,
+   12
+  ],
+  "MNKD": [
+   2.2370355200000005,
+   2
+  ],
+  "HOG": [
+   0.0226845,
+   2
+  ],
+  "CBRL": [
+   15.751168660000001,
+   6
+  ],
+  "OMGUSD": [
+   65.10206095999999,
+   20
+  ],
+  "YRD": [
+   1.2516784200000002,
+   4
+  ],
+  "CRSR": [
+   1.5221635199999999,
+   2
+  ],
+  "BAP": [
+   0.61029152,
+   2
+  ],
+  "VIRT": [
+   22.54330972,
+   8
+  ],
+  "SCHL": [
+   0.34711112000000005,
+   2
+  ],
+  "CG": [
+   0.07659698000000001,
+   2
+  ],
+  "LPLA": [
+   0.10360351999999999,
+   2
+  ],
+  "VSAT": [
+   0.146882,
+   2
+  ],
+  "WRLD": [
+   1.5869430599999998,
+   8
+  ],
+  "HBNC": [
+   0.05691937999999999,
+   2
+  ],
+  "VIAV": [
+   0.1568905,
+   4
+  ],
+  "CTRN": [
+   0.07280928,
+   2
+  ],
+  "ALAB": [
+   1.8116901,
+   6
+  ],
+  "APOG": [
+   0.03797768,
+   2
+  ],
+  "ACLS": [
+   0.20403272000000003,
+   2
+  ],
+  "AIP": [
+   0.0015568200000000002,
+   2
+  ],
+  "CNVS": [
+   0.0,
+   2
+  ],
+  "SNX": [
+   0.13939200000000002,
+   2
+  ],
+  "PRAA": [
+   5.93813482,
+   4
+  ],
+  "ESTA": [
+   0.04072658,
+   4
+  ],
+  "ICHR": [
+   0.7780541000000001,
+   4
+  ],
+  "PAYS": [
+   0.0,
+   4
+  ],
+  "SPG": [
+   3.0015441800000002,
+   8
+  ],
+  "NRC": [
+   0.0,
+   2
+  ],
+  "EIGENUSD": [
+   10.28137708,
+   6
+  ],
+  "CAKEUSD": [
+   2.44912712,
+   2
+  ],
+  "LRCUSD": [
+   1047.9324672999999,
+   10
+  ],
+  "BNBUSD": [
+   3.7705611800000005,
+   8
+  ],
+  "MEWUSD": [
+   1.8241296200000001,
+   4
+  ],
+  "IOTAUSD": [
+   0.35313608,
+   2
+  ],
+  "CFGUSD": [
+   7102.299102399998,
+   54
+  ],
+  "FILUSD": [
+   0.45964872,
+   2
+  ],
+  "6701": [
+   6.5492294,
+   8
+  ],
+  "8411": [
+   27.955639820000002,
+   14
+  ],
+  "4063": [
+   6.329310300000001,
+   14
+  ],
+  "6861": [
+   14.0307779,
+   14
+  ],
+  "5713": [
+   17.073473099999994,
+   14
+  ],
+  "5714": [
+   5.23079292,
+   6
+  ],
+  "2502": [
+   7.470342660000001,
+   12
+  ],
+  "4519": [
+   3.5619277,
+   8
+  ],
+  "8002": [
+   1.9631357999999999,
+   8
+  ],
+  "4503": [
+   10.54356756,
+   10
+  ],
+  "4502": [
+   4.45045092,
+   8
+  ],
+  "9020": [
+   3.4795876,
+   4
+  ],
+  "1803": [
+   7.310632420000001,
+   6
+  ],
+  "1925": [
+   1.9681698999999997,
+   10
+  ],
+  "4523": [
+   0.498002,
+   2
+  ],
+  "6952": [
+   1.29238738,
+   6
+  ],
+  "4568": [
+   3.2743263000000002,
+   10
+  ],
+  "6902": [
+   0.13861095999999998,
+   4
+  ],
+  "5715": [
+   2.17611522,
+   2
+  ],
+  "7751": [
+   0.9687367599999999,
+   8
+  ],
+  "9021": [
+   0.10188098000000001,
+   2
+  ],
+  "2685": [
+   0.52933456,
+   4
+  ],
+  "6586": [
+   0.00026911999999999997,
+   2
+  ],
+  "JUPUSD": [
+   4.74855726,
+   8
+  ],
+  "6758": [
+   0.24444032000000004,
+   2
+  ],
+  "8306": [
+   22.972882099999996,
+   10
+  ],
+  "4901": [
+   0.7873169999999999,
+   6
+  ],
+  "LPTUSD": [
+   0.23874049999999997,
+   2
+  ],
+  "GYG": [
+   1.4683566799999999,
+   6
+  ],
+  "2914": [
+   9.72606678,
+   10
+  ],
+  "8253": [
+   16.323727060000003,
+   10
+  ],
+  "D05SG": [
+   2.56947664,
+   4
+  ],
+  "S61SG": [
+   3.1636800000000007,
+   6
+  ],
+  "0669": [
+   19.835228540000006,
+   26
+  ],
+  "1113": [
+   1.6446713199999998,
+   6
+  ],
+  "6976": [
+   0.20155336000000001,
+   4
+  ],
+  "1913": [
+   11.040541280000001,
+   18
+  ],
+  "2331": [
+   3.8890704399999994,
+   8
+  ],
+  "0027": [
+   9.927290859999996,
+   16
+  ],
+  "1299": [
+   4.21322452,
+   6
+  ],
+  "2628": [
+   16.9791723,
+   12
+  ],
+  "2269": [
+   25.45320686,
+   20
+  ],
+  "CNHHKD": [
+   0.06892956000000001,
+   10
+  ],
+  "0683": [
+   0.7973856800000002,
+   10
+  ],
+  "1997": [
+   5.438823219999998,
+   8
+  ],
+  "0670": [
+   7.705622780000001,
+   6
+  ],
+  "1530": [
+   4.4992690799999995,
+   10
+  ],
+  "0001": [
+   2.97716132,
+   12
+  ],
+  "1177": [
+   2.14534138,
+   12
+  ],
+  "0019": [
+   0.060850600000000005,
+   4
+  ],
+  "1109": [
+   2.78153818,
+   6
+  ],
+  "1929": [
+   4.61865312,
+   14
+  ],
+  "2388": [
+   0.7862714600000001,
+   4
+  ],
+  "1928": [
+   5.330552579999999,
+   4
+  ],
+  "1044": [
+   6.0855841,
+   6
+  ],
+  "0966": [
+   1.2821905000000002,
+   4
+  ],
+  "0388": [
+   0.0,
+   2
+  ],
+  "2689": [
+   12.20142126,
+   26
+  ],
+  "1898": [
+   5.062991479999997,
+   12
+  ],
+  "MEMEUSD": [
+   333.38088652,
+   30
+  ],
+  "0220": [
+   5.975799879999999,
+   8
+  ],
+  "2020": [
+   2.9028202800000003,
+   8
+  ],
+  "0135": [
+   0.6441125,
+   2
+  ],
+  "1099": [
+   2.93385682,
+   10
+  ],
+  "1088": [
+   0.38415988000000006,
+   6
+  ],
+  "ICPUSD": [
+   16.346849300000002,
+   4
+  ],
+  "2319": [
+   0.0,
+   2
+  ],
+  "6862": [
+   1.2040416200000001,
+   2
+  ],
+  "0241": [
+   0.33924067999999996,
+   4
+  ],
+  "3690": [
+   5.21148618,
+   4
+  ],
+  "EB5SG": [
+   0.37966897999999993,
+   4
+  ],
+  "0083": [
+   0.28804050000000003,
+   2
+  ],
+  "GBPCNH": [
+   0.06905007999999999,
+   14
+  ],
+  "2328": [
+   0.49042484,
+   4
+  ],
+  "0012": [
+   2.6657405000000005,
+   2
+  ],
+  "0902": [
+   3.6007317199999997,
+   4
+  ],
+  "0005": [
+   0.39235429999999993,
+   6
+  ],
+  "DENTUSD": [
+   52.15064192,
+   2
+  ],
+  "2018": [
+   15.25779528,
+   12
+  ],
+  "BS6SG": [
+   2.4968828199999997,
+   10
+  ],
+  "7267": [
+   1.11250946,
+   4
+  ],
+  "1038": [
+   0.08946449999999999,
+   2
+  ],
+  "3898": [
+   0.01438208,
+   2
+  ],
+  "4911": [
+   3.04116172,
+   16
+  ],
+  "EURGBP": [
+   0.16040384,
+   24
+  ],
+  "0288": [
+   0.4131405,
+   2
+  ],
+  "GBPCZK": [
+   0.07864724,
+   14
+  ],
+  "ARKMUSD": [
+   0.49044607999999995,
+   2
+  ],
+  "TMV": [
+   8.41190616,
+   8
+  ],
+  "VIRP": [
+   0.14934740000000002,
+   4
+  ],
+  "RWS": [
+   146.54668707999997,
+   26
+  ],
+  "ACX": [
+   16.40079944,
+   20
+  ],
+  "LLOY": [
+   0.6562613800000001,
+   6
+  ],
+  "III": [
+   9.6551106,
+   14
+  ],
+  "GL9": [
+   6.442306739999999,
+   8
+  ],
+  "ZAL": [
+   4.84199628,
+   6
+  ],
+  "MEL": [
+   2.1521703199999997,
+   4
+  ],
+  "ABVXP": [
+   117.73372183999999,
+   10
+  ],
+  "HEIJ": [
+   9.654797799999999,
+   4
+  ],
+  "SCR": [
+   2.0468515200000006,
+   6
+  ],
+  "OR": [
+   0.14731591999999996,
+   2
+  ],
+  "ARYN": [
+   4.369943099999999,
+   10
+  ],
+  "RI": [
+   1.2895873599999998,
+   6
+  ],
+  "TEGDE": [
+   1.609218,
+   2
+  ],
+  "PRUL": [
+   0.6739605000000001,
+   2
+  ],
+  "BA.": [
+   2.53608714,
+   4
+  ],
+  "DGE": [
+   1.17520218,
+   6
+  ],
+  "SSABA": [
+   0.5443417800000001,
+   2
+  ],
+  "CPI": [
+   570.7096410400001,
+   30
+  ],
+  "SABEE": [
+   2.8753889,
+   6
+  ],
+  "RNOFR": [
+   2.5437625,
+   4
+  ],
+  "MBGN": [
+   1.8981312799999999,
+   2
+  ],
+  "AFP": [
+   0.12438914000000001,
+   4
+  ],
+  "CTSIUSD": [
+   25.896177619999996,
+   6
+  ],
+  "FRP": [
+   0.014450000000000003,
+   2
+  ],
+  "CGEO": [
+   10.07909516,
+   6
+  ],
+  "BGEO": [
+   4.14201762,
+   2
+  ],
+  "HO": [
+   0.56874564,
+   4
+  ],
+  "TENM": [
+   0.49251490000000003,
+   4
+  ],
+  "ICG": [
+   0.027612499999999998,
+   2
+  ],
+  "KINVB": [
+   1.12005226,
+   6
+  ],
+  "AML": [
+   50.96790285999999,
+   14
+  ],
+  "APAM.AS": [
+   0.62854472,
+   2
+  ],
+  "AKSO": [
+   0.99320418,
+   2
+  ],
+  "ELFR": [
+   20.035484719999996,
+   12
+  ],
+  "WALLB": [
+   1.36752722,
+   2
+  ],
+  "ACE": [
+   0.83298226,
+   6
+  ],
+  "ERG": [
+   0.33355386000000004,
+   4
+  ],
+  "SDF": [
+   0.46889928000000003,
+   2
+  ],
+  "RNWH": [
+   1.38577106,
+   8
+  ],
+  "NFGN": [
+   2.20065122,
+   4
+  ],
+  "SCUSD": [
+   528.45435466,
+   30
+  ],
+  "ETL": [
+   8.6733869,
+   6
+  ],
+  "RAND": [
+   2.8891709199999998,
+   6
+  ],
+  "B2I": [
+   1.6340624,
+   4
+  ],
+  "OSB": [
+   0.14526050000000001,
+   2
+  ],
+  "IBST": [
+   12.819685620000001,
+   6
+  ],
+  "RCN": [
+   1.84934912,
+   2
+  ],
+  "ANTO": [
+   5.63768518,
+   6
+  ],
+  "FOXT": [
+   0.0,
+   4
+  ],
+  "ADXUSD": [
+   38.33440454000001,
+   14
+  ],
+  "UMG": [
+   0.14396978,
+   2
+  ],
+  "KPN": [
+   4.00671432,
+   2
+  ],
+  "ASHM": [
+   0.04199202,
+   2
+  ],
+  "FDEV": [
+   14.130722500000003,
+   4
+  ],
+  "KMR": [
+   5.985092040000001,
+   8
+  ],
+  "JMGI": [
+   0.00949442,
+   2
+  ],
+  "YPSN": [
+   1.9748793800000002,
+   2
+  ],
+  "IMI": [
+   0.19556257999999999,
+   2
+  ],
+  "VUKE": [
+   0.50080032,
+   2
+  ],
+  "BKT": [
+   0.012387380000000002,
+   2
+  ],
+  "SDPGB": [
+   0.010025280000000001,
+   2
+  ],
+  "ISF": [
+   0.49720391999999997,
+   2
+  ],
+  "HSL": [
+   0.14087432000000003,
+   2
+  ],
+  "VCT": [
+   0.012576979999999998,
+   2
+  ],
+  "RHM": [
+   1.2206921,
+   4
+  ],
+  "EMG": [
+   0.25618482,
+   2
+  ],
+  "AZM": [
+   1.434818,
+   2
+  ],
+  "HSBA": [
+   0.18398178,
+   2
+  ],
+  "FEM": [
+   0.06308352,
+   2
+  ],
+  "RSW": [
+   31.55382552,
+   10
+  ],
+  "ALM": [
+   0.83256608,
+   2
+  ],
+  "SEBA": [
+   2.60467488,
+   2
+  ],
+  "INDUA": [
+   0.29001728000000004,
+   2
+  ],
+  "BIOAB": [
+   1.39077842,
+   2
+  ],
+  "RXRX": [
+   17.60380448,
+   2
+  ],
+  "SALMNOK": [
+   0.34496096,
+   6
+  ],
+  "FXSUSD": [
+   2665.9615678399987,
+   32
+  ],
+  "GLMRUSD": [
+   410.15132172,
+   18
+  ],
+  "VOPA": [
+   0.0,
+   2
+  ],
+  "GRG": [
+   0.88338632,
+   2
+  ],
+  "XT": [
+   3.24226778,
+   14
+  ],
+  "RLAY": [
+   38.94270958,
+   10
+  ],
+  "ARTY": [
+   0.11755492,
+   4
+  ],
+  "INDY": [
+   0.024508980000000003,
+   2
+  ],
+  "FNGD": [
+   16.17894728,
+   2
+  ],
+  "ADSK": [
+   21.88531642,
+   10
+  ],
+  "SLTE": [
+   285.03421808,
+   16
+  ],
+  "NEXP": [
+   4.71982088,
+   2
+  ],
+  "REL": [
+   0.094178,
+   2
+  ],
+  "AGNG": [
+   1.45972016,
+   12
+  ],
+  "BANF": [
+   3.3941487400000003,
+   6
+  ],
+  "OSPN": [
+   6.92589762,
+   2
+  ],
+  "BUG": [
+   3.36026888,
+   2
+  ],
+  "CIBR": [
+   1.4929919999999999,
+   2
+  ],
+  "MRK": [
+   0.14829457999999998,
+   2
+  ],
+  "AGNT": [
+   83.64627132,
+   14
+  ],
+  "PLD": [
+   0.17161123999999997,
+   4
+  ],
+  "TME": [
+   0.35735058000000003,
+   2
+  ],
+  "KVYO": [
+   1.06690394,
+   4
+  ],
+  "DLR": [
+   2.3651092000000005,
+   12
+  ],
+  "DSY": [
+   0.18653832,
+   2
+  ],
+  "KOD": [
+   189.88007380000002,
+   6
+  ],
+  "ILMN": [
+   19.70235318,
+   8
+  ],
+  "KTOS": [
+   1.8091824199999997,
+   2
+  ],
+  "SWBI": [
+   50.76652772,
+   4
+  ],
+  "ERAS": [
+   36.67581136,
+   4
+  ],
+  "VMRK": [
+   12.074241639999999,
+   6
+  ],
+  "MAR": [
+   4.6586585000000005,
+   4
+  ],
+  "FCEL": [
+   1.9892145799999998,
+   2
+  ],
+  "IQV": [
+   3.5706962,
+   4
+  ],
+  "CCCC": [
+   106.68296732,
+   8
+  ],
+  "RUM": [
+   3.7731396199999994,
+   4
+  ],
+  "PWR": [
+   0.0006265800000000001,
+   2
+  ],
+  "CORZ": [
+   2.27441792,
+   2
+  ],
+  "AMBA": [
+   7.8687342000000005,
+   6
+  ],
+  "YPF": [
+   0.37169441999999997,
+   2
+  ],
+  "EXPN": [
+   4.592448999999999,
+   4
+  ],
+  "ADP": [
+   0.0007761799999999999,
+   2
+  ],
+  "CDLX": [
+   564.09634172,
+   16
+  ],
+  "RDN": [
+   0.00152352,
+   2
+  ],
+  "SNEX": [
+   0.7040097800000001,
+   2
+  ],
+  "AKAM": [
+   15.397845940000003,
+   4
+  ],
+  "ALSN": [
+   12.387255380000001,
+   2
+  ],
+  "SSRM": [
+   0.11988610000000001,
+   4
+  ],
+  "LYTS": [
+   23.291844839999996,
+   6
+  ],
+  "GBDC": [
+   0.23557248,
+   2
+  ],
+  "TGTX": [
+   5.259692580000001,
+   6
+  ],
+  "FMC": [
+   11.305963520000002,
+   2
+  ],
+  "FNV": [
+   0.24192482,
+   4
+  ],
+  "EDVGB": [
+   3.0075765,
+   6
+  ],
+  "FRD": [
+   10.79436114,
+   4
+  ],
+  "LFST": [
+   0.27320831999999995,
+   2
+  ],
+  "GSBD": [
+   0.15938658,
+   2
+  ],
+  "GDX": [
+   0.8900448200000001,
+   2
+  ],
+  "HMY": [
+   0.96799698,
+   2
+  ],
+  "RWAY": [
+   5.64009698,
+   2
+  ],
+  "WM": [
+   0.23612192,
+   2
+  ],
+  "BIO": [
+   10.603619079999998,
+   6
+  ],
+  "WRBY": [
+   18.98448468,
+   6
+  ],
+  "ADTNUS": [
+   7.249670419999999,
+   2
+  ],
+  "AXSM": [
+   5.539123279999999,
+   2
+  ],
+  "GLEN": [
+   1.0875175200000002,
+   2
+  ],
+  "AALL": [
+   4.8562565,
+   4
+  ],
+  "FRES": [
+   2.84077448,
+   2
+  ],
+  "AGEN": [
+   6.01143138,
+   2
+  ],
+  "S32": [
+   0.6889032199999999,
+   2
+  ],
+  "PTEN": [
+   0.15125000000000002,
+   2
+  ],
+  "IOVA": [
+   13.24247786,
+   4
+  ],
+  "VCYT": [
+   10.788691599999998,
+   4
+  ],
+  "SIL": [
+   1.04806242,
+   2
+  ],
+  "DFTX": [
+   1.90476162,
+   2
+  ],
+  "HUYA": [
+   114.52212794000002,
+   14
+  ],
+  "SABR": [
+   5.270855119999999,
+   2
+  ],
+  "PAYX": [
+   1.5473923200000002,
+   2
+  ],
+  "OM": [
+   4.2074343999999995,
+   6
+  ],
+  "HLT": [
+   2.2975104800000006,
+   2
+  ],
+  "PR": [
+   5.85641088,
+   2
+  ],
+  "JBL": [
+   0.10179072,
+   2
+  ],
+  "FSTR": [
+   0.34097282,
+   2
+  ],
+  "RICK": [
+   10.12822568,
+   4
+  ],
+  "AXP": [
+   3.3577661199999995,
+   4
+  ],
+  "XMTR": [
+   0.05100818000000001,
+   2
+  ],
+  "GEN": [
+   0.01952288,
+   2
+  ],
+  "ES": [
+   15.63301574,
+   6
+  ],
+  "TDY": [
+   0.060343379999999995,
+   2
+  ],
+  "DKS": [
+   0.24845204000000004,
+   4
+  ],
+  "HROW": [
+   0.029865680000000002,
+   2
+  ],
+  "CENX": [
+   8.671113679999998,
+   2
+  ],
+  "DGII": [
+   0.20891648,
+   2
+  ],
+  "ANGI": [
+   20.2184405,
+   2
+  ],
+  "APD": [
+   0.55524722,
+   2
+  ],
+  "VSEC": [
+   1.9400560199999999,
+   2
+  ],
+  "GD": [
+   0.0005248799999999999,
+   2
+  ],
+  "SCCO": [
+   0.11092049999999999,
+   2
+  ],
+  "OMC": [
+   0.17952031999999998,
+   2
+  ],
+  "AZO": [
+   5.16633294,
+   8
+  ],
+  "IGT": [
+   0.71175184,
+   4
+  ],
+  "PRTC": [
+   0.10137856,
+   4
+  ],
+  "STRL": [
+   6.92217632,
+   2
+  ],
+  "VNT": [
+   0.07136642000000001,
+   2
+  ],
+  "LAD": [
+   30.620018039999998,
+   8
+  ],
+  "KYNB": [
+   977.4886841599998,
+   20
+  ],
+  "SPY": [
+   0.008738420000000002,
+   2
+  ],
+  "INBK": [
+   1.3470969799999999,
+   2
+  ],
+  "TIGO": [
+   3.7896848399999987,
+   6
+  ],
+  "QLD": [
+   0.37376658,
+   2
+  ],
+  "TTEK": [
+   0.44104832000000005,
+   2
+  ],
+  "WIFUSD": [
+   4.02825728,
+   2
+  ],
+  "CAMT": [
+   0.10515698,
+   2
+  ],
+  "TXG": [
+   10.13846032,
+   4
+  ],
+  "CLFD": [
+   0.27246961999999997,
+   2
+  ],
+  "SU": [
+   0.00609408,
+   2
+  ],
+  "BRKR": [
+   1.62396242,
+   2
+  ],
+  "SNA": [
+   0.15093450000000003,
+   4
+  ],
+  "YELP": [
+   2.9964682000000002,
+   4
+  ],
+  "TDAY": [
+   7.7089561,
+   4
+  ],
+  "H": [
+   4.857553359999999,
+   6
+  ],
+  "EPAM": [
+   1.82234324,
+   4
+  ],
+  "DT": [
+   0.44821511999999997,
+   2
+  ],
+  "SAIA": [
+   0.60544008,
+   2
+  ],
+  "HSTM": [
+   1.2516784200000002,
+   2
+  ],
+  "MBUU": [
+   33.12222552,
+   6
+  ],
+  "TRS": [
+   6.42938002,
+   6
+  ],
+  "EVER": [
+   8.462498,
+   2
+  ],
+  "ALLY": [
+   1.0188802,
+   4
+  ],
+  "SYF": [
+   1.048352,
+   2
+  ],
+  "IOSP": [
+   0.14623231999999997,
+   2
+  ],
+  "BCYC": [
+   5.80450592,
+   2
+  ],
+  "YETI": [
+   0.95883552,
+   2
+  ],
+  "EFSC": [
+   1.5340512800000001,
+   2
+  ],
+  "CMI": [
+   0.18204578000000002,
+   2
+  ],
+  "BRX": [
+   0.8593605,
+   2
+  ],
+  "NWPX": [
+   0.9494419999999999,
+   2
+  ],
+  "KIM": [
+   0.6432048200000001,
+   2
+  ],
+  "CHRW": [
+   0.24668288000000002,
+   2
+  ],
+  "GCMG": [
+   0.40644127999999996,
+   2
+  ],
+  "OLB": [
+   477.32198336000005,
+   6
+  ],
+  "OLED": [
+   0.18788449999999998,
+   2
+  ],
+  "SO": [
+   0.5697597799999999,
+   4
+  ],
+  "GOOD": [
+   0.9436632199999999,
+   2
+  ],
+  "HUBS": [
+   4.7351953799999995,
+   2
+  ],
+  "AWK": [
+   0.27261727999999996,
+   2
+  ],
+  "GCBC": [
+   1.0602592199999998,
+   2
+  ],
+  "CZNC": [
+   0.62116658,
+   2
+  ],
+  "PECO": [
+   1.0695993799999999,
+   2
+  ],
+  "ORLY": [
+   3.25842128,
+   4
+  ],
+  "CPK": [
+   1.63479362,
+   2
+  ],
+  "SYY": [
+   1.05938568,
+   2
+  ],
+  "FRT": [
+   1.0655326600000001,
+   4
+  ],
+  "FBHS": [
+   8.41888882,
+   4
+  ],
+  "ROST": [
+   0.0010857800000000002,
+   2
+  ],
+  "XPEL": [
+   23.91967778,
+   2
+  ],
+  "ZD": [
+   1.0728195200000001,
+   2
+  ],
+  "USFD": [
+   2.7446235199999998,
+   4
+  ],
+  "DBX": [
+   2.7387360799999994,
+   2
+  ],
+  "NYT": [
+   0.26908448,
+   2
+  ],
+  "FRHC": [
+   4.92163938,
+   2
+  ],
+  "JOYY": [
+   0.36397512,
+   2
+  ],
+  "M2Z": [
+   0.70258658,
+   2
+  ],
+  "AVAV": [
+   3.242105,
+   4
+  ],
+  "PENN": [
+   0.27543041999999995,
+   2
+  ],
+  "ERA": [
+   2.70420768,
+   2
+  ],
+  "CSWI": [
+   0.06785928000000001,
+   2
+  ],
+  "LMND": [
+   32.12684976,
+   8
+  ],
+  "ATRC": [
+   1.4952151400000002,
+   4
+  ],
+  "LOGN": [
+   0.34594562,
+   2
+  ],
+  "CHSN": [
+   385.63026718,
+   8
+  ],
+  "BNR": [
+   0.03385202,
+   2
+  ],
+  "BAMN": [
+   1.26907208,
+   4
+  ],
+  "CACC": [
+   0.18264968000000004,
+   2
+  ],
+  "TOM2": [
+   0.0,
+   2
+  ],
+  "AIRS": [
+   46.41415432,
+   4
+  ],
+  "COR": [
+   2.02496482,
+   4
+  ],
+  "ZTS": [
+   2.2769779999999997,
+   2
+  ],
+  "GRAL": [
+   172.79292806,
+   8
+  ],
+  "OCX": [
+   368.63572572,
+   8
+  ],
+  "LSKUSD": [
+   570.6452561,
+   4
+  ],
+  "HFTUSD": [
+   47.951151800000005,
+   8
+  ],
+  "EHTH": [
+   0.0,
+   2
+  ],
+  "XGN": [
+   128.27335364000004,
+   8
+  ],
+  "PM": [
+   1.8081979400000001,
+   4
+  ],
+  "CALM": [
+   0.30093282000000005,
+   2
+  ],
+  "EVR": [
+   1.6836125,
+   2
+  ],
+  "UXIN": [
+   0.87728258,
+   2
+  ],
+  "LZ": [
+   14.644872,
+   2
+  ],
+  "ITW": [
+   0.09022752,
+   2
+  ],
+  "ALRM": [
+   4.46526728,
+   2
+  ],
+  "STNE": [
+   2.2886672399999997,
+   6
+  ],
+  "ANF": [
+   1.0996445000000001,
+   2
+  ],
+  "GTM": [
+   1.3382479999999999,
+   2
+  ],
+  "LECO": [
+   0.11044999999999999,
+   2
+  ],
+  "XLY": [
+   0.8034048800000001,
+   2
+  ],
+  "RVLV": [
+   39.64773152,
+   2
+  ],
+  "CCK": [
+   0.93215858,
+   2
+  ],
+  "PSMT": [
+   14.541145920000002,
+   2
+  ],
+  "PH": [
+   0.06859808,
+   2
+  ],
+  "DOX": [
+   0.6548256800000001,
+   2
+  ],
+  "HRMY": [
+   4.8223756799999995,
+   2
+  ],
+  "VEON": [
+   11.07227682,
+   2
+  ],
+  "FELE": [
+   0.17487698000000002,
+   2
+  ],
+  "CANG": [
+   0.44916241999999995,
+   2
+  ],
+  "ACT": [
+   1.7409780000000001,
+   2
+  ],
+  "AER": [
+   3.3271680800000003,
+   2
+  ],
+  "UCO": [
+   0.07848722,
+   2
+  ],
+  "ROOT": [
+   2.2459281800000004,
+   2
+  ],
+  "VECO": [
+   7.10494208,
+   2
+  ],
+  "ELS": [
+   1.07428482,
+   2
+  ],
+  "ET": [
+   1.00337778,
+   2
+  ],
+  "DY": [
+   0.1235045,
+   2
+  ],
+  "CVE": [
+   1.16494848,
+   2
+  ],
+  "R": [
+   5.26890722,
+   2
+  ],
+  "GTX": [
+   4.4491445,
+   2
+  ],
+  "CRVL": [
+   3.045512,
+   2
+  ],
+  "ORN": [
+   0.5720220800000001,
+   2
+  ],
+  "LII": [
+   1.94754848,
+   2
+  ],
+  "QLYS": [
+   0.019247220000000002,
+   2
+  ],
+  "REPUSD": [
+   21.802754180000004,
+   16
+  ],
+  "ALEC": [
+   1.6185603199999998,
+   2
+  ],
+  "STEP": [
+   0.95109632,
+   2
+  ],
+  "APPS": [
+   5.22420488,
+   2
+  ],
+  "BVS": [
+   1.29129226,
+   4
+  ],
+  "ALGM": [
+   0.92479796,
+   4
+  ],
+  "HQY": [
+   2.6186943400000002,
+   4
+  ],
+  "GEO": [
+   0.20994724,
+   4
+  ],
+  "PSFE": [
+   16.91031984,
+   6
+  ],
+  "CION": [
+   2.8742428800000006,
+   2
+  ],
+  "BSY": [
+   0.03317888,
+   2
+  ],
+  "DDS": [
+   0.31203396,
+   4
+  ],
+  "AMCX": [
+   0.05999648,
+   2
+  ],
+  "TRLN": [
+   1.573538,
+   2
+  ],
+  "QSR": [
+   0.009828019999999998,
+   2
+  ],
+  "POWL": [
+   0.17761736000000003,
+   4
+  ],
+  "ALZN": [
+   35.26508409999999,
+   10
+  ],
+  "TXN": [
+   1.3364416600000004,
+   6
+  ],
+  "WATT": [
+   0.9200646400000001,
+   4
+  ],
+  "POWI": [
+   0.0027975200000000004,
+   2
+  ],
+  "TSEM": [
+   0.014484019999999998,
+   2
+  ],
+  "NAMS": [
+   0.17952031999999998,
+   4
+  ],
+  "ADI": [
+   1.73173526,
+   6
+  ],
+  "DLPN": [
+   0.0,
+   2
+  ],
+  "ENTG": [
+   0.0,
+   2
+  ],
+  "AMSC": [
+   0.0,
+   2
+  ],
+  "RMD": [
+   0.0,
+   2
+  ],
+  "WIX": [
+   0.0,
+   2
+  ],
+  "AZN": [
+   0.0,
+   2
+  ],
+  "FIRY": [
+   0.0,
+   2
+  ],
+  "RAREUSD": [
+   397.02927988000016,
+   28
+  ],
+  "CBAAU": [
+   4.40580578,
+   8
+  ],
+  "ORIAU": [
+   7.46470708,
+   6
+  ],
+  "IMXUSD": [
+   2808.3903866600012,
+   32
+  ],
+  "8031": [
+   0.37048832,
+   2
+  ],
+  "8331": [
+   14.2200847,
+   6
+  ],
+  "2802": [
+   7.062778140000001,
+   10
+  ],
+  "4005": [
+   0.09300149999999999,
+   8
+  ],
+  "8316": [
+   14.049706319999999,
+   8
+  ],
+  "8308": [
+   16.7375849,
+   6
+  ],
+  "9983": [
+   0.43338050000000006,
+   2
+  ],
+  "3116": [
+   0.56368786,
+   6
+  ],
+  "6366": [
+   11.303469699999999,
+   6
+  ],
+  "8233": [
+   2.3538635800000005,
+   10
+  ],
+  "9064": [
+   0.18653832,
+   2
+  ],
+  "1332": [
+   2.3545006600000002,
+   4
+  ],
+  "7202": [
+   0.67878568,
+   4
+  ],
+  "2768": [
+   2.35358208,
+   2
+  ],
+  "4452": [
+   0.16692642,
+   2
+  ],
+  "6305": [
+   1.0008295200000001,
+   2
+  ],
+  "5803": [
+   11.214847999999998,
+   2
+  ],
+  "4188": [
+   0.35481888000000006,
+   2
+  ],
+  "4183": [
+   0.27070082,
+   2
+  ],
+  "5401": [
+   0.003996179999999999,
+   2
+  ],
+  "9201": [
+   1.5095677800000002,
+   6
+  ],
+  "6971": [
+   0.68182612,
+   4
+  ],
+  "0XUSD": [
+   43.225844920000014,
+   12
+  ],
+  "6762": [
+   6.19590402,
+   2
+  ],
+  "3436": [
+   4.770595699999999,
+   8
+  ],
+  "9104": [
+   2.28423938,
+   2
+  ],
+  "6098": [
+   0.73616978,
+   2
+  ],
+  "U14SG": [
+   0.17475871999999998,
+   2
+  ],
+  "S58SG": [
+   7.932144500000001,
+   4
+  ],
+  "9988": [
+   1.482642,
+   2
+  ],
+  "2688": [
+   1.0870909199999998,
+   4
+  ],
+  "0992": [
+   19.86157062,
+   6
+  ],
+  "3808": [
+   0.5842805,
+   2
+  ],
+  "1055": [
+   2.2905681600000003,
+   6
+  ],
+  "1171": [
+   0.01384448,
+   2
+  ],
+  "0293": [
+   0.08193152,
+   2
+  ],
+  "0688": [
+   0.9691104200000001,
+   2
+  ],
+  "6030": [
+   1.52740242,
+   2
+  ],
+  "2382": [
+   0.94150818,
+   4
+  ],
+  "0522": [
+   0.030012499999999998,
+   2
+  ],
+  "0392": [
+   0.0,
+   2
+  ],
+  "0151": [
+   0.8289568800000001,
+   2
+  ],
+  "0823": [
+   0.40788512,
+   2
+  ],
+  "RVNUSD": [
+   0.0,
+   2
+  ],
+  "1910": [
+   7.128523499999998,
+   8
+  ],
+  "1988": [
+   0.0,
+   2
+  ],
+  "0991": [
+   2.35228738,
+   4
+  ],
+  "BADGERUSD": [
+   0.0,
+   2
+  ],
+  "2282": [
+   0.0,
+   2
+  ],
+  "SGDHKD": [
+   0.00566048,
+   2
+  ],
+  "AAK": [
+   39.73789444,
+   4
+  ],
+  "WPP": [
+   0.27885512,
+   2
+  ],
+  "MYCR": [
+   4.35057362,
+   4
+  ],
+  "SY1": [
+   1.2214303,
+   6
+  ],
+  "RB.": [
+   1.71058124,
+   6
+  ],
+  "ADML": [
+   0.04542098,
+   2
+  ],
+  "HLE": [
+   17.48965522,
+   6
+  ],
+  "BCM": [
+   8.221208400000002,
+   4
+  ],
+  "RO": [
+   0.004940180000000001,
+   2
+  ],
+  "TW.": [
+   2.5791747199999997,
+   2
+  ],
+  "BTRW": [
+   1.9964016199999999,
+   2
+  ],
+  "SLIGR": [
+   0.006116180000000001,
+   2
+  ],
+  "QQ.": [
+   1.12230162,
+   2
+  ],
+  "TEL2B": [
+   0.4772645,
+   2
+  ],
+  "ITX": [
+   0.11703122,
+   2
+  ],
+  "FLUI": [
+   0.09627272,
+   2
+  ],
+  "TSCOL": [
+   0.0,
+   2
+  ],
+  "FME": [
+   0.41788082,
+   2
+  ],
+  "RAYB": [
+   0.8575260800000001,
+   4
+  ],
+  "SWEDA": [
+   4.149333800000001,
+   4
+  ],
+  "RBSL": [
+   0.010081999999999999,
+   2
+  ],
+  "GSTUSD": [
+   13.49297352,
+   2
+  ],
+  "SEKJPY": [
+   0.36780409999999997,
+   4
+  ],
+  "STB": [
+   0.00528392,
+   2
+  ],
+  "NOKSEK": [
+   0.09514784000000001,
+   4
+  ],
+  "BWY": [
+   0.01782272,
+   2
+  ],
+  "INGA": [
+   0.43898450000000006,
+   2
+  ],
+  "KOG": [
+   0.03205511999999999,
+   2
+  ],
+  "MRL": [
+   0.272322,
+   2
+  ],
+  "NONG": [
+   1.26023688,
+   2
+  ],
+  "EDRES": [
+   0.09724050000000001,
+   2
+  ]
+ }
+}
