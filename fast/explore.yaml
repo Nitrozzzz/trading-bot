@@ -12,7 +12,7 @@ orders: true                 # false : aucun ordre, les trades sont seulement no
 
 # Ordres réels sur le compte démo de l'explorateur. Une partie des trades notés est
 # aussi passée en ordres, pour mesurer l'écart entre le prix noté et le prix servi.
-# Les idées au meilleur bilan passent d'abord, une idée « à couper » n'a plus d'ordre.
+# Les trades au meilleur gain prévu passent d'abord (fast/apprendre.py), une idée « à couper » n'a plus d'ordre.
 # Ce qui reste borné, et pourquoi : le stop garanti est imposé par le courtier, la taille est fixe pour
 # comparer les résultats, la perte du jour protège la durée du test.
 # Le 10 décembre à 14 h 23, Ben a ajouté 10 000 € sur ce compte (environ 11 000 €) pour tester plus d'idées

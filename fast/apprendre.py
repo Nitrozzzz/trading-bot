@@ -29,6 +29,7 @@ LESSONS = "lecons.json"
 RIDGE = 400        # essais qu'il faut à une case pour qu'on croie à moitié ce qu'elle montre : un bon signal vaut 0,05 écart type
 SCALE_PRIOR = 20   # trades avant que l'ampleur habituelle d'un marché l'emporte sur celle de tous les marchés
 CLIP = 5.0         # un trade extrême compte au plus pour cinq fois l'ampleur habituelle du marché
+BATCH = 5000       # trades appris à la fois : la matrice de tout le journal (9 ko par trade) finirait par ne plus tenir en mémoire
 POLICIES = {"tout": "Tout prendre", "couper": "Sauter les cases « à couper »", "garder": "Seulement les cases « à confirmer »",
             "lecons": "Leçons : gain prévu au-dessus de l'écart"}
 
@@ -77,7 +78,7 @@ class Lessons:
 
     def scale(self, markets) -> np.ndarray:
         total, count = self.squares.get("", (0.0, 0))
-        usual = total / count if count else 1.0
+        usual = total / count if total else 1.0      # rien n'a encore bougé : pas d'ampleur nulle, elle diviserait zéro par zéro
         found = (self.squares.get(name, (0.0, 0)) for name in markets)
         return np.sqrt([(s + SCALE_PRIOR * usual) / (n + SCALE_PRIOR) for s, n in found])
 
@@ -89,9 +90,12 @@ class Lessons:
                 total, count = self.squares.get(key, (0.0, 0))
                 self.squares[key] = (total + value * value, count + 1)
         weight = 1.0 / trades.groupby(["idee", trades["ouverture_utc"].dt.floor("15min")])["brut_pct"].transform("size").to_numpy(float)
-        x, y = self.matrix(cells), np.clip(gross / self.scale(trades["marche"]), -CLIP, CLIP)
-        self.xx += (x * weight[:, None]).T @ x
-        self.xy += (x * weight[:, None]).T @ y
+        y = np.clip(gross / self.scale(trades["marche"]), -CLIP, CLIP)
+        for part in (slice(i, i + BATCH) for i in range(0, len(cells), BATCH)):
+            x = self.matrix(cells[part])
+            weighted = (x * weight[part, None]).T
+            self.xx += weighted @ x
+            self.xy += weighted @ y[part]
         self.weights = np.linalg.solve(self.xx, self.xy)
 
     def expect(self, cells: list[list[str]], markets) -> np.ndarray:
@@ -206,7 +210,7 @@ def report_lines(trades: pd.DataFrame, cfg: dict) -> list[str]:
                   "1 si elles ne disent rien. Il se lit avant frais et ne suffit pas : seul le net tranche.", "",
                   "| Idée | Trades | Perdants | dont jamais gagnants | dont gain rendu | Gardé par les gagnants | Meilleur moment | Pire moment | Rapport |",
                   "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
-        lines += [f"| {r['idee']} | {r['trades']} | {r['perdants'] * 100:.0f} % | {r['jamais'] * 100:.0f} % | {r['rendu'] * 100:.0f} % | {r['garde'] * 100:.0f} % | "
+        lines += [f"| {r['idee']} | {r['trades']} | {r['perdants'] * 100:.0f} % | {r['jamais'] * 100:.0f} % | {r['rendu'] * 100:.0f} % | {fr(r['garde'] * 100, 0, False)} % | "
                   f"{fr(r['mieux_pct'])} % | {fr(-r['pire_pct'])} % | {fr(r['rapport'], 2, False)} |" for r in table]
     walked = walk(trades, cfg) if len(trades) else trades
     if not len(walked):
