@@ -17,6 +17,9 @@ def test_first_investment_buys_each_target():
 def test_small_gaps_are_left_alone():
     orders = plan_orders("etf", {"A": 0.30}, 100.0, {"A": 27.0}, 73.0, RISK)
     assert orders == []
+    # La bande est une part du capital : 20 € d'écart sur 1000 € restent en place, 40 € non.
+    assert plan_orders("etf", {"A": 0.30}, 1000.0, {"A": 280.0}, 720.0, RISK) == []
+    assert [o.value_eur for o in plan_orders("etf", {"A": 0.30}, 1000.0, {"A": 260.0}, 740.0, RISK)] == [pytest.approx(40.0)]
 
 
 def test_exit_sells_the_whole_line_before_any_buy():
@@ -34,6 +37,7 @@ def test_buys_are_scaled_to_available_cash():
     orders = plan_orders("etf", {"A": 0.5, "B": 0.5}, 100.0, {}, 40.0, RISK)
     assert sum(o.value_eur for o in orders) == pytest.approx(40.0)
     assert all(o.value_eur == pytest.approx(20.0) for o in orders)
+    assert plan_orders("etf", {"A": 0.5, "B": 0.5}, 100.0, {}, 8.0, RISK) == []   # 4 € chacun : sous le minimum
 
 
 def test_sale_proceeds_fund_buys_net_of_costs():
