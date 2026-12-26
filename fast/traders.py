@@ -672,19 +672,22 @@ REFERENCE_DIR = EXTRA_DIR / "reference"   # séries lues par des règles, jamais
 REFERENCES = {"VIX": "^VIX"}              # nom chez nous, symbole chez Yahoo
 
 
-def fetch_reference(out: Path = REFERENCE_DIR) -> None:
-    """Clôtures des séries de référence (l'indice VIX), prises chez Yahoo comme le fait le bot lent."""
+def fetch_reference(out: Path = REFERENCE_DIR) -> int:
+    """Clôtures des séries de référence (l'indice VIX), prises chez Yahoo comme le fait le bot lent. Renvoie 1 si une série manque."""
     from bot.data import yahoo_closes
 
     out.mkdir(parents=True, exist_ok=True)
+    missing = 0
     for name, symbol in REFERENCES.items():
         try:
             closes = yahoo_closes([symbol], start="2014-01-01")[symbol].dropna()
         except Exception as exc:
             print(f"{name} : {exc}")
+            missing = 1
             continue
         closes.rename("close").rename_axis("date").to_csv(out / f"{name}.csv", float_format="%.7g")
         print(f"{name} : {len(closes)} clôtures depuis le {closes.index[0]:%Y-%m-%d}")
+    return missing
 
 
 def reference(name: str, b: Bars, root: Path = REFERENCE_DIR) -> np.ndarray:
@@ -1028,8 +1031,7 @@ def main() -> int:
     parser.add_argument("--extra", action="store_true", help="télécharger les bougies journalières des marchés hors univers et les séries de référence, rien d'autre")
     args = parser.parse_args()
     if args.extra:
-        fetch_reference()
-        return fetch_extra()
+        return fetch_reference() | fetch_extra()
     TABLE_DIR.mkdir(parents=True, exist_ok=True)
     loaders = {"jour": load_daily, "ailleurs": lambda: load_daily(extra=True), "seance": load_sessions, "demi-heure": load_half_hours,
                "minute": load_minutes}

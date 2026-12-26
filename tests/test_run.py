@@ -94,8 +94,11 @@ def test_second_run_the_same_week_places_no_order(cfg, tmp_path):
     run(cfg, tmp_path, MONDAY + dt.timedelta(days=1), {}, price_loader=loader_factory(end="2026-12-07"))
     assert len(read_csv(tmp_path / "journal.csv")) == before
     assert len(read_csv(tmp_path / "equity.csv")) == 2
-    cfg["sleeves"]["etf"]["hold"] = {"GOLD": 1.0}   # seul --force refait la semaine
-    run(cfg, tmp_path, MONDAY + dt.timedelta(days=1), {}, force=True, price_loader=loader_factory(end="2026-12-07"))
+    cfg["sleeves"]["etf"]["hold"] = {"GOLD": 1.0}   # la cible a changé : la semaine est faite quand même, seul --force la refait
+    tuesday = dict(now=MONDAY + dt.timedelta(days=1), env={}, price_loader=loader_factory(end="2026-12-07"))
+    run(cfg, tmp_path, **tuesday)
+    assert len(read_csv(tmp_path / "journal.csv")) == before
+    run(cfg, tmp_path, force=True, **tuesday)
     assert [r["asset"] for r in read_csv(tmp_path / "journal.csv")[before:]] == ["WORLD", "GOLD"]
 
 

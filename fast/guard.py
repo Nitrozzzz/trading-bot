@@ -24,7 +24,7 @@ from __future__ import annotations
 import argparse
 import statistics
 from collections import deque
-from datetime import datetime, time as clock_time, timedelta
+from datetime import datetime, time as clock_time, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -139,7 +139,7 @@ class Guard:
         if spread_pct is not None:
             self.spreads.setdefault(epic, deque(maxlen=SPREAD_MEMORY)).append(spread_pct)
         if mid is not None and (epic not in self.quotes or self.quotes[epic][0] != mid):
-            self.quotes[epic] = (mid, now)
+            self.quotes[epic] = (mid, now.astimezone(timezone.utc))   # deux heures de Paris se soustraient sans voir le changement d'heure
 
     def watch(self, quotes: dict, now: datetime) -> None:
         """Toutes les cotations d'une lecture de l'explorateur (fast/explore.py, `quote`)."""

@@ -86,6 +86,70 @@ def test_first_to_last_trades_only_the_last_bar():
     assert list(held[1:, 5]) == list(np.sign(close[1:, 0] / close[:-1, 6] - 1)) and held[1:, 5].any()   # le sens de la première bougie, mesuré depuis la veille
 
 
+def hand_bars(days):
+    """Bougies de 30 minutes à partir de 9 h (Paris), une liste de clôtures par jour, ouverture du jour à 100."""
+    index = [pd.Timestamp(f"2026-12-{n:02d} 09:00", tz="Europe/Paris") + pd.Timedelta(minutes=30 * i) for n, day in enumerate(days, 1) for i in range(len(day))]
+    closes = [float(close) for day in days for close in day]
+    return pd.DataFrame({"open": 100.0, "high": closes, "low": closes, "close": closes}, index=pd.DatetimeIndex(index))
+
+
+def test_range_breakout_follows_the_first_exit_of_the_opening_range_once_a_day():
+    bars = hand_bars([[100, 101, 101.5, 99, 98.9, 102, 100],   # sortie par le haut, coupée sous la plage, puis plus rien ce jour-là
+                      [100, 99, 98.5, 100, 101, 98, 97],       # sortie par le bas, gardée jusqu'au bout
+                      [100, 102],                              # séance de deux bougies
+                      [100, 98, 101.2, 97, 100]])              # vendeur, coupé au-dessus de la plage
+    first = bars.index[[0, 7, 14, 16]]
+    bars.loc[first, "high"], bars.loc[first, "low"] = 101.0, 99.0   # plage d'ouverture de 99 à 101 : ses bords n'en sortent pas
+    assert list(rules.range_breakout(bars)) == [0, 0, 1, 1, 0, 0, 0] + [0, 0, -1, -1, -1, -1, 0] + [0, 0] + [0, -1, 0, 0, 0]
+    live = rules.range_breakout(bars, flat_last=False)   # le bot en direct coupe lui-même en fin de séance
+    assert list(live) == [0, 0, 1, 1, 0, 0, 0] + [0, 0, -1, -1, -1, -1, -1] + [0, 1] + [0, -1, 0, 0, 0]
+
+
+def test_open_drive_keeps_all_day_the_side_of_the_opening_gap():
+    bars = hand_bars([[100, 101, 102], [103, 90, 80], [79, 85], [85, 90, 95]])   # ouvertures : en hausse, en baisse, puis au cours de la veille
+    assert list(rules.open_drive(bars)) == [0, 0, 0] + [1, 1, 0] + [0, 0] + [0, 0, 0]
+    assert list(rules.open_drive(bars, flat_last=False)) == [0, 0, 0] + [1, 1, 1] + [-1, -1] + [0, 0, 0]
+
+
+def test_noise_zone_comes_from_the_days_before_and_each_exit_cuts_where_it_says():
+    calm = [[101] * 5 + [100], [101] * 5 + [102]]   # deux séances à 1 % de leur ouverture : le lendemain, zone de 100 x 0,99 à 102 x 1,01
+
+    def held(closes, rule=rules.noise_area_exit, **options):
+        return list(rule(hand_bars([*calm, closes, [100] * 6]), 2, **options))[12:12 + len(closes)]
+
+    bounds = rules.noise_bounds(hand_bars([*calm, [100] * 6]), 2)
+    assert bounds.iloc[:12].isna().all().all() and np.allclose(bounds.iloc[12:], [103.02, 99.0])
+    up, down = [104, 102, 100, 104, 100, 100], [98, 99.5, 98, 102, 104, 100]
+    for rule in (rules.noise_area, rules.noise_area_exit):
+        assert held(up, rule) == [1, 0, 0, 1, 0, 0] and held(down, rule) == [-1, 0, -1, 0, 1, 0]
+        edges = [104, bounds["upper"].iloc[13], 98, bounds["lower"].iloc[15], 100, 100]
+        assert held(edges, rule) == [1, 0, -1, 0, 0, 0]   # sur la frontière, le cours est dans la zone
+    assert held(up, confirm=2) == [1, 1, 0, 1, 1, 0] and held(down, confirm=2) == [-1, -1, -1, -1, 1, 0]
+    assert held(up, hold=True) == [1, 1, 1, 1, 1, 0] and held(down, hold=True) == [-1, -1, -1, -1, 1, 0]
+    assert held(up, margin=0.5) == [1, 1, 0, 1, 0, 0] and held(down, margin=0.5) == [-1, -1, -1, 0, 1, 0]   # coupé à mi-largeur : 101,01
+    assert held([104, 100, 102, 100, 100, 100], confirm=2, margin=0.5) == [1, 1, 1, 1, 0, 0]   # deux bougies de suite, pas deux en tout
+    # Le bot en direct (sans coupure du soir) : une heure jamais vue n'a pas de zone, et le lendemain repart de zéro.
+    late = hand_bars([*calm, [*up, 100], [100] * 6])
+    assert list(rules.noise_area_exit(late, 2, hold=True, flat_overnight=False))[12:] == [1] * 6 + [0] + [0] * 6
+    assert list(rules.noise_area_exit(hand_bars([*calm, up, [100] * 6]), 2, hold=True, flat_overnight=False))[12:] == [1] * 6 + [0] * 6
+    assert list(rules.noise_area(late, 2, flat_overnight=False))[12:] == [1, 0, 0, 1, 0, 0] + [0] + [0] * 6
+
+
+def test_research_rules_enter_and_leave_where_their_description_says():
+    closes = [100, 100, 100, 101, 103, 104, 102.5, 102.5, 102, 102.5, 103, 103, 103]
+    # Canal de 3 bougies, sortie sur 2 : achat au-dessus de 100, sortie sous 103, vente sous 102,5, retournement au-dessus de 102,5.
+    held = [0, 0, 0, 1, 1, 1, 0, 0, -1, -1, 1, 1, 1]
+    assert list(rules.channel(hand_bars([closes]), entry=3, exit_=2)) == held
+    assert list(rules.channel(hand_bars([[200 - close for close in closes]]), entry=3, exit_=2)) == [-side for side in held]   # et en miroir
+    # Moyenne courte (le cours) contre moyenne de 3 bougies : 100, 101, 102,5, 104,25, 102,125, 102,5625.
+    assert list(rules.ema_cross(hand_bars([[100, 102, 104, 106, 100, 103]]), fast=1, slow=3)) == [0, 0, 0, 1, -1, 1]
+    # Bande d'un écart-type sur 3 bougies : vente de la pointe à 100,3, achat du creux à 97, vente du rebond à 100, sorties à la moyenne.
+    closes = [100, 100, 100.3, 100, 100, 100, 97, 97.5, 100, 103, 101, 100]
+    assert list(rules.band_fade(hand_bars([closes]), window=3, width=1.0)) == [0, 0, -1, 0, 0, 0, 1, 1, -1, -1, 0, 0]
+    # Ouverture au-dessus de la clôture de la veille (99) : achat sur l'avant-dernière bougie, pas sur une séance de deux bougies.
+    assert list(rules.first_to_last(hand_bars([[100, 101, 99], [100, 101, 102], [103, 100]]))) == [0, 0, 0] + [0, 1, 0] + [0, 0]
+
+
 def test_donchian_and_ema_are_long_only():
     bars = session_bars(days=60, drift=0.0005)
     for rule in backtest.CRYPTO_RULES.values():
@@ -989,6 +1053,16 @@ def test_news_feed_posts_are_read_cleaned_and_sorted():
     quoting = b"""<rss><channel><item><description>As I said: https://truthsocial.com/@realDonaldTrump/111 TARIFFS</description>
       <pubDate>Mon, 07 Dec 2026 15:00:10 +0000</pubDate><link>https://truthsocial.com/@realDonaldTrump/222</link></item></channel></rss>"""
     assert [p["id"] for p in news.feed_posts(quoting)] == ["222"]   # le post lui-même, pas celui qu'il cite
+
+
+def test_orders_are_refused_outside_the_demo_server():
+    from fast.capital import CapitalClient, CapitalError
+
+    real = CapitalClient("key", "me", "pw", base_url="https://api-capital.backend-capital.com", session=object())
+    with pytest.raises(CapitalError, match="démonstration"):
+        real.open_position("US500", "BUY", 1)
+    with pytest.raises(CapitalError, match="démonstration"):
+        real.close_position("D1")
 
 
 def test_news_config_refuses_a_market_another_bot_holds(tmp_path):
@@ -3053,6 +3127,11 @@ def test_protections_avoid_macro_announcements_wide_spreads_and_frozen_quotes(tm
     never = protections(tmp_path / "nul")[1]                            # écart habituel nul : rien à comparer
     for minute in range(6):
         assert never.entry(order(spread_pct=0.5 * (minute == 5), mid=100.0 + minute), QUIET + timedelta(minutes=minute)) == ""
+    # nuit du passage à l'heure d'été : de 1 h 59 à 3 h 00 il s'écoule une minute, pas soixante et une
+    _, watch, _ = protections(tmp_path, macro_before_minutes=None, macro_after_minutes=None)
+    night = datetime(2027, 3, 28, 1, 59, tzinfo=paris)
+    watch.watch(quotes(25_000.0, 0.02), night)
+    assert watch.entry(order(spread_pct=0.02, mid=25_000.0), night.replace(hour=3, minute=0)) == ""
 
 
 def test_protections_count_orders_and_orders_served_far_from_the_decided_price(tmp_path):
