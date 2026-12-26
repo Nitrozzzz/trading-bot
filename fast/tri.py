@@ -43,7 +43,6 @@ from .files import publish, read_bars, read_json, write_json
 ROOT = explore.ROOT
 DATA_DIR = ROOT / "data" / "tri"                 # bougies : hors du dépôt
 REPORT = ROOT / "RESULTATS-tri.md"
-TABLE = ROOT / "data" / "labo" / "tri.csv"
 KEPT = ["open", "high", "low", "close", "volume", "spread"]
 # Séance de la bourse d'origine, d'après la devise de l'action : fuseau, première bougie, dernière bougie.
 SESSIONS = {"USD": ("America/New_York", "09:30", "15:30"), "EUR": ("Europe/Paris", "09:00", "17:00"),
@@ -354,7 +353,7 @@ def main() -> int:
         return 1
     days = table(stocks)
     result, info = study(days)
-    publish(REPORT, to_markdown(result, info, days), TABLE, result)
+    publish(REPORT, to_markdown(result, info, days))
     return 0
 
 

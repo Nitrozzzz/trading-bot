@@ -1,6 +1,6 @@
 """Élargit le test de la règle de momentum intraday à d'autres marchés Capital.com.
 
-Usage : python -m fast.universe --mode markets|fetch|backtest
+Usage : python -m fast.universe --mode markets|fetch|daily|backtest
 
   markets   lecture seule : règles de chaque marché (taille minimale, stop, marge)
   fetch     bougies de 30 minutes de chaque marché, séance locale seulement

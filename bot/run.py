@@ -1,6 +1,6 @@
 """Passage du bot : état des comptes, coupe-circuit, rééquilibrage hebdomadaire, rapport.
 
-Lancement : python -m bot.run [--force] [--dry-run]
+Lancement : python -m bot.run [--force] [--dry-run] [--resume]
 """
 
 from __future__ import annotations

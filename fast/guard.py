@@ -4,10 +4,11 @@ Usage : python -m fast.guard --account regles|explorateur
   lecture seule : ce que chaque protection dit du compte maintenant, quel que soit le mode.
 
 Réglages : fast/protections.yaml. Trois modes :
-  off      rien n'est lu, rien n'est refusé. C'est le mode de la démo (Ben, 10 décembre 2026 :
+  off      rien n'est lu, rien n'est refusé. Le mode de la démo jusqu'au 11 décembre 2026 (Ben, le 10 :
            « Prépare les limites et protection mais ne les active pas pour l'instant, on ne les
            activera que quand on passera à de l'argent réel »).
   observe  chaque protection est évaluée, ce qu'elle aurait refusé est noté, aucun ordre n'est bloqué.
+           Le mode en place depuis le 11 décembre 2026.
   on       un ordre refusé par une protection ne part pas.
 
 Une protection empêche d'ouvrir une position, elle n'en ferme jamais une. Dans le doute

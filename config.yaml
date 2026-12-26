@@ -19,7 +19,7 @@ risk:
   min_trade_eur: 5              # aucun ordre en dessous
   rebalance_band: 0.03          # écart minimal, en part du capital de la poche
   max_order_eur: 200            # plafond par ordre
-  max_daily_buys_eur: 400       # plafond d'achats par passage
+  max_daily_buys_eur: 400       # plafond d'achats par passage, pour chaque poche (800 € au plus avec les deux)
   cash_buffer: 0.02             # part gardée en liquidités pour les frais
   kill_switch_floor: 0.60       # tout vendre et s'arrêter si la valeur passe sous 60 % de la mise
   deposited_eur: null           # mise totale ; null = valeur constatée au premier passage
