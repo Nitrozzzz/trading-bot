@@ -80,6 +80,9 @@ def test_stop_comes_before_target_in_the_same_bar():
     calm = bars([(100, 101, 99, 100), (100, 106, 99, 105), (105, 105, 105, 105)])
     book = traders.play(calm, {"buy_close": flag(3, 0), "stop_dist": np.full(3, 5.0), "target_r": 1.0})
     assert list(book["why"]) == ["objectif"] and list(book["price_out"]) == [105.0]
+    gap = bars([(100, 101, 99, 100), (106, 107, 94, 95), (95, 95, 95, 95)])                  # ouvre au-delà de l'objectif, puis chute
+    book = traders.play(gap, {"buy_close": flag(3, 0), "stop_dist": np.full(3, 5.0), "target_r": 1.0})
+    assert list(book["why"]) == ["objectif"] and list(book["price_out"]) == [106.0]          # servi à l'ouverture, avant la chute
 
 
 def test_a_gap_through_the_stop_is_filled_at_the_open():
@@ -255,6 +258,18 @@ def test_report_is_written_for_an_empty_and_a_filled_table():
     assert "Pas encore mesurée" in traders.to_markdown(pd.DataFrame(), [technique], {})
 
 
+def test_a_setting_already_seen_under_another_technique_keeps_a_line_in_its_own_note():
+    """Les mêmes trades sous deux techniques ne comptent qu'une fois ; chaque fiche montre pourtant son réglage, une seule fois."""
+    rule = lambda b, **_: {"buy_close": np.arange(len(b)) % 7 == 0, "max_bars": 2}
+    pair = [traders.Technique(k, k, "", "", "", "", ("jour",), ("INDICES",), rule, {f"réglage {k}": {}}) for k in "ab"]
+    close = 100 * np.exp(np.cumsum(np.random.default_rng(1).normal(0, 0.01, 1500)))
+    rows = np.column_stack([close, close * 1.01, close * 0.99, close])
+    table, info = traders.run("jour", {"X": bars(rows, start="2018-01-01")}, pair, None, progress=lambda *_: None)
+    text = traders.to_markdown(table, pair, {"jour": info})
+    assert list(table[table["portee"] == "principale"]["doublon"]) == [False, True]
+    assert [text.count(f"| réglage {k}, ") for k in "ab"] == [1, 1] and "| réglage b, marchés de la source |" in text
+
+
 def test_context_is_known_before_the_bar_and_splits_a_rule():
     rng = np.random.default_rng(3)
     close = 100 * np.exp(np.cumsum(rng.normal(0.0003, 0.01, 1200)))
@@ -292,6 +307,10 @@ def test_confirmed_lines_are_replayed_on_markets_never_looked_at():
     assert "BTCUSD : rejouée sur crypto hors univers" in text and "perd, mangée par les frais" in text    # une ligne d'un marché : sa classe
     assert "devises : aucun marché hors univers" in text
     assert traders.replication(table[table["source"] == "jour"]) == []
+    tied = pd.DataFrame([{**base, "source": "jour", "portee": "classe", "lot": f"lot {k:02d}", "sel_t": 3.5 - k % 2} for k in range(40)]
+                        + [table.iloc[1].to_dict()])
+    order = [row.split("lot ")[1][:2] for row in traders.replication(tied) if "lot " in row]
+    assert order == sorted(order, key=lambda k: (int(k) % 2, k))                  # à égalité de t, l'ordre du tableau, pas celui de la machine
 
 
 def test_bailout_leaves_at_the_first_winning_open():
@@ -404,6 +423,53 @@ def test_a_line_is_replayed_on_fabricated_markets_and_dropped_when_chance_does_a
     session = dataclasses.replace(b, tend=b.tend - 600)
     table, _ = traders.run("jour", {"X": session}, [technique], cut, progress=lambda *_: None, worlds=8)
     assert table["fixe"].any() and table["hasard"].isna().all()
+
+
+def test_the_report_counts_sorts_and_labels_its_lines():
+    """Le rapport sur un tableau écrit à la main : les comptes de l'en-tête, l'ordre des tableaux, ce que chaque fiche montre
+    ou cache, la contre-épreuve et le verdict de chaque ligne."""
+    kept = {"technique": "t", "nom": "Achat du lundi", "variante": "origine", "origine": True, "source": "jour", "portee": "principale",
+            "lot": "marchés de la source", "contexte": "tout", "trades": 100, "brut_pct": 0.3, "cout_pct": 0.01, "sel_net": 0.2,
+            "sel_t": 3.5, "ctl_net": 0.1, "ctl_t": 2.5, "sel_an": 5.0, "ctl_an": 4.0, "edge_t": 2.5, "jugee": True, "fixe": True,
+            "retenue": True, "confirmee": True, "passe": True, "doublon": False, "hasard": 0.0, "hasard_ctl": 0.0, "ctl_trades": 50,
+            "ctl_days": 40, "ctl_edge_t": 2.5, "stop_bougie": 0.0}
+    lost = {"fixe": False, "retenue": False, "confirmee": False, "passe": False}
+    table = pd.DataFrame([
+        {**kept, **lost, "technique": "u", "nom": "Autre", "sel_t": 1.0, "ctl_net": -0.1},                # gagne puis perd
+        kept,
+        {**kept, "variante": "plus fort", "origine": False, "sel_t": 5.0, "retenue": False, "confirmee": False, "hasard": 0.2},
+        {**kept, "variante": "tardif", "origine": False, "sel_t": 4.0, "confirmee": False, "ctl_t": 1.0},
+        {**kept, "portee": "tous", "lot": "tous les marchés", "doublon": True},                              # les mêmes trades que la ligne principale
+        {**kept, **lost, "portee": "classe", "lot": "INDICES", "contexte": "achats seuls"},
+        {**kept, **lost, "portee": "marche", "lot": "X", "sel_t": 9.0, "jugee": False},
+        {**kept, **lost, "source": "ailleurs", "contexte": "achats seuls"}])
+    pair = [traders.Technique(k, n, "", "", "", "", ("jour",), ("INDICES",), None, {}) for k, n in (("t", "Achat du lundi"), ("u", "Autre"))]
+    span = {"markets": ["X"], "first": pd.Timestamp("2015-01-01"), "cut": pd.Timestamp("2023-01-01"), "last": pd.Timestamp("2026-01-01")}
+    text = traders.to_markdown(table, pair, {"jour": span, "ailleurs": span})
+    assert ("2 techniques, 5 lignes mesurées, 4 avec assez de jours pour être jugées. Double barre passée : 3. Retenues une fois le "
+            "hasard mesuré : 2. Confirmées : 1.") in text
+    assert "1 lignes de plus (lots réunis seulement, pas marché par marché), 1 avec assez de jours" in text
+    main = "| Achat du lundi | 100 | +0,300 % | 0,010 % | +0,200 % | +3,5 | +0,100 % | +2,5 | +5,0 % | +4,0 % | +2,5 | confirmée |"
+    assert text.count("| Achat du lundi |") == 1 and main in text and text.index(main) < text.index("| Autre | 100 |")
+    best = [text.index(f"| Achat du lundi, {name}, marchés de la source |") for name in ("origine", "tardif", "plus fort")]
+    assert best == sorted(best)                                    # confirmée, puis retenue, puis le reste, malgré un t plus fort
+    assert "| Autre | 100 | +0,300 % | 0,010 % | +0,200 % | +1,0 | -0,100 % | +2,5 | +5,0 % | +4,0 % | +2,5 | ne tient pas |" in text
+    assert "à la portée du hasard : 20,0 % des marchés fabriqués font aussi bien |" in text and "| pas confirmée |" in text
+    assert "Positives sur les deux périodes" not in text and "| trop peu de trades |" not in text
+    assert "origine, tous les marchés" not in text and "un des trois meilleurs" not in text and "(adaptation retenue)" not in text
+    assert text.count("aucun marché hors univers pour la rejouer") == 1 and " : rejouée sur" not in text
+    late = {**kept, "confirmee": False, "hasard_ctl": 0.3}
+    assert traders.verdict(late) == "contrôle à la portée du hasard : 30,0 % des marchés fabriqués font aussi bien"
+    assert traders.verdict({**late, "ctl_days": 10}) == "gagne aussi au contrôle, trop court pour compter"
+    assert traders.verdict({**late, "ctl_trades": 0}) == "pas de trade au contrôle"
+
+
+def test_out_of_universe_candles_play_the_daily_techniques_and_two_thirds_are_the_selection():
+    rule = lambda b, **_: {"buy_close": np.arange(len(b)) % 7 == 0, "max_bars": 2}
+    daily, fine = (traders.Technique(k, k, "", "", "", "", (source,), ("INDICES",), rule, {"origine": {}}) for k, source in (("j", "jour"), ("m", "minute")))
+    table, info = traders.run("ailleurs", {"X": bars(FLAT * 50)}, [daily, fine], None, progress=lambda *_: None)
+    assert set(table["technique"]) == {"j"} and (info["cut"] - info["first"]).days == 2 * (info["last"] - info["first"]).days // 3 == 199
+    assert not len(traders.run("seance", {"X": bars(FLAT * 50)}, [daily, fine], None, progress=lambda *_: None)[0])
 
 
 def test_a_market_the_broker_does_not_return_keeps_its_class(tmp_path, monkeypatch):

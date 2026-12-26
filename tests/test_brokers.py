@@ -133,6 +133,14 @@ def test_bitvavo_skips_orders_under_the_market_minimum():
     assert not [c for c in session.calls if c["method"] == "POST"]
 
 
+def test_bitvavo_sends_nothing_on_a_halted_market_and_an_unfilled_order_is_pending():
+    order = {"orderId": "abc", "status": "new", "filledAmount": "0", "filledAmountQuote": "0"}
+    for status, expected, posts in (("halted", "skipped", 0), ("trading", "pending", 1)):
+        broker, session = bitvavo({("GET", "/markets"): [Reply(payload=[dict(MARKET, status=status)])], ("POST", "/order"): [Reply(payload=order)]})
+        assert broker.execute(Order("crypto", "BTC", "buy", 30.0), 60_000.0).status == expected
+        assert len([c for c in session.calls if c["method"] == "POST"]) == posts
+
+
 def test_bitvavo_rejection_is_reported_not_retried():
     broker, session = bitvavo({
         ("GET", "/markets"): [Reply(payload=[MARKET])],
@@ -184,9 +192,9 @@ def test_t212_resolves_the_euro_line_matching_the_expected_symbol():
 
 def test_t212_reads_the_instruments_again_when_an_etf_is_added(tmp_path):
     routes = {("GET", "/equity/metadata/instruments"): [Reply(payload=INSTRUMENTS)]}
-    for assets, calls in ((T212_ASSETS[:1], 1), (T212_ASSETS, 1), (T212_ASSETS, 0)):
+    for assets, mode, calls in ((T212_ASSETS[:1], "demo", 1), (T212_ASSETS, "demo", 1), (T212_ASSETS, "demo", 0), (T212_ASSETS, "live", 1)):
         session = FakeSession(routes)
-        broker = Trading212Broker("k", "s", "demo", assets, tmp_path / "i.json", session=session)
+        broker = Trading212Broker("k", "s", mode, assets, tmp_path / "i.json", session=session)
         assert set(broker.tickers()) == {a["id"] for a in assets} and len(session.calls) == calls
 
 
@@ -254,6 +262,15 @@ def test_t212_other_rejections_are_not_retried():
     fill = broker.execute(Order("etf", "GOLD", "buy", 25.0), 77.0)
     assert fill.status == "rejected"
     assert len([c for c in session.calls if c["method"] == "POST"]) == 1
+
+
+def test_t212_never_sends_an_order_twice_and_never_sells_more_than_the_line():
+    slow = [Reply(status=429, text="Too many requests"), Reply(payload={"id": 4, "status": "FILLED"})]
+    broker, session = t212({("POST", "/equity/orders/market"): slow})
+    assert broker.execute(Order("etf", "GOLD", "buy", 25.0), 80.0).status == "rejected"   # un 429 sur un ordre n'est pas relancé
+    broker.account()
+    broker.execute(Order("etf", "WORLD", "sell", 80.0), 100.0)   # allègement de 80 € sur une ligne de 50 €
+    assert [c["json"]["quantity"] for c in session.calls if c["method"] == "POST"] == [0.3125, -0.5]
 
 
 def test_t212_sends_nothing_on_a_ticker_that_already_has_a_pending_order():

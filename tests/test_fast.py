@@ -618,6 +618,7 @@ def test_trend_weights_follow_the_trend_without_leverage_or_look_ahead():
     changed = closes.copy()
     changed.iloc[-1] *= 3  # le dernier jour ne peut pas changer les positions décidées avant
     assert trend.weights(changed).iloc[:-1].equals(w.iloc[:-1])
+    assert (np.flatnonzero(w.diff().abs().sum(axis=1)) % trend.REBALANCE == 0).all()   # tenues cinq jours : rien ne bouge entre deux décisions
 
 
 def test_trend_simulation_charges_spread_and_night_fees():
@@ -967,11 +968,11 @@ def test_news_feed_posts_are_read_cleaned_and_sorted():
     from fast import news
 
     rss = b"""<rss><channel>
+      <item><title>no date</title><guid>g0</guid></item>
       <item><title>Short</title><link>https://trumpstruth.org/statuses/2</link>
         <description>&lt;p&gt;Second   post &amp;amp; more&lt;/p&gt; https://truthsocial.com/@realDonaldTrump/posts/22</description>
         <pubDate>Tue, 08 Dec 2026 15:05:00 +0000</pubDate></item>
       <item><title>First post, the long title</title><guid>g1</guid><pubDate>Tue, 08 Dec 2026 10:01:00 -0500</pubDate></item>
-      <item><title>no date</title><guid>g0</guid></item>
     </channel></rss>"""
     posts = news.feed_posts(rss)
     assert [p["id"] for p in posts] == ["g1", "22"]
@@ -1020,10 +1021,11 @@ def test_news_session_follows_a_reaction_for_an_hour_and_ends_flat(tmp_path):
     assert seen["reaction_pct"].iloc[0] == pytest.approx(0.1) and seen["retard_s"].iloc[0] == 80  # entrée à 10:11:00
     journal = pd.read_csv(tmp_path / "journal.csv")
     assert list(journal["action"]) == ["achat", "fermeture"]
-    assert journal["heure_utc"].iloc[0].endswith("15:11:00") and journal["heure_utc"].iloc[1][11:16] == "16:11"
+    assert journal["heure_utc"].iloc[0].endswith("15:11:00") and journal["heure_utc"].iloc[1].endswith("16:11:00")
+    assert journal["cible"].iloc[0] == 1.0 and journal["note"].iloc[0] == "post 2, réaction +0.100 %"
     assert journal["resultat"].iloc[1] == pytest.approx(0.94, abs=0.011)  # 1,87 contrat (150 € sans levier), de 100,1 à 100,6
     assert broker.held == {} and demo.load_state(tmp_path)["deals"] == {}
-    assert current.now.strftime("%H:%M") == "16:00"
+    assert current.now.strftime("%H:%M:%S") == "16:00:00"
     assert not (tmp_path / "v2").exists()
 
 
@@ -1040,8 +1042,21 @@ def test_news_session_sells_a_fall_and_hands_the_position_to_the_next_run(tmp_pa
     news.run_session(broker, NEWS, tmp_path, clock=current, sleep=current.sleep, get=news_feed(current, posts))
     journal = pd.read_csv(tmp_path / "journal.csv")
     assert list(journal["action"]) == ["vente", "fermeture"] and journal["heure_utc"].iloc[1][11:16] == "18:22"
+    assert journal["cible"].iloc[0] == -1.0
     assert broker.held == {} and news.load_memo(tmp_path)["exit_at"] is None
     assert len(pd.read_csv(tmp_path / "posts.csv")) == 1   # le post déjà traité n'est pas repris
+
+    current = Clock(datetime(2026, 12, 8, 12, 0, tzinfo=NY))
+
+    def killed(seconds):   # passage tué en plein vol par la limite de durée : rien ne s'écrit après
+        if current.now.strftime("%H:%M") == "12:30":
+            raise KeyboardInterrupt
+        current.sleep(seconds)
+    with pytest.raises(KeyboardInterrupt):
+        news.run_session(NewsBroker(current, [("12:20", "16:00", 99.9)]), NEWS, tmp_path / "tué", clock=current, sleep=killed, get=news_feed(current, posts))
+    assert news.load_memo(tmp_path / "tué")["exit_at"].startswith("2026-12-08T13:22")   # le passage suivant saura quand sortir
+    news.save_memo(tmp_path, {"seen": [str(n) for n in range(401)]})
+    assert news.load_memo(tmp_path)["seen"] == [str(n) for n in range(1, 401)]   # les 400 derniers
 
 
 def test_news_session_survives_a_source_that_fails_and_closes_at_the_bell(tmp_path):
@@ -1095,6 +1110,80 @@ def test_news_keeps_every_post_and_closes_a_position_whose_order_got_no_answer(t
     journal = pd.read_csv(tmp_path / "journal.csv")
     assert broker.held == {} and list(journal["action"]) == ["fermeture"] and journal["heure_utc"].iloc[0][11:16] == "17:14"   # une heure après
 
+    class Lost(NewsBroker):
+        def open_position(self, *args):
+            raise requests.exceptions.ConnectionError("ordre jamais arrivé")
+
+    monkeypatch.setattr(sys.modules[__name__], "NewsBroker", Lost)
+    posts = [("1", "2026-12-08 11:12:00", NEWS_TEXT, None), ("2", "2026-12-08 11:40:00", NEWS_TEXT, None)]
+    _, _, seen = news_run(tmp_path / "perdu", posts, moves=[("11:12", "16:00", 100.2)])
+    assert list(seen["decision"]) == ["erreur : ConnectionError"] * 2   # un ordre perdu n'empêche pas de suivre le post suivant
+
+
+def test_news_session_applies_the_limits_of_the_study_to_the_second(tmp_path, monkeypatch):
+    import sys
+
+    class Moody(NewsBroker):
+        """Marché suspendu entre 11:00 et midi, et qui refuse les ordres."""
+
+        def market(self, epic):
+            details = super().market(epic)
+            if epic != "EURUSD" and self.current.now.hour == 11:
+                details["snapshot"]["marketStatus"] = "SUSPENDED"
+            return details
+
+        def open_position(self, *args):
+            return {"dealStatus": "REJECTED", "rejectReason": "marché saturé"}
+
+    monkeypatch.setattr(sys.modules[__name__], "NewsBroker", Moody)
+    monkeypatch.setitem(NEWS, "reaction_pct", (100.5 / 100.0 - 1) * 100)
+    posts = [
+        ("1", "2026-12-08 09:28:10", "Tariffs on China up!", None),   # vingt caractères : assez ; entrée à 09:30:00, dès l'ouverture
+        ("2", "2026-12-08 10:00:00", NEWS_TEXT, 300),    # vu cinq minutes après, pas plus : encore suivi
+        ("3", "2026-12-08 10:00:00", NEWS_TEXT, 300),    # au même instant que le précédent : même événement
+        ("4", "2026-12-08 10:15:00", NEWS_TEXT, None),   # quinze minutes pleines après : un autre événement
+        ("5", "2026-12-08 11:00:10", NEWS_TEXT, None),   # marché suspendu
+        ("6", "2026-12-08 12:00:10", NEWS_TEXT, None),   # réaction égale au seuil : pas suivie
+        ("7", "2026-12-08 13:00:10", NEWS_TEXT, None),   # réaction au-dessus du seuil, ordre refusé
+    ]
+    broker, _, seen = news_run(tmp_path, posts, moves=[("12:00", "12:10", 100.5), ("13:00", "13:10", 100.6)], start="09:20",
+                               until=datetime(2026, 1, 1, 13, 30).time())
+    assert list(seen["decision"]) == ["pas de réaction", "pas de réaction", "rafale : même événement", "pas de réaction",
+                                      "marché fermé (SUSPENDED)", "pas de réaction", "ordre non passé"]
+    assert list(seen["retard_s"]) == [110, 300, 300, 120, 110, 110, 110] and broker.held == {}
+    assert (tmp_path / "journal.csv").read_text(encoding="utf-8").count("ouverture refusée") == 1
+
+
+def test_news_reaction_starts_from_the_last_minute_closed_before_the_post(tmp_path):
+    from fast import news
+
+    current = Clock(datetime(2026, 12, 8, 10, 12, tzinfo=NY))
+    broker = NewsBroker(current, moves=[("10:00", "16:00", 100.5)])
+    post = pd.Timestamp("2026-12-08 15:10:30", tz="UTC")
+    minute, full = post.floor("min"), broker.bars
+    full.loc[minute - pd.Timedelta(minutes=2), "close"] = 99.0
+    full.loc[minute - pd.Timedelta(minutes=1), "close"] = 100.25
+    full.loc[minute:, "close"] = 100.5   # la minute du post a déjà bougé : elle ne sert pas de départ
+    info = news.reaction(broker, NEWS, post, current.now)
+    assert info == {"before": 100.25, "price": 100.5, "spread": 0.0, "r1": pytest.approx(100.5 / 100.25 - 1)}
+
+    def without(minutes):   # marché sans cotation pendant ces minutes, juste avant celle du post
+        return full[(full.index < minute - pd.Timedelta(minutes=minutes)) | (full.index >= minute)]
+    broker.bars = without(2)
+    assert news.reaction(broker, NEWS, post, current.now)["before"] == 100.0   # dernière bougie trois minutes avant : encore bonne
+    for broker.bars in (without(3), without(600)):
+        assert news.reaction(broker, NEWS, post, current.now) == {"reason": "marché sans cotation avant le post"}
+    broker.bars = full
+    for snap, reason in [({"bid": 100.4, "offer": 100.6, "marketStatus": "CLOSED"}, "marché fermé (CLOSED)"), ({"bid": 100.4, "offer": None}, "marché sans cotation")]:
+        broker.market = lambda epic, snap=snap: {"snapshot": snap}
+        assert news.reaction(broker, NEWS, post, current.now) == {"reason": reason}
+    broker.market = lambda epic: {"snapshot": {"bid": 99.75, "offer": 100.25}}
+    assert news.snapshot(broker, NEWS) == {"price": 100.0, "spread": 0.005}
+
+    news.record(tmp_path, {"id": "7", "time": post, "text": "x" * 130}, current.now, "achat", {"before": 100.25, "price": 100.5, "spread": 0.00123456, "r1": 0.00249377})
+    row = pd.read_csv(tmp_path / "posts.csv").iloc[0]
+    assert (row["reaction_pct"], row["ecart_pct"], row["retard_s"], len(row["texte"])) == (0.2494, 0.1235, 90, 120)
+
 
 def test_news_run_that_could_do_nothing_fails(tmp_path, monkeypatch):
     import sys
@@ -1125,6 +1214,16 @@ def test_news_reads_again_a_feed_it_could_not_parse():
     with pytest.raises(Exception):
         news.read_feed(NEWS, cache, lambda *a, **k: Reply(content=b"<rss><chan", headers={"ETag": "x"}))
     assert cache == {}
+    empty, asked = b"<rss><channel></channel></rss>", []
+    replies = [Reply(content=empty, headers={"ETag": "x", "Last-Modified": "hier"}), Reply(status=304), Reply(content=empty, headers={"ETag": "y"})]
+
+    def get(url, timeout, headers):
+        asked.append((timeout, headers))
+        return replies[len(asked) - 1]
+    assert [news.read_feed(NEWS, cache, get) for _ in replies] == [[], [], []]
+    unchanged = {**news.AGENT, "If-None-Match": "x", "If-Modified-Since": "hier"}
+    assert asked == [(30, news.AGENT), (30, unchanged), (30, unchanged)]   # une source inchangée (HTTP 304) est redemandée de la même façon
+    assert cache == {"If-None-Match": "y"}   # les en-têtes de la dernière réponse, eux seuls
 
 
 def test_sessions_started_hours_too_early_stop_at_once(tmp_path):
@@ -1210,6 +1309,9 @@ def test_scan_simulation_pays_the_quoted_spread_and_the_nights():
     assert short.sum() + free.sum() == pytest.approx(0.0001 * 7)           # le vendeur est payé
     flat_at_night = held.where(bars.index.strftime("%H:%M") != "22:30", 0.0)
     assert scan.night_carry(flat_at_night, (-0.02, 0.01)).abs().sum() == 0
+    once = pd.Series(0.0, index=bars.index)
+    once.iloc[5] = 1.0                                                     # décidée à la clôture de la bougie 5 : elle gagne la suivante, pas la sienne
+    assert scan.simulate(bars, once, 0.0).sum() == pytest.approx(bars["close"].iloc[6] / bars["close"].iloc[5] - 1)
 
 
 def test_scan_alpha_ignores_a_gain_that_only_follows_the_market():
@@ -1254,6 +1356,15 @@ def test_scan_selects_on_the_first_period_only_and_reports_the_control(tmp_path,
     text = scan.to_markdown(results)
     assert "2026" in text and all(label in text for label in scan.SESSION_RULES)
     assert len(scan.table(results)) == len(results)
+
+
+def test_scan_only_never_shrinks_the_published_report(tmp_path, monkeypatch):
+    from fast import scan
+
+    asked = []
+    monkeypatch.setattr(scan, "run", lambda data_dir, **limits: asked.append(limits) or [])
+    monkeypatch.setattr("sys.argv", ["scan", "--only", "GOLD", "--data", str(tmp_path)])
+    assert scan.main() == 1 and asked == [{}]      # --only ne vaut que pour le téléchargement : la mesure porte sur tous les marchés
 
 
 # --- Choix du compte ----------------------------------------------------------
@@ -1727,6 +1838,23 @@ def test_a_state_being_written_is_never_left_half_done(tmp_path, monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         write_json(tmp_path / "demo.json", {"deals": {}})
     assert read_json(tmp_path / "demo.json") == {"deals": {"d1": 1}}
+
+
+def test_downloaded_bars_and_reports_are_written_and_a_source_that_fails_is_counted(tmp_path, capsys):
+    from fast.files import publish, read_bars, save_bars
+
+    frame = pd.DataFrame({"close": [200.0, 201.0], "spread": [0.5, 0.5]}, index=pd.date_range("2026-12-01", periods=2, freq="h", tz="UTC"))
+    path = tmp_path / "cours" / "DE40.csv.gz"
+    assert save_bars(path, lambda: frame) == 0
+    saved = read_bars(path)
+    assert list(saved.index) == list(frame.index) and saved.to_dict("list") == frame.to_dict("list")
+    assert capsys.readouterr().out == "DE40: 2 bougies, du 2026-12-01 00:00:00+00:00 au 2026-12-01 01:00:00+00:00, écart achat-vente médian 0.2494 %\n"
+    assert save_bars(path, lambda: frame.iloc[:0]) == 1 and save_bars(path, lambda: 1 / 0) == 1   # une source vide ou en panne : un échec chacune
+    assert capsys.readouterr().out == "DE40: aucune donnée\nDE40: échec (division by zero)\n" and len(read_bars(path)) == 2   # le fichier d'avant reste
+    publish(tmp_path / "rapports" / "R.md", "texte", tmp_path / "tableaux" / "t.csv", pd.DataFrame({"net": [0.123456]}))
+    assert (tmp_path / "rapports" / "R.md").read_text(encoding="utf-8") == "texte" and (tmp_path / "tableaux" / "t.csv").read_text(encoding="utf-8") == "net\n0.1235\n"
+    publish(tmp_path / "R.md", "texte", tmp_path / "vide.csv", pd.DataFrame())
+    assert not (tmp_path / "vide.csv").exists() and capsys.readouterr().out == "texte\ntexte\n"   # pas de tableau vide
 
 
 def test_explore_keeps_real_orders_out_of_the_weekend():
@@ -2294,6 +2422,9 @@ def test_ideas_keep_the_busy_days_only_and_size_on_past_volatility():
     shaken = calm.copy()
     shaken.iloc[-4:, shaken.columns.get_loc("close")] *= 1.5     # le dernier jour ne change pas son propre poids
     assert ideas.volatility_weights(shaken).iloc[-1] == weights.iloc[-1]
+    shaken = calm.copy()
+    shaken.iloc[160:164, shaken.columns.get_loc("close")] *= 1.5     # un jour calme, au poids loin des bornes : même chose, seule la suite change
+    assert ideas.volatility_weights(shaken).iloc[40] == weights.iloc[40] and ideas.volatility_weights(shaken).iloc[41] != weights.iloc[41]
     text = ideas.to_markdown({"momentum": [{"epic": "US500", "variante": "jours agités", "trades": 254, "win_rate": 0.46, "sel_year": -0.03,
                                             "sel_t": -1.7, "ctl_year": -0.031, "ctl_t": -1.6, "fall": -0.092}], "sizing": []})
     assert "| US500 | jours agités | 254 | 46 % | -3,0 % | -1,7 | -3,1 % | -1,6 | -9,2 % |" in text and "fast/RESULTATS-sorties.md" in text
@@ -2405,11 +2536,17 @@ def closing_client(server):
 
 def test_a_close_keeps_its_result_when_the_network_drops_on_the_order_history():
     class Cut(ClosingServer):
+        cuts = 1
+
         def request(self, method, url, **more):
-            if url.endswith("/history/activity"):
+            if url.endswith("/history/activity") and self.cuts:
+                self.cuts -= 1
                 raise requests.exceptions.ConnectionError("coupure")
             return super().request(method, url, **more)
 
+    confirm = closing_client(Cut(gone_after=0)).close_position("d1")            # une lecture coupée : l'historique est relu
+    assert confirm["dealStatus"] == "ACCEPTED" and confirm["level"] == 25841.1 and confirm["source"] == "historique"
+    Cut.cuts = 99                                                               # coupé jusqu'au bout : la confirmation, comme pour une erreur HTTP
     confirm = closing_client(Cut(gone_after=0)).close_position("d1")
     assert confirm["dealStatus"] == "ACCEPTED" and confirm["level"] == 25794.6 and confirm["source"] == "confirmation"
 

@@ -157,7 +157,7 @@ def play(b: Bars, plan: dict) -> dict | None:
     l'objectif. Un ordre servi en cours de bougie peut être stoppé dans la même bougie (on ne sait pas dans quel
     ordre les cours sont passés : le pire est retenu) mais n'y prend pas son objectif. Une ouverture au-delà d'un
     niveau sert l'ordre au prix d'ouverture. Si deux ordres jouent dans la même bougie, le plus proche de
-    l'ouverture est servi."""
+    l'ouverture est servi. Une bougie qui ouvre au-delà de l'objectif le paie à l'ouverture, avant tout stop."""
     n = len(b)
     if not n:
         return None
@@ -253,15 +253,16 @@ def play(b: Bars, plan: dict) -> dict | None:
             live, moving, trail = stop, False, trailing[j]
             if trail == trail and (live != live or way * (trail - live) > 0):
                 live, moving = trail, True
+            paid = not fresh and target == target and way * (o[j] - target) >= 0   # ouvre au-delà de l'objectif : servi avant le reste de la bougie
             if live == live:
                 if not fresh and way * (o[j] - live) <= 0:
                     done, turned = (o[j], tmin[j], "stop"), ("open" if moving else "")
                     break
-                if (l[j] <= live) if way > 0 else (h[j] >= live):
+                if not paid and ((l[j] <= live) if way > 0 else (h[j] >= live)):
                     done, turned = (live, mid[j], "stop"), ("intra" if moving else "")
                     break
             if target == target and fresh != "intra":
-                if not fresh and way * (o[j] - target) >= 0:
+                if paid:
                     done = (o[j], tmin[j], "objectif")
                     break
                 if (h[j] >= target) if way > 0 else (l[j] <= target):
@@ -824,7 +825,8 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
              "est écrit par `python -m fast.traders`. Aucun ordre n'est passé.", "",
              "## Comment lire", "",
              "Tout est compté comme en direct : écart achat-vente payé à l'entrée et à la sortie, nuits financées, une position à "
-             "la fois par marché. Quand une bougie touche à la fois le stop et l'objectif, le stop passe. Quand un achat et une "
+             "la fois par marché. Quand une bougie touche à la fois le stop et l'objectif, le stop passe, sauf si elle ouvre déjà "
+             "au-delà de l'objectif. Quand un achat et une "
              "vente à égale distance de l'ouverture sont touchés dans la même bougie, l'ordre réel est inconnu : une bougie sur "
              "deux pour chaque sens. Une position encore ouverte à la fin des cours est comptée au dernier cours. « Brut » : "
              "résultat moyen d'un trade sans aucuns frais. « Net » : après frais. « Par an » : somme des nets rapportée à la "
@@ -957,6 +959,10 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
         if not len(part):
             lines += ["Pas encore mesurée sur ces cours.", ""]
             continue
+        # Dans sa fiche, un réglage ne cache que ses propres répétitions (le lot « tous » égal à sa ligne principale). La colonne
+        # doublon écarte aussi les trades déjà vus sous une autre technique : le réglage n'avait alors plus aucune ligne.
+        own = part.duplicated(["source", "variante", "contexte", "trades", "brut_pct", "sel_t", "ctl_t"])
+        part = part.assign(doublon=part["doublon"] & (own | (part["portee"] == "marche")))
         for source in [k for k in SOURCE_NAMES if k in set(part["source"])]:
             mine = part[(part["source"] == source) & (part["contexte"] == "tout") & ~part["doublon"]]
             lines += [f"{SOURCE_NAMES[source]} :", "", HEAD[0].format("Réglage, lot"), HEAD[1]]

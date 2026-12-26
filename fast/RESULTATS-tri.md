@@ -110,6 +110,8 @@ Entrée à la fin de la première demi-heure, écart achat-vente payé à l'entr
 
 ## Cassure de la première demi-heure, objectif à une fois le risque
 
+Tableau d'avant la correction du 26 décembre 2026 : une séance où le haut et le bas de la plage cassent dans la même demi-heure n'y est pas comptée, alors que le trade est stoppé au milieu. Le résultat avant frais est trop haut d'environ 0,02 % par trade, aucun verdict ne change. À refaire avec `python -m fast.tri --mode study` quand ces cours pourront de nouveau être téléchargés.
+
 | Tri | Gardées par jour | Sens | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Ce que le tri ajoute (sélection, contrôle) | Verdict |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---|---|
 | sans tri | toutes | suivre | 111452 | +0,012 % | 0,220 % | -0,211 % | -32,4 | -0,202 % | -25,1 |  | repère |
@@ -124,6 +126,8 @@ Entrée à la fin de la première demi-heure, écart achat-vente payé à l'entr
 | volume anormal | 20 | suivre | 3879 | -0,026 % | 0,254 % | -0,303 % | -12,1 | -0,229 % | -6,3 | -0,091 %, -0,027 % | non retenue |
 
 ## Cassure de la première demi-heure, sans objectif
+
+Tableau d'avant la correction du 26 décembre 2026 : une séance où le haut et le bas de la plage cassent dans la même demi-heure n'y est pas comptée, alors que le trade est stoppé au milieu. Le résultat avant frais est trop haut d'environ 0,02 % par trade, aucun verdict ne change. À refaire avec `python -m fast.tri --mode study` quand ces cours pourront de nouveau être téléchargés.
 
 | Tri | Gardées par jour | Sens | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Ce que le tri ajoute (sélection, contrôle) | Verdict |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---|---|

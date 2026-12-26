@@ -4,7 +4,7 @@ Bot autonome qui gère un petit capital sur deux comptes : des ETF chez Trading 
 
 ## Ce que fait un passage
 
-GitHub Actions lance le bot tous les jours à 14 h 05 UTC.
+GitHub Actions lance le bot tous les jours. L'heure prévue est 14 h 05 UTC, mais GitHub le fait souvent partir des heures plus tard (voir `.github/workflows/bot.yml`).
 
 1. Il récupère les cours de clôture (Yahoo Finance pour les ETF, Bitvavo pour la crypto) et refuse de trader sur des cours vieux de plus de 5 jours.
 2. Il lit les deux comptes et calcule la valeur totale.

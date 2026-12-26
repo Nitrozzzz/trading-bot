@@ -2,13 +2,17 @@ name: Bot
 
 on:
   schedule:
-    # Tous les jours à 14 h 05 UTC, soit 15 h 05 (hiver) ou 16 h 05 (été) à Paris,
-    # pendant les heures de cotation de Xetra.
+    # Prévu tous les jours à 14 h 05 UTC, soit 15 h 05 (hiver) ou 16 h 05 (été) à Paris,
+    # pendant les heures de cotation de Xetra. En pratique GitHub le lance des heures plus tard : du 17 au
+    # 25 décembre 2026, tous les passages sont partis entre 18 h 14 et 22 h 43 UTC, Xetra fermé. Sans effet sur un
+    # portefeuille simulé, servi au dernier cours de clôture. Avant l'argent réel : lancer ce workflow de l'extérieur
+    # à l'heure voulue, comme les bots de fast/ (engine.yml).
     - cron: "5 14 * * *"
     # Passage de secours : le planificateur de GitHub retarde ou saute des passages
     # (celui du 7 décembre 2026 n'avait pas démarré 70 minutes après l'heure).
     # Sans effet si le premier a eu lieu : le bot ne rééquilibre qu'une fois par semaine.
-    - cron: "35 15 * * *"
+    # 14 h 50 UTC : avant la clôture de Xetra (17 h 30 à Francfort) été comme hiver.
+    - cron: "50 14 * * *"
   workflow_dispatch:
     inputs:
       force:

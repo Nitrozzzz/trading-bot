@@ -140,7 +140,7 @@ def night_losers(markets: dict[str, Bars], late: bool = False) -> dict:
 def weekend_gap(b: Bars, rule: str = "semaine") -> dict:
     """Écart entre la dernière cotation du vendredi et la première de la reprise, pris à contre-pied."""
     week = (b.tmin - 3600) // 10080     # la semaine change le samedi à midi UTC, marchés fermés
-    # la dernière bougie des cours n'est pas une fin de semaine : la position encore ouverte n'est pas comptée
+    # la dernière bougie des cours n'est pas une fin de semaine : la position encore ouverte y est comptée au dernier cours, par le moteur
     start, end = np.r_[False, week[1:] != week[:-1]], np.r_[week[1:] != week[:-1], False]
     friday = ind.shift(b.c)
     if rule == "semaine":   # EarnForex : ni stop ni objectif, tenu jusqu'à la fin de la semaine

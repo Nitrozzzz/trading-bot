@@ -103,6 +103,10 @@ def test_a_closed_day_is_not_a_trading_day_even_when_the_broker_quotes_it():
     # un bloc tenu par-dessus la bougie du 4 juillet : acheté le 2 à la clôture, vendu le 7
     block = np.where(np.isin(date, cal.days("2025-07-03 2025-07-07")), 5, -1)
     assert trades(b, cal.held(b, spots, block)) == [("2025-07-02", "2025-07-07")]
+    # chaque indice suit sa place : le 3 octobre 2019 est férié à Francfort, le 2 juin 2022 à Londres, aucun des deux à Paris
+    open_days = lambda epic, start, end: {str(d) for d in dates(cal.sessions(daily(start, end, epic))[1])}
+    assert "2019-10-03" not in open_days("DE40", "2019-09-30", "2019-10-04") and "2019-10-03" in open_days("FR40", "2019-09-30", "2019-10-04")
+    assert "2022-06-02" not in open_days("UK100", "2022-05-30", "2022-06-03") and "2022-06-02" in open_days("EU50", "2022-05-30", "2022-06-03")
 
 
 def test_fed_eve_buys_the_close_before_the_announcement_and_sells_its_close():
@@ -114,6 +118,21 @@ def test_fed_eve_buys_the_close_before_the_announcement_and_sells_its_close():
     assert len(control) == len(cal.sessions(b)[0]) - 1 - 2               # tous les jours, sauf le premier et les deux annonces
     paris = daily("2024-04-22", "2024-05-10", "FR40")                    # annonce du 1er mai 2024 : Paris est fermé
     assert trades(paris, cal.fed_eve(paris)) == []
+
+
+def test_fed_eve_reads_the_volatility_known_at_the_purchase():
+    """Volatilité des 20 dernières séances contre sa médiane de 250 séances, lue la veille de l'annonce."""
+    index = pd.bdate_range("2023-12-01", "2025-03-31", tz="UTC")
+    day = np.array([str(x.date()) for x in index])
+    size = np.where(day < "2024-08-01", 0.003, 0.001)                              # des mois agités, puis le calme
+    size[(day >= "2025-02-19") & (day <= "2025-03-10")] = 0.01                      # une secousse, finie six séances avant l'annonce de mars
+    move = size * np.where(np.arange(len(index)) % 2, 1, -1)
+    move[day == "2025-01-29"] = 0.05                                                # le jour même de l'annonce de janvier : pas encore connu la veille
+    close = 100 * np.exp(np.cumsum(move))
+    frame = pd.DataFrame({"open": close, "high": close * 1.001, "low": close * 0.999, "close": close, "spread": 0.0}, index=index)
+    b = traders.bars_of(frame, "US500", "INDICES", 1440)
+    assert trades(b, cal.fed_eve(b, vol=1)) == [("2025-03-18", "2025-03-19")]       # les annonces de 2024 : pas encore 250 séances de recul
+    assert trades(b, cal.fed_eve(b, vol=-1)) == [("2025-01-28", "2025-01-29")]
 
 
 def half_hours(days, epic="US500", step=30):

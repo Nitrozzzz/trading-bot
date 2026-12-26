@@ -188,6 +188,8 @@ def breakouts(top: np.ndarray, bottom: np.ndarray, highs: np.ndarray, lows: np.n
     """Résultat brut de la cassure de la plage de la première demi-heure, séance par séance (NaN : pas de cassure).
     Entrée au niveau cassé. Dans la bougie d'entrée, l'ordre des cours n'est pas connu : le stop et l'objectif ne
     comptent qu'à partir de la bougie suivante, et quand les deux sont touchés dans la même, le stop passe d'abord.
+    Les deux bornes cassées dans la même demi-heure : le sens n'est pas connu, mais entre les deux le cours a traversé
+    le milieu, le trade est donc stoppé (compté comme un achat). L'écarter supposerait connue la suite de la bougie.
     Rend aussi l'écart payé, et le résultat de la variante sans objectif (stop ou clôture)."""
     n, width = highs.shape
     result, cost, open_ended = np.full(n, np.nan), np.full(n, np.nan), np.full(n, np.nan)
@@ -197,13 +199,14 @@ def breakouts(top: np.ndarray, bottom: np.ndarray, highs: np.ndarray, lows: np.n
             continue
         up, down = np.flatnonzero(highs[i] > top[i]), np.flatnonzero(lows[i] < bottom[i])
         first_up, first_down = (up[0] if len(up) else width), (down[0] if len(down) else width)
-        if first_up == first_down:        # aucune cassure, ou les deux côtés dans la même demi-heure : pas de trade
+        if min(first_up, first_down) == width:        # aucune cassure
             continue
-        way, at, entry = (1, first_up, top[i]) if first_up < first_down else (-1, first_down, bottom[i])
+        both = first_up == first_down
+        way, at, entry = (1, first_up, top[i]) if first_up <= first_down else (-1, first_down, bottom[i])
         risk = abs(entry - middle[i])
         stop, target = middle[i], entry + way * risk
-        leave = leave_open = closes[i][~np.isnan(closes[i])][-1]
-        hit = hit_open = False
+        leave = leave_open = stop if both else closes[i][~np.isnan(closes[i])][-1]
+        hit = hit_open = both
         for j in range(at + 1, width):
             if np.isnan(highs[i, j]):
                 continue

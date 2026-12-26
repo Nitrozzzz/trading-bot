@@ -60,10 +60,15 @@ def test_losses_and_gains_of_the_bot_stay_apart_from_the_rest_of_the_account():
     # Compte déjà garni au-dessus du budget à la première lecture : vendre au même prix ne fait rien perdre.
     state = {}
     assert capital(state, 0.0, 5, 100.0)[0] == capital(state, 500.0, 0, 0)[0] == 500.0
+    # Renfort d'une ligne déjà tenue : compté au prix du jour, pas à celui de la lecture d'avant.
+    state = {}
+    capital(state, 1000.0, 0, 0), capital(state, 950.0, 0.5, 100.0)
+    assert capital(state, 920.0, 0.75, 120.0) == (115.0, 105.0, 15.0)
 
 
 def test_iso_week_label():
     assert iso_week(dt.date(2026, 12, 7)) == "2026-W50"
+    assert iso_week(dt.date(2027, 1, 3)) == "2026-W53" and iso_week(dt.date(2027, 1, 4)) == "2027-W01"
 
 
 def test_first_run_invests_in_paper_mode_and_writes_everything(cfg, tmp_path):
@@ -85,9 +90,28 @@ def test_second_run_the_same_week_places_no_order(cfg, tmp_path):
     loader = loader_factory()
     run(cfg, tmp_path, MONDAY, {}, price_loader=loader)
     before = len(read_csv(tmp_path / "journal.csv"))
+    run(cfg, tmp_path, MONDAY + dt.timedelta(minutes=90), {}, price_loader=loader)   # passage de secours du même jour
     run(cfg, tmp_path, MONDAY + dt.timedelta(days=1), {}, price_loader=loader_factory(end="2026-12-07"))
     assert len(read_csv(tmp_path / "journal.csv")) == before
     assert len(read_csv(tmp_path / "equity.csv")) == 2
+    cfg["sleeves"]["etf"]["hold"] = {"GOLD": 1.0}   # seul --force refait la semaine
+    run(cfg, tmp_path, MONDAY + dt.timedelta(days=1), {}, force=True, price_loader=loader_factory(end="2026-12-07"))
+    assert [r["asset"] for r in read_csv(tmp_path / "journal.csv")[before:]] == ["WORLD", "GOLD"]
+
+
+def test_etf_orders_wait_for_a_weekday_and_the_cap_on_buys_holds(cfg, tmp_path):
+    saturday = MONDAY + dt.timedelta(days=5)
+    run(cfg, tmp_path, saturday, {}, price_loader=loader_factory(end="2026-12-11"))
+    assert {r["broker"] for r in read_csv(tmp_path / "journal.csv")} == {"bitvavo"}
+    cfg["risk"]["max_daily_buys_eur"] = 50   # l'achat de 103 € dépasse le plafond du passage : il ne part pas
+    run(cfg, tmp_path, saturday + dt.timedelta(days=2), {}, price_loader=loader_factory(end="2026-12-13"))
+    assert {r["broker"] for r in read_csv(tmp_path / "journal.csv")} == {"bitvavo"}
+
+
+def test_the_unfinished_bar_of_the_day_is_left_out(monkeypatch):
+    monkeypatch.setattr(run_module.data, "bitvavo_closes", lambda market: make_series("2026-12-01", 7, 0.001))   # jusqu'au 7 inclus
+    prices = run_module.data.sleeve_prices({"broker": "bitvavo", "assets": [{"id": "BTC", "market": "BTC-EUR"}]}, MONDAY.date())
+    assert prices.index[-1] == pd.Timestamp("2026-12-06")
 
 
 def test_dry_run_changes_nothing(cfg, tmp_path):
@@ -95,6 +119,13 @@ def test_dry_run_changes_nothing(cfg, tmp_path):
     assert not (tmp_path / "state.json").exists()
     assert not (tmp_path / "journal.csv").exists()
     assert "[essai]" in (tmp_path / "RAPPORT.md").read_text()
+    # Un jour de krach, le coupe-circuit d'un passage à blanc s'annonce comme un essai : rien n'est vendu ni arrêté.
+    run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory())
+    crash = loader_factory(end="2026-12-07", crash=crash_all(cfg, 0.5))
+    run(cfg, tmp_path, MONDAY + dt.timedelta(days=1), {}, dry_run=True, price_loader=crash)
+    report = (tmp_path / "RAPPORT.md").read_text()
+    assert "à l'arrêt : [essai] coupe-circuit" in report and "- [essai] Coupe-circuit déclenché" in report
+    assert not json.loads((tmp_path / "state.json").read_text())["halted"]
 
 
 def test_falling_markets_keep_the_bot_in_cash(cfg, tmp_path):
@@ -136,6 +167,11 @@ def test_kill_switch_sells_everything_and_stays_halted(cfg, tmp_path):
     next_week = MONDAY + dt.timedelta(days=7)
     code = run(cfg, tmp_path, next_week, {}, price_loader=loader_factory(end="2026-12-13"))
     assert code == 0 and len(read_csv(tmp_path / "journal.csv")) == count
+
+    # Une relance un jour où un compte manque attend : la mise repartirait d'un total partiel.
+    partial = lambda sleeve, today: loader_factory(end="2026-11-20" if sleeve["broker"] == "t212" else "2026-12-13")(sleeve, today)
+    assert run(cfg, tmp_path, next_week, {}, resume=True, price_loader=partial) == 1
+    assert json.loads((tmp_path / "state.json").read_text())["halted"]
 
     # Une relance manuelle remet le bot en route et repart du capital restant.
     code = run(cfg, tmp_path, next_week, {}, resume=True, price_loader=loader_factory(end="2026-12-13"))
@@ -232,11 +268,12 @@ def test_a_waiting_buy_is_not_doubled_and_is_sold_after_the_kill_switch(cfg, tmp
 
     pass_on(0)
     cfg["sleeves"]["etf"]["hold"] = {"GOLD": 1.0}
-    pass_on(1, BTC=0.2, ETH=0.2, SOL=0.2)
+    assert pass_on(1) == 1 and [o.asset_id for o in queue] == ["WORLD"]   # tant que l'achat attend, aucun autre ordre
+    pass_on(2, BTC=0.2, ETH=0.2, SOL=0.2)
     state = json.loads((tmp_path / "state.json").read_text())
     assert [o.asset_id for o in queue] == ["WORLD"] and state["halted"] and state["selling"] == ["t212"]
     PaperBroker.execute(broker({"WORLD": 100.0}), queue.pop(), 100.0)   # l'ouverture exécute l'achat
-    pass_on(2, BTC=0.2, ETH=0.2, SOL=0.2)
+    pass_on(3, BTC=0.2, ETH=0.2, SOL=0.2)
     assert json.loads((tmp_path / "t212.json").read_text())["quantities"] == {}
 
 
@@ -361,7 +398,7 @@ class FlakyBroker:
         return Fill(order, self.status if order.side == "sell" else "filled", message="statut NEW")
 
 
-@pytest.mark.parametrize("status", ["pending", "skipped"])   # « skipped » : rien de disponible à vendre pour l'instant
+@pytest.mark.parametrize("status", ["pending", "rejected", "skipped"])   # « skipped » : rien de disponible à vendre pour l'instant
 def test_buys_wait_when_a_sell_is_not_settled(cfg, tmp_path, status):
     cfg["mode"]["t212"] = "demo"
     cfg["sleeves"]["etf"]["variant"] = "trend_all"
@@ -380,6 +417,24 @@ def test_buys_wait_when_a_sell_is_not_settled(cfg, tmp_path, status):
     assert [o.side for o in flaky.orders] == ["sell"]
     state = json.loads((tmp_path / "state.json").read_text())
     assert "etf" not in state["last_rebalance"]  # la poche sera retentée au passage suivant
+
+
+def test_after_a_lost_answer_no_other_order_goes_to_that_account(cfg, tmp_path):
+    cfg["mode"]["t212"] = "demo"
+    lost = FlakyBroker("error")
+    lost.account = lambda: Account(10.0, {a: Position(a, 1.0, 40.0, 40.0) for a in ("EM", "GOLD")})   # deux lignes à vendre
+    save_state(tmp_path, new_state(cfg["mode"]) | {"ledger": {"t212": {"spent": 80.0, "held": {"EM": [1.0, 40.0], "GOLD": [1.0, 40.0]}}}})
+    assert run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory(), broker_factory=broker_for_t212(lambda prices: lost)) == 1
+    assert len(lost.orders) == 1
+
+
+def test_dust_left_by_the_kill_switch_is_not_sold_again_at_each_run(cfg, tmp_path):
+    cfg["mode"]["t212"] = "demo"
+    dust = FlakyBroker()
+    dust.account = lambda: Account(10.0, {"EM": Position("EM", 0.01, 60.0, 0.6)})   # 0,60 € : sous l'ordre minimum
+    save_state(tmp_path, new_state(cfg["mode"]) | {"halted": True, "selling": ["t212"], "stake": 150.0})
+    run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory(), broker_factory=broker_for_t212(lambda prices: dust))
+    assert dust.orders == []
 
 
 class PartialBroker(FlakyBroker):
@@ -423,9 +478,31 @@ def test_kill_switch_ignores_a_normal_dip_below_the_peak(cfg, tmp_path):
     assert float(read_csv(tmp_path / "equity.csv")[-1]["total"]) < 110.0
 
 
+@pytest.mark.parametrize("deposited, halted", [(250, True), (251, True), (249, False)])   # 150 € lus : plancher à 150, 150,60 et 149,40 €
+def test_kill_switch_fires_at_the_floor_and_not_above(cfg, tmp_path, deposited, halted):
+    cfg["risk"]["deposited_eur"] = deposited
+    run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory())
+    assert json.loads((tmp_path / "state.json").read_text())["halted"] is halted
+
+
 def test_declared_deposits_move_the_floor(cfg, tmp_path):
     cfg["risk"]["deposited_eur"] = 300
     run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory())
     state = json.loads((tmp_path / "state.json").read_text())
     # 150 € de valeur pour 300 € déclarés : sous le plancher de 180 €, donc arrêt.
     assert state["stake"] == 300 and state["halted"]
+
+
+def test_scheduled_runs_fall_inside_xetra_hours_in_winter_and_in_summer():
+    from zoneinfo import ZoneInfo
+
+    import yaml
+
+    from bot.config import ROOT
+
+    workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "bot.yml").read_text(encoding="utf-8"))
+    for entry in workflow[True]["schedule"]:   # YAML lit la clé « on » comme True
+        minute, hour = map(int, entry["cron"].split()[:2])
+        for day in (dt.date(2027, 1, 13), dt.date(2027, 7, 14)):
+            local = dt.datetime.combine(day, dt.time(hour, minute), dt.timezone.utc).astimezone(ZoneInfo("Europe/Berlin"))
+            assert dt.time(9, 0) <= local.time() < dt.time(17, 30), entry["cron"]

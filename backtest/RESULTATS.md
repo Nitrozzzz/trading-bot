@@ -1,6 +1,6 @@
 # Résultats du backtest
 
-Cours du 2017-01-01 au 2026-12-06. Mise de 150 €, dont 105 € en etf et 45 € en crypto. Frais inclus, ordre minimum du bot appliqué, dividendes réinvestis.
+Cours du 2017-01-01 au 2026-12-06. Mise de 150 €, dont 105 € en etf et 45 € en crypto. Frais inclus, ordre minimum et budget du bot appliqués (un gain encaissé n'est pas replacé au-delà du budget), dividendes réinvestis.
 
 Un backtest décrit le passé avec des règles choisies aujourd'hui. Il ne prédit pas la suite.
 
@@ -10,9 +10,9 @@ Un backtest décrit le passé avec des règles choisies aujourd'hui. Il ne préd
 
 | Profil | Résultat médian | Pire résultat | 1 fois sur 10 sous | 1 fois sur 10 au-dessus de | Périodes perdantes | Creux le plus bas en cours de route |
 | --- | --- | --- | --- | --- | --- | --- |
-| Mixte : ETF gardé, crypto en tendance | +14,3 % | -19,1 % | -5,9 % | +105,8 % | 19 % | -28,5 % |
-| Actif : les tendances les plus fortes partout | +13,3 % | -21,7 % | -10,5 % | +99,8 % | 25 % | -22,5 % |
-| Prudent : tout pondéré par la tendance | +10,5 % | -18,3 % | -7,9 % | +95,8 % | 24 % | -18,7 % |
+| Mixte : ETF gardé, crypto en tendance | +15,0 % | -19,1 % | -5,4 % | +65,8 % | 19 % | -28,5 % |
+| Actif : les tendances les plus fortes partout | +14,0 % | -21,7 % | -9,8 % | +93,6 % | 25 % | -22,5 % |
+| Prudent : tout pondéré par la tendance | +10,8 % | -18,3 % | -7,8 % | +60,8 % | 21 % | -18,7 % |
 | Passif : MSCI World et Bitcoin gardés | +19,4 % | -27,9 % | -12,9 % | +101,2 % | 22 % | -31,7 % |
 
 ## Sur toute la période, poche par poche
@@ -20,11 +20,11 @@ Un backtest décrit le passé avec des règles choisies aujourd'hui. Il ne préd
 | Poche | Règle | Valeur finale | Rendement annuel | Pire baisse depuis un sommet | Ordres | Frais |
 | --- | --- | --- | --- | --- | --- | --- |
 | etf | acheter et garder | 315,69 € | +11,7 % | -33,2 % | 1 | 0,10 € |
-| etf | tendance, tous les actifs | 143,05 € | +3,2 % | -10,8 % | 516 | 4,58 € |
-| etf | tendance, les plus forts | 220,75 € | +7,8 % | -16,5 % | 286 | 12,19 € |
+| etf | tendance, tous les actifs | 141,21 € | +3,0 % | -10,7 % | 446 | 3,74 € |
+| etf | tendance, les plus forts | 195,95 € | +6,5 % | -15,6 % | 293 | 9,88 € |
 | crypto | acheter et garder | 1988,45 € | +46,5 % | -82,7 % | 1 | 0,13 € |
-| crypto | tendance, tous les actifs | 2589,59 € | +50,4 % | -56,8 % | 518 | 179,59 € |
-| crypto | tendance, les plus forts | 3293,97 € | +54,1 % | -65,1 % | 274 | 165,47 € |
+| crypto | tendance, tous les actifs | 357,68 € | +23,2 % | -22,0 % | 187 | 4,41 € |
+| crypto | tendance, les plus forts | 922,20 € | +35,5 % | -37,4 % | 154 | 11,05 € |
 
 ## Année par année, sans remise à zéro
 
@@ -32,16 +32,16 @@ Rendement de chaque année civile pour une mise placée au départ et laissée e
 
 | Année | Mixte : ETF gardé, crypto en tendance | Actif : les tendances les plus fortes partout | Prudent : tout pondéré par la tendance | Passif : MSCI World et Bitcoin gardés |
 | --- | --- | --- | --- | --- |
-| 2017 | +127,1 % | +97,5 % | +123,7 % | +340,1 % |
-| 2018 | -31,4 % | -23,2 % | -31,4 % | -60,9 % |
-| 2019 | +24,1 % | +7,3 % | +15,2 % | +69,3 % |
-| 2020 | +95,7 % | +82,9 % | +102,3 % | +185,5 % |
-| 2021 | +241,6 % | +598,6 % | +248,3 % | +66,8 % |
-| 2022 | -27,7 % | -44,0 % | -27,8 % | -57,6 % |
-| 2023 | +62,1 % | +74,1 % | +62,2 % | +123,7 % |
-| 2024 | +73,5 % | +70,3 % | +74,6 % | +124,5 % |
-| 2025 | -14,8 % | -29,0 % | -15,7 % | -15,9 % |
-| 2026 | -13,4 % | -4,4 % | -15,2 % | -39,5 % |
+| 2017 | +58,9 % | +52,1 % | +55,5 % | +340,1 % |
+| 2018 | -10,6 % | -11,8 % | -10,0 % | -60,9 % |
+| 2019 | +21,3 % | +9,0 % | +11,4 % | +69,3 % |
+| 2020 | +27,8 % | +47,1 % | +27,8 % | +185,5 % |
+| 2021 | +58,3 % | +271,6 % | +51,1 % | +66,8 % |
+| 2022 | -8,2 % | -18,7 % | -5,2 % | -57,6 % |
+| 2023 | +12,4 % | +4,6 % | +6,8 % | +123,7 % |
+| 2024 | +16,0 % | +8,3 % | +10,3 % | +124,5 % |
+| 2025 | +2,5 % | +0,3 % | +0,0 % | -15,9 % |
+| 2026 | +5,0 % | +1,1 % | -1,0 % | -39,5 % |
 
 ## Coupe-circuit
 
@@ -56,7 +56,7 @@ Le bot vend tout et s'arrête si la valeur passe sous 60 % de la mise. Sur les 1
 
 - La période est très favorable : les marchés d'actions et le Bitcoin ont fortement monté. Rien ne dit que la suite ressemblera à ça.
 - Les 108 périodes de 12 mois se chevauchent. Elles reposent sur une dizaine d'années de cours, trop peu pour départager deux profils aux résultats proches.
-- Les cryptos de la liste ont été choisies aujourd'hui, en sachant qu'elles ont survécu et monté. Avec BTC et ETH seulement, la poche crypto en tendance fait +43,8 % par an au lieu de +50,4 %.
+- Les cryptos de la liste ont été choisies aujourd'hui, en sachant qu'elles ont survécu et monté. Avec BTC et ETH seulement, la poche crypto en tendance fait +22,0 % par an au lieu de +23,2 %.
 - Les ordres sont supposés exécutés au cours de clôture. En réel, le prix obtenu s'en écarte.
 - Les impôts ne sont pas comptés.
 

@@ -23,13 +23,13 @@ concurrency:
   group: bot-complet-demo-${{ inputs.mode == 'check' && 'check' || 'session' }}
   cancel-in-progress: ${{ inputs.mode == 'flatten' }}
 
-# Une journée va de 9 h 30 à 22 h, heure de Paris : plus que la durée d'un job. Trois jobs se passent le relais.
+# Une journée va de 9 h 30 à 22 h, heure de Paris : plus que la durée d'un job. Trois jobs se passent le relais, à 13 h
+# et à 18 h. Le relais se lit à l'horloge, pas au rang du job : parti tôt à la place d'un job qui a échoué, un job qui
+# viserait le relais d'après dépasserait 350 minutes et serait coupé en pleine séance. Le job de secours finit alors la journée.
 jobs:
   matin:
     runs-on: &machine ${{ vars.BOTS_RUNNER || 'ubuntu-latest' }}   # serveur/LISEZ-MOI.md
     timeout-minutes: 350
-    env:
-      UNTIL: "13:00"
     steps: &relais
       - uses: actions/checkout@v5
         with:
@@ -41,7 +41,10 @@ jobs:
           IG_IDENTIFIER: ${{ secrets.IG_IDENTIFIER }}
           IG_PASSWORD: ${{ secrets.IG_PASSWORD }}
           MODE: ${{ inputs.mode || 'session' }}
-        run: python -u -m fast.engine --mode "$MODE" ${UNTIL:+--until "$UNTIL"}
+        run: |
+          heure=$(TZ=Europe/Paris date +%H:%M)
+          if [[ $heure < 13:00 ]]; then UNTIL=13:00; elif [[ $heure < 18:00 ]]; then UNTIL=18:00; else UNTIL=; fi
+          python -u -m fast.engine --mode "$MODE" ${UNTIL:+--until "$UNTIL"}
       - name: Enregistrer le journal
         if: always()
         run: |
@@ -52,13 +55,18 @@ jobs:
     if: ${{ !cancelled() && inputs.mode == 'session' }}
     runs-on: *machine
     timeout-minutes: 350
-    env:
-      UNTIL: "18:00"
     steps: *relais
 
   soir:
     needs: apres-midi
     if: ${{ !cancelled() && inputs.mode == 'session' }}
+    runs-on: *machine
+    timeout-minutes: 350
+    steps: *relais
+
+  secours:
+    needs: soir
+    if: ${{ failure() && !cancelled() && inputs.mode == 'session' }}
     runs-on: *machine
     timeout-minutes: 350
     steps: *relais

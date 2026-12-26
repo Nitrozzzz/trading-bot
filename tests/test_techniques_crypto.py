@@ -54,6 +54,8 @@ def test_the_ten_percent_fall_is_measured_over_the_three_days_of_the_streak():
     assert not rising["buy_open"].any()                              # moyenne de 2 jours en baisse ce jour-là
     low = crypto.down_streak(b, n=3, under=0, over=0, low=5)
     assert list(np.flatnonzero(low["buy_open"])) == [5, 9]           # 91 et 89 : clôtures les plus basses de 5 jours
+    high = daily([80, 100, 99, 98, 97, 97])                          # trois baisses, mais 80 est plus bas dans les 5 jours
+    assert not crypto.down_streak(high, n=3, under=0, over=0, low=5)["buy_open"].any()
 
 
 def climb(slope, n=230, fall=4.0):
@@ -90,6 +92,8 @@ def test_a_channel_enters_on_a_new_closing_high_and_trails_its_stop_at_the_middl
     # 12,4 le touche. Nouvelle entrée à 14, encore ouverte à la fin : comptée au dernier cours
     assert crypto.channel(c, 3) == [(3, 7), (10, 11)]
     assert crypto.channel(np.array([10, 9, 8, 7, 6, 5.0]), 3) == []
+    # le milieu des trois jours redescend à 12,9 : le stop reste à 13,25, que 13,1 touche
+    assert crypto.channel(np.array([10, 10, 14, 13, 12.5, 13.3, 13.1, 13.1]), 3) == [(2, 6)]
 
 
 def test_channels_share_the_position_between_windows_and_size_it_on_ninety_day_volatility():
@@ -109,6 +113,8 @@ def test_momentum_buys_strength_and_sells_under_the_middle():
     b = daily([100] * 20 + [110] * 5 + [95] * 3)
     book = traders.play(b, crypto.momentum(b, rule="bollinger"))
     assert list(book["entry"]) == [20] and list(book["exit"]) == [25]     # au-dessus de la bande haute, puis sous la moyenne 20 jours
+    near = daily([99, 101] * 10 + [101.5, 110])                      # 101,5 : à 1,4 écart-type de la moyenne, sous la bande ; 110 : au-dessus
+    assert list(np.flatnonzero(crypto.momentum(near, rule="bollinger")["buy_close"])) == [21]
     wave = daily(100 + np.r_[np.arange(10), 9 - np.arange(10)])
     book = traders.play(wave, crypto.momentum(wave))
     quick = ind.rsi(wave.c, 5)
@@ -140,6 +146,10 @@ def test_gold_or_bitcoin_is_held_from_wednesday_to_wednesday():
     both = crypto.gold_bitcoin({"BTCUSD": btc, "GOLD": gold}, weeks=(2, 3))
     assert (both["BTCUSD"]["weight"] == 0.5).all() and len(both["BTCUSD"]["entry"]) == 2
     assert crypto.gold_bitcoin({"BTCUSD": btc}) == {}
+    # semaine 7 : le bitcoin baisse moins que l'or, mais il baisse : rien non plus (une semaine de plus pour le voir)
+    falls = {"BTCUSD": daily(np.repeat(weekly["BTCUSD"][:7] + [99, 99], 7), start="2025-01-02"),
+             "GOLD": daily(np.repeat(weekly["GOLD"] + [101], 5), "GOLD", start="2025-01-02", weekdays=True)}
+    assert dates(falls["BTCUSD"], crypto.gold_bitcoin(falls, weeks=(2,))["BTCUSD"]["entry"]) == ["2025-01-22"]
 
 
 def test_the_volatility_cap_resizes_the_gold_or_bitcoin_position_every_wednesday():
@@ -237,3 +247,5 @@ def test_the_last_half_hour_follows_new_york_time_and_fades_the_one_before():
     both = traders.play(b, crypto.last_half_hour(b, signal="deux"))
     # vendredi 30 : la première dit vente, l'avant-dernière achat ; lundi 2 : l'inverse ; les autres jours, vente des deux côtés
     assert local(b, both["entry"], NY) == ["Sat 16:00", "Sun 16:00", "Tue 16:00", "Wed 16:00"] and (both["way"] == -1).all()
+    b.o[at(b, "2026-11-03 17:00", NY)] = 99.0                        # le trajet de mercredi matin part du cours de 17 h, pas de 18 h
+    assert list(traders.play(b, crypto.last_half_hour(b, signal="premiere"))["way"]) == [-1, -1, -1, 1, -1, 1]

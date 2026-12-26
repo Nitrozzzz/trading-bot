@@ -1,6 +1,8 @@
 """La famille « cassures » : niveaux d'ordre posés pour le lendemain, position suivie de séance en séance sur des
 bougies de 30 minutes, fenêtres de l'or à l'heure du serveur, figures de bougies, pivots."""
 
+import dataclasses
+
 import numpy as np
 
 from fast import traders
@@ -26,6 +28,12 @@ def book(b, built):
 
 def spots(x):
     return list(np.flatnonzero(~np.isnan(np.asarray(x, dtype=float))))
+
+
+def mirror(b, around=200.0):
+    """Les mêmes bougies dans un miroir (`around` moins chaque cours, le haut devenu le bas) : la vente d'une règle doit
+    y faire ce que l'achat fait à l'endroit."""
+    return dataclasses.replace(b, o=around - b.o, h=around - b.l, l=around - b.h, c=around - b.c)
 
 
 # --- Position gardée plusieurs séances sur des bougies de 30 minutes ---------------------
@@ -73,6 +81,8 @@ def test_oops_buys_back_at_the_low_of_the_eve_after_an_open_below_it():
     out = cas.oops(b)
     assert list(out["entry"]) == [20] and list(out["price_in"]) == [99.0]            # servi au plus bas de lundi
     assert list(out["exit"]) == [34] and list(out["price_out"]) == [99.4]            # première ouverture gagnante
+    sold = cas.oops(mirror(b))                                         # le miroir : ouverture au-dessus du plus haut de lundi, vente à 101
+    assert list(sold["way"]) == [-1.0] and list(sold["entry"]) == [20] and list(sold["price_in"]) == [101.0] and np.isclose(sold["price_out"], 100.6).all()
     same_day = cas.oops(b, exit=1, stop="atr")
     assert list(same_day["exit"]) == [33] and list(same_day["price_out"]) == [99.1]  # Oxfordstrat : clôture du jour d'entrée
     assert cas.oops(b, gap=0.01) is None                               # 98,5 n'est pas à 1 % sous 99
@@ -166,6 +176,7 @@ def test_gold_range_orders_sit_on_the_range_and_both_sides_can_trade_the_same_da
     assert list(first["way"]) == [1.0]                                  # la première cassure prend la journée
     plan = cas.gold_range(b, first=True)
     assert plan["stop_long"][at(b, "2026-10-27 02:00", NY)] == 0.99 * 2010.0
+    assert plan["stop_short"][at(b, "2026-10-27 02:00", NY)] == 1.01 * 1995.0
     assert np.isnan(plan["buy_stop"][at(b, "2026-10-28 02:00", NY)])    # plage trop large : journée sautée
     assert sorted(cas.gold_range(b, width=(0.0015, 0.0085))["way"]) == [-1.0, 1.0]      # 0,75 % : seule journée dans le filtre
     holes = np.ones(len(b), dtype=bool)
@@ -187,8 +198,17 @@ def test_gold_version_b_caps_the_stop_and_moves_it_to_the_entry_price():
     assert np.isnan(plan["buy_stop"][at(b, "2026-10-27 00:30", NY)]) and plan["buy_stop"][at(b, "2026-10-27 01:00", NY)] == 2010.0   # dès 8 h au serveur
     out = traders.play(b, plan)
     assert list(out["price_in"]) == [2010.0] and list(out["price_out"]) == [2010.0] and list(out["why"]) == ["stop"]
+    assert {t[4:] for t in local(b, np.flatnonzero(plan["last"]), NY)} == {"13:30"}               # tout est fermé à 21 h au serveur
+    m = mirror(b, 4000.0)                                               # le miroir : vente à 1990, stop ramené au prix d'entrée de même
+    sold = traders.play(m, cas.gold_range(m, rule="B"))
+    assert list(sold["way"]) == [-1.0] and list(sold["price_in"]) == [1990.0] and list(sold["price_out"]) == [1990.0] and list(sold["why"]) == ["stop"]
     padded = cas.gold_range(dataclass_spread(b, 0.5), rule="B", buffer=1.0)
     assert padded["buy_stop"][i] == 2010.5 and padded["sell_stop"][i] == 1994.5
+    b.h[at(b, "2026-10-27 03:00", NY)] = 2025.0                         # 1,5 fois le risque n'est plus atteint : le stop reste à 1997,94
+    assert list(traders.play(b, cas.gold_range(b, rule="B"))["why"]) == ["fin de séance"]
+    b.h[at(b, "2026-10-27 21:00", NY)], b.h[at(b, "2026-10-28 21:00", NY)] = 2036.0, 2004.0      # plages de mercredi (1,8 %) et de jeudi (0,2 %)
+    wide = cas.gold_range(b, rule="B")["buy_stop"]
+    assert np.isnan(wide[at(b, "2026-10-28 02:00", NY)]) and np.isnan(wide[at(b, "2026-10-29 02:00", NY)])   # hors de 0,30 % à 1,60 % : journées sautées
 
 
 def dataclass_spread(b, spread):
@@ -208,6 +228,10 @@ def test_a_false_break_of_the_eve_high_is_sold_when_the_next_bar_closes_back_bel
     assert list(np.flatnonzero(plan["sell_close"])) == [i + 1] and not plan["buy_close"].any()
     out = traders.play(b, plan)
     assert list(out["price_in"]) == [70.8] and list(local(b, out["exit"], NY)) == ["Tue 16:30"]  # fermé à 17 h, fin de la journée
+    m = mirror(b, 140.0)                                                # le miroir : mèche sous le plus bas de la veille, achat au retour dessus
+    assert list(np.flatnonzero(cas.false_break(m)["buy_close"])) == [i + 1] and not cas.false_break(m)["sell_close"].any()
+    m.l[i + 1] = m.c[i + 1] = 68.9                                      # la bougie suivante clôture encore dessous : l'achat attend le retour
+    assert list(np.flatnonzero(cas.false_break(m)["buy_close"])) == [i + 2]
     assert not cas.false_break(b, rule="B")["sell_close"].any()         # version B : il faut une clôture au-dessus, pas une mèche
     b.c[i] = 71.2
     assert list(np.flatnonzero(cas.false_break(b, rule="B")["sell_close"])) == [i + 1]
@@ -256,10 +280,21 @@ def test_eighty_twenty_buys_back_at_the_eve_low_once_price_has_been_five_ticks_b
     out = traders.play(b, plan)
     assert list(out["entry"]) == [17] and list(out["price_in"]) == [100.0] and list(out["exit"]) == [25]
     assert np.isclose(plan["stop_long"][17], 99.9 * (1 - cas.TICK))
+    m = mirror(b)                                                       # le miroir : veille ouverte au plus bas, clôturée en haut ; vente à son plus haut
+    sold = traders.play(m, cas.eighty_twenty(m))
+    assert list(sold["way"]) == [-1.0] and list(sold["entry"]) == [17] and list(sold["price_in"]) == [100.0]
+    assert np.isclose(cas.eighty_twenty(m)["stop_short"][17], 100.1 * (1 + cas.TICK))
     b.sp[:] = 0.05                                                      # stop à 0,11 du prix d'achat, moins de trois écarts : trade refusé
     assert traders.play(b, cas.eighty_twenty(b)) is None                # et pas rejoué à l'ouverture suivante, au-dessus du niveau
     b.sp[:] = 0.0
     b.o[0] = 107.0                                                      # lundi n'ouvre plus dans les 20 % du haut
+    assert not spots(cas.eighty_twenty(b)["buy_stop"])
+    b.o[0], b.c[12] = 110.0, 102.5                                      # lundi clôture à 25 % du bas : hors des 20 %
+    assert not spots(cas.eighty_twenty(b)["buy_stop"]) and not spots(cas.eighty_twenty(mirror(b))["sell_stop"])
+    b.c[12] = 100.5
+    put(b, 15, 100.2, 100.2, 99.97, 99.97)                              # mardi ne descend que de 3 ticks sous 100 : pas d'ordre
+    level(b, 16, 99.97)
+    put(b, 17, 99.97, 100.3, 99.97, 100.2)
     assert not spots(cas.eighty_twenty(b)["buy_stop"])
 
 
@@ -314,11 +349,15 @@ def test_bulkowski_pattern_spans_the_seven_days_and_trades_its_first_close_outsi
     plan = cas.nr7_figure(b)
     assert list(np.flatnonzero(plan["buy_open"])) == [9] and not plan["sell_open"].any()      # 109 clôture au-dessus de 108, une seule fois
     assert plan["stop_long"][9] == 92 and plan["target_long"][9] == 108 + 2 * 16
+    sold = cas.nr7_figure(mirror(b))                                    # le miroir : clôture sous la figure, vente, objectif deux hauteurs plus bas
+    assert list(np.flatnonzero(sold["sell_open"])) == [9] and not sold["buy_open"].any()
+    assert sold["stop_short"][9] == 108 and sold["target_short"][9] == 92 - 2 * 16
     stop = cas.nr7_figure(b, entry="stop")
     assert list(stop["buy_stop"][7:9]) == [108.0, 108.0] and np.isnan(stop["buy_stop"][9:]).all()   # un cours est sorti le jour 8
     assert stop["target_long"][8] == 140 and stop["stop_long"][8] == 92
     far = bars(rows[:9] + [(141, 143, 140.5, 142), (142, 143, 141, 142)])                     # le jour d'entrée ouvre au-dessus de l'objectif (140)
     assert not cas.nr7_figure(far)["buy_open"].any() and traders.play(far, cas.nr7_figure(far)) is None
+    assert not cas.nr7_figure(mirror(far))["sell_open"].any()
     leap = bars(rows[:7] + [(141, 143, 140.5, 142), (142, 143, 141, 142)])
     assert np.isnan(cas.nr7_figure(leap, entry="stop")["buy_stop"][7])                        # l'ordre stop non plus
 
@@ -360,6 +399,11 @@ def test_the_squeeze_fires_on_the_first_bar_out_of_compression_in_the_direction_
     assert plan["stop_long"][fire[0]] == min(b.l[20:fire[0]])           # plus bas de la compression (connue depuis la 20e bougie)
     out = traders.play(b, plan)
     assert list(out["entry"]) == fire and out["exit"][0] > 56 and list(out["why"]) == ["signal"]   # deux bougies d'élan en recul
+    m = mirror(b)                                                       # le miroir : la même cassure vers le bas est vendue
+    sold = cas.squeeze(m)
+    assert list(np.flatnonzero(sold["sell_close"])) == fire and not sold["buy_close"].any() and sold["stop_short"][fire[0]] == max(m.h[20:fire[0]])
+    short = traders.play(m, sold)
+    assert list(short["way"]) == [-1.0] and list(short["exit"]) == list(out["exit"]) and list(short["why"]) == ["signal"]
 
 
 # --- Turtle Soup -----------------------------------------------------------------------------
@@ -376,11 +420,15 @@ def test_turtle_soup_waits_for_the_break_of_an_old_twenty_day_low():
     plan = cas.turtle_soup(b, days=4)
     assert plan is not None and list(plan["entry"]) == [first + 4] and np.isclose(plan["price_in"][0], 95 * (1 + 5 * cas.TICK))
     assert list(plan["exit"]) == [24 * 13 + 12]                         # clôture du 4e jour, celui de l'entrée compris
+    sold = cas.turtle_soup(mirror(b), days=4)                           # le miroir : vente 5 ticks sous l'ancien plus haut (105)
+    assert list(sold["way"]) == [-1.0] and list(sold["entry"]) == [first + 4] and np.isclose(sold["price_in"][0], 105 * (1 - 5 * cas.TICK))
     b.sp[:] = 0.1                                                       # stop à moins de trois écarts : trade refusé, pas rejoué plus tard
     assert cas.turtle_soup(b, days=4) is None
     b.sp[:] = 0.0
     b.l[20 * 13 + 4] = 95.0                                             # le même plus bas refait la veille : trop récent
     assert cas.turtle_soup(b) is None
+    b.l[20 * 13 + 4], b.l[18 * 13 + 4] = 100.0, 95.0                    # refait trois séances avant : encore trop récent, il en faut quatre
+    assert cas.turtle_soup(b) is None and cas.turtle_soup(mirror(b)) is None
     assert day[first] == 21
 
 
@@ -422,6 +470,9 @@ def test_turtle_soup_plus_one_buys_the_day_after_a_close_below_the_old_low():
     out = traders.play(b, plan)
     assert list(out["entry"]) == [22] and list(out["price_in"]) == [95.0] and list(out["exit"]) == [25]
     assert not spots(cas.turtle_plus(daily_soup(close=95.5))["buy_stop"])           # clôture au-dessus de l'ancien plus bas
+    sold = cas.turtle_plus(mirror(b), days=4)                           # le miroir : vente stop à l'ancien plus haut (105)
+    assert spots(sold["sell_stop"]) == [22] and sold["sell_stop"][22] == 105.0 and not spots(sold["buy_stop"])
+    assert not spots(cas.turtle_plus(mirror(daily_soup(close=95.5)))["sell_stop"])
     assert cas.turtle_plus(b, stop="book") is None                      # le stop du livre demande des bougies de 30 minutes
 
 
@@ -438,6 +489,7 @@ def test_the_book_stop_of_plus_one_sits_under_the_lows_of_both_days():
     assert list(out["entry"]) == [second + 3] and list(out["price_in"]) == [95.0] and list(out["exit"]) == [23 * 13 + 12]
     put(b, second + 6, 95.2, 95.2, 93.4, 93.6)                          # un nouveau plus bas après l'entrée : stoppé
     assert np.isclose(cas.turtle_plus(b, days=2, stop="book")["price_out"][0], 93.5 * (1 - cas.TICK))
+    assert np.isclose(cas.turtle_plus(mirror(b), days=2, stop="book")["price_out"][0], 106.5 * (1 + cas.TICK))   # le miroir : stop au-dessus des deux plus hauts
 
 
 # --- Points pivots ---------------------------------------------------------------------------
@@ -458,6 +510,8 @@ def test_pivot_levels_come_from_the_eve_and_the_range_play_needs_an_open_between
     b.c[two + 6] = 109.8
     broke = cas.pivots(b, rule="break")
     assert list(np.flatnonzero(broke["buy_close"][two:three])) == [5] and np.isclose(broke["target_long"][two + 5], p + 10) and np.isclose(broke["stop_long"][two + 5], p)
+    sold = cas.pivots(mirror(b), rule="break")                          # le miroir : première clôture sous S1, objectif à S2
+    assert list(np.flatnonzero(sold["sell_close"][two:three])) == [5] and np.isclose(sold["target_short"][two + 5], 190 - p) and np.isclose(sold["stop_short"][two + 5], 200 - p)
 
 
 # --- Jour extérieur, jour intérieur, bougies -------------------------------------------------
@@ -482,6 +536,7 @@ def test_the_inside_day_sets_both_orders_for_the_next_day_only():
     b = bars([(100, 104, 96, 100), (100, 102, 98, 101), (101, 103, 100, 102.5), (102.5, 107, 102, 106.5), (106, 107, 105, 106)])
     plan = cas.inside_day(b)
     assert spots(plan["buy_stop"]) == [2] and plan["buy_stop"][2] == 102 and plan["sell_stop"][2] == 98
+    assert plan["stop_long"][2] == 98 and plan["stop_short"][2] == 102   # le stop : l'autre côté du jour intérieur
     out = traders.play(b, plan)
     assert list(out["price_in"]) == [102.0] and list(out["price_out"]) == [106.0]   # objectif à une amplitude (4 points)
     assert cas.inside_day(b, r=2.0)["target_r"] == 2.0
