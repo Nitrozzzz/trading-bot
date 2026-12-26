@@ -62,38 +62,36 @@ def raw(client, path: str, params: dict | None = None, version: str = "1"):
     return answer.json()
 
 
+def cash(rows: list[dict]) -> list[dict]:
+    """Les contrats sans échéance d'une réponse de recherche : ni options, ni barrières, ni contrats à terme."""
+    return [r for r in rows if r.get("expiry") == "-" and not str(r.get("instrumentType")).startswith(("OPT_", "KNOCKOUTS_", "BUNGEE_", "BINARY"))]
+
+
 def probe(client) -> None:
     """Forme brute des réponses, pour écrire la lecture par lots sans deviner."""
-    for path in ("/marketnavigation", "/marketnavigation/", "/marketnavigation/0"):
-        root = raw(client, path)
-        if root:
-            break
-    root = root or {}
-    print("Racine :", [(n.get("id"), n.get("name")) for n in root.get("nodes") or []], "| marchés :", len(root.get("markets") or []))
-    for child in (root.get("nodes") or [])[:14]:
-        below = raw(client, f"/marketnavigation/{child['id']}") or {}
-        print(f"  {child.get('name')} :", [n.get("name") for n in below.get("nodes") or []][:40], "| marchés :", len(below.get("markets") or []))
-        if below.get("markets"):
-            print("    première ligne :", below["markets"][0])
-    epics = "IX.D.DAX.IFMM.IP,CS.D.EURUSD.CEFM.IP,CS.D.USDJPY.MINI.IP,CS.D.CFEGOLD.CEF.IP,IX.D.SUNGOLD.CEF.IP"
+    # Un marché ouvert le samedi (crypto) : la lecture de plusieurs marchés rend-elle ses cours ?
+    epics = "CS.D.BITCOIN.CFD.IP,CS.D.ETHUSD.CFD.IP,IX.D.DAX.IFMM.IP,CS.D.EURUSD.CEFM.IP"
     for version, params in (("2", {"epics": epics, "filter": "SNAPSHOT_ONLY"}), ("2", {"epics": epics}), ("1", {"epics": epics})):
         rows = (raw(client, "/markets", params, version) or {}).get("marketDetails") or []
         print(f"\nPlusieurs marchés, version {version}, {params.get('filter', 'sans filtre')} : {len(rows)} lignes")
-        for row in rows[:5 if "filter" in params else 2]:
-            print("   ", row)
-    for term in ("Bitcoin", "Weekend", "Ether", "Brent", "VIX", "CAC", "France 40", "GBP/USD", "Argent"):
+        for row in rows:
+            print("   ", (row.get("instrument") or {}).get("epic"), row.get("snapshot"))
+    for epic in ("CS.D.BITCOIN.CFD.IP", "CS.D.ETHUSD.CFD.IP"):
+        one = raw(client, f"/markets/{epic}", version="3") or {}
+        print(f"\nUn seul marché {epic} :", one.get("snapshot"), "|", {k: (one.get("instrument") or {}).get(k) for k in ("name", "type", "streamingPricesAvailable", "marketId", "currencies")},
+              "|", {k: (v or {}).get("value") if isinstance(v, dict) else v for k, v in (one.get("dealingRules") or {}).items()})
+    print("\nUn code inconnu dans un lot :", str(raw(client, "/markets", {"epics": "CS.D.BITCOIN.CFD.IP,IX.D.INCONNU.IFE.IP"}, "2"))[:300])
+    seen: dict[str, dict] = {}
+    for term in ("au comptant", "comptant (1€)", "Mini", "Spot", "($1)", "Cash", "EUR/", "USD/", "GBP/", "AUD/", "/JPY", "/CHF", "/CAD", "NZD", "Bitcoin ($1)",
+                 "Ether", "Brut", "Gaz", "Cuivre", "Platine", "Week-end", "Weekend", "Dimanche", "Volatility", "Obligation", "Bund", "Litecoin", "Solana", "Ripple"):
         found = (raw(client, "/markets", {"searchTerm": term}) or {}).get("markets") or []
-        print(f"\nRecherche « {term} » : {len(found)} lignes")
-        for row in found[:12]:
-            print("   ", {k: row.get(k) for k in ("epic", "instrumentName", "instrumentType", "expiry", "bid", "offer", "marketStatus", "scalingFactor", "delayTime")})
-    ids = []
-    for epic in ("IX.D.DAX.IFMM.IP", "CS.D.EURUSD.CEFM.IP", "CS.D.BITCOIN.CFD.IP"):
-        inst = (raw(client, f"/markets/{epic}", version="3") or {}).get("instrument") or {}
-        ids.append(inst.get("marketId"))
-        print(f"\n{epic} :", {k: inst.get(k) for k in ("name", "type", "marketId", "openingHours", "limitedRiskPremium", "slippageFactor", "expiry",
-                                                      "streamingPricesAvailable", "country", "controlledRiskAllowed")})
-    for path, params in (("/clientsentiment", {"marketIds": ",".join(i for i in ids if i)}), ("/watchlists", None), ("/watchlists/Popular Markets", None)):
-        print(f"\n{path} :", str(raw(client, path, params))[:2500])
+        kept = cash(found)
+        print(f"\nRecherche « {term} » : {len(found)} lignes, {len(kept)} sans échéance")
+        for row in kept:
+            seen[row.get("epic")] = row
+            print("   ", {k: row.get(k) for k in ("epic", "instrumentName", "instrumentType", "bid", "offer", "high", "low", "percentageChange", "updateTime", "marketStatus", "scalingFactor",
+                                                 "delayTime", "streamingPricesAvailable")})
+    print(f"\n{len(seen)} contrats sans échéance vus en tout")
 
 
 def main() -> int:
