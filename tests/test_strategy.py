@@ -47,8 +47,9 @@ def test_trend_all_holds_uptrends_and_leaves_downtrends_in_cash(cfg):
     assert set(signals) == set(weights)
 
 
-def test_everything_falling_means_all_cash(cfg):
-    trend(cfg)
+@pytest.mark.parametrize("variant", ["trend_all", "top_n"])
+def test_everything_falling_means_all_cash(cfg, variant):
+    trend(cfg, variant)
     prices = etf_prices(up=())
     weights, _ = target_weights(prices, cfg["sleeves"]["etf"], cfg["strategy"], 0.02)
     assert sum(weights.values()) == 0.0

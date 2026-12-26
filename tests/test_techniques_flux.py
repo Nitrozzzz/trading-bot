@@ -119,6 +119,9 @@ def test_month_reversal_trades_against_the_five_days_before_the_anchor():
         assert trades(down, plan) == [("2025-01-27", "2025-01-30"), ("2025-02-24", "2025-02-27")] and ways(down, plan) == [1.0, 1.0]
     always = flux.month_reversal(b, rule="always")
     assert ways(b, always) == [1.0, 1.0] and trades(b, always) == trades(b, flux.month_reversal(b))
+    # le 17 janvier, cinq séances avant l'ancre du 27 (le 20 est férié), clôture bien plus haut : le rendement devient négatif
+    spike = dataclasses.replace(b, c=np.where(b.index == pd.Timestamp("2025-01-17", tz="UTC"), 200.0, b.c))
+    assert ways(spike, flux.month_reversal(spike)) == [1.0, -1.0]
 
 
 def test_the_shifted_anchor_follows_the_settlement_delay():
@@ -131,6 +134,8 @@ def test_the_shifted_anchor_follows_the_settlement_delay():
     assert trades(one, flux.month_reversal(one, shifted=True)) == [("2025-01-29", "2025-01-30"), ("2025-02-26", "2025-02-27")]
     europe = daily("2025-01-02", "2025-03-14", "DE40")                   # Europe : 2 jours sur toute la période
     assert trades(europe, flux.month_reversal(europe, shifted=True)) == [("2025-01-28", "2025-01-30"), ("2025-02-25", "2025-02-27")]
+    still = daily("2024-01-02", "2024-03-15")                            # encore 2 jours jusqu'au 28 mai 2024
+    assert trades(still, flux.month_reversal(still, shifted=True)) == [("2024-01-26", "2024-01-30"), ("2024-02-26", "2024-02-28")]
 
 
 def test_an_announcement_day_is_bought_at_the_close_before_and_sold_at_its_close():
@@ -189,6 +194,10 @@ def test_the_vix_build_up_only_reads_past_rises(tmp_path, monkeypatch):
     assert texts(flux.vix_build_up(tmp_path)) == [str(index[-1].date())]                     # seule hausse en six séances
     frame([20.0] * 199 + [30.0]).to_csv(tmp_path / "VIX.csv")
     assert len(flux.vix_build_up(tmp_path)) == 0                                             # moins de 250 hausses passées : pas de seuil
+    frame([20.0] * 280 + [21.0, 22, 23, 24, 25, 26] + [26.0] * 14).to_csv(tmp_path / "VIX.csv")
+    assert texts(flux.vix_build_up(tmp_path)) == [str(day.date()) for day in index[280:291]]  # six jours de montée : onze jours plus haut que six séances avant
+    frame([20.5, 20.5, 20.5, 20, 20, 20, 20, 20, 20, 20] * 29 + [20.0, 20, 20, 20, 20, 30]).to_csv(tmp_path / "VIX.csv")
+    assert texts(flux.vix_build_up(tmp_path)) == [str(index[295].date())]                    # trois jours sur dix montent de 0,5 : ce n'est pas le cinquième le plus fort
     b = half_hours(["2025-02-06", "2025-02-07"])
     monkeypatch.setattr(flux, "vix_build_up", lambda: flux.days("2025-02-05"))
     assert traders.play(b, flux.night_before(b, vix=True)) is None                           # la veille n'est pas un jour de montée
@@ -208,6 +217,8 @@ def test_the_dollar_is_sold_on_fed_days_and_the_yen_on_bank_of_japan_days():
     assert trades(yen, boj) == [("2025-01-23", "2025-01-24")] and ways(yen, boj) == [1.0]
     early = daily("2014-12-15", "2015-01-23", "USDJPY")                  # rien avant la première date de la liste
     assert trades(early, flux.bank_day(early, bank="boj", control=True))[0] == ("2015-01-21", "2015-01-22")
+    aud, franc = (daily("2025-01-02", "2025-02-14", epic) for epic in ("AUDUSD", "USDCHF"))     # dollar australien acheté ; franc à taux bas, comme le yen
+    assert ways(aud, flux.bank_day(aud)) == [1.0] and ways(franc, flux.bank_day(franc)) == [-1.0] and flux.bank_day(franc, low=False) is None
 
 
 def test_the_eve_of_a_central_bank_day_is_bought_two_closes_before_the_decision():
@@ -250,6 +261,8 @@ def test_cvr3_trades_a_vix_close_ten_percent_away_from_its_average(monkeypatch):
     assert spots(traders.play(b, flux.cvr3(b))) == ([10], [12], [-1.0])
     vix([21.5])                          # 7 % au-dessus : rien
     assert traders.play(b, flux.cvr3(b)) is None
+    vix([23.0, 23.0, 20.65])             # 20,65 : au-dessus de la moyenne de la veille (20,6), sous celle du jour ; la sortie attend le lendemain
+    assert spots(traders.play(b, flux.cvr3(b))) == ([10], [13], [1.0])
 
 
 def test_gotobi_buys_at_three_and_sells_at_the_tokyo_fixing():
