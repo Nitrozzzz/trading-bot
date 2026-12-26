@@ -67,12 +67,15 @@ def test_signal_uses_data_strictly_before_the_trade_day(cfg):
     """Un bond le jour même du rééquilibrage ne doit pas déclencher d'achat ce jour-là."""
     flat = pd.Series(100.0, index=pd.date_range("2021-01-01", "2023-01-08"))
     jump_day = pd.Timestamp("2023-01-09")  # un lundi
-    jump = pd.Series(300.0, index=pd.date_range(jump_day, "2023-01-15"))
+    jump = pd.Series(300.0, index=pd.date_range(jump_day, "2023-01-22"))
     series = pd.concat([flat, jump])
     prices = {"crypto": pd.DataFrame({a["id"]: series for a in cfg["sleeves"]["crypto"]["assets"]})}
     result = simulate(cfg, prices, {"crypto": 45.0}, pd.Timestamp("2022-12-01"), end=pd.Timestamp("2023-01-12"),
                       variants={"crypto": "trend_all"})
     assert result["trades"] == 0  # le signal du 9 ne voit que les cours jusqu'au 8
+    later = simulate(cfg, prices, {"crypto": 45.0}, pd.Timestamp("2022-12-01"), end=pd.Timestamp("2023-01-16"),
+                     variants={"crypto": "trend_all"})
+    assert later["trades"] == 3   # le lundi suivant, les poids sont refaits et les trois cryptos achetées
 
 
 def test_buy_and_hold_benchmark_buys_once(cfg):
@@ -83,6 +86,8 @@ def test_buy_and_hold_benchmark_buys_once(cfg):
     first_trade_day = world.index[world.index >= START][0]
     expected = 105.0 * 0.98 * (1 - 0.001) * world.iloc[-1] / world.loc[first_trade_day] + 105.0 * 0.02
     assert result["equity"]["etf"].iloc[-1] == pytest.approx(expected, rel=1e-6)
+    friday = pd.Timestamp("2022-06-10")   # un jour sans cotation garde le dernier cours connu
+    assert result["equity"]["etf"][friday + pd.Timedelta(days=2)] == result["equity"]["etf"][friday] > 100
 
 
 def test_metrics_on_a_known_curve():
@@ -101,3 +106,8 @@ def test_profiles_add_up_independent_sleeves(cfg):
     together = simulate(cfg, prices, CAPITAL, START, end, {"etf": "hold", "crypto": "trend_all"})
     mixed = profile_total(curves, PROFILES["Mixte : ETF gardé, crypto en tendance"])
     pd.testing.assert_series_equal(mixed, together["equity"]["total"], check_names=False)
+    # Les poids gardés d'une simulation à l'autre ne passent pas d'une règle à l'autre.
+    kept = {}
+    for variant in ("hold", "trend_all"):
+        again = simulate(cfg, {"crypto": prices["crypto"]}, CAPITAL, START, end, {"crypto": variant}, kept)
+        pd.testing.assert_frame_equal(again["equity"], curves["crypto"][variant]["equity"])

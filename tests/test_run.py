@@ -264,6 +264,18 @@ def test_an_asset_still_held_cannot_leave_the_configuration(cfg, tmp_path):
     assert pass_on(3) == 0
 
 
+def test_lines_already_on_a_real_account_are_not_taken_for_the_bot(cfg, tmp_path):
+    cfg["mode"]["t212"] = "demo"
+    (tmp_path / "t212.json").write_text('{"cash": 1000.0, "quantities": {"WORLD": 15.0, "GOLD": 0.01}}')   # achetés à la main
+    factory = broker_for_t212(lambda prices: PaperBroker("t212", tmp_path / "t212.json", prices, 0.0, 0.0))
+    for day, crash in ((0, None), (1, crash_all(cfg, 0.3))):   # ni adoptés, ni vendus par le coupe-circuit
+        end = (MONDAY + dt.timedelta(days=day - 1)).date().isoformat()
+        code = run(cfg, tmp_path, MONDAY + dt.timedelta(days=day), {}, broker_factory=factory, price_loader=loader_factory(end=end, crash=crash))
+        assert code == 1 and "WORLD déjà détenu sur le compte" in (tmp_path / "RAPPORT.md").read_text()
+    assert json.loads((tmp_path / "t212.json").read_text())["quantities"] == {"WORLD": 15.0, "GOLD": 0.01}
+    assert not [r for r in read_csv(tmp_path / "journal.csv") if r["broker"] == "t212"]
+
+
 def test_a_halted_bot_stays_halted_when_the_mode_changes(cfg, tmp_path):
     run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory())
     run(cfg, tmp_path, MONDAY + dt.timedelta(days=1), {}, price_loader=loader_factory(end="2026-12-07", crash=crash_all(cfg, 0.5)))
@@ -289,6 +301,20 @@ def test_changing_one_mode_keeps_track_of_the_other_real_account(tmp_path):
     save_state(tmp_path, state)
     after = load_state(tmp_path, {"t212": "live", "bitvavo": "paper"}, MONDAY + dt.timedelta(days=1))
     assert after["halted"] and after["selling"] == [] and after["ledger"] == {}
+
+
+def test_a_run_killed_while_writing_keeps_the_previous_state(tmp_path, monkeypatch):
+    save_state(tmp_path, new_state({"t212": "demo"}) | {"halted": True})
+
+    def killed(path, text, **kwargs):   # le processus meurt au milieu de l'écriture
+        open(path, "w").write(text[:len(text) // 2])
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(type(tmp_path), "write_text", killed)
+    with pytest.raises(KeyboardInterrupt):
+        save_state(tmp_path, new_state({"t212": "demo"}))
+    monkeypatch.undo()
+    assert load_state(tmp_path, {"t212": "demo"}, MONDAY)["halted"]
 
 
 def test_live_mode_is_locked_without_the_explicit_switch(cfg, tmp_path):
@@ -348,6 +374,7 @@ def test_buys_wait_when_a_sell_is_not_settled(cfg, tmp_path, status):
             prices["EM"] = make_series(prices.index[0], len(prices), -0.002, 0.006, seed=3).values
         return prices
 
+    save_state(tmp_path, new_state(cfg["mode"]) | {"ledger": {"t212": {"spent": 60.0, "held": {"EM": [1.0, 60.0]}}}})   # ligne achetée par le bot
     code = run(cfg, tmp_path, MONDAY, {}, price_loader=loader, broker_factory=broker_for_t212(lambda prices: flaky))
     assert code == 1
     assert [o.side for o in flaky.orders] == ["sell"]

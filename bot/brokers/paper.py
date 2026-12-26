@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from fast.files import write_json
+
 from ..models import Account, Fill, Order, Position
 
 
@@ -32,9 +34,7 @@ class PaperBroker:
             self.quantities = {}
 
     def save(self) -> None:
-        self.state_path.parent.mkdir(parents=True, exist_ok=True)
-        payload = {"cash": round(self.cash, 6), "quantities": self.quantities}
-        self.state_path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
+        write_json(self.state_path, {"cash": round(self.cash, 6), "quantities": self.quantities}, sort_keys=True)
 
     def account(self) -> Account:
         positions = {}
