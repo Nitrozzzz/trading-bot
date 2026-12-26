@@ -158,6 +158,10 @@ def test_our_names_units_and_account_time():
     c.candles("USDJPY", "MINUTE_30", pd.Timestamp("2026-07-01 08:00", tz="UTC"), pd.Timestamp("2026-07-01 09:00", tz="UTC"))
     asked = next(x for x in c.http.calls if x["path"].startswith("/prices/"))["params"]
     assert (asked["from"], asked["to"]) == ("2026-07-01T10:00:00", "2026-07-01T11:00:00")   # heure de Paris, été
+    c.http.routes[("GET", "/history/activity")] = Reply(payload={"activities": []})
+    c.activity(600)
+    sent = next(x for x in c.http.calls if x["path"] == "/history/activity")["params"]
+    assert abs(pd.Timestamp(sent["to"], tz="UTC") - pd.Timestamp.now(tz="UTC")) < pd.Timedelta(minutes=1)   # l'historique des ordres reste en UTC
 
 
 def test_login_again_when_the_account_token_is_refused(monkeypatch):

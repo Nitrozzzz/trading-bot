@@ -28,7 +28,7 @@ from fast.files import read_bars
 DEMO_URL = "https://demo-api.ig.com/gateway/deal"
 LIVE_URL = "https://api.ig.com/gateway/deal"
 ENV_KEYS = ("IG_API_KEY", "IG_IDENTIFIER", "IG_PASSWORD")
-# IG lit « from » et « to » à l'heure du compte, pas en UTC (relevé du 26 déc. 2026 : 14 h demandé, bougie de 13 h UTC rendue).
+# IG lit le « from » et le « to » des bougies à l'heure du compte, pas en UTC (relevé du 26 déc. 2026 : 14 h demandé, bougie de 13 h UTC rendue).
 ZONE = "Europe/Paris"
 # Nos noms de marché (ceux des réglages, des états et des journaux) et leur code chez IG, relevés le 26 déc. 2026.
 # Indices : contrat à 1 € le point, le plus petit (0,5 contrat au moins). Devises : contrat mini.
@@ -100,7 +100,7 @@ class IGClient(CapitalClient):
         path = f"{head}/{CODES[tail]}" if tail in CODES else path
         if body and body.get("epic") in CODES:
             body = {**body, "epic": CODES[body["epic"]]}
-        if params and "from" in params:
+        if params and "from" in params and path.startswith("/prices/"):   # l'historique des ordres, lui, se lit en UTC (essai du 26 déc. 2026)
             params = params | {k: f"{pd.Timestamp(params[k], tz='UTC').tz_convert(ZONE):%Y-%m-%dT%H:%M:%S}" for k in ("from", "to")}
         headers = self._headers(_version(method, path))
         if method == "DELETE" and body is not None:   # IG ferme une position par un POST marqué DELETE, avec un corps
@@ -199,7 +199,6 @@ class IGClient(CapitalClient):
                 details["size"] = round(float(details["size"]) * self._units(epic)[0], 6)
             except (KeyError, TypeError, ValueError, CapitalError):
                 pass
-            # shortcut: champ « date » d'IG pris pour de l'UTC, à vérifier sur le premier ordre démo.
             rows.append({**row, "epic": epic, "details": details, "dateUTC": row.get("date")})
         return rows
 
@@ -269,12 +268,6 @@ def trial(client: IGClient, epic: str, hold: float = 5.0) -> None:
         print("   fermeture :", {k: closed.get(k) for k in ("dealStatus", "rejectReason", "level", "source", "profit", "profitCurrency")})
     print("   historique :", [{k: row.get(k) for k in ("date", "epic", "type", "status")} | {k: (row.get("details") or {}).get(k) for k in ("direction", "size", "level")}
                               for row in client.activity(600)])
-    for zone in ("UTC", ZONE):   # dans quel fuseau l'historique des ordres lit-il « from » ?
-        start = f"{pd.Timestamp.now(tz=zone) - pd.Timedelta(minutes=10):%Y-%m-%dT%H:%M:%S}"
-        client._pace()
-        raw = client.http.request("GET", f"{client.base_url}/history/activity", headers=client._headers("3"), params={"from": start, "detailed": "true"}, timeout=30)
-        print(f"   historique brut depuis {start} ({zone}) :", raw.status_code, [(row.get("date"), row.get("epic"), row.get("status"), (row.get("details") or {}).get("size"),
-                                                                              (row.get("details") or {}).get("level")) for row in (raw.json().get("activities") or [])][:4])
     print("   heure UTC du passage :", f"{pd.Timestamp.now(tz='UTC'):%Y-%m-%dT%H:%M:%S}", "| positions restantes :", len(client.positions()))
 
 
