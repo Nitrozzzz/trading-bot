@@ -541,9 +541,10 @@ def test_engine_markets_took_over_the_base_test_market(tmp_path):
     from fast import engine
 
     markets = engine.load_markets()
-    # Choix de Ben du 14 décembre 2026 : l'US Tech 100 à la taille des autres, avec la règle du test de base.
+    # Choix de Ben du 14 décembre 2026 : l'US Tech 100 avec la règle du test de base. Il voulait 2 000 € comme les autres ;
+    # chez IG le plus petit contrat sur indice pèse environ 14 000 € (26 décembre 2026).
     us100 = next(m for m in markets if m["epic"] == "US100")
-    assert (us100["rule"], us100["exit"], us100["stake_eur"] * us100["leverage"]) == ("noise_area", "zone", 2000)
+    assert (us100["rule"], us100["exit"], us100["stake_eur"] * us100["leverage"]) == ("noise_area", "zone", 14000)
     assert all({"zone", "open", "last_bar", "close", "stake_eur", "stop_distance_pct"} <= set(m) for m in markets)
     assert all(m["rule"] in engine.RULES for m in markets)
     dated = tmp_path / "dated.yaml"

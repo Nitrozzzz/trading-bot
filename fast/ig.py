@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 import time
 from pathlib import Path
 
@@ -27,6 +28,13 @@ from fast.files import read_bars
 DEMO_URL = "https://demo-api.ig.com/gateway/deal"
 LIVE_URL = "https://api.ig.com/gateway/deal"
 ENV_KEYS = ("IG_API_KEY", "IG_IDENTIFIER", "IG_PASSWORD")
+# IG lit « from » et « to » à l'heure du compte, pas en UTC (relevé du 26 déc. 2026 : 14 h demandé, bougie de 13 h UTC rendue).
+ZONE = "Europe/Paris"
+# Nos noms de marché (ceux des réglages, des états et des journaux) et leur code chez IG, relevés le 26 déc. 2026.
+# Indices : contrat à 1 € le point, le plus petit (0,5 contrat au moins). Devises : contrat mini.
+CODES = {"DE40": "IX.D.DAX.IFMM.IP", "US100": "IX.D.NASDAQ.IFE.IP", "US500": "IX.D.SPTRD.IFE.IP", "GOLD": "CS.D.CFEGOLD.CEF.IP",
+         "USDJPY": "CS.D.USDJPY.MINI.IP", "EURUSD": "CS.D.EURUSD.CEFM.IP", "EURJPY": "CS.D.EURJPY.MINI.IP"}
+NAMES = {code: name for name, code in CODES.items()}
 
 # Version de chaque point d'entrée (net-labs.ig.com/rest-trading-api-reference.html).
 VERSIONS = {"/session": "1", "/positions": "2", "/positions/otc": "2", "/prices": "3", "/history/activity": "3",
@@ -55,6 +63,7 @@ class IGClient(CapitalClient):
         self.gap = gap          # secondes entre deux requêtes : 30 par minute au plus
         self.last_call = 0.0
         self.currencies: dict[str, str] = {}   # devise de chaque marché déjà lu
+        self.units: dict[str, tuple[float, float]] = {}   # par marché déjà lu : unités du sous-jacent par contrat, points par unité de prix
         self.allowance: dict = {}   # points d'historique restants cette semaine, tels qu'IG les donne
         self.folder = folder    # dossier où les bougies lues passent d'un passage au suivant (aucun si None)
         self.bars: dict[tuple[str, str], tuple[pd.Timestamp, pd.DataFrame]] = {}   # (début demandé, bougies rendues depuis)
@@ -75,6 +84,12 @@ class IGClient(CapitalClient):
 
     def _request(self, method: str, path: str, params: dict | None = None, body: dict | None = None):
         path = path.removeprefix("/api/v1")
+        head, _, tail = path.rpartition("/")
+        path = f"{head}/{CODES[tail]}" if tail in CODES else path
+        if body and body.get("epic") in CODES:
+            body = {**body, "epic": CODES[body["epic"]]}
+        if params and "from" in params:
+            params = params | {k: f"{pd.Timestamp(params[k], tz='UTC').tz_convert(ZONE):%Y-%m-%dT%H:%M:%S}" for k in ("from", "to")}
         headers = self._headers(_version(method, path))
         if method == "DELETE" and body is not None:   # IG ferme une position par un POST marqué DELETE, avec un corps
             method, headers["_method"] = "POST", "DELETE"
@@ -104,24 +119,52 @@ class IGClient(CapitalClient):
         """Traduit l'ouverture et la fermeture d'une position demandées par CapitalClient."""
         if method == "POST" and path == "/api/v1/positions":
             currency = self.currencies.get(body["epic"]) or (self.market(body["epic"]).get("instrument") or {}).get("currency")
+            units, points = self._units(body["epic"])
             path, body = "/positions/otc", {"expiry": "-", "orderType": "MARKET", "currencyCode": currency, "forceOpen": True,
-                                            "guaranteedStop": False, **body}
+                                            "guaranteedStop": False, **body, "size": round(body["size"] / units, 2)}
+            if "stopDistance" in body:   # IG la compte en points
+                body["stopDistance"] = round(body["stopDistance"] * points, 1)
         elif method == "DELETE" and path.startswith("/api/v1/positions/"):
             held = self._held(path.rsplit("/", 1)[1])
             if held is None:
                 raise CapitalError("position introuvable sur le compte")
             position = held["position"]
-            path, body = "/positions/otc", {"dealId": position["dealId"], "size": position["size"], "orderType": "MARKET",
+            contracts = round(position["size"] / self._units(held["market"]["epic"])[0], 2)
+            path, body = "/positions/otc", {"dealId": position["dealId"], "size": contracts, "orderType": "MARKET",
                                             "direction": "SELL" if position["direction"] == "BUY" else "BUY", "expiry": "-"}
         return super()._write(method, path, body)
 
     def market(self, epic: str) -> dict:
-        """IG donne les devises d'un marché en liste ; les bots lisent instrument.currency."""
+        """IG donne les devises d'un marché en liste ; les bots lisent instrument.currency. IG compte les tailles en contrats ;
+        les bots les comptent en unités du sous-jacent, comme chez Capital.com : la taille minimale est rendue en unités."""
         data = super().market(epic)
-        names = (data.get("instrument") or {}).get("currencies") or []
+        inst = data.get("instrument") or {}
+        names = inst.get("currencies") or []
         if names:
-            data["instrument"]["currency"] = self.currencies[epic] = next((c for c in names if c.get("isDefault")), names[0]).get("code")
+            inst["currency"] = self.currencies[epic] = next((c for c in names if c.get("isDefault")), names[0]).get("code")
+        if inst.get("valueOfOnePip"):
+            points = float((data.get("snapshot") or {}).get("scalingFactor") or 1)
+            units = float(str(inst["valueOfOnePip"]).replace(",", "")) * points   # valeur d'un point par contrat x points par unité de prix
+            self.units[epic] = units, points
+            smallest = (data.get("dealingRules") or {}).get("minDealSize") or {}
+            if smallest.get("value"):
+                smallest["value"] = round(float(smallest["value"]) * units, 6)
         return data
+
+    def _units(self, epic: str) -> tuple[float, float]:
+        if epic not in self.units:
+            self.market(epic)
+        if epic not in self.units:
+            raise CapitalError(f"{epic} : valeur du point introuvable chez IG")
+        return self.units[epic]
+
+    def positions(self) -> list[dict]:
+        """Positions du compte, sous nos noms de marché et en unités du sous-jacent."""
+        rows = super().positions()
+        for row in rows:
+            epic = row["market"]["epic"] = NAMES.get(row["market"]["epic"], row["market"]["epic"])
+            row["position"]["size"] = round(float(row["position"]["size"]) * self._units(epic)[0], 6)
+        return rows
 
     def transactions(self, last_seconds: int = 3600, start=None, end=None) -> list[dict]:
         """Mouvements d'argent, sous les noms de Capital.com : IG met le montant dans profitAndLoss (« E-12.50 ») et la quantité dans size."""
@@ -135,8 +178,16 @@ class IGClient(CapitalClient):
         end = pd.Timestamp.now(tz="UTC")
         data = self._get("/history/activity", {**_span(end - pd.Timedelta(seconds=min(int(last_seconds), 86400)), end),
                                                "detailed": "true", "pageSize": 500}) or {}
-        # shortcut: champ « date » d'IG pris pour de l'UTC, à vérifier sur le premier ordre démo.
-        return [{**row, "dateUTC": row.get("date")} for row in data.get("activities", [])]
+        rows = []
+        for row in data.get("activities", []):
+            epic, details = NAMES.get(row.get("epic"), row.get("epic")), dict(row.get("details") or {})
+            try:
+                details["size"] = round(float(details["size"]) * self._units(epic)[0], 6)
+            except (KeyError, TypeError, ValueError, CapitalError):
+                pass
+            # shortcut: champ « date » d'IG pris pour de l'UTC, à vérifier sur le premier ordre démo.
+            rows.append({**row, "epic": epic, "details": details, "dateUTC": row.get("date")})
+        return rows
 
     def all_markets(self) -> list[dict]:
         raise CapitalError("IG ne donne pas tous les marchés en une lecture : passer par markets()")
@@ -167,37 +218,52 @@ class IGClient(CapitalClient):
         return kept[kept.index <= end]
 
 
-def client_from_env(env=os.environ, **kwargs) -> IGClient | None:
-    keys = [env.get(k) for k in ENV_KEYS]
-    return IGClient(*keys, **kwargs) if all(keys) else None
-
-
-# Marchés du bot complet et ses taux de change, à chercher chez IG : leur code (epic) n'est pas le même que chez Capital.com.
-PROBE_TERMS = {"DE40": "Germany 40", "US100": "US Tech 100", "GOLD": "Spot Gold", "USDJPY": "USD/JPY", "EURUSD": "EUR/USD", "EURJPY": "EUR/JPY"}
-
-
-if __name__ == "__main__":   # lecture seule : connexion, comptes, codes des marchés et règles de taille, une bougie
-    client = client_from_env(account=None)
-    if client is None:
+def client_from_env(**kwargs) -> IGClient:
+    """Client de la clé posée dans l'environnement ; sans elle, le programme s'arrête là."""
+    keys = [os.environ.get(k) for k in ENV_KEYS]
+    if not all(keys):
         raise SystemExit("Secrets IG_API_KEY, IG_IDENTIFIER, IG_PASSWORD absents")
+    return IGClient(*keys, **kwargs)
+
+
+def trial(client: IGClient, epic: str, hold: float = 5.0) -> None:
+    """Essai technique en démo : ouvre la plus petite position sur ce marché avec un stop garanti, la referme, et montre
+    les réponses brutes d'IG. Sert à vérifier les unités et les dates avant de laisser un bot passer des ordres."""
+    details = client.market(epic)
+    snap, smallest = details["snapshot"], details["dealingRules"]["minDealSize"]["value"]
+    print(f"\nEssai sur {epic} : {details['instrument'].get('name')} | état {snap.get('marketStatus')} | taille minimale {smallest} unités"
+          f" | contrat {client.units[epic]}")
+    print("   règles :", {k: v.get("value") if isinstance(v, dict) else v for k, v in details["dealingRules"].items()}, "| stop garanti permis :",
+          details["instrument"].get("controlledRiskAllowed"))
+    for guaranteed in (True, False):   # si le stop garanti est refusé sur ce marché, l'essai le dit et continue sans
+        confirm = client.open_position(epic, "BUY", smallest, stop_distance=float(f"{float(snap['offer']) * 0.025:.4g}"), guaranteed_stop=guaranteed)
+        print(f"   ouverture (stop garanti : {guaranteed}) :", confirm)
+        if confirm.get("dealStatus") == "ACCEPTED":
+            break
+    time.sleep(hold)
+    for held in client.positions():
+        position = held["position"]
+        if position["dealId"] != confirm.get("dealId"):   # jamais les positions d'un bot
+            continue
+        print("   position :", {k: position.get(k) for k in ("direction", "size", "level", "stopLevel", "controlledRisk", "createdDateUTC", "currency")}, held["market"]["epic"])
+        closed = client.close_position(position["dealId"])
+        print("   fermeture :", {k: closed.get(k) for k in ("dealStatus", "rejectReason", "level", "source", "profit", "profitCurrency")})
+    print("   historique :", [{k: row.get(k) for k in ("date", "epic", "type", "status")} | {k: (row.get("details") or {}).get(k) for k in ("direction", "size", "level")}
+                              for row in client.activity(600)])
+    print("   heure UTC du passage :", f"{pd.Timestamp.now(tz='UTC'):%Y-%m-%dT%H:%M:%S}", "| positions restantes :", len(client.positions()))
+
+
+if __name__ == "__main__":   # lecture seule : connexion, comptes, règles de chaque marché
+    client = client_from_env()
     client.login()
     print("Connexion acceptée")
     print("Comptes :", client.account_tags())
-    for ours, term in PROBE_TERMS.items():
-        found = client.markets(term)[:6]
-        print(f"\n{ours} ({term}) : {len(found)} résultats")
-        for m in found:
-            print("  ", {k: m.get(k) for k in ("epic", "instrumentName", "instrumentType", "expiry", "bid", "offer", "marketStatus")})
-        cash = next((m for m in found if m.get("expiry") == "-"), None)
-        if cash:
-            detail = client.market(cash["epic"])
-            inst, rules = detail.get("instrument") or {}, detail.get("dealingRules") or {}
-            print("   règles :", {k: inst.get(k) for k in ("epic", "type", "lotSize", "contractSize", "valueOfOnePip", "onePipMeans",
-                                                         "scalingFactor", "controlledRiskAllowed", "currencies")})
-            print("   tailles et stops :", {k: (rules.get(k) or {}).get("value") for k in ("minDealSize", "minNormalStopOrLimitDistance",
-                                                                                         "minControlledRiskStopDistance")})
-    first = next(iter(client.markets("Germany 40")), None)
-    if first:
-        end = pd.Timestamp.now(tz="UTC")
-        bars = client.candles(first["epic"], "MINUTE_30", end - pd.Timedelta(hours=6), end)
-        print(f"\nBougies de 30 min sur 6 h ({first['epic']}) :", len(bars), "| points restants cette semaine :", client.allowance)
+    if sys.argv[1:2] == ["essai"]:   # python -m fast.ig essai CODE : un ordre de démo, sur un marché ouvert
+        trial(client, sys.argv[2])
+        raise SystemExit(0)
+    for ours in CODES:
+        detail = client.market(ours)
+        snap = detail.get("snapshot") or {}
+        print(f"{ours} : {(detail.get('instrument') or {}).get('name')} | {snap.get('marketStatus')} | {snap.get('bid')} / {snap.get('offer')}"
+              f" | devise {client.currencies.get(ours)} | (unités par contrat, points par unité de prix) {client.units.get(ours)}"
+              f" | taille minimale {((detail.get('dealingRules') or {}).get('minDealSize') or {}).get('value')} unités")

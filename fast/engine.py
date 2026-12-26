@@ -7,7 +7,7 @@ Usage : python -m fast.engine --mode check|session|flatten [--until HH:MM]
            de chaque marché, tout fermé à la clôture de sa séance
   flatten  ferme les positions ouvertes par ce bot
 
---until est une heure de Paris. L'état de chaque marché est sous fast/state/v2/.
+--until est une heure de Paris. L'état de chaque marché est sous fast/state/ig/.
 """
 
 from __future__ import annotations
@@ -23,10 +23,11 @@ import pandas as pd
 import yaml
 
 from . import demo, guard as protections, rules
-from .capital import CapitalError, client_from_env
+from .capital import CapitalError
+from .ig import client_from_env
 
 PARIS = ZoneInfo("Europe/Paris")
-STATE_ROOT = demo.ROOT / "state" / "v2"
+STATE_ROOT = demo.ROOT / "state" / "ig"   # fast/state/v2 : états et journaux du temps de Capital.com
 EARLY_MINUTES = 120   # un passage ne démarre pas plus tôt que cela avant la première décision
 HISTORY_DAYS = 35     # profondeur de l'historique lu avant chaque décision
 MIN_SESSIONS = 0.7    # part des jours ouvrés de cet historique qui doivent avoir une séance, jours fériés déduits
@@ -174,7 +175,7 @@ def planned_size(client, market: dict, details: dict | None = None) -> dict:
             "plafond_ok": size * price <= market["max_notional"]}
 
 
-def show_accounts(client, keys: list[str], watched: set[str] | None = None) -> None:
+def show_accounts(client, watched: set[str]) -> None:
     """Lecture seule : les comptes de l'identifiant par leur empreinte, celui que
     les bots utilisent, et un essai de bascule vers chacun. Aucun ordre.
 
@@ -183,18 +184,17 @@ def show_accounts(client, keys: list[str], watched: set[str] | None = None) -> N
     compte, seules les positions sur les marchés des bots sont nommées."""
     tags = client.account_tags()
     print("Comptes :", tags)
-    print("Compte choisi pour les bots à règles :", client.account or "celui que Capital.com ouvre par défaut")
+    print("Compte choisi pour les bots à règles :", client.account or "celui que le courtier ouvre par défaut")
     mine = client.active_account()
     print("Compte de cette session :", mine)
     for row in tags:
-        time.sleep(1.5)   # une connexion par seconde au plus
         try:
             other = client_from_env(account=row["empreinte"])
             other.login()
             held = [p.get("market", {}).get("epic") for p in other.positions()]
             print("   bascule vers", row["empreinte"], ": possible" if other.active_account() == row["empreinte"] else ": la session reste ailleurs",
                   "| la première session n'a pas bougé :", client.active_account() == mine,
-                  "| positions ouvertes :", len(held), "dont marchés des bots :", sorted(e for e in held if e in (watched or set())))
+                  "| positions ouvertes :", len(held), "dont marchés des bots :", sorted(e for e in held if e in watched))
         except CapitalError as exc:
             print("   bascule vers", row["empreinte"], ": refusée,", exc)
 
@@ -303,8 +303,8 @@ def main() -> int:
     parser.add_argument("--state-dir", default=str(STATE_ROOT))
     args = parser.parse_args()
     markets = load_markets(today=date.max if args.mode == "check" else None)   # la lecture montre aussi les marchés pas encore démarrés
-    client = client_from_env()
     root = Path(args.state_dir)
+    client = client_from_env(folder=root / "bougies")   # bougies gardées d'un passage à l'autre : 10 000 points d'historique par semaine
     now = datetime.now(PARIS)
     if args.mode == "check":
         show_accounts(client, {"US500", *(m["epic"] for m in markets)})
