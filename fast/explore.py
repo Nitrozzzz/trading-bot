@@ -228,6 +228,7 @@ class Tape:
     def _extreme(self, q: dict, now: datetime):
         """Record du jour franchi : (sens, âge du record en minutes, dépassement). Sinon None."""
         mid, ext, day = q["mid"], self.extremes.get(q["epic"]), now.astimezone(PARIS).toordinal()
+        now = now.astimezone(UTC)   # deux heures de Paris se soustraient sans voir le changement d'heure
         if ext is None or ext.get("day", day) != day:   # premier cours du marché, ou nouveau jour : les records repartent
             self.extremes[q["epic"]] = {"hi": max(mid, q["high"] or mid), "lo": min(mid, q["low"] or mid), "hi_at": now, "lo_at": now, "day": day}
             return None
@@ -893,7 +894,7 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
                 continue   # une fermeture coûte six lectures du compte ou plus : elle attend trois minutes au plus, le trade avec elle, sous son stop garanti
             real = settle(desk["client"], trade)
             if real is None:
-                trade["fermeture_apres"] = (now + timedelta(minutes=CLOSE_RETRY_MINUTES)).isoformat()
+                trade["fermeture_apres"] = (now.astimezone(UTC) + timedelta(minutes=CLOSE_RETRY_MINUTES)).isoformat()
                 continue
             note = real.get("note", note)
         elif not live:

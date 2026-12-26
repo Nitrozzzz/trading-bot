@@ -1555,6 +1555,10 @@ def test_explore_breakout_needs_a_record_that_held_two_hours():
     low = explore.quote(market_row("GOLD", 98.5, kind="COMMODITIES"))
     seen = tape.add(low, EXPLORE_START + timedelta(minutes=152))
     assert {s["idea"]: s["direction"] for s in explore.triggers(cfg["ideas"], low, seen, 3) if "cassure" in s["idea"]} == {"cassure": -1, "fausse-cassure": 1}
+    # nuit du passage à l'heure d'été : de 1 h 05 à 3 h 06 il ne s'écoule que 61 minutes
+    night, tape = datetime(2027, 3, 28, 1, 5, tzinfo=explore.PARIS), explore.Tape([5])
+    tape.add(explore.quote(market_row("BTCUSD", 100.0, kind="CRYPTOCURRENCIES", high=101.0, low=99.0)), night)
+    assert tape.add(explore.quote(market_row("BTCUSD", 101.2, kind="CRYPTOCURRENCIES")), night.replace(hour=3, minute=6))["broke"][1] == 61
 
 
 def test_explore_trade_pays_the_spread_and_leaves_after_its_hold(tmp_path):
@@ -2679,6 +2683,12 @@ def test_a_refused_close_keeps_the_trade_open_and_is_not_asked_again_every_minut
     client.accept = True
     explore.cycle(cfg, tape, book, [row], start + timedelta(minutes=20), tmp_path, desk=desk, say=quiet)
     assert not book and desk["tally"]["resultat_eur"] < 0           # vente à 61,39 rachetée à 62,0
+    # nuit du retour à l'heure d'hiver : refus à 2 h 56 (heure d'été), on redemande cinq minutes après, pas une heure plus tard
+    desk["client"], night = Refusing(), datetime(2027, 10, 31, 0, 50, tzinfo=explore.UTC)
+    book = {("elan-5", "ON"): {**trade, "ouverture": night.isoformat(), "sortie_prevue": (night + timedelta(minutes=5)).isoformat()}}
+    for minute in (6, 12):
+        explore.cycle(cfg, tape, book, [row], (night + timedelta(minutes=minute)).astimezone(explore.PARIS), tmp_path, desk=desk, say=quiet)
+    assert desk["client"].asked == 2
 
 
 # --- Promotion vers le compte Règles : contrôle de chaque soir ---
