@@ -1,6 +1,6 @@
 # Sorties comparées et limite par groupe, sur les trades du rejeu
 
-Rejeu du 12/12/2024 au 11/12/2026 : 289770 trades, dont 287794 comparables (il faut quatre heures de cours avant l'entrée). Chaque trade est noté au prix coté, écart payé. Ce sont des comparaisons après coup : rien n'est imposé au bot.
+Rejeu du 12/12/2024 au 11/12/2026 : 289770 trades, dont 287794 comparables (il faut au moins trente minutes de cours dans les quatre heures d'avant l'entrée). Chaque trade est noté au prix coté, écart payé. Ce sont des comparaisons après coup : rien n'est imposé au bot.
 
 ## Sorties comparées sur les mêmes entrées
 

@@ -161,7 +161,7 @@ def to_markdown(trades: pd.DataFrame, compared: pd.DataFrame, table: list[dict],
         return "\n".join(lines + ["Aucun trade à comparer.", ""])
     first, last = pd.to_datetime(trades["ouverture_utc"], utc=True).min(), pd.to_datetime(trades["ouverture_utc"], utc=True).max()
     lines += [f"Rejeu du {first.tz_convert(PARIS):%d/%m/%Y} au {last.tz_convert(PARIS):%d/%m/%Y} : {len(trades)} trades, dont {len(compared)} "
-              f"comparables (il faut quatre heures de cours avant l'entrée). Chaque trade est noté au prix coté, écart payé. "
+              f"comparables (il faut au moins trente minutes de cours dans les quatre heures d'avant l'entrée). Chaque trade est noté au prix coté, écart payé. "
               f"Ce sont des comparaisons après coup : rien n'est imposé au bot.", "",
               "## Sorties comparées sur les mêmes entrées", "",
               "Le « mouvement habituel » est celui du marché sur la durée de l'idée, mesuré sur les quatre heures d'avant l'entrée. "

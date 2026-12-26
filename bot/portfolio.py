@@ -51,7 +51,7 @@ def plan_orders(
 
 
 def cap_buys(orders: list[Order], max_buys_eur: float) -> list[Order]:
-    """Limite le total des achats d'un passage. Les ventes ne sont jamais limitées."""
+    """Limite le total des achats d'une poche dans un passage. Les ventes ne sont jamais limitées."""
     kept: list[Order] = []
     spent = 0.0
     for o in orders:

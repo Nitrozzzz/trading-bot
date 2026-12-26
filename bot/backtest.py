@@ -28,6 +28,7 @@ from .brokers import PaperBroker
 from .config import ROOT, load_config
 from .models import Account, Position
 from .portfolio import plan_orders
+from .report import _pct
 from .run import bot_capital
 from .strategy import target_weights
 
@@ -156,10 +157,6 @@ def rolling_windows(cfg: dict, prices: dict, capital: dict, start: pd.Timestamp,
             finals[label].append(float(total.iloc[-1]) / stake - 1.0)
             lows[label].append(float(total.min()) / stake - 1.0)
     return {"starts": starts, "finals": finals, "lows": lows}
-
-
-def _pct(x: float, decimals: int = 1) -> str:
-    return f"{x * 100:+.{decimals}f} %".replace(".", ",")
 
 
 def _num(x: float, decimals: int = 2) -> str:

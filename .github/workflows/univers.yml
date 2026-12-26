@@ -81,4 +81,4 @@ jobs:
         if: always()
         run: >-
           bash .github/enregistrer.sh "Univers : marchés et backtest"
-          fast/data/univers fast/RESULTATS-univers.md fast/RESULTATS-tri.md fast/data/labo/tri.csv fast/data/traders/jour
+          fast/data/univers fast/RESULTATS-univers.md fast/RESULTATS-tri.md fast/data/traders/jour

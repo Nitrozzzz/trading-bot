@@ -5,6 +5,9 @@
 #
 # Une « case » est une idée de l'explorateur sur une classe d'actifs et une tranche de coût (marchés
 # courants ou marchés chers), mesurée sur son journal en direct : prix coté, écart achat-vente payé.
+#
+# Seule la section « promotion » est lue par un programme (la revue de fast/explore.py). « size » et « demotion »
+# sont des engagements écrits : aucun programme ne les lit, ils s'appliquent à la main le jour d'une promotion.
 
 promotion:                          # de l'Explorateur vers le compte Règles : toutes les conditions à la fois
   min_trades: 300                   # trades notés en direct
