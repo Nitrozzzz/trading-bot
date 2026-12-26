@@ -105,6 +105,11 @@ def test_of_two_waiting_orders_the_first_filled_opens_the_position():
     trades = fvg.trades_of(frame(bars, start="2026-03-02 08:00"), 1)
     buys = trades[(trades["idee"] == fvg.VARIANTS[2][0]) & (trades["sens"] == "achat")]
     assert list(buys["ouverture_utc"]) == [pd.Timestamp("2026-03-02 08:25", tz="UTC")] and buys.iloc[0]["entree"] == pytest.approx(101.2)
+    # Les deux servis dans la même bougie (la 25 descend d'un trait à 100,5) : le plus haut est touché le premier.
+    bars[25:28] = [(101.6, 101.7, 100.5, 100.7)] + [(100.7, 100.8, 100.6, 100.7)] * 2
+    trades = fvg.trades_of(frame(bars, start="2026-03-02 08:00"), 1)
+    buys = trades[(trades["idee"] == fvg.VARIANTS[2][0]) & (trades["sens"] == "achat")]
+    assert list(buys["ouverture_utc"]) == [pd.Timestamp("2026-03-02 08:25", tz="UTC")] and buys.iloc[0]["entree"] == pytest.approx(101.2)
 
 
 def test_a_gap_across_missing_minutes_is_not_a_setup_and_the_sweep_is_required_by_the_video_variants():

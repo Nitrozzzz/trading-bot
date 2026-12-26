@@ -20,6 +20,9 @@ def test_small_gaps_are_left_alone():
     # La bande est une part du capital : 20 € d'écart sur 1000 € restent en place, 40 € non.
     assert plan_orders("etf", {"A": 0.30}, 1000.0, {"A": 280.0}, 720.0, RISK) == []
     assert [o.value_eur for o in plan_orders("etf", {"A": 0.30}, 1000.0, {"A": 260.0}, 740.0, RISK)] == [pytest.approx(40.0)]
+    # au-dessus du minimum par ordre, c'est la bande de 3 % du capital qui décide, dans les deux sens
+    assert plan_orders("etf", {"A": 0.30, "B": 0.30}, 1000.0, {"A": 280.0, "B": 320.0}, 400.0, RISK) == []
+    assert plan_orders("etf", {"A": 0.30}, 1000.0, {"A": 340.0}, 660.0, RISK) == [Order("etf", "A", "sell", 40.0, reason="allègement")]
 
 
 def test_exit_sells_the_whole_line_before_any_buy():

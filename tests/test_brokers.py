@@ -273,6 +273,16 @@ def test_t212_never_sends_an_order_twice_and_never_sells_more_than_the_line():
     assert [c["json"]["quantity"] for c in session.calls if c["method"] == "POST"] == [0.3125, -0.5]
 
 
+def test_t212_reads_again_when_told_to_slow_down_but_never_resends_an_order():
+    broker, session = t212({
+        ("GET", "/equity/account/summary"): [Reply(status=429), Reply(payload=SUMMARY)],
+        ("POST", "/equity/orders/market"): [Reply(status=429, text="TooManyRequests"), Reply(payload={"id": 1, "status": "FILLED"})],
+    })
+    assert broker.account().cash == 50.0
+    fill = broker.execute(Order("etf", "GOLD", "buy", 25.0), 80.0)
+    assert fill.status != "filled" and len([c for c in session.calls if c["method"] == "POST"]) == 1
+
+
 def test_t212_sends_nothing_on_a_ticker_that_already_has_a_pending_order():
     broker, session = t212({("GET", "/equity/orders"): [Reply(payload=[{"ticker": "4GLDd_EQ"}])]})
     fill = broker.execute(Order("etf", "GOLD", "buy", 25.0), 77.0)

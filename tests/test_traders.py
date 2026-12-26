@@ -488,6 +488,21 @@ def test_a_market_the_broker_does_not_return_keeps_its_class(tmp_path, monkeypat
     assert traders.read_json(tmp_path / "classes.json") == {"AAPL": "SHARES", "SOLUSD": "CRYPTOCURRENCIES"}
 
 
+def test_a_reference_series_that_fails_to_download_fails_the_run(tmp_path, monkeypatch):
+    import bot.data
+
+    def down(symbols, start=None):
+        raise bot.data.DataError("Yahoo ne renvoie rien")
+
+    monkeypatch.setattr(bot.data, "yahoo_closes", down)
+    monkeypatch.setattr(traders, "fetch_extra", lambda: 0)
+    monkeypatch.setattr(traders.fetch_reference, "__defaults__", (tmp_path,))
+    monkeypatch.setattr("sys.argv", ["fast.traders", "--extra"])
+    assert traders.main() == 1 and not (tmp_path / "VIX.csv").exists()
+    monkeypatch.setattr(bot.data, "yahoo_closes", lambda symbols, start=None: pd.DataFrame({"^VIX": [20.0]}, index=pd.to_datetime(["2026-12-15"])))
+    assert traders.main() == 0 and traders.reference("VIX", bars([(1, 1, 1, 1)], start="2026-12-16"), tmp_path)[0] == 20.0
+
+
 def test_the_ruleless_buyer_compounds_what_he_holds():
     close = 100 * 1.003 ** np.arange(1, 401)
     b = bars([(x / 1.003, x, x / 1.003, x) for x in close])
