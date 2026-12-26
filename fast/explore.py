@@ -729,8 +729,9 @@ def place(client, cfg: dict, trade: dict, q: dict, now: datetime, known: dict) -
     return ""
 
 
-def settle(client, trade: dict) -> dict | None:
+def settle(client, trade: dict, mark=None) -> dict | None:
     """Ferme la position réelle d'un trade. None : fermeture refusée, à retenter à la lecture suivante.
+    mark : enregistre le carnet, juste avant la demande de fermeture.
     Position disparue : un stop garanti est servi à son niveau exact, le trade est donc compté à ce niveau,
     pour que la perte entre dans le total du jour. Si elle a été fermée à la main, ce chiffre est faux."""
     try:
@@ -738,7 +739,9 @@ def settle(client, trade: dict) -> dict | None:
             if trade.get("stop_reel") is None or trade.get("fermeture_demandee"):   # fermeture déjà demandée : c'est elle qui est passée, pas le stop
                 return {"note": "position disparue : stop touché ou fermée à la main"}
             return {"note": "position disparue : comptée au niveau du stop garanti", "level": float(trade["stop_reel"])}
-        trade["fermeture_demandee"] = True   # noté avant la demande : un passage annulé pendant elle laisse la marque dans le carnet
+        trade["fermeture_demandee"] = True
+        if mark is not None:   # sur le disque avant la demande : un passage tué pendant elle (annulation, panne) laisse la marque dans le carnet
+            mark()
         confirm = client.close_position(trade["deal"])
     except Exception as exc:
         print(f"fermeture ratée {trade['marche']} : {type(exc).__name__} {exc}")
@@ -892,7 +895,7 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
                 continue   # fermeture refusée il y a peu : la redemander chaque minute userait le quota d'ordres
             if desk.get("skip") and rule_minute(now) and not final:
                 continue   # une fermeture coûte six lectures du compte ou plus : elle attend trois minutes au plus, le trade avec elle, sous son stop garanti
-            real = settle(desk["client"], trade)
+            real = settle(desk["client"], trade, lambda: save_book(state_dir, book))
             if real is None:
                 trade["fermeture_apres"] = (now.astimezone(UTC) + timedelta(minutes=CLOSE_RETRY_MINUTES)).isoformat()
                 continue
