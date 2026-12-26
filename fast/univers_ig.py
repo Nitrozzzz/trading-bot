@@ -2,7 +2,8 @@
 
 Usage : python -m fast.univers_ig --mode sonde|releve
 
-  sonde   lecture seule, une dizaine de requêtes : cours d'un marché seul puis de plusieurs, recherche
+  sonde   lit la liste de fast/ig_marches.yaml comme l'explorateur (trois lectures) et dit les marchés qui ne répondent pas ou
+          ne cotent pas ; --essais ajoute des codes candidats à essayer et des termes de recherche à montrer en entier
   releve  cherche chaque terme de TERMS et écrit dans fast/data/ig/marches.csv les contrats sans échéance trouvés
           (ni actions, ni options, ni barrières), avec leur cotation du moment
 
@@ -17,7 +18,7 @@ import argparse
 import csv
 from pathlib import Path
 
-from .ig import client_from_env
+from .ig import BATCH, MARKETS, client_from_env
 
 OUT = Path(__file__).resolve().parent / "data" / "ig" / "marches.csv"
 FIELDS = ["terme", "epic", "instrumentName", "instrumentType", "expiry", "marketStatus", "bid", "offer", "high", "low", "percentageChange",
@@ -64,28 +65,46 @@ def survey(client, terms: list[str] = TERMS, say=print) -> list[dict]:
     return sorted(seen.values(), key=lambda r: (str(r["instrumentType"]), str(r["instrumentName"]), r["epic"]))
 
 
-def probe(client) -> None:
-    """Ce que le compte voit : cours d'un marché seul puis de plusieurs, recherche."""
-    print("\nCompte de la session :", client.active_account())
-    fields = ("marketStatus", "bid", "offer", "high", "low", "percentageChange", "updateTime", "scalingFactor")
-    for epic in ("IX.D.DAX.IFMM.IP", "CS.D.BITCOIN.CEF.IP"):
-        one = raw(client, f"/markets/{epic}", version="3") or {}
-        print(f"Un seul marché {epic} :", {k: (one.get("snapshot") or {}).get(k) for k in fields}, "| flux :", (one.get("instrument") or {}).get("streamingPricesAvailable"))
-    rows = (raw(client, "/markets", {"epics": "IX.D.DAX.IFMM.IP,CS.D.EURUSD.CEFM.IP,CS.D.BITCOIN.CEF.IP", "filter": "SNAPSHOT_ONLY"}, "2") or {}).get("marketDetails") or []
-    for row in rows:
-        print("   par lot :", (row.get("instrument") or {}).get("epic"), {k: (row.get("snapshot") or {}).get(k) for k in fields})
-    for row in survey(client, ["EUR/USD", "Bitcoin"]):
-        print("   ", row)
+def probe(client, extra: list[str], say=print) -> list[str]:
+    """Vérifie la liste de fast/ig_marches.yaml en une lecture par lot et rend les noms à revoir : ceux qu'IG ne rend pas ou
+    ne cote pas. extra : codes candidats (ils finissent par .IP) à essayer, et termes de recherche dont on veut voir toutes les lignes."""
+    rows = {row["epic"]: row for row in client.all_markets()}
+    silent = [name for name in MARKETS if name not in rows]
+    unpriced = [name for name, row in rows.items() if row.get("bid") is None or row.get("offer") is None]
+    states: dict[str, int] = {}
+    for row in rows.values():
+        states[str(row.get("marketStatus"))] = states.get(str(row.get("marketStatus")), 0) + 1
+    say(f"{len(MARKETS)} marchés dans la liste, {len(rows)} rendus par IG, états : {states}")
+    say(f"   sans réponse : {silent or 'aucun'}")
+    say(f"   sans cours : {unpriced or 'aucun'}")
+    for name, row in rows.items():
+        say("   " + " | ".join(str(x) for x in (row["instrumentType"], name, MARKETS[name][0], row.get("marketStatus"), row.get("bid"), row.get("offer"),
+                                               row.get("percentageChange"), row.get("updateTime"), row.get("delayTime"))))
+    codes = [x for x in extra if x.endswith(".IP")]
+    for start in range(0, len(codes), BATCH):
+        found = (raw(client, "/markets", {"epics": ",".join(codes[start:start + BATCH])}, "2") or {}).get("marketDetails") or []
+        say(f"Codes candidats : {len(found)} connus d'IG sur {len(codes[start:start + BATCH])}")
+        for item in found:
+            inst, snap = item.get("instrument") or {}, item.get("snapshot") or {}
+            say("   " + " | ".join(str(x) for x in (inst.get("epic"), inst.get("name"), inst.get("type"), inst.get("expiry"), snap.get("marketStatus"),
+                                                   snap.get("bid"), snap.get("offer"), (item.get("dealingRules") or {}).get("minDealSize"))))
+    for term in (x for x in extra if not x.endswith(".IP")):
+        found = (raw(client, "/markets", {"searchTerm": term}) or {}).get("markets") or []
+        say(f"« {term} » : {len(found)} lignes")
+        for row in found:
+            say("   " + " | ".join(str(row.get(k)) for k in ("epic", "instrumentName", "instrumentType", "expiry", "marketStatus", "bid", "offer")))
+    return silent + unpriced
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--mode", choices=["sonde", "releve"], default="sonde")
+    parser.add_argument("--essais", default="", help="sonde : codes IG candidats et termes de recherche à montrer, séparés par des virgules")
     args = parser.parse_args()
     client = client_from_env()   # le compte de fast/compte.yaml, celui que la connexion ouvre : pas de bascule
     client.login()
     if args.mode == "sonde":
-        probe(client)
+        probe(client, [x.strip() for x in args.essais.split(",") if x.strip()])
         return 0
     rows = survey(client)
     OUT.parent.mkdir(parents=True, exist_ok=True)

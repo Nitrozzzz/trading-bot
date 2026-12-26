@@ -19,3 +19,15 @@ def test_survey_keeps_undated_contracts_once_and_survives_a_refusal():
     assert set(rows[0]) == set(univers_ig.FIELDS)
     assert [call["params"] for call in c.http.calls if call["path"] == "/markets"] == [{"searchTerm": t} for t in ("Allemagne 40", "Panne", "Or")]
     assert "0 lignes" in said[1]   # la recherche refusée ne coupe pas le relevé
+
+
+def test_probe_names_the_markets_to_review_and_tries_candidates():
+    c = client({("GET", "/markets"): [Reply(200, {"marketDetails": [{"instrument": {"epic": "CS.D.ETHUSD.CFD.IP", "name": "Ether"}, "snapshot": {"bid": 1, "offer": 2}}]}),
+                                      Reply(200, {"markets": [row("CS.D.ETHUSD.CFD.IP", "CURRENCIES")]})]})
+    c.all_markets = lambda: [{"epic": "DE40", "instrumentType": "INDICES", "bid": 1.0, "offer": 2.0, "marketStatus": "TRADEABLE"},
+                             {"epic": "CN50", "instrumentType": "INDICES", "bid": None, "offer": None, "marketStatus": "EDITS_ONLY"}]
+    said = []
+    review = univers_ig.probe(c, ["CS.D.ETHUSD.CFD.IP", "Ether"], say=said.append)
+    assert "CN50" in review and "DE40" not in review and "FR40" in review   # sans cours, coté, sans réponse
+    assert [call["params"] for call in c.http.calls if call["path"] == "/markets"] == [{"epics": "CS.D.ETHUSD.CFD.IP"}, {"searchTerm": "Ether"}]
+    assert any("1 connus d'IG sur 1" in line for line in said) and any("« Ether » : 1 lignes" in line for line in said)

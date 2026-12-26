@@ -19,7 +19,7 @@ on:
         options: [check, session, review, selftest, sonde, releve]
         default: check
       epics:
-        description: "Marchés de l'essai d'ordres, séparés par des virgules"
+        description: "Marchés de l'essai d'ordres, séparés par des virgules (sonde : codes IG et termes de recherche à essayer)"
         default: "EURUSD,GOLD,US100,BTCUSD"
 
 permissions:
@@ -60,7 +60,7 @@ jobs:
           EPICS: ${{ inputs.epics }}
         run: |
           case "$MODE" in
-            sonde | releve) python -u -m fast.univers_ig --mode "$MODE" ;;
+            sonde | releve) python -u -m fast.univers_ig --mode "$MODE" --essais "$EPICS" ;;
             *) python -u -m fast.explore --mode "$MODE" --epics "$EPICS" ;;
           esac
       - name: Garder les cours récents

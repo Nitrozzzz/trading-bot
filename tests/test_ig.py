@@ -170,3 +170,27 @@ def test_login_again_when_the_account_token_is_refused(monkeypatch):
     c.login_pause = 0
     c.login()
     assert c.tokens and len([x for x in session.calls if x["path"] == "/session" and x["method"] == "POST"]) == 2
+
+
+def test_all_markets_reads_the_fixed_list_in_batches_under_our_names():
+    from fast import ig
+
+    assert all(ig.MARKETS[name][0] == ig.CODES[name] for name in ig.RULES)   # la liste de l'explorateur ne déplace pas un marché du bot à règles
+    assert len(set(ig.CODES.values())) == len(ig.CODES)                      # un code IG, un seul nom
+    asked = []
+
+    class Server(Session):
+        def request(self, method, url, headers=None, params=None, json=None, timeout=None):
+            if (params or {}).get("epics"):
+                codes = params["epics"].split(",")
+                asked.append((len(codes), headers["Version"], params["filter"]))
+                known = [c for c in codes if c != "IX.D.CAC.IMF.IP"]   # un code qu'IG ne connaît plus : omis sans erreur
+                return Reply(200, {"marketDetails": [{"instrument": {"epic": c}, "snapshot": {"bid": 1.0, "offer": 1.1, "marketStatus": "TRADEABLE"}} for c in known]})
+            return super().request(method, url, headers=headers, params=params, json=json)
+
+    c = IGClient("k", "id", "pw", session=Server({("POST", "/session"): LOGIN}), gap=0, pause=0, account=None)
+    rows = {row["epic"]: row for row in c.all_markets()}
+    assert sum(n for n, _, _ in asked) == len(ig.MARKETS) and all(n <= 50 and version == "2" and kind == "SNAPSHOT_ONLY" for n, version, kind in asked)
+    assert set(rows) == set(ig.MARKETS) - {"FR40"}
+    assert rows["GOLD"] == {"bid": 1.0, "offer": 1.1, "marketStatus": "TRADEABLE", "epic": "GOLD", "instrumentType": "COMMODITIES"}   # l'or : une devise pour IG
+    assert rows["BTCUSD"]["instrumentType"] == "CRYPTOCURRENCIES" and rows["WE_DE40"]["instrumentType"] == "WEEKEND"

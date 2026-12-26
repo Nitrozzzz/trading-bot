@@ -21,6 +21,7 @@ import time
 from pathlib import Path
 
 import pandas as pd
+import yaml
 
 from fast.capital import CapitalClient, CapitalError, _reason
 from fast.files import read_bars
@@ -34,7 +35,13 @@ ZONE = "Europe/Paris"
 # Indices : contrat à 1 € le point, le plus petit (0,5 contrat au moins). Devises : contrat mini.
 CODES = {"DE40": "IX.D.DAX.IFMM.IP", "US100": "IX.D.NASDAQ.IFE.IP", "US500": "IX.D.SPTRD.IFE.IP", "GOLD": "CS.D.CFEGOLD.CEF.IP",
          "USDJPY": "CS.D.USDJPY.MINI.IP", "EURUSD": "CS.D.EURUSD.CEFM.IP", "EURJPY": "CS.D.EURJPY.MINI.IP"}
+RULES = tuple(CODES)
+# Marchés de l'explorateur : nom -> (code IG, classe d'actifs). all_markets() les lit par lots ; leurs noms se traduisent comme ceux du dessus.
+MARKETS = {name: (code, kind) for kind, group in yaml.safe_load((Path(__file__).parent / "ig_marches.yaml").read_text(encoding="utf-8")).items()
+           for name, code in group.items()}
+CODES = {name: code for name, (code, _) in MARKETS.items()} | CODES
 NAMES = {code: name for name, code in CODES.items()}
+BATCH = 50   # codes par lecture de GET /markets?epics= (net-labs.ig.com/rest-trading-api-reference.html)
 
 # Version de chaque point d'entrée (net-labs.ig.com/rest-trading-api-reference.html).
 VERSIONS = {"/session": "1", "/positions": "2", "/positions/otc": "2", "/prices": "3", "/history/activity": "3",
@@ -102,7 +109,7 @@ class IGClient(CapitalClient):
             body = {**body, "epic": CODES[body["epic"]]}
         if params and "from" in params:
             params = params | {k: f"{pd.Timestamp(params[k], tz='UTC').tz_convert(ZONE):%Y-%m-%dT%H:%M:%S}" for k in ("from", "to")}
-        headers = self._headers(_version(method, path))
+        headers = self._headers("2" if params and "epics" in params else _version(method, path))   # lecture par lots : version 2
         if method == "DELETE" and body is not None:   # IG ferme une position par un POST marqué DELETE, avec un corps
             method, headers["_method"] = "POST", "DELETE"
         if path.startswith("/prices/"):
@@ -202,7 +209,16 @@ class IGClient(CapitalClient):
         return rows
 
     def all_markets(self) -> list[dict]:
-        raise CapitalError("IG ne donne pas tous les marchés en une lecture : passer par markets()")
+        """Cours du moment des marchés de fast/ig_marches.yaml, une lecture par lot de 50 codes : IG n'a pas de lecture
+        « tous les marchés ». Lignes de la forme de Capital.com, sous nos noms, avec la classe d'actifs de notre liste."""
+        rows, names = [], list(MARKETS)
+        for start in range(0, len(names), BATCH):
+            data = self._get("/markets", {"epics": ",".join(MARKETS[name][0] for name in names[start:start + BATCH]), "filter": "SNAPSHOT_ONLY"}) or {}
+            for item in data.get("marketDetails") or []:   # un code qu'IG ne connaît plus est omis sans erreur
+                name = NAMES.get((item.get("instrument") or {}).get("epic"))
+                if name in MARKETS:
+                    rows.append({**(item.get("snapshot") or {}), "epic": name, "instrumentType": MARKETS[name][1]})
+        return rows
 
     def candles(self, epic: str, resolution: str, start: pd.Timestamp, end: pd.Timestamp, old=False) -> pd.DataFrame:
         """Comme CapitalClient.candles, mais les bougies déjà lues ne sont pas redemandées (10 000 points par semaine).
@@ -273,7 +289,7 @@ if __name__ == "__main__":   # lecture seule : connexion, comptes, règles de ch
     if sys.argv[1:2] == ["essai"]:   # python -m fast.ig essai CODE : un ordre de démo, sur un marché ouvert
         trial(client, sys.argv[2])
         raise SystemExit(0)
-    for ours in CODES:
+    for ours in RULES:
         detail = client.market(ours)
         snap = detail.get("snapshot") or {}
         print(f"{ours} : {(detail.get('instrument') or {}).get('name')} | {snap.get('marketStatus')} | {snap.get('bid')} / {snap.get('offer')}"
