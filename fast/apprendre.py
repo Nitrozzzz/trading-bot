@@ -1,9 +1,6 @@
 """Le retour sur les trades de l'explorateur : pourquoi ils gagnent ou perdent, et ce que ça change pour les suivants.
 
-Usage : python -m fast.apprendre [--trades FICHIER] [--amorce] [--garder FICHIER]    (sans --trades : les trades notés en direct)
-
-  --amorce   mesure ce que vaut un journal neuf qui part des leçons de l'historique au lieu de zéro (cold_starts)
-  --garder   écrit les leçons de tous ces trades dans un fichier, pour amorcer un journal neuf
+Usage : python -m fast.apprendre [--trades FICHIER]    (sans fichier : les trades notés en direct)
 
 Deux choses, à partir du journal des trades (en direct ou du rejeu, mêmes colonnes) :
 
@@ -33,7 +30,6 @@ RIDGE = 400        # essais qu'il faut à une case pour qu'on croie à moitié c
 SCALE_PRIOR = 20   # trades avant que l'ampleur habituelle d'un marché l'emporte sur celle de tous les marchés
 CLIP = 5.0         # un trade extrême compte au plus pour cinq fois l'ampleur habituelle du marché
 BATCH = 5000       # trades appris à la fois : la matrice de tout le journal (9 ko par trade) finirait par ne plus tenir en mémoire
-HISTORY = explore.ROOT / "data" / "lecons-historique.json"   # leçons des 24 mois de rejeu : l'amorce d'un journal neuf
 POLICIES = {"tout": "Tout prendre", "couper": "Sauter les cases « à couper »", "garder": "Seulement les cases « à confirmer »",
             "lecons": "Leçons : gain prévu au-dessus de l'écart"}
 
@@ -68,20 +64,12 @@ def features(trades: pd.DataFrame, cfg: dict) -> list[list[str]]:
 
 
 class Lessons:
-    """Régression régularisée du gain brut, en nombre d'ampleurs habituelles du marché. Sans preuve, elle prévoit zéro,
-    ou ce que prévoyait l'amorce (prior) : des leçons déjà apprises ailleurs, qui pèsent comme RIDGE essais par case."""
+    """Régression régularisée du gain brut, en nombre d'ampleurs habituelles du marché. Sans preuve, elle prévoit zéro."""
 
-    def __init__(self, names: list[str], prior: "Lessons | None" = None):
+    def __init__(self, names: list[str]):
         self.index = {name: i for i, name in enumerate(names)}
         self.xx, self.xy = np.eye(len(names)) * RIDGE, np.zeros(len(names))
         self.squares, self.weights = {}, None      # squares : par marché, somme des carrés des gains et nombre de trades
-        if prior is not None and prior.weights is not None:
-            for name, i in self.index.items():
-                if name in prior.index:
-                    self.xy[i] = RIDGE * prior.weights[prior.index[name]]
-            # L'ampleur de chaque marché part de celle de l'amorce, comptée pour RIDGE trades au plus : le journal l'emporte ensuite.
-            self.squares = {name: (total / count * min(count, RIDGE), min(count, RIDGE)) for name, (total, count) in prior.squares.items() if count}
-            self.weights = np.linalg.solve(self.xx, self.xy)
 
     def matrix(self, cells: list[list[str]]) -> np.ndarray:
         x = np.zeros((len(cells), len(self.index)))
@@ -135,13 +123,12 @@ def usable(trades: pd.DataFrame) -> pd.DataFrame:
     return trades.assign(fermeture_utc=pd.to_datetime(trades["fermeture_utc"], utc=True))
 
 
-def fit(trades: pd.DataFrame, cfg: dict, prior: Lessons | None = None) -> Lessons | None:
-    """Les leçons d'un journal. Avec une amorce (prior), un journal vide ou mince prévoit déjà ce qu'elle prévoyait."""
+def fit(trades: pd.DataFrame, cfg: dict) -> Lessons | None:
     trades = usable(trades)
     if trades.empty:
-        return prior
+        return None
     cells = features(trades, cfg)
-    model = Lessons(sorted({name for row in cells for name in row} | set(prior.index if prior else ())), prior)
+    model = Lessons(sorted({name for row in cells for name in row}))
     model.learn(cells, trades)
     return model
 
@@ -179,63 +166,6 @@ def walk(trades: pd.DataFrame, cfg: dict) -> pd.DataFrame:
                 tally[name] = (n + 1, s + value, s2 + value * value)
     out = trades.assign(jour=opened, prevu_pct=expected, t_case=t)
     return out[out["prevu_pct"].notna()]
-
-
-def cold_starts(trades: pd.DataFrame, cfg: dict, every: int = 40, span: int = 20, warm: int = 120) -> pd.DataFrame:
-    """Ce que vaut l'amorce : à plusieurs dates de l'historique, un journal neuf démarre, une fois de zéro, une fois amorcé par
-    les leçons des seuls trades clos avant cette date. Pendant `span` jours chaque trade reçoit la prévision du matin, puis le
-    journal apprend ses propres trades clos. Une ligne par départ, par bras et par règle de choix : « lecons » (gain prévu
-    au-dessus de l'écart) et « tete » (le dixième des trades du jour au meilleur gain net prévu, ceux qui partiraient en ordres)."""
-    trades = usable(trades).reset_index(drop=True)
-    opened, closed = (trades[name].dt.tz_convert(explore.PARIS).dt.normalize() for name in ("ouverture_utc", "fermeture_utc"))
-    cells = features(trades, cfg)
-    names = sorted({name for row in cells for name in row})
-    by_open, by_close = opened.groupby(opened).groups, closed.groupby(closed).groups
-    days = sorted({*by_open, *by_close})
-    history, rows = Lessons(names), []
-    for k, day in enumerate(days):
-        if k >= warm and (k - warm) % every == 0 and history.weights is not None:
-            prior = Lessons(names)
-            prior.weights, prior.squares = history.weights.copy(), dict(history.squares)   # ce qu'un fichier de leçons garde : poids et ampleurs
-            for arm, model in (("zéro", Lessons(names)), ("amorce", Lessons(names, prior))):
-                expected = pd.Series(np.nan, index=trades.index)
-                for later in days[k:k + span]:
-                    mine = by_open.get(later, [])
-                    if len(mine) and model.weights is not None:
-                        expected[mine] = model.expect([cells[i] for i in mine], trades.loc[mine, "marche"])
-                    done = [i for i in by_close.get(later, []) if opened[i] >= day]      # le journal neuf ne connaît que ses propres trades
-                    if done:
-                        model.learn([cells[i] for i in done], trades.loc[done])
-                part = trades[(opened >= day) & (opened <= days[min(k + span, len(days)) - 1])]
-                net = (expected - trades["ecart_pct"])[part.index]
-                head = net.groupby(opened[part.index]).transform(lambda day_net: day_net >= day_net.quantile(0.9)) & net.notna()
-                for rule, taken in (("lecons", net > 0), ("tete", head)):
-                    took = part[taken]
-                    rows.append({"depart": f"{day:%Y-%m-%d}", "bras": arm, "regle": rule, "trades": len(took), "offerts": len(part),
-                                 "net_pct": float(took["resultat_pct"].mean()) if len(took) else float("nan"), "somme_pct": float(took["resultat_pct"].sum()),
-                                 "brut_pct": float(took["brut_pct"].mean()) if len(took) else float("nan")})
-        mine = by_close.get(day, [])
-        if len(mine):
-            history.learn([cells[i] for i in mine], trades.loc[mine])
-    return pd.DataFrame(rows)
-
-
-def cold_lines(table: pd.DataFrame) -> list[str]:
-    """Le tableau de cold_starts en clair : par règle et par bras, le total sur tous les départs, puis le détail."""
-    if table.empty:
-        return ["Amorce : pas assez de jours pour un seul départ."]
-    lines = ["Amorce : un journal neuf qui part de zéro ou des leçons de l'historique d'avant, sur les jours qui suivent chaque départ.", "",
-             "| Règle | Bras | Départs | Trades pris | sur | Net moyen | t (un essai par départ) | Brut moyen | Somme des nets |", "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
-    for (rule, arm), part in table.groupby(["regle", "bras"], sort=False):
-        trades = part["trades"].sum()
-        mean = lambda name: (part[name] * part["trades"]).sum() / trades if trades else float("nan")
-        lines.append(f"| {rule} | {arm} | {len(part)} | {trades} | {part['offerts'].sum()} | {mean('net_pct'):+.4f} % | {explore.t_stat(part['net_pct'].dropna()):+.1f} | "
-                     f"{mean('brut_pct'):+.4f} % | {part['somme_pct'].sum():+.1f} % |")
-    wide = table.pivot_table(index=["regle", "depart"], columns="bras", values=["trades", "net_pct"], sort=False)
-    lines += ["", "| Règle | Départ | Trades zéro | Net zéro | Trades amorce | Net amorce |", "|---|---|---:|---:|---:|---:|"]
-    lines += [f"| {rule} | {day} | {row[('trades', 'zéro')]:.0f} | {row[('net_pct', 'zéro')]:+.4f} % | {row[('trades', 'amorce')]:.0f} | {row[('net_pct', 'amorce')]:+.4f} % |"
-              for (rule, day), row in wide.iterrows()]
-    return lines
 
 
 def _t(cell: tuple | None, needed: int) -> float:
@@ -304,15 +234,10 @@ def report_lines(trades: pd.DataFrame, cfg: dict) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--trades", help="journal de trades (csv, comme trades.csv.gz du rejeu)")
-    parser.add_argument("--amorce", action="store_true", help="mesure l'amorce d'un journal neuf par les leçons de l'historique, à la place du rapport")
-    parser.add_argument("--garder", help="fichier où écrire les leçons de tous ces trades")
     args = parser.parse_args()
     trades = pd.read_csv(args.trades) if args.trades else explore.load_trades()
     trades["ouverture_utc"] = pd.to_datetime(trades["ouverture_utc"], utc=True)
-    cfg = explore.load_config()
-    if args.garder:
-        fit(trades, cfg).save(Path(args.garder))
-    print("\n".join(cold_lines(cold_starts(trades, cfg)) if args.amorce else report_lines(trades, cfg)))
+    print("\n".join(report_lines(trades, explore.load_config())))
     return 0
 
 
