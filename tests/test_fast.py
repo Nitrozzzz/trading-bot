@@ -1491,7 +1491,8 @@ def test_explore_config_describes_each_idea_in_both_directions():
     # Un compte propre à l'explorateur, le partage déclaré de celui des bots à règles (IG, un seul compte démo CFD), ou pas d'ordre du tout.
     assert rule_bots and cfg["account"] != rule_bots and (cfg["account"] or cfg["shared_account"] or not cfg["orders"])
     assert cfg["position_eur"] <= 500 and cfg["max_positions"] * cfg["position_eur"] <= 10000 and cfg["max_stop_pct"] <= 90
-    assert cfg["max_per_class"] * 5 >= cfg["max_positions"] and cfg["max_daily_loss_eur"] * 30 <= 11000   # le compte tient plus de 30 séances
+    assert cfg["max_per_class"] * 5 >= cfg["max_positions"]
+    assert cfg["max_daily_loss_eur"] == float("inf")   # 26 décembre 2026, Ben : plus de perte maximale en démo, il remettra des fonds
     # Depuis le 10 décembre 2026 (demande de Ben) : plus de plafond d'écart, les marchés chers sont tradés et jugés à part.
     assert cfg["max_spread_pct"] == float("inf") and cfg["review"]["cost_split_pct"] == 0.5
     # Depuis le 12 décembre 2026 (choix de Ben) : les marchés chers restent notés, les ordres réels s'arrêtent à 0,5 % d'écart.
@@ -1981,7 +1982,8 @@ def test_explore_orders_take_one_position_per_market_and_skip_what_the_review_cu
     assert real == {("retour-5", "US100"), ("retour-5", "AAPL")}
     assert [o["direction"] for o in broker.orders] == ["SELL", "SELL"] and all(t["stop_reel"] > 100.5 for t in book.values() if t.get("reel"))
 
-    # Garde-fou du jour : après la perte maximale, plus d'ordre.
+    # Garde-fou du jour, quand il est réglé : après la perte maximale, plus d'ordre.
+    cfg["max_daily_loss_eur"] = 300.0
     desk["tally"]["resultat_eur"] = -cfg["max_daily_loss_eur"]
     fresh = [explore.open_trade({"idea": "retour-5", "direction": 1, "strength": 5, "move": 0.004, "hold": 30}, explore.quote(market_row("GOLD", 100.0, kind="COMMODITIES")), now)]
     assert explore.send_orders(cfg, desk, {}, fresh, {"GOLD": explore.quote(market_row("GOLD", 100.0, kind="COMMODITIES"))}, now) == 0

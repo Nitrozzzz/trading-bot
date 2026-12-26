@@ -142,7 +142,7 @@ def load_config(path: Path = CONFIG) -> dict:
             raise ValueError(f"Idée à niveaux sans entrée (reprise ou sous) ou sans liste de marchés : {idea['name']}")
         if idea.get("when") is not None and not (len(idea["when"]) == 2 and all(0 <= hour <= 24 for hour in idea["when"])):
             raise ValueError(f"Heures mal décrites : {idea['name']}")
-    for key in ("max_spread_pct", "orders_max_spread_pct"):   # vide : pas de plafond, quel que soit l'écart du marché
+    for key in ("max_spread_pct", "orders_max_spread_pct", "max_daily_loss_eur"):   # vide : pas de plafond
         if cfg.get(key) is None:
             cfg[key] = float("inf")
     relays = sorted(clock_time.fromisoformat(text) for text in cfg.get("relays") or [])

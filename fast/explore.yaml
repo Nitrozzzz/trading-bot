@@ -35,8 +35,9 @@ reserve_eur: 3000            # fonds disponibles sous lesquels l'explorateur n'o
 # positions sur indices prendraient la marge des bots à règles), donc des ordres sur les devises et le bitcoin, le reste
 # étant noté ; un ordre par minute (le compte n'a que 30 lectures par minute pour tous les bots) ; la réserve ci-dessus.
 # Le reste est ce que Ben a accepté le 10 décembre 2026 (« sans limite pour les perfs ») : 40 positions, 12 par classe,
-# 800 ordres par jour. La perte du jour passe de 300 à 200 € : il reste 7 000 € au-dessus de la réserve au lieu de
-# 10 000 €, et le compte doit durer aussi longtemps (au moins 35 jours au pire).
+# 800 ordres par jour. Plus de perte maximale par jour depuis le 26 décembre 2026 (Ben : « enlève les pertes maximales
+# parce que je peux remettre de l'argent, donc si ça peut l'aider à apprendre on y va »). Ce qui arrête encore les
+# ordres : la réserve, qui garde la marge des bots à règles.
 position_eur: 200            # taille visée ; sous la taille minimale du marché, c'est elle qui est prise
 max_notional_eur: 1500       # marché dont la taille minimale dépasse cela : pas d'ordre
 max_positions: 40            # positions ouvertes en même temps
@@ -49,7 +50,7 @@ max_stop_pct: 90.0           # marché qui exige un stop garanti plus loin : pas
 # Les ordres réels ne partent donc plus que sous 0,5 % d'écart. Les marchés plus chers restent notés et jugés à part.
 orders_max_spread_pct: 0.50  # écart achat-vente au-dessus duquel un trade reste sur le papier ; vide : pas de plafond
 max_orders_per_day: 800      # garde-fou contre un emballement
-max_daily_loss_eur: 200      # plus d'ordre ce jour-là après cette perte réelle, pour que le compte dure
+max_daily_loss_eur:          # vide : pas de perte maximale. Un montant : plus d'ordre ce jour-là après cette perte réelle
 
 cycle_seconds: 60            # une lecture de tous les marchés par minute
 # Ben, le 12 décembre 2026 : « tout, tout le temps ». L'explorateur tourne jour, nuit et week-end, sur tous les marchés
