@@ -233,8 +233,13 @@ def trial(client: IGClient, epic: str, hold: float = 5.0) -> None:
     snap, smallest = details["snapshot"], details["dealingRules"]["minDealSize"]["value"]
     print(f"\nEssai sur {epic} : {details['instrument'].get('name')} | état {snap.get('marketStatus')} | taille minimale {smallest} unités"
           f" | contrat {client.units[epic]}")
-    confirm = client.open_position(epic, "BUY", smallest, stop_distance=float(f"{float(snap['offer']) * 0.025:.4g}"), guaranteed_stop=True)
-    print("   ouverture :", {k: confirm.get(k) for k in ("dealStatus", "reason", "date", "level", "size", "stopLevel", "stopDistance", "guaranteedStop")})
+    print("   règles :", {k: v.get("value") if isinstance(v, dict) else v for k, v in details["dealingRules"].items()}, "| stop garanti permis :",
+          details["instrument"].get("controlledRiskAllowed"))
+    for guaranteed in (True, False):   # si le stop garanti est refusé sur ce marché, l'essai le dit et continue sans
+        confirm = client.open_position(epic, "BUY", smallest, stop_distance=float(f"{float(snap['offer']) * 0.025:.4g}"), guaranteed_stop=guaranteed)
+        print(f"   ouverture (stop garanti : {guaranteed}) :", confirm)
+        if confirm.get("dealStatus") == "ACCEPTED":
+            break
     time.sleep(hold)
     for held in client.positions():
         position = held["position"]
