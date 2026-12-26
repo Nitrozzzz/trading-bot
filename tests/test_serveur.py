@@ -42,6 +42,15 @@ def test_a_relay_started_early_stops_at_the_next_handover(name, early, relays, t
     assert len(jobs) == relays + 1 and "failure()" in list(jobs.values())[-1]["if"]
 
 
+def test_a_cancelled_job_reaches_the_bot_itself():
+    """L'annulation d'un job ne prévient que le processus de l'étape. Lancé sans exec, le bot n'était pas prévenu : il tournait
+    encore pendant l'enregistrement de son état, puis était tué sans rien enregistrer (essai du 26 décembre 2026)."""
+    for name in ("engine.yml", "explore.yml", "news.yml"):
+        lines = [line for line in (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8").splitlines()
+                 if re.search(r"python -u -m fast\.(engine|explore|news)\b", line)]
+        assert lines and all("exec python" in line for line in lines), name
+
+
 def test_the_rule_bot_decides_at_each_handover_hour():
     """Un job ne s'arrête à l'heure du relais que s'il y traite une décision : sans elle il finirait avant l'heure, et le job
     suivant, qui lit le relais à l'horloge, viserait le même relais et s'arrêterait aussitôt."""

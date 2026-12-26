@@ -268,6 +268,10 @@ def test_a_setting_already_seen_under_another_technique_keeps_a_line_in_its_own_
     text = traders.to_markdown(table, pair, {"jour": info})
     assert list(table[table["portee"] == "principale"]["doublon"]) == [False, True]
     assert [text.count(f"| réglage {k}, ") for k in "ab"] == [1, 1] and "| réglage b, marchés de la source |" in text
+    # deux marchés : les lignes par marché de b, déjà vues sous a, restent hors de ses « trois meilleurs marchés »
+    both = {"X": bars(rows, start="2018-01-01"), "Y": dataclasses.replace(bars(rows[::-1], start="2018-01-01"), epic="Y")}
+    table, info = traders.run("jour", both, pair, None, progress=lambda *_: None)
+    assert [traders.to_markdown(table, pair, {"jour": info}).count(f"| réglage {k}, ") for k in "ab"] == [3, 1]
 
 
 def test_context_is_known_before_the_bar_and_splits_a_rule():
@@ -311,6 +315,16 @@ def test_confirmed_lines_are_replayed_on_markets_never_looked_at():
                         + [table.iloc[1].to_dict()])
     order = [row.split("lot ")[1][:2] for row in traders.replication(tied) if "lot " in row]
     assert order == sorted(order, key=lambda k: (int(k) % 2, k))                  # à égalité de t, l'ordre du tableau, pas celui de la machine
+    # de même dans les listes triées du rapport : ligne principale, « pas mieux qu'un acheteur », « sous la barre », trois meilleurs marchés
+    low = {**base, "source": "jour", "fixe": False, "retenue": False, "confirmee": False}
+    tied = pd.DataFrame([{**low, "nom": f"nom {k:02d}", "portee": "principale", "lot": "marchés de la source", "origine": True, "passe": False,
+                          "sel_t": 3.5 - k % 2} for k in range(40)]
+                        + [{**low, "portee": "marche", "lot": f"nom {k:02d}", "origine": False, "sel_t": 3.5 - k % 2} for k in range(40)])
+    span = {"markets": [], **dict.fromkeys(("first", "cut", "last"), pd.Timestamp("2020-01-01"))}
+    text = traders.to_markdown(tied, [traders.Technique("t", "Technique", "", "", "", "", ("jour",), (), None, {})], {"jour": span})
+    ranks = [[int(row.split("nom ")[1][:2]) for row in part.splitlines() if row.startswith("| ") and "nom " in row] for part in text.split("\n### ")]
+    first = sorted(range(40), key=lambda k: (k % 2, k))
+    assert [r for r in ranks if r] == [first, first[:15], first[:12], first[:3]]
 
 
 def test_bailout_leaves_at_the_first_winning_open():

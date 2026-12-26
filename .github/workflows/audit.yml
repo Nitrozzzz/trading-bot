@@ -5,6 +5,7 @@ name: Audit du compte démo
 # Avec « protections », montre aussi ce que chaque protection pour l'argent réel (fast/guard.py) dit du
 # compte maintenant, quel que soit son mode : lecture seule, des pourcentages, aucun montant.
 # Aucun commit. Journal public : seuls les marchés nommés sont montrés.
+# Chez IG (depuis le 26 décembre 2026) les deux bots partagent un compte : les deux choix lisent le même.
 
 on:
   workflow_dispatch:
@@ -46,9 +47,9 @@ jobs:
       - uses: ./.github/actions/python
       - name: Audit
         env: &compte
-          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
-          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
-          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
+          IG_API_KEY: ${{ secrets.IG_API_KEY }}
+          IG_IDENTIFIER: ${{ secrets.IG_IDENTIFIER }}
+          IG_PASSWORD: ${{ secrets.IG_PASSWORD }}
         run: python -u -m fast.audit --account "$ACCOUNT" --epics "$EPICS" --hours "$HOURS" $CLOSE
       - name: Protections (lecture seule)
         if: ${{ inputs.protections }}

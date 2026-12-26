@@ -145,7 +145,7 @@ def half_hours(days, epic="US500", step=30):
     return traders.bars_of(frame, epic, "INDICES", step, day)
 
 
-def test_fed_window_runs_from_two_pm_to_two_pm_new_york():
+def test_fed_window_runs_from_two_pm_to_two_pm_new_york(monkeypatch):
     b = half_hours(["2025-01-27", "2025-01-28", "2025-01-29", "2025-01-30"])
     local = b.index.tz_convert(cal.NY)
     clock = lambda book, key: [f"{t:%m-%d %H:%M}" for t in local[book[key]]]
@@ -166,6 +166,9 @@ def test_fed_window_runs_from_two_pm_to_two_pm_new_york():
     # l'achat du 30, sans lendemain dans les cours, est compté au dernier cours
     assert clock(book, "entry") == ["01-27 13:30", "01-29 13:30", "01-30 13:30"]
     assert clock(book, "exit") == ["01-28 13:30", "01-30 13:30", "01-30 15:30"]
+    monkeypatch.setattr(cal, "KNOWN", cal.days("2025-01-29")[0])         # fin des calendriers : plus d'achat ensuite, le dernier est rendu le lendemain
+    book = traders.play(b, cal.fed_window(b, control=True))
+    assert clock(book, "entry") == ["01-27 13:30", "01-29 13:30"] and clock(book, "exit") == ["01-28 13:30", "01-30 13:30"]
     gap = half_hours(["2025-01-27", "2025-01-29", "2025-01-30"])         # la veille manque dans les cours : pas d'achat l'avant-veille
     assert traders.play(gap, cal.fed_window(gap)) is None and traders.play(gap, cal.fed_window(gap, start="open", before=15)) is None
 

@@ -54,7 +54,6 @@ def noise_area(bars: pd.DataFrame, lookback: int = 14, allow_short: bool = True,
     position[bars["close"] > bounds["upper"]] = 1.0
     if allow_short:
         position[bars["close"] < bounds["lower"]] = -1.0
-    position[bounds["upper"].isna()] = 0.0
     return _flat_on_last_bar(position, _days(bars)) if flat_overnight else position
 
 
@@ -70,7 +69,6 @@ def noise_area_exit(bars: pd.DataFrame, lookback: int = 14, confirm: int = 1, ma
     close, upper, lower = bars["close"].to_numpy(), bounds["upper"].to_numpy(), bounds["lower"].to_numpy()
     days = bars.index.date
     out = np.zeros(len(bars))
-    side, inside = 0.0, 0
     for i in range(len(bars)):
         if i == 0 or days[i] != days[i - 1]:
             side, inside = 0.0, 0
