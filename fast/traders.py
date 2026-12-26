@@ -7,7 +7,9 @@ la décrit, avec ses réglages d'origine, puis jouée bougie par bougie :
 
   - entrée à l'ouverture, à la clôture, ou sur un ordre posé d'avance (stop ou limite) ;
   - sortie sur stop, objectif, stop suiveur, signal, durée ou fin de séance ;
-  - quand une même bougie touche le stop et l'objectif, le stop passe (choix prudent) ;
+  - quand une même bougie touche le stop et l'objectif, le stop passe (choix prudent), sauf si elle ouvre
+    déjà au-delà de l'objectif ; un ordre servi dans une bougie qui touche déjà son objectif n'est ensuite jamais
+    payé mieux que cet objectif ;
   - l'écart achat-vente coté est payé à l'entrée et à la sortie, les nuits sont financées.
 
 Même protocole que le banc d'essai (fast/lab.py) : une ligne est retenue sur la
@@ -157,7 +159,9 @@ def play(b: Bars, plan: dict) -> dict | None:
     l'objectif. Un ordre servi en cours de bougie peut être stoppé dans la même bougie (on ne sait pas dans quel
     ordre les cours sont passés : le pire est retenu) mais n'y prend pas son objectif. Une ouverture au-delà d'un
     niveau sert l'ordre au prix d'ouverture. Si deux ordres jouent dans la même bougie, le plus proche de
-    l'ouverture est servi. Une bougie qui ouvre au-delà de l'objectif le paie à l'ouverture, avant tout stop."""
+    l'ouverture est servi. Une bougie qui ouvre au-delà de l'objectif le paie à l'ouverture, avant tout stop. Un
+    ordre servi en cours de bougie dans une bougie qui touche déjà son objectif n'est ensuite jamais payé mieux que
+    cet objectif : un ordre réel y aurait peut-être été payé, à l'objectif (le pire est retenu)."""
     n = len(b)
     if not n:
         return None
@@ -238,6 +242,8 @@ def play(b: Bars, plan: dict) -> dict | None:
         t_in = tend[j] if mode == "close" else mid[j] if mode == "intra" else tmin[j]
         held = 0 if mode == "close" else 1    # bougies tenues, celle de l'entrée comprise quand l'entrée précède sa clôture
         fresh = mode
+        # servi en cours de bougie dans une bougie qui touche déjà l'objectif : un ordre réel y aurait peut-être été payé, à l'objectif
+        early = mode == "intra" and way * (target - price) > 0 and ((h[j] >= target) if way > 0 else (l[j] <= target))
         if mode == "close":
             j += 1
             fresh = ""
@@ -285,7 +291,7 @@ def play(b: Bars, plan: dict) -> dict | None:
                 break         # achetée à la toute dernière clôture : rien à compter
             done = (c[j], tend[j], "fin des cours")
         price_out, t_out, why = done
-        found.append((entry, j, way, price, price_out, t_in, t_out, why))
+        found.append((entry, j, way, price, target if early and way * (price_out - target) > 0 else price_out, t_in, t_out, why))   # jamais mieux que l'objectif
         close_only = j        # une entrée à la clôture reste possible sur la bougie de la sortie
         if why == "ouverture":
             close_only = -1   # sortie à l'ouverture : la bougie entière reste jouable
@@ -829,7 +835,9 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
              "## Comment lire", "",
              "Tout est compté comme en direct : écart achat-vente payé à l'entrée et à la sortie, nuits financées, une position à "
              "la fois par marché. Quand une bougie touche à la fois le stop et l'objectif, le stop passe, sauf si elle ouvre déjà "
-             "au-delà de l'objectif. Quand un achat et une "
+             "au-delà de l'objectif. Un ordre servi en cours de bougie ne prend pas son objectif dans cette bougie ; si elle l'a "
+             "déjà touché, il n'est ensuite jamais payé mieux que cet objectif. "
+             "Quand un achat et une "
              "vente à égale distance de l'ouverture sont touchés dans la même bougie, l'ordre réel est inconnu : une bougie sur "
              "deux pour chaque sens. Une position encore ouverte à la fin des cours est comptée au dernier cours. « Brut » : "
              "résultat moyen d'un trade sans aucuns frais. « Net » : après frais. « Par an » : somme des nets rapportée à la "

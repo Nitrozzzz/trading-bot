@@ -4,7 +4,7 @@ Des techniques décrites par des traders, des auteurs et des comptes suivis sur 
 
 ## Comment lire
 
-Tout est compté comme en direct : écart achat-vente payé à l'entrée et à la sortie, nuits financées, une position à la fois par marché. Quand une bougie touche à la fois le stop et l'objectif, le stop passe, sauf si elle ouvre déjà au-delà de l'objectif. Quand un achat et une vente à égale distance de l'ouverture sont touchés dans la même bougie, l'ordre réel est inconnu : une bougie sur deux pour chaque sens. Une position encore ouverte à la fin des cours est comptée au dernier cours. « Brut » : résultat moyen d'un trade sans aucuns frais. « Net » : après frais. « Par an » : somme des nets rapportée à la durée des cours, par marché, sans levier. Sur les bougies journalières, l'écart compté est celui que le courtier cote aujourd'hui à minuit UTC, appliqué à toute la période : les premières années en sont flattées, surtout en crypto, où l'écart coté valait quatre à treize fois celui d'aujourd'hui entre 2018 et 2023.
+Tout est compté comme en direct : écart achat-vente payé à l'entrée et à la sortie, nuits financées, une position à la fois par marché. Quand une bougie touche à la fois le stop et l'objectif, le stop passe, sauf si elle ouvre déjà au-delà de l'objectif. Un ordre servi en cours de bougie ne prend pas son objectif dans cette bougie ; si elle l'a déjà touché, il n'est ensuite jamais payé mieux que cet objectif. Quand un achat et une vente à égale distance de l'ouverture sont touchés dans la même bougie, l'ordre réel est inconnu : une bougie sur deux pour chaque sens. Une position encore ouverte à la fin des cours est comptée au dernier cours. « Brut » : résultat moyen d'un trade sans aucuns frais. « Net » : après frais. « Par an » : somme des nets rapportée à la durée des cours, par marché, sans levier. Sur les bougies journalières, l'écart compté est celui que le courtier cote aujourd'hui à minuit UTC, appliqué à toute la période : les premières années en sont flattées, surtout en crypto, où l'écart coté valait quatre à treize fois celui d'aujourd'hui entre 2018 et 2023.
 
 Ce qui n'est pas un vrai cours est écarté des bougies journalières : la bougie isolée qui s'écarte de plus de 60 % de ses voisines (Nvidia cotée dix fois moins cher le 10 juin 2024), la crypto d'avant 2018 (bougies qui ne se suivent pas), ce qui précède un trou de plus de trente jours, et, pour les trois actions divisées depuis (Nvidia, Shopify, Super Micro), les années où le cours ramené à celui d'aujourd'hui est si bas qu'un centime y pèse plus de 0,3 %. Restent des bougies de 2017 dont le prix vendeur est faux (écart coté négatif) : leur cours milieu peut être décalé de moitié de cet écart.
 
@@ -81,14 +81,14 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 | Double 7 de Connors | 859 | +0,290 % | 0,020 % | -0,162 % | -0,4 | +0,245 % | +1,3 | -1,2 % | +2,9 % | -0,1 | ne tient pas |
 | VIX Stretches de Connors : acheter quand le VIX reste 5 % au-dessus de sa moyenne 10 jours | 109 | +0,222 % | 0,008 % | -0,178 % | -0,4 | +0,594 % | +3,1 | -1,5 % | +6,5 % | +0,3 | ne tient pas |
 | Tournant du mois | 1152 | +0,091 % | 0,020 % | -0,147 % | -0,7 | +0,114 % | +0,4 | -1,8 % | +1,4 % | -0,4 | ne tient pas |
-| Cassure d'un jour intérieur | 7627 | +0,084 % | 0,084 % | -0,048 % | -0,8 | -0,012 % | -0,2 | -1,9 % | -0,4 % | +1,3 | perd, mangée par les frais |
 | Semaine d'expiration des options | 432 | -0,016 % | 0,006 % | -0,230 % | -0,8 | -0,063 % | -0,2 | -2,8 % | -0,8 % | -1,3 | perd même sans frais |
 | Smash Day de Larry Williams | 1281 | +0,077 % | 0,034 % | -0,442 % | -1,4 | -0,686 % | -1,6 | -3,1 % | -5,0 % | +1,7 | perd, mangée par les frais |
 | IBS entre indices : acheter le plus faible, vendre le plus fort | 12172 | +0,030 % | 0,020 % | -0,009 % | -1,4 | -0,006 % | -0,7 | -1,2 % | -0,8 % | +5,7 | perd, mangée par les frais |
 | Turtle Soup Plus One | 1479 | -0,126 % | 0,087 % | -0,308 % | -1,8 | -0,205 % | -0,7 | -2,2 % | -1,2 % | -0,4 | perd même sans frais |
 | NR7 et « stretch » de Crabel | 3686 | -0,053 % | 0,034 % | -0,140 % | -1,9 | -0,242 % | -2,3 | -2,9 % | -4,9 % | -0,9 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | Yen vendu le jour de la Banque du Japon | 100 | -0,054 % | 0,008 % | -0,248 % | -2,1 | +0,325 % | +1,6 | -2,1 % | +2,6 % | -0,7 | ne tient pas |
-| Holy Grail de Linda Raschke : premier repli sur la moyenne 20 quand l'ADX dépasse 30 | 801 | -0,440 % | 0,034 % | -0,523 % | -2,3 | -0,661 % | -2,6 | -2,3 % | -3,1 % | -2,7 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| Holy Grail de Linda Raschke : premier repli sur la moyenne 20 quand l'ADX dépasse 30 | 801 | -0,447 % | 0,034 % | -0,529 % | -2,4 | -0,672 % | -2,6 | -2,3 % | -3,2 % | -2,7 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| Cassure d'un jour intérieur | 7627 | -0,059 % | 0,084 % | -0,184 % | -3,2 | -0,168 % | -2,4 | -6,3 % | -5,0 % | -1,8 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 
 ### Les lignes qui passent la double barre sur la sélection, et ce qu'elles ont fait ensuite
 
@@ -181,11 +181,11 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 | VIX Fix de Larry Williams : un VIX refait à partir des cours | 1002 | +1,276 % | 0,225 % | -1,408 % | -1,1 | -0,042 % | -0,0 | -8,9 % | -0,1 % | -1,7 | perd, mangée par les frais |
 | IBS : acheter une clôture dans le bas de la bougie | 4147 | +0,042 % | 0,046 % | -0,052 % | -1,2 | +0,001 % | +0,0 | -2,6 % | +0,0 % | +0,5 | ne tient pas |
 | Smash Day de Larry Williams | 1486 | +0,117 % | 0,076 % | -0,510 % | -1,6 | -0,626 % | -1,3 | -3,7 % | -4,2 % | +1,2 | perd, mangée par les frais |
-| Cassure d'un jour intérieur | 12272 | +0,050 % | 0,234 % | -0,165 % | -2,2 | -0,293 % | -4,6 | -7,1 % | -9,4 % | +1,5 | perd, mangée par les frais |
 | Cassure de volatilité de Larry Williams | 10898 | +0,032 % | 0,046 % | -0,047 % | -2,3 | -0,017 % | -0,6 | -6,2 % | -2,2 % | +2,0 | perd, mangée par les frais |
 | NR7 et « stretch » de Crabel | 4305 | -0,074 % | 0,077 % | -0,183 % | -2,6 | -0,326 % | -4,5 | -3,7 % | -6,9 % | -1,5 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | Turtle Soup Plus One | 2172 | -0,103 % | 0,143 % | -0,379 % | -2,8 | -0,161 % | -0,9 | -2,5 % | -1,0 % | -0,4 | perd même sans frais |
-| Holy Grail de Linda Raschke : premier repli sur la moyenne 20 quand l'ADX dépasse 30 | 871 | -0,294 % | 0,085 % | -0,483 % | -3,2 | -0,464 % | -1,8 | -2,0 % | -1,9 % | -2,5 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| Holy Grail de Linda Raschke : premier repli sur la moyenne 20 quand l'ADX dépasse 30 | 871 | -0,297 % | 0,085 % | -0,487 % | -3,2 | -0,465 % | -1,8 | -2,1 % | -1,9 % | -2,5 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| Cassure d'un jour intérieur | 12272 | -0,108 % | 0,234 % | -0,322 % | -4,5 | -0,454 % | -7,3 | -14,1 % | -14,5 % | -0,7 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 
 ### Les lignes qui passent la double barre sur la sélection, et ce qu'elles ont fait ensuite
 
@@ -263,7 +263,6 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 | VIX Stretches de Connors : acheter quand le VIX reste 5 % au-dessus de sa moyenne 10 jours | 26 | +0,580 % | 0,007 % | +0,354 % | +0,8 | +0,724 % | +2,2 | +2,8 % | +7,8 % | +1,2 | trop peu de trades |
 | Mardi de rebond, version actions | 134 | +0,987 % | 0,169 % | +0,542 % | +0,7 | +1,215 % | +1,4 | +3,0 % | +7,5 % | +1,5 | positive, sous la barre |
 | Veille de jour férié | 112 | +0,079 % | 0,011 % | +0,059 % | +0,4 | -0,005 % | -0,0 | +0,6 % | -0,0 % | +0,1 | trop peu de trades |
-| Cassure d'un jour intérieur | 2069 | +0,101 % | 0,093 % | +0,043 % | +0,4 | -0,170 % | -0,9 | +1,2 % | -4,7 % | +0,9 | ne tient pas |
 | Semaine d'expiration des options | 105 | -0,094 % | 0,007 % | +0,160 % | +0,4 | -1,154 % | -1,1 | +1,9 % | -13,6 % | -0,9 | trop peu de trades |
 | Écart d'ouverture comblé sur les indices | 1511 | +0,003 % | 0,008 % | +0,009 % | +0,3 | -0,036 % | -0,8 | +2,3 % | -9,2 % | +0,1 | ne tient pas |
 | Ichimoku : sortie du nuage confirmée par les trois signaux | 73 | +2,793 % | 0,076 % | +1,088 % | +0,3 | +2,337 % | +0,6 | +5,1 % | +12,9 % | +0,6 | trop peu de trades |
@@ -280,13 +279,14 @@ Les adaptations : chaque règle est aussi mesurée dans un seul contexte à la f
 | Bougies japonaises avec filtre de tendance | 41 | -1,663 % | 0,143 % | -0,569 % | -0,2 | -4,331 % | -1,3 | -0,9 % | -9,9 % | -1,3 | trop peu de trades |
 | %b de Bollinger de Connors : trois jours sous 0,2 au-dessus de la moyenne 200 jours | 147 | +0,193 % | 0,013 % | -0,111 % | -0,3 | +0,212 % | +0,9 | -0,5 % | +2,0 % | -0,2 | ne tient pas |
 | Multiple Days Down de Connors : quatre clôtures en baisse sur cinq, sous la moyenne 5 jours | 203 | -0,006 % | 0,015 % | -0,114 % | -0,4 | -0,115 % | -0,4 | -0,8 % | -1,4 % | -0,2 | perd même sans frais |
-| Holy Grail de Linda Raschke : premier repli sur la moyenne 20 quand l'ADX dépasse 30 | 163 | -0,505 % | 0,051 % | -0,155 % | -0,4 | -1,443 % | -2,2 | -0,5 % | -6,4 % | -1,8 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| Holy Grail de Linda Raschke : premier repli sur la moyenne 20 quand l'ADX dépasse 30 | 163 | -0,505 % | 0,051 % | -0,156 % | -0,4 | -1,443 % | -2,2 | -0,5 % | -6,4 % | -1,8 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | Variantes RSI de Connors | 166 | +0,249 % | 0,014 % | -0,202 % | -0,4 | +0,457 % | +2,2 | -1,1 % | +4,7 % | +0,2 | trop peu de trades |
 | Cassure de volatilité de Larry Williams | 3115 | +0,022 % | 0,015 % | -0,018 % | -0,4 | -0,004 % | -0,1 | -2,4 % | -0,6 % | +0,7 | perd, mangée par les frais |
 | Supertrend (ATR 10, multiplicateur 3) : toujours en position, retournée à chaque signal | 15 | +1,195 % | 0,017 % | -1,066 % | -0,5 | +6,443 % | n. d. | -6,4 % | +20,6 % | -0,5 | trop peu de trades |
 | CVR3 de Connors, sur les clôtures du VIX : acheter quand il clôture 10 % au-dessus de sa moyenne 10 jours | 93 | +0,096 % | 0,008 % | -0,151 % | -0,7 | +0,370 % | +1,0 | -4,7 % | +12,3 % | +0,6 | ne tient pas |
 | Jours d'annonce macro américaine (emploi, ISM, PIB, inflation) | 123 | -0,049 % | 0,008 % | -0,120 % | -0,8 | -0,016 % | -0,1 | -4,9 % | -0,7 % | -1,1 | perd même sans frais |
 | Tournant du mois | 280 | +0,153 % | 0,015 % | -0,343 % | -0,9 | +0,770 % | +1,3 | -4,1 % | +9,1 % | -0,1 | trop peu de trades |
+| Cassure d'un jour intérieur | 2069 | -0,034 % | 0,093 % | -0,097 % | -1,0 | -0,294 % | -1,5 | -2,8 % | -8,2 % | -0,6 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | Turtle Soup Plus One | 405 | -0,130 % | 0,087 % | -0,565 % | -1,2 | +0,225 % | +0,5 | -3,1 % | +1,6 % | -0,2 | ne tient pas |
 | TTM Squeeze de John Carter | 288 | -0,182 % | 0,079 % | -0,632 % | -1,3 | -0,074 % | -0,1 | -2,2 % | -0,4 % | -0,5 | perd même sans frais |
 | NR7 de Bulkowski : sortie de la figure de 7 jours | 141 | -3,140 % | 0,204 % | -3,211 % | -1,4 | -4,801 % | -1,5 | -18,5 % | -31,5 % | -1,9 | trop peu de trades |
@@ -327,8 +327,8 @@ Aucune ligne ne passe la barre de sélection.
 | Technique | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | Or acheté la nuit | 608 | +0,063 % | 0,012 % | +0,055 % | +2,3 | +0,042 % | +0,5 | +11,3 % | +8,7 % | +0,9 | positive, sous la barre |
-| Cassure de volatilité, version WH SelfInvest dans la séance | 3642 | +0,023 % | 0,008 % | +0,025 % | +2,1 | -0,008 % | -0,4 | +6,3 % | -2,0 % | +1,9 | ne tient pas |
 | Zone de bruit : garder la nuit les achats encore ouverts à la clôture | 585 | +0,062 % | 0,008 % | +0,054 % | +1,7 | +0,036 % | +0,8 | +10,6 % | +7,4 % | +1,8 | positive, sous la barre |
+| Cassure de volatilité, version WH SelfInvest dans la séance | 3642 | +0,015 % | 0,008 % | +0,020 % | +1,6 | -0,020 % | -1,1 | +5,0 % | -5,0 % | +1,2 | ne tient pas |
 | Supertrend (ATR 10, multiplicateur 3) sur l'or en bougies de 4 heures | 114 | +0,732 % | 0,012 % | +0,330 % | +1,4 | +1,312 % | +1,4 | +13,7 % | +43,3 % | +2,0 | positive, sous la barre |
 | Veille d'annonce de la Fed, de 14 h à 14 h | 92 | +0,134 % | 0,010 % | +0,227 % | +1,4 | -0,186 % | -0,8 | +1,8 % | -1,4 % | +0,7 | trop peu de trades |
 | RSI(2) de Connors en bougies de 30 minutes | 394 | +0,026 % | 0,007 % | +0,031 % | +1,4 | -0,015 % | -0,6 | +4,1 % | -2,0 % | +1,4 | ne tient pas |
@@ -351,11 +351,11 @@ Aucune ligne ne passe la barre de sélection.
 | Turtle Soup Plus One | 403 | -0,120 % | 0,071 % | -0,533 % | -1,1 | +0,238 % | +0,6 | -2,9 % | +1,7 % | -0,2 | ne tient pas |
 | Faux franchissement du plus haut ou du plus bas de la veille (or, Allemagne 40) | 735 | -0,012 % | 0,011 % | -0,044 % | -1,4 | +0,016 % | +0,2 | -5,5 % | +2,0 % | -0,2 | ne tient pas |
 | Gotobi : USD/JPY autour du fixing de Tokyo les jours multiples de 5 | 182 | -0,014 % | 0,007 % | -0,032 % | -1,4 | -0,022 % | -0,9 | -2,0 % | -1,4 % | -0,6 | perd même sans frais |
-| Plage asiatique des devises à contre-pied | 1437 | +0,002 % | 0,006 % | -0,005 % | -1,5 | -0,004 % | -0,9 | -2,3 % | -2,0 % | +0,7 | perd, mangée par les frais |
 | Turtle Soup : la fausse cassure du plus bas de 20 jours | 742 | -0,102 % | 0,060 % | -0,228 % | -1,6 | -0,080 % | -0,5 | -2,3 % | -1,0 % | -0,8 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| Plage asiatique des devises à contre-pied | 1437 | +0,001 % | 0,006 % | -0,005 % | -1,7 | -0,004 % | -0,9 | -2,6 % | -2,1 % | +0,5 | perd, mangée par les frais |
 | Ether acheté à 11 h UTC, vendu en fin de journée | 1070 | -0,023 % | 0,113 % | -0,211 % | -1,9 | -0,170 % | -1,2 | -76,8 % | -61,7 % | -0,3 | perd même sans frais |
-| Holy Grail de Linda Raschke : premier repli sur la moyenne 20 quand l'ADX dépasse 30 (bougies de 30 minutes) | 4288 | -0,035 % | 0,011 % | -0,047 % | -2,7 | -0,059 % | -3,5 | -5,7 % | -7,3 % | -2,8 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| Points pivots | 4914 | -0,015 % | 0,013 % | -0,030 % | -2,9 | -0,027 % | -1,9 | -4,5 % | -4,1 % | -1,7 | perd même sans frais |
+| Holy Grail de Linda Raschke : premier repli sur la moyenne 20 quand l'ADX dépasse 30 (bougies de 30 minutes) | 4288 | -0,037 % | 0,011 % | -0,049 % | -2,9 | -0,061 % | -3,7 | -5,9 % | -7,7 % | -3,0 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| Points pivots | 4914 | -0,018 % | 0,013 % | -0,031 % | -3,1 | -0,030 % | -2,2 | -4,8 % | -4,6 % | -2,0 | perd même sans frais |
 | 80-20 de Linda Raschke | 794 | -0,051 % | 0,017 % | -0,079 % | -3,3 | -0,047 % | -0,9 | -2,1 % | -1,3 % | -2,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | Dernière demi-heure du bitcoin avant 17 h, heure de New York | 1072 | -0,008 % | 0,095 % | -0,127 % | -9,6 | -0,081 % | -5,0 | -46,3 % | -29,3 % | -0,8 | perd même sans frais |
 
@@ -2023,13 +2023,13 @@ Bougies de 30 minutes :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| réglages de l'article : 11 bougies, 1 h à 11 h à Moscou, marchés de la source | 1437 | +0,002 % | 0,006 % | -0,005 % | -1,5 | -0,004 % | -0,9 | -2,3 % | -2,0 % | +0,7 | perd, mangée par les frais |
-| réglages de l'article : 11 bougies, 1 h à 11 h à Moscou, tous les marchés | 6022 | -0,005 % | 0,008 % | -0,014 % | -8,4 | -0,010 % | -4,1 | -9,9 % | -6,3 % | -3,7 | perd même sans frais |
-| conventions usuelles : 20 bougies, minuit à 6 h GMT, objectif à la moyenne, marchés de la source | 834 | -0,002 % | 0,006 % | -0,007 % | -1,8 | -0,008 % | -1,6 | -2,0 % | -2,3 % | -0,3 | perd même sans frais |
-| conventions usuelles : 20 bougies, minuit à 6 h GMT, objectif à la moyenne, tous les marchés | 3119 | -0,006 % | 0,008 % | -0,014 % | -4,5 | -0,012 % | -3,1 | -5,2 % | -4,0 % | -2,1 | perd même sans frais |
-| conventions usuelles : 20 bougies, minuit à 6 h GMT, objectif à la moyenne, USDJPY (un des trois meilleurs marchés à la sélection) | 1422 | -0,009 % | 0,007 % | -0,017 % | -3,8 | -0,015 % | -2,3 | -9,0 % | -6,3 % | -2,5 | perd même sans frais |
-| conventions usuelles : 20 bougies, minuit à 6 h GMT, objectif à la moyenne, GBPUSD (un des trois meilleurs marchés à la sélection) | 863 | -0,003 % | 0,011 % | -0,016 % | -4,1 | -0,011 % | -2,4 | -4,6 % | -3,3 % | -1,0 | perd même sans frais |
-| réglages de l'article : 11 bougies, 1 h à 11 h à Moscou, GBPUSD (un des trois meilleurs marchés à la sélection) | 1673 | -0,002 % | 0,010 % | -0,013 % | -5,1 | -0,011 % | -2,9 | -7,7 % | -6,2 % | -1,1 | perd même sans frais |
+| réglages de l'article : 11 bougies, 1 h à 11 h à Moscou, marchés de la source | 1437 | +0,001 % | 0,006 % | -0,005 % | -1,7 | -0,004 % | -0,9 | -2,6 % | -2,1 % | +0,5 | perd, mangée par les frais |
+| réglages de l'article : 11 bougies, 1 h à 11 h à Moscou, tous les marchés | 6022 | -0,007 % | 0,008 % | -0,016 % | -9,6 | -0,011 % | -4,5 | -11,3 % | -6,9 % | -5,0 | perd même sans frais |
+| conventions usuelles : 20 bougies, minuit à 6 h GMT, objectif à la moyenne, marchés de la source | 834 | -0,002 % | 0,006 % | -0,007 % | -1,8 | -0,008 % | -1,7 | -2,1 % | -2,3 % | -0,4 | perd même sans frais |
+| conventions usuelles : 20 bougies, minuit à 6 h GMT, objectif à la moyenne, tous les marchés | 3119 | -0,007 % | 0,008 % | -0,015 % | -4,8 | -0,012 % | -3,2 | -5,6 % | -4,1 % | -2,5 | perd même sans frais |
+| conventions usuelles : 20 bougies, minuit à 6 h GMT, objectif à la moyenne, GBPUSD (un des trois meilleurs marchés à la sélection) | 863 | -0,003 % | 0,011 % | -0,016 % | -4,2 | -0,011 % | -2,5 | -4,7 % | -3,4 % | -1,1 | perd même sans frais |
+| conventions usuelles : 20 bougies, minuit à 6 h GMT, objectif à la moyenne, USDJPY (un des trois meilleurs marchés à la sélection) | 1422 | -0,011 % | 0,007 % | -0,019 % | -4,3 | -0,016 % | -2,4 | -10,1 % | -6,6 % | -3,0 | perd même sans frais |
+| réglages de l'article : 11 bougies, 1 h à 11 h à Moscou, GBPUSD (un des trois meilleurs marchés à la sélection) | 1673 | -0,003 % | 0,010 % | -0,014 % | -5,3 | -0,012 % | -3,1 | -8,0 % | -6,7 % | -1,4 | perd même sans frais |
 
 ### Oops de Larry Williams : l'écart d'ouverture qui échoue
 
@@ -2296,14 +2296,14 @@ Bougies de 30 minutes :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, marchés de la source | 3642 | +0,023 % | 0,008 % | +0,025 % | +2,1 | -0,008 % | -0,4 | +6,3 % | -2,0 % | +1,9 | ne tient pas |
-| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, tous les marchés | 8084 | +0,009 % | 0,016 % | -0,007 % | -0,7 | -0,007 % | -0,4 | -1,8 % | -1,8 % | +0,7 | perd, mangée par les frais |
-| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, matières premières | 1492 | -0,006 % | 0,031 % | -0,045 % | -1,5 | -0,023 % | -0,3 | -11,4 % | -6,0 % | -0,3 | perd même sans frais |
-| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, devises | 740 | +0,002 % | 0,009 % | -0,009 % | -0,7 | -0,005 % | -0,3 | -2,3 % | -1,3 % | -0,0 | perd, mangée par les frais |
-| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, indices | 5852 | +0,014 % | 0,014 % | +0,002 % | +0,2 | -0,003 % | -0,2 | +0,6 % | -0,9 % | +1,3 | ne tient pas |
-| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, DE40 (un des trois meilleurs marchés à la sélection) | 734 | +0,040 % | 0,007 % | +0,049 % | +2,3 | -0,001 % | -0,0 | +12,2 % | -0,1 % | +2,2 | ne tient pas |
-| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, US100 (un des trois meilleurs marchés à la sélection) | 723 | +0,040 % | 0,008 % | +0,043 % | +1,6 | +0,007 % | +0,2 | +10,8 % | +1,8 % | +1,5 | positive, sous la barre |
-| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, US500 (un des trois meilleurs marchés à la sélection) | 728 | +0,023 % | 0,008 % | +0,019 % | +0,8 | +0,007 % | +0,3 | +4,7 % | +1,8 % | +1,1 | positive, sous la barre |
+| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, marchés de la source | 3642 | +0,015 % | 0,008 % | +0,020 % | +1,6 | -0,020 % | -1,1 | +5,0 % | -5,0 % | +1,2 | ne tient pas |
+| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, tous les marchés | 8084 | +0,004 % | 0,016 % | -0,011 % | -1,1 | -0,016 % | -0,8 | -2,8 % | -4,0 % | +0,1 | perd, mangée par les frais |
+| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, matières premières | 1492 | -0,009 % | 0,031 % | -0,046 % | -1,5 | -0,030 % | -0,4 | -11,8 % | -7,6 % | -0,4 | perd même sans frais |
+| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, devises | 740 | +0,002 % | 0,009 % | -0,009 % | -0,8 | -0,005 % | -0,3 | -2,4 % | -1,3 % | -0,1 | perd, mangée par les frais |
+| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, indices | 5852 | +0,008 % | 0,014 % | -0,002 % | -0,2 | -0,014 % | -0,8 | -0,6 % | -3,4 % | +0,6 | perd, mangée par les frais |
+| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, DE40 (un des trois meilleurs marchés à la sélection) | 734 | +0,036 % | 0,007 % | +0,046 % | +2,2 | -0,007 % | -0,2 | +11,4 % | -1,9 % | +2,0 | ne tient pas |
+| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, US100 (un des trois meilleurs marchés à la sélection) | 723 | +0,025 % | 0,008 % | +0,033 % | +1,2 | -0,017 % | -0,4 | +8,1 % | -4,0 % | +0,9 | ne tient pas |
+| k = 0,25, objectif et stop à 2 fois la distance, fin de séance, US500 (un des trois meilleurs marchés à la sélection) | 728 | +0,017 % | 0,008 % | +0,016 % | +0,7 | -0,004 % | -0,1 | +3,9 % | -0,9 % | +0,8 | ne tient pas |
 
 ### NR7 et « stretch » de Crabel
 
@@ -2467,8 +2467,8 @@ Bougies journalières de marchés hors univers, jamais regardés pendant la mise
 | clôture hors de la figure, entrée à l'ouverture suivante, marchés de la source | 726 | +1,516 % | 0,215 % | +0,941 % | +1,0 | +0,053 % | +0,0 | +5,4 % | +0,2 % | +0,4 | positive, sous la barre |
 | clôture hors de la figure, entrée à l'ouverture suivante, tous les marchés | 1139 | +0,852 % | 0,154 % | -0,060 % | -0,1 | -0,162 % | -0,2 | +0,3 % | -0,7 % | -0,2 | perd, mangée par les frais |
 | clôture hors de la figure, entrée à l'ouverture suivante, indices | 413 | -0,316 % | 0,046 % | -1,737 % | -2,6 | -0,584 % | -0,6 | -9,1 % | -2,5 % | -2,1 | perd même sans frais |
-| ordre stop au-dessus de la figure, achats seuls (tableaux 4 à 6), marchés de la source | 636 | +3,131 % | 0,269 % | +1,217 % | +0,9 | +2,583 % | +1,5 | +4,5 % | +11,8 % | -1,3 | positive, sous la barre |
-| ordre stop au-dessus de la figure, achats seuls (tableaux 4 à 6), tous les marchés | 953 | +2,405 % | 0,196 % | +0,373 % | +0,3 | +1,922 % | +1,4 | +1,3 % | +8,2 % | -1,1 | positive, sous la barre |
+| ordre stop au-dessus de la figure, achats seuls (tableaux 4 à 6), marchés de la source | 636 | +3,129 % | 0,269 % | +1,217 % | +0,9 | +2,578 % | +1,5 | +4,5 % | +11,8 % | -1,3 | positive, sous la barre |
+| ordre stop au-dessus de la figure, achats seuls (tableaux 4 à 6), tous les marchés | 953 | +2,403 % | 0,196 % | +0,373 % | +0,3 | +1,918 % | +1,4 | +1,3 % | +8,1 % | -1,1 | positive, sous la barre |
 | ordre stop au-dessus de la figure, achats seuls (tableaux 4 à 6), indices | 317 | +0,948 % | 0,050 % | -1,194 % | -1,2 | +0,382 % | +0,3 | -4,6 % | +1,4 % | -0,6 | ne tient pas |
 | ordre stop au-dessus de la figure, achats seuls (tableaux 4 à 6), NFLX (un des trois meilleurs marchés à la sélection) | 55 | +4,034 % | 0,264 % | +4,355 % | +1,6 | -0,395 % | -0,1 | +19,0 % | -2,0 % | -0,3 | ne tient pas |
 | clôture hors de la figure, entrée à l'ouverture suivante, AMZN (un des trois meilleurs marchés à la sélection) | 55 | +4,800 % | 0,113 % | +3,408 % | +1,5 | +4,938 % | +1,4 | +18,3 % | +15,0 % | +1,6 | positive, sous la barre |
@@ -2776,13 +2776,13 @@ Bougies de 30 minutes :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| plage : vente sur R1, achat sur S1, objectif au pivot, marchés de la source | 4914 | -0,015 % | 0,013 % | -0,030 % | -2,9 | -0,027 % | -1,9 | -4,5 % | -4,1 % | -1,7 | perd même sans frais |
-| plage : vente sur R1, achat sur S1, objectif au pivot, tous les marchés | 11896 | -0,048 % | 0,077 % | -0,110 % | -5,3 | -0,161 % | -5,5 | -17,8 % | -26,0 % | -2,6 | perd même sans frais |
-| plage : vente sur R1, achat sur S1, objectif au pivot, matières premières | 2252 | -0,031 % | 0,080 % | -0,104 % | -3,0 | -0,131 % | -1,6 | -20,1 % | -24,7 % | -0,7 | perd même sans frais |
-| plage : vente sur R1, achat sur S1, objectif au pivot, crypto | 1533 | -0,127 % | 0,103 % | -0,235 % | -3,9 | -0,251 % | -2,8 | -61,0 % | -66,3 % | -2,5 | perd même sans frais |
-| plage : vente sur R1, achat sur S1, objectif au pivot, devises | 1686 | -0,010 % | 0,012 % | -0,025 % | -2,8 | -0,021 % | -2,0 | -4,7 % | -4,1 % | -1,3 | perd même sans frais |
-| plage : vente sur R1, achat sur S1, objectif au pivot, indices | 3228 | -0,018 % | 0,014 % | -0,032 % | -2,2 | -0,029 % | -1,4 | -4,4 % | -4,1 % | -1,4 | perd même sans frais |
-| plage : vente sur R1, achat sur S1, objectif au pivot, actions | 3197 | -0,071 % | 0,160 % | -0,176 % | -2,9 | -0,351 % | -4,8 | -24,3 % | -46,7 % | -1,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| plage : vente sur R1, achat sur S1, objectif au pivot, marchés de la source | 4914 | -0,018 % | 0,013 % | -0,031 % | -3,1 | -0,030 % | -2,2 | -4,8 % | -4,6 % | -2,0 | perd même sans frais |
+| plage : vente sur R1, achat sur S1, objectif au pivot, tous les marchés | 11896 | -0,058 % | 0,077 % | -0,121 % | -5,9 | -0,170 % | -5,8 | -19,6 % | -27,5 % | -3,3 | perd même sans frais |
+| plage : vente sur R1, achat sur S1, objectif au pivot, matières premières | 2252 | -0,032 % | 0,080 % | -0,105 % | -3,0 | -0,132 % | -1,6 | -20,3 % | -24,9 % | -0,7 | perd même sans frais |
+| plage : vente sur R1, achat sur S1, objectif au pivot, crypto | 1533 | -0,130 % | 0,103 % | -0,238 % | -3,9 | -0,254 % | -2,9 | -61,8 % | -67,0 % | -2,6 | perd même sans frais |
+| plage : vente sur R1, achat sur S1, objectif au pivot, devises | 1686 | -0,011 % | 0,012 % | -0,026 % | -3,0 | -0,022 % | -2,0 | -5,0 % | -4,1 % | -1,5 | perd même sans frais |
+| plage : vente sur R1, achat sur S1, objectif au pivot, indices | 3228 | -0,021 % | 0,014 % | -0,034 % | -2,4 | -0,034 % | -1,7 | -4,7 % | -4,8 % | -1,7 | perd même sans frais |
+| plage : vente sur R1, achat sur S1, objectif au pivot, actions | 3197 | -0,104 % | 0,160 % | -0,212 % | -3,6 | -0,379 % | -5,2 | -29,2 % | -50,4 % | -2,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | cassure : clôture au-delà de R1 ou de S1, objectif à R2 ou S2, marchés de la source | 5058 | -0,001 % | 0,013 % | -0,010 % | -1,2 | -0,025 % | -2,0 | -1,5 % | -4,0 % | -0,3 | perd même sans frais |
 | cassure : clôture au-delà de R1 ou de S1, objectif à R2 ou S2, tous les marchés | 11715 | +0,013 % | 0,075 % | -0,067 % | -4,0 | -0,054 % | -2,4 | -10,6 % | -8,8 % | +0,8 | perd, mangée par les frais |
 | cassure : clôture au-delà de R1 ou de S1, objectif à R2 ou S2, matières premières | 2077 | +0,039 % | 0,080 % | -0,034 % | -1,0 | -0,061 % | -0,9 | -5,9 % | -10,8 % | +1,1 | perd, mangée par les frais |
@@ -2792,7 +2792,7 @@ Bougies de 30 minutes :
 | cassure : clôture au-delà de R1 ou de S1, objectif à R2 ou S2, actions | 3195 | +0,011 % | 0,156 % | -0,162 % | -3,6 | -0,109 % | -2,0 | -21,8 % | -15,2 % | +0,2 | perd, mangée par les frais |
 | cassure : clôture au-delà de R1 ou de S1, objectif à R2 ou S2, DE40 (un des trois meilleurs marchés à la sélection) | 447 | +0,013 % | 0,007 % | +0,037 % | +1,8 | -0,056 % | -1,5 | +5,5 % | -8,8 % | +0,7 | ne tient pas |
 | cassure : clôture au-delà de R1 ou de S1, objectif à R2 ou S2, RTY (un des trois meilleurs marchés à la sélection) | 445 | +0,039 % | 0,021 % | +0,034 % | +1,1 | -0,015 % | -0,4 | +5,0 % | -2,4 % | +1,7 | ne tient pas |
-| plage : vente sur R1, achat sur S1, objectif au pivot, UK100 (un des trois meilleurs marchés à la sélection) | 422 | +0,018 % | 0,013 % | +0,011 % | +0,6 | -0,007 % | -0,2 | +1,5 % | -1,1 % | +1,3 | ne tient pas |
+| plage : vente sur R1, achat sur S1, objectif au pivot, UK100 (un des trois meilleurs marchés à la sélection) | 422 | +0,015 % | 0,013 % | +0,010 % | +0,6 | -0,014 % | -0,4 | +1,4 % | -2,1 % | +1,2 | ne tient pas |
 
 ### Jour extérieur de Larry Williams
 
@@ -2869,61 +2869,61 @@ Bougies journalières du courtier (douze ans) :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| objectif à 1 fois l'amplitude, marchés de la source | 7627 | +0,084 % | 0,084 % | -0,048 % | -0,8 | -0,012 % | -0,2 | -1,9 % | -0,4 % | +1,3 | perd, mangée par les frais |
-| objectif à 1 fois l'amplitude, matières premières | 1332 | +0,018 % | 0,073 % | -0,027 % | -0,3 | -0,201 % | -1,3 | -0,8 % | -5,6 % | -0,0 | perd, mangée par les frais |
-| objectif à 1 fois l'amplitude, crypto | 960 | +0,368 % | 0,075 % | +0,367 % | +1,3 | +0,076 % | +0,4 | +19,3 % | +4,2 % | +2,1 | positive, sous la barre |
-| objectif à 1 fois l'amplitude, devises | 1114 | +0,004 % | 0,008 % | -0,026 % | -0,9 | -0,023 % | -0,7 | -0,8 % | -0,7 % | +0,1 | perd, mangée par les frais |
-| objectif à 1 fois l'amplitude, indices | 2575 | -0,043 % | 0,020 % | -0,060 % | -1,1 | -0,180 % | -2,8 | -1,6 % | -4,8 % | -1,4 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 1 fois l'amplitude, actions | 1646 | +0,225 % | 0,250 % | -0,335 % | -1,5 | +0,213 % | +1,0 | -8,6 % | +5,7 % | +1,2 | ne tient pas |
-| objectif à 2 fois l'amplitude, marchés de la source | 6506 | +0,135 % | 0,087 % | -0,029 % | -0,3 | +0,002 % | +0,0 | -1,9 % | +0,1 % | +1,4 | ne tient pas |
-| objectif à 2 fois l'amplitude, matières premières | 1162 | +0,022 % | 0,073 % | -0,003 % | -0,0 | -0,311 % | -1,4 | -0,1 % | -7,5 % | +0,0 | perd, mangée par les frais |
-| objectif à 2 fois l'amplitude, crypto | 822 | +0,375 % | 0,075 % | +0,542 % | +1,3 | -0,196 % | -0,8 | +24,4 % | -9,3 % | +1,3 | ne tient pas |
-| objectif à 2 fois l'amplitude, devises | 909 | -0,001 % | 0,008 % | -0,048 % | -1,2 | -0,063 % | -1,3 | -1,2 % | -1,7 % | -0,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 2 fois l'amplitude, indices | 2177 | -0,023 % | 0,020 % | -0,112 % | -1,3 | -0,146 % | -1,6 | -2,6 % | -3,3 % | -1,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 2 fois l'amplitude, actions | 1436 | +0,417 % | 0,255 % | -0,231 % | -0,8 | +0,445 % | +1,5 | -9,1 % | +10,2 % | +1,7 | ne tient pas |
-| objectif à 2 fois l'amplitude, TSLA (un des trois meilleurs marchés à la sélection) | 274 | +1,058 % | 0,051 % | +1,045 % | +2,2 | +0,740 % | +1,0 | +23,6 % | +17,3 % | +2,6 | positive, sous la barre |
-| objectif à 1 fois l'amplitude, ETHUSD (un des trois meilleurs marchés à la sélection) | 471 | +0,586 % | 0,082 % | +0,826 % | +2,0 | -0,012 % | -0,0 | +41,9 % | -0,7 % | +2,3 | ne tient pas |
-| objectif à 1 fois l'amplitude, TSLA (un des trois meilleurs marchés à la sélection) | 325 | +0,705 % | 0,051 % | +0,542 % | +1,7 | +0,774 % | +1,6 | +14,3 % | +22,1 % | +2,6 | positive, sous la barre |
+| objectif à 1 fois l'amplitude, marchés de la source | 7627 | -0,059 % | 0,084 % | -0,184 % | -3,2 | -0,168 % | -2,4 | -6,3 % | -5,0 % | -1,8 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 1 fois l'amplitude, matières premières | 1332 | -0,109 % | 0,073 % | -0,154 % | -1,5 | -0,328 % | -2,1 | -4,3 % | -9,2 % | -1,5 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 1 fois l'amplitude, crypto | 960 | -0,005 % | 0,075 % | -0,082 % | -0,3 | -0,206 % | -1,3 | -4,3 % | -11,4 % | -0,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 1 fois l'amplitude, devises | 1114 | -0,026 % | 0,008 % | -0,058 % | -2,2 | -0,048 % | -1,4 | -1,7 % | -1,6 % | -1,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 1 fois l'amplitude, indices | 2575 | -0,097 % | 0,020 % | -0,119 % | -2,1 | -0,227 % | -3,3 | -3,2 % | -6,0 % | -2,7 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 1 fois l'amplitude, actions | 1646 | -0,012 % | 0,250 % | -0,535 % | -2,5 | -0,061 % | -0,3 | -12,5 % | -1,6 % | -0,5 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 2 fois l'amplitude, marchés de la source | 6506 | +0,097 % | 0,087 % | -0,066 % | -0,7 | -0,037 % | -0,4 | -2,9 % | -0,9 % | +0,9 | perd, mangée par les frais |
+| objectif à 2 fois l'amplitude, matières premières | 1162 | +0,001 % | 0,073 % | -0,028 % | -0,2 | -0,323 % | -1,4 | -0,7 % | -7,8 % | -0,1 | perd, mangée par les frais |
+| objectif à 2 fois l'amplitude, crypto | 822 | +0,240 % | 0,075 % | +0,385 % | +0,9 | -0,304 % | -1,3 | +17,3 % | -14,4 % | +0,8 | ne tient pas |
+| objectif à 2 fois l'amplitude, devises | 909 | -0,008 % | 0,008 % | -0,055 % | -1,4 | -0,069 % | -1,4 | -1,4 % | -1,8 % | -0,4 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 2 fois l'amplitude, indices | 2177 | -0,036 % | 0,020 % | -0,124 % | -1,4 | -0,162 % | -1,7 | -2,8 % | -3,7 % | -1,4 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 2 fois l'amplitude, actions | 1436 | +0,363 % | 0,255 % | -0,282 % | -0,9 | +0,389 % | +1,3 | -9,8 % | +8,9 % | +1,5 | ne tient pas |
+| objectif à 2 fois l'amplitude, TSLA (un des trois meilleurs marchés à la sélection) | 274 | +1,027 % | 0,051 % | +1,015 % | +2,1 | +0,707 % | +0,9 | +22,9 % | +16,6 % | +2,5 | positive, sous la barre |
+| objectif à 1 fois l'amplitude, TSLA (un des trois meilleurs marchés à la sélection) | 325 | +0,477 % | 0,051 % | +0,342 % | +1,1 | +0,490 % | +1,2 | +9,1 % | +14,0 % | +1,8 | positive, sous la barre |
+| objectif à 2 fois l'amplitude, ETHUSD (un des trois meilleurs marchés à la sélection) | 394 | +0,337 % | 0,082 % | +0,734 % | +1,1 | -0,479 % | -1,4 | +30,1 % | -23,0 % | +0,8 | ne tient pas |
 
 Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| objectif à 1 fois l'amplitude, marchés de la source | 12272 | +0,050 % | 0,234 % | -0,165 % | -2,2 | -0,293 % | -4,6 | -7,1 % | -9,4 % | +1,5 | perd, mangée par les frais |
-| objectif à 1 fois l'amplitude, matières premières | 1042 | -0,089 % | 0,252 % | -0,421 % | -3,7 | -0,301 % | -1,9 | -9,3 % | -7,5 % | -1,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 1 fois l'amplitude, crypto | 3209 | +0,188 % | 0,500 % | -0,347 % | -1,0 | -0,381 % | -2,6 | -20,6 % | -18,0 % | +1,7 | perd, mangée par les frais |
-| objectif à 1 fois l'amplitude, devises | 2454 | -0,019 % | 0,017 % | -0,060 % | -2,9 | -0,050 % | -1,8 | -1,7 % | -1,5 % | -1,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 1 fois l'amplitude, indices | 2075 | +0,047 % | 0,046 % | -0,018 % | -0,4 | -0,065 % | -1,0 | -0,5 % | -1,6 % | +0,9 | perd, mangée par les frais |
-| objectif à 1 fois l'amplitude, actions | 3492 | +0,016 % | 0,248 % | -0,148 % | -1,4 | -0,431 % | -3,4 | -2,6 % | -11,7 % | +0,0 | perd, mangée par les frais |
-| objectif à 2 fois l'amplitude, marchés de la source | 10471 | -0,011 % | 0,232 % | -0,283 % | -2,8 | -0,345 % | -3,5 | -11,7 % | -9,4 % | +0,9 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 2 fois l'amplitude, matières premières | 897 | -0,234 % | 0,257 % | -0,518 % | -3,0 | -0,626 % | -2,9 | -9,8 % | -13,2 % | -2,0 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 2 fois l'amplitude, crypto | 2657 | +0,059 % | 0,501 % | -0,708 % | -1,5 | -0,414 % | -1,8 | -35,2 % | -16,5 % | +1,5 | perd, mangée par les frais |
-| objectif à 2 fois l'amplitude, devises | 2088 | -0,028 % | 0,017 % | -0,098 % | -3,3 | -0,061 % | -1,7 | -2,4 % | -1,6 % | -1,6 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 2 fois l'amplitude, indices | 1789 | +0,086 % | 0,045 % | -0,045 % | -0,6 | +0,002 % | +0,0 | -1,0 % | +0,0 % | +0,9 | ne tient pas |
-| objectif à 2 fois l'amplitude, actions | 3040 | -0,053 % | 0,248 % | -0,255 % | -1,8 | -0,515 % | -2,9 | -5,1 % | -12,1 % | -0,6 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 1 fois l'amplitude, MU (un des trois meilleurs marchés à la sélection) | 319 | +0,241 % | 0,070 % | +0,467 % | +1,8 | -0,447 % | -1,0 | +12,1 % | -12,5 % | +1,1 | ne tient pas |
-| objectif à 1 fois l'amplitude, J225 (un des trois meilleurs marchés à la sélection) | 313 | +0,254 % | 0,016 % | +0,173 % | +1,5 | +0,246 % | +1,3 | +4,3 % | +7,2 % | +2,2 | positive, sous la barre |
-| objectif à 1 fois l'amplitude, BCHUSD (un des trois meilleurs marchés à la sélection) | 438 | +0,333 % | 0,501 % | +0,547 % | +1,1 | -1,102 % | -2,6 | +25,6 % | -56,8 % | +1,0 | ne tient pas |
+| objectif à 1 fois l'amplitude, marchés de la source | 12272 | -0,108 % | 0,234 % | -0,322 % | -4,5 | -0,454 % | -7,3 | -14,1 % | -14,5 % | -0,7 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 1 fois l'amplitude, matières premières | 1042 | -0,179 % | 0,252 % | -0,526 % | -4,6 | -0,367 % | -2,4 | -11,5 % | -9,1 % | -2,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 1 fois l'amplitude, crypto | 3209 | -0,183 % | 0,500 % | -0,845 % | -2,8 | -0,662 % | -4,8 | -41,4 % | -31,2 % | +0,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 1 fois l'amplitude, devises | 2454 | -0,050 % | 0,017 % | -0,093 % | -4,8 | -0,076 % | -2,9 | -2,7 % | -2,3 % | -3,4 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 1 fois l'amplitude, indices | 2075 | -0,008 % | 0,046 % | -0,075 % | -1,7 | -0,117 % | -1,9 | -1,9 % | -2,9 % | -0,6 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 1 fois l'amplitude, actions | 3492 | -0,118 % | 0,248 % | -0,264 % | -2,7 | -0,592 % | -5,0 | -6,7 % | -16,1 % | -1,7 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 2 fois l'amplitude, marchés de la source | 10471 | -0,054 % | 0,232 % | -0,324 % | -3,2 | -0,390 % | -4,0 | -13,0 % | -10,6 % | +0,5 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 2 fois l'amplitude, matières premières | 897 | -0,262 % | 0,257 % | -0,560 % | -3,2 | -0,630 % | -2,9 | -10,5 % | -13,3 % | -2,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 2 fois l'amplitude, crypto | 2657 | -0,053 % | 0,501 % | -0,864 % | -1,9 | -0,497 % | -2,2 | -39,5 % | -19,8 % | +1,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 2 fois l'amplitude, devises | 2088 | -0,033 % | 0,017 % | -0,105 % | -3,6 | -0,065 % | -1,8 | -2,6 % | -1,7 % | -1,8 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 2 fois l'amplitude, indices | 1789 | +0,075 % | 0,045 % | -0,061 % | -0,9 | +0,001 % | +0,0 | -1,3 % | +0,0 % | +0,7 | ne tient pas |
+| objectif à 2 fois l'amplitude, actions | 3040 | -0,082 % | 0,248 % | -0,270 % | -2,0 | -0,566 % | -3,3 | -5,4 % | -13,3 % | -0,8 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 1 fois l'amplitude, MU (un des trois meilleurs marchés à la sélection) | 319 | +0,105 % | 0,070 % | +0,360 % | +1,4 | -0,638 % | -1,6 | +9,3 % | -17,9 % | +0,6 | ne tient pas |
+| objectif à 2 fois l'amplitude, J225 (un des trois meilleurs marchés à la sélection) | 259 | +0,294 % | 0,016 % | +0,158 % | +0,9 | +0,263 % | +0,9 | +3,4 % | +5,7 % | +1,3 | positive, sous la barre |
+| objectif à 1 fois l'amplitude, J225 (un des trois meilleurs marchés à la sélection) | 313 | +0,171 % | 0,016 % | +0,086 % | +0,8 | +0,171 % | +1,0 | +2,1 % | +5,0 % | +1,4 | positive, sous la barre |
 
 Bougies du jour refaites sur la séance :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| objectif à 1 fois l'amplitude, marchés de la source | 2069 | +0,101 % | 0,093 % | +0,043 % | +0,4 | -0,170 % | -0,9 | +1,2 % | -4,7 % | +0,9 | ne tient pas |
-| objectif à 1 fois l'amplitude, matières premières | 336 | -0,283 % | 0,085 % | -0,017 % | -0,1 | -1,154 % | -2,4 | -0,5 % | -34,1 % | -1,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 1 fois l'amplitude, crypto | 317 | +0,204 % | 0,105 % | -0,046 % | -0,2 | +0,234 % | +0,8 | -2,4 % | +13,4 % | +1,0 | ne tient pas |
-| objectif à 1 fois l'amplitude, devises | 279 | -0,002 % | 0,051 % | -0,058 % | -1,0 | -0,105 % | -1,7 | -1,8 % | -3,5 % | -0,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 1 fois l'amplitude, indices | 545 | -0,115 % | 0,015 % | -0,117 % | -0,9 | -0,293 % | -2,6 | -2,8 % | -6,5 % | -2,0 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 1 fois l'amplitude, actions | 592 | +0,512 % | 0,181 % | +0,310 % | +1,1 | +0,289 % | +0,5 | +8,1 % | +6,7 % | +1,8 | positive, sous la barre |
-| objectif à 2 fois l'amplitude, marchés de la source | 1784 | +0,039 % | 0,091 % | -0,132 % | -0,9 | -0,078 % | -0,3 | -3,2 % | -1,8 % | -0,2 | perd, mangée par les frais |
-| objectif à 2 fois l'amplitude, matières premières | 289 | -0,247 % | 0,085 % | +0,042 % | +0,2 | -1,213 % | -2,0 | +1,0 % | -31,3 % | -1,0 | ne tient pas |
-| objectif à 2 fois l'amplitude, crypto | 269 | -0,089 % | 0,104 % | -0,653 % | -1,9 | +0,443 % | +0,8 | -29,2 % | +21,2 % | -0,4 | ne tient pas |
-| objectif à 2 fois l'amplitude, devises | 221 | -0,084 % | 0,051 % | -0,201 % | -2,6 | -0,135 % | -1,4 | -5,1 % | -3,3 % | -1,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 2 fois l'amplitude, indices | 493 | -0,104 % | 0,015 % | -0,154 % | -1,1 | -0,277 % | -2,1 | -3,3 % | -5,5 % | -1,6 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 2 fois l'amplitude, actions | 512 | +0,459 % | 0,180 % | +0,084 % | +0,2 | +0,567 % | +0,8 | +1,9 % | +11,4 % | +0,9 | positive, sous la barre |
-| objectif à 1 fois l'amplitude, TSLA (un des trois meilleurs marchés à la sélection) | 74 | +1,468 % | 0,067 % | +2,119 % | +2,8 | -0,180 % | -0,2 | +53,1 % | -4,6 % | +2,6 | ne tient pas |
-| objectif à 2 fois l'amplitude, MSTR (un des trois meilleurs marchés à la sélection) | 60 | +2,823 % | 0,270 % | +3,666 % | +2,1 | +0,058 % | +0,0 | +75,3 % | +1,2 % | +1,9 | positive, sous la barre |
-| objectif à 2 fois l'amplitude, GOLD (un des trois meilleurs marchés à la sélection) | 84 | +0,483 % | 0,018 % | +0,449 % | +1,8 | +0,356 % | +0,6 | +13,7 % | +8,7 % | +1,6 | positive, sous la barre |
+| objectif à 1 fois l'amplitude, marchés de la source | 2069 | -0,034 % | 0,093 % | -0,097 % | -1,0 | -0,294 % | -1,5 | -2,8 % | -8,2 % | -0,6 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 1 fois l'amplitude, matières premières | 336 | -0,414 % | 0,085 % | -0,154 % | -0,9 | -1,272 % | -2,8 | -4,3 % | -37,5 % | -2,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 1 fois l'amplitude, crypto | 317 | +0,009 % | 0,105 % | -0,274 % | -1,0 | +0,104 % | +0,3 | -14,3 % | +5,9 % | +0,1 | ne tient pas |
+| objectif à 1 fois l'amplitude, devises | 279 | -0,021 % | 0,051 % | -0,079 % | -1,4 | -0,119 % | -2,0 | -2,4 % | -4,0 % | -0,5 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 1 fois l'amplitude, indices | 545 | -0,137 % | 0,015 % | -0,138 % | -1,1 | -0,319 % | -2,9 | -3,3 % | -7,0 % | -2,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 1 fois l'amplitude, actions | 592 | +0,247 % | 0,181 % | +0,051 % | +0,2 | +0,011 % | +0,0 | +1,3 % | +0,3 % | +0,8 | positive, sous la barre |
+| objectif à 2 fois l'amplitude, marchés de la source | 1784 | +0,025 % | 0,091 % | -0,147 % | -1,0 | -0,092 % | -0,4 | -3,6 % | -2,2 % | -0,4 | perd, mangée par les frais |
+| objectif à 2 fois l'amplitude, matières premières | 289 | -0,257 % | 0,085 % | +0,026 % | +0,1 | -1,213 % | -2,0 | +0,6 % | -31,3 % | -1,0 | ne tient pas |
+| objectif à 2 fois l'amplitude, crypto | 269 | -0,137 % | 0,104 % | -0,707 % | -2,0 | +0,410 % | +0,7 | -31,7 % | +19,6 % | -0,6 | ne tient pas |
+| objectif à 2 fois l'amplitude, devises | 221 | -0,087 % | 0,051 % | -0,203 % | -2,7 | -0,141 % | -1,5 | -5,2 % | -3,4 % | -1,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 2 fois l'amplitude, indices | 493 | -0,106 % | 0,015 % | -0,157 % | -1,1 | -0,278 % | -2,1 | -3,4 % | -5,6 % | -1,7 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 2 fois l'amplitude, actions | 512 | +0,442 % | 0,180 % | +0,073 % | +0,2 | +0,538 % | +0,8 | +1,6 % | +10,8 % | +0,8 | positive, sous la barre |
+| objectif à 1 fois l'amplitude, TSLA (un des trois meilleurs marchés à la sélection) | 74 | +1,150 % | 0,067 % | +1,746 % | +2,4 | -0,385 % | -0,4 | +43,7 % | -9,9 % | +2,1 | ne tient pas |
+| objectif à 2 fois l'amplitude, MSTR (un des trois meilleurs marchés à la sélection) | 60 | +2,785 % | 0,270 % | +3,666 % | +2,1 | -0,060 % | -0,0 | +75,3 % | -1,2 % | +1,9 | ne tient pas |
+| objectif à 2 fois l'amplitude, GOLD (un des trois meilleurs marchés à la sélection) | 84 | +0,460 % | 0,018 % | +0,418 % | +1,7 | +0,356 % | +0,6 | +12,7 % | +8,7 % | +1,5 | positive, sous la barre |
 
 ### Bougies japonaises avec filtre de tendance
 
@@ -3235,34 +3235,34 @@ Bougies journalières du courtier (douze ans) :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| règle du livre, achats et ventes, marchés de la source | 801 | -0,440 % | 0,034 % | -0,523 % | -2,3 | -0,661 % | -2,6 | -2,3 % | -3,1 % | -2,7 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| règle du livre, achats et ventes, tous les marchés | 1213 | -0,490 % | 0,090 % | -0,660 % | -2,2 | -0,748 % | -2,3 | -3,4 % | -3,5 % | -3,7 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| règle du livre, achats et ventes, matières premières | 236 | -0,972 % | 0,077 % | -0,843 % | -1,9 | -1,720 % | -2,4 | -4,0 % | -9,1 % | -2,6 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| règle du livre, achats et ventes, crypto | 155 | -0,267 % | 0,075 % | -0,323 % | -0,2 | -0,780 % | -0,9 | -2,9 % | -6,5 % | -1,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| règle du livre, achats et ventes, devises | 174 | +0,019 % | 0,008 % | -0,216 % | -1,3 | +0,064 % | +0,4 | -1,0 % | +0,4 % | -0,0 | ne tient pas |
-| règle du livre, achats et ventes, indices | 391 | -0,324 % | 0,020 % | -0,463 % | -1,4 | -0,352 % | -1,6 | -1,9 % | -1,4 % | -1,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| règle du livre, achats et ventes, actions | 257 | -0,779 % | 0,275 % | -1,397 % | -1,5 | -0,933 % | -1,1 | -5,7 % | -3,5 % | -2,8 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, marchés de la source | 801 | -0,447 % | 0,034 % | -0,529 % | -2,4 | -0,672 % | -2,6 | -2,3 % | -3,2 % | -2,7 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, tous les marchés | 1213 | -0,511 % | 0,090 % | -0,674 % | -2,3 | -0,781 % | -2,4 | -3,5 % | -3,7 % | -3,8 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, matières premières | 236 | -0,982 % | 0,077 % | -0,858 % | -1,9 | -1,723 % | -2,4 | -4,1 % | -9,1 % | -2,6 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, crypto | 155 | -0,329 % | 0,075 % | -0,411 % | -0,3 | -0,807 % | -1,0 | -3,7 % | -6,8 % | -1,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, devises | 174 | +0,014 % | 0,008 % | -0,216 % | -1,3 | +0,052 % | +0,3 | -1,0 % | +0,3 % | -0,1 | ne tient pas |
+| règle du livre, achats et ventes, indices | 391 | -0,330 % | 0,020 % | -0,465 % | -1,4 | -0,367 % | -1,7 | -1,9 % | -1,5 % | -1,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, actions | 257 | -0,819 % | 0,275 % | -1,397 % | -1,5 | -1,019 % | -1,2 | -5,7 % | -3,9 % | -2,8 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | version de Pineify, achats seuls, marchés de la source | 18 | -0,379 % | 0,041 % | -0,765 % | -0,7 | -0,223 % | -0,4 | -0,1 % | -0,1 % | -0,8 | trop peu de trades |
 | version de Pineify, achats seuls, tous les marchés | 25 | -0,925 % | 0,118 % | -1,225 % | -1,1 | -0,916 % | -1,0 | -0,1 % | -0,2 % | -1,4 | trop peu de trades |
 | version de Pineify, achats seuls, matières premières | 5 | -1,723 % | 0,102 % | -1,720 % | -0,7 | -2,515 % | n. d. | -0,3 % | -0,2 % | -0,9 | trop peu de trades |
 | version de Pineify, achats seuls, crypto | 1 | +8,098 % | 0,084 % | +8,014 % | n. d. | n. d. % | n. d. | +1,6 % | n. d. % | n. d. | trop peu de trades |
 | version de Pineify, achats seuls, indices | 13 | +0,138 % | 0,018 % | +0,190 % | +0,9 | +0,032 % | +0,1 | +0,0 % | +0,0 % | +0,3 | trop peu de trades |
 | version de Pineify, achats seuls, actions | 6 | -4,066 % | 0,355 % | -3,810 % | -1,9 | -7,852 % | n. d. | -0,7 % | -0,5 % | -2,3 | trop peu de trades |
-| règle du livre, achats et ventes, BTCUSD (un des trois meilleurs marchés à la sélection) | 77 | +0,191 % | 0,068 % | +0,703 % | +0,4 | -1,153 % | -1,3 | +6,2 % | -9,7 % | -0,6 | ne tient pas |
-| règle du livre, achats et ventes, US100 (un des trois meilleurs marchés à la sélection) | 56 | -0,273 % | 0,006 % | -0,224 % | -0,4 | -0,635 % | -1,0 | -1,1 % | -2,6 % | -0,6 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, BTCUSD (un des trois meilleurs marchés à la sélection) | 77 | +0,089 % | 0,068 % | +0,524 % | +0,3 | -1,153 % | -1,3 | +4,6 % | -9,7 % | -0,7 | ne tient pas |
+| règle du livre, achats et ventes, US100 (un des trois meilleurs marchés à la sélection) | 56 | -0,306 % | 0,006 % | -0,224 % | -0,4 | -0,749 % | -1,2 | -1,1 % | -3,1 % | -0,6 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | règle du livre, achats et ventes, US500 (un des trois meilleurs marchés à la sélection) | 54 | -0,240 % | 0,008 % | -0,243 % | -0,4 | -0,386 % | -1,0 | -1,1 % | -1,8 % | -0,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 
 Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| règle du livre, achats et ventes, marchés de la source | 871 | -0,294 % | 0,085 % | -0,483 % | -3,2 | -0,464 % | -1,8 | -2,0 % | -1,9 % | -2,5 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| règle du livre, achats et ventes, tous les marchés | 1978 | -0,017 % | 0,243 % | -0,138 % | -0,4 | -0,711 % | -2,1 | +1,2 % | -3,8 % | -1,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| règle du livre, achats et ventes, matières premières | 184 | -0,639 % | 0,293 % | -1,276 % | -2,6 | -0,732 % | -0,7 | -5,0 % | -3,1 % | -1,5 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| règle du livre, achats et ventes, crypto | 512 | +0,878 % | 0,501 % | +1,260 % | +0,8 | -0,468 % | -0,6 | +10,9 % | -3,8 % | +0,4 | ne tient pas |
-| règle du livre, achats et ventes, devises | 384 | -0,144 % | 0,017 % | -0,232 % | -2,7 | -0,251 % | -2,6 | -1,1 % | -1,1 % | -2,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| règle du livre, achats et ventes, indices | 303 | -0,274 % | 0,046 % | -0,358 % | -1,4 | -0,533 % | -2,3 | -1,3 % | -1,9 % | -1,7 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| règle du livre, achats et ventes, actions | 595 | -0,381 % | 0,252 % | -0,344 % | -0,7 | -1,287 % | -2,7 | -1,7 % | -6,4 % | -2,0 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, marchés de la source | 871 | -0,297 % | 0,085 % | -0,487 % | -3,2 | -0,465 % | -1,8 | -2,1 % | -1,9 % | -2,5 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, tous les marchés | 1978 | -0,040 % | 0,243 % | -0,157 % | -0,5 | -0,742 % | -2,1 | +1,1 % | -3,9 % | -1,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, matières premières | 184 | -0,643 % | 0,293 % | -1,282 % | -2,6 | -0,734 % | -0,8 | -5,0 % | -3,2 % | -1,6 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, crypto | 512 | +0,836 % | 0,501 % | +1,201 % | +0,8 | -0,500 % | -0,7 | +10,3 % | -4,0 % | +0,3 | ne tient pas |
+| règle du livre, achats et ventes, devises | 384 | -0,146 % | 0,017 % | -0,235 % | -2,8 | -0,252 % | -2,6 | -1,1 % | -1,1 % | -2,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, indices | 303 | -0,278 % | 0,046 % | -0,365 % | -1,5 | -0,533 % | -2,3 | -1,3 % | -1,9 % | -1,7 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, actions | 595 | -0,418 % | 0,252 % | -0,363 % | -0,7 | -1,349 % | -2,8 | -1,7 % | -6,7 % | -2,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | version de Pineify, achats seuls, marchés de la source | 17 | -0,881 % | 0,079 % | -1,305 % | -2,1 | -0,702 % | -0,8 | -0,2 % | -0,2 % | -2,0 | trop peu de trades |
 | version de Pineify, achats seuls, tous les marchés | 35 | -1,225 % | 0,217 % | -0,872 % | -1,3 | -2,215 % | -1,6 | -0,1 % | -0,5 % | -2,1 | trop peu de trades |
 | version de Pineify, achats seuls, matières premières | 5 | -0,753 % | 0,223 % | -3,289 % | n. d. | +0,462 % | +0,3 | -0,4 % | +0,2 % | -0,7 | trop peu de trades |
@@ -3270,19 +3270,19 @@ Bougies journalières de marchés hors univers, jamais regardés pendant la mise
 | version de Pineify, achats seuls, devises | 6 | -0,313 % | 0,020 % | -0,260 % | -0,5 | -0,571 % | n. d. | -0,0 % | -0,1 % | -0,9 | trop peu de trades |
 | version de Pineify, achats seuls, indices | 6 | -1,557 % | 0,019 % | -1,376 % | -1,2 | -1,952 % | -1,0 | -0,1 % | -0,4 % | -1,7 | trop peu de trades |
 | version de Pineify, achats seuls, actions | 14 | -1,839 % | 0,299 % | -0,791 % | -0,6 | -4,194 % | -2,3 | -0,2 % | -0,7 % | -1,9 | trop peu de trades |
-| règle du livre, achats et ventes, NFLX (un des trois meilleurs marchés à la sélection) | 68 | +0,972 % | 0,260 % | +0,992 % | +0,9 | -0,043 % | -0,1 | +5,1 % | -0,3 % | +0,6 | ne tient pas |
 | règle du livre, achats et ventes, LTCUSD (un des trois meilleurs marchés à la sélection) | 69 | +1,992 % | 0,503 % | +1,908 % | +0,9 | +0,546 % | +0,4 | +14,9 % | +4,1 % | +1,1 | positive, sous la barre |
+| règle du livre, achats et ventes, NFLX (un des trois meilleurs marchés à la sélection) | 68 | +0,947 % | 0,260 % | +0,949 % | +0,9 | -0,043 % | -0,1 | +4,8 % | -0,3 % | +0,6 | ne tient pas |
 | règle du livre, achats et ventes, AMZN (un des trois meilleurs marchés à la sélection) | 56 | +0,236 % | 0,110 % | +0,938 % | +0,7 | -1,510 % | -1,7 | +4,1 % | -8,0 % | +0,2 | ne tient pas |
 
 Bougies du jour refaites sur la séance :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| règle du livre, achats et ventes, marchés de la source | 163 | -0,505 % | 0,051 % | -0,155 % | -0,4 | -1,443 % | -2,2 | -0,5 % | -6,4 % | -1,8 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, marchés de la source | 163 | -0,505 % | 0,051 % | -0,156 % | -0,4 | -1,443 % | -2,2 | -0,5 % | -6,4 % | -1,8 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | règle du livre, achats et ventes, tous les marchés | 275 | -0,857 % | 0,100 % | -0,618 % | -1,2 | -1,908 % | -2,8 | -2,3 % | -7,6 % | -2,9 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | règle du livre, achats et ventes, matières premières | 58 | -1,718 % | 0,082 % | -1,272 % | -1,5 | -2,892 % | -1,8 | -5,6 % | -17,7 % | -3,0 | trop peu de trades |
 | règle du livre, achats et ventes, crypto | 47 | -1,563 % | 0,087 % | -0,976 % | -0,8 | -3,387 % | -2,2 | -7,8 % | -27,0 % | -1,7 | trop peu de trades |
-| règle du livre, achats et ventes, devises | 47 | +0,202 % | 0,056 % | +0,478 % | +1,6 | -0,459 % | -2,6 | +2,2 % | -3,3 % | +1,1 | trop peu de trades |
+| règle du livre, achats et ventes, devises | 47 | +0,201 % | 0,056 % | +0,476 % | +1,6 | -0,459 % | -2,6 | +2,1 % | -3,3 % | +1,1 | trop peu de trades |
 | règle du livre, achats et ventes, indices | 58 | +0,135 % | 0,015 % | +0,408 % | +0,7 | -0,725 % | -0,8 | +1,0 % | -1,8 % | +0,5 | trop peu de trades |
 | règle du livre, achats et ventes, actions | 65 | -1,227 % | 0,231 % | -1,337 % | -0,8 | -2,320 % | -1,0 | -4,1 % | -5,0 % | -1,8 | perd même sans frais |
 | version de Pineify, achats seuls, marchés de la source | 3 | +0,038 % | 0,029 % | +1,126 % | n. d. | -2,523 % | n. d. | +0,4 % | -0,9 % | n. d. | trop peu de trades |
@@ -3303,17 +3303,17 @@ Bougies de 30 minutes :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| règle du livre, achats et ventes, marchés de la source | 4288 | -0,035 % | 0,011 % | -0,047 % | -2,7 | -0,059 % | -3,5 | -5,7 % | -7,3 % | -2,8 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| règle du livre, achats et ventes, matières premières | 682 | -0,008 % | 0,012 % | -0,007 % | -0,4 | -0,051 % | -1,2 | -1,6 % | -12,9 % | -0,6 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| règle du livre, achats et ventes, devises | 1860 | -0,009 % | 0,008 % | -0,019 % | -3,2 | -0,022 % | -3,5 | -4,0 % | -4,5 % | -2,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| règle du livre, achats et ventes, indices | 1746 | -0,073 % | 0,014 % | -0,094 % | -2,2 | -0,099 % | -2,7 | -6,9 % | -7,6 % | -2,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, marchés de la source | 4288 | -0,037 % | 0,011 % | -0,049 % | -2,9 | -0,061 % | -3,7 | -5,9 % | -7,7 % | -3,0 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, matières premières | 682 | -0,013 % | 0,012 % | -0,013 % | -0,6 | -0,056 % | -1,3 | -2,8 % | -14,3 % | -0,9 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, devises | 1860 | -0,011 % | 0,008 % | -0,021 % | -3,5 | -0,024 % | -3,8 | -4,4 % | -4,9 % | -2,5 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, indices | 1746 | -0,074 % | 0,014 % | -0,095 % | -2,2 | -0,102 % | -2,8 | -6,9 % | -7,9 % | -2,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | version de Pineify, achats seuls, marchés de la source | 70 | -0,018 % | 0,013 % | -0,038 % | -1,1 | -0,027 % | -0,5 | -0,1 % | -0,1 % | -0,6 | perd même sans frais |
 | version de Pineify, achats seuls, matières premières | 12 | -0,083 % | 0,015 % | -0,006 % | -0,1 | -0,556 % | n. d. | -0,0 % | -1,2 % | -1,0 | trop peu de trades |
 | version de Pineify, achats seuls, devises | 32 | -0,007 % | 0,009 % | -0,029 % | -1,0 | +0,005 % | +0,3 | -0,1 % | +0,0 % | -0,4 | trop peu de trades |
 | version de Pineify, achats seuls, indices | 26 | -0,001 % | 0,017 % | -0,073 % | -0,8 | +0,029 % | +0,2 | -0,1 % | +0,0 % | -0,0 | trop peu de trades |
 | règle du livre, achats et ventes, US30 (un des trois meilleurs marchés à la sélection) | 185 | -0,004 % | 0,005 % | -0,011 % | -0,2 | -0,049 % | -0,5 | -0,7 % | -2,9 % | -0,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| règle du livre, achats et ventes, UK100 (un des trois meilleurs marchés à la sélection) | 238 | -0,005 % | 0,012 % | -0,019 % | -0,4 | -0,032 % | -0,6 | -1,5 % | -2,8 % | -0,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| règle du livre, achats et ventes, US100 (un des trois meilleurs marchés à la sélection) | 210 | -0,004 % | 0,008 % | -0,054 % | -0,7 | +0,042 % | +0,3 | -3,9 % | +3,0 % | +0,1 | ne tient pas |
+| règle du livre, achats et ventes, UK100 (un des trois meilleurs marchés à la sélection) | 238 | -0,005 % | 0,012 % | -0,019 % | -0,4 | -0,033 % | -0,7 | -1,5 % | -2,9 % | -0,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| règle du livre, achats et ventes, US100 (un des trois meilleurs marchés à la sélection) | 210 | -0,010 % | 0,008 % | -0,058 % | -0,7 | +0,033 % | +0,2 | -4,2 % | +2,3 % | +0,0 | ne tient pas |
 
 ### Ichimoku : sortie du nuage confirmée par les trois signaux
 
@@ -3399,20 +3399,20 @@ Bougies de 30 minutes :
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | CrossTrade : bougie de rejet sur la bande, stop à 1 ATR, marchés de la source | 257 | -0,009 % | 0,008 % | -0,010 % | -0,5 | -0,035 % | -0,9 | -0,5 % | -1,3 % | -0,5 | perd même sans frais |
-| conventions usuelles : ordre sur la bande, stop à 3 écarts-types, marchés de la source | 5053 | -0,007 % | 0,008 % | -0,018 % | -3,5 | -0,010 % | -1,4 | -15,3 % | -8,2 % | -1,8 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| conventions usuelles : ordre sur la bande, stop à 3 écarts-types, marchés de la source | 5053 | -0,012 % | 0,008 % | -0,022 % | -4,6 | -0,015 % | -2,1 | -19,6 % | -12,5 % | -3,0 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | CrossTrade : bougie de rejet sur la bande, stop à 1 ATR, US100 (un des trois meilleurs marchés à la sélection) | 107 | -0,027 % | 0,008 % | -0,005 % | -0,2 | -0,132 % | -1,4 | -0,2 % | -3,7 % | -0,8 | perd même sans frais |
 | CrossTrade : bougie de rejet sur la bande, stop à 1 ATR, US500 (un des trois meilleurs marchés à la sélection) | 150 | +0,004 % | 0,008 % | -0,014 % | -0,6 | +0,022 % | +0,9 | -0,7 % | +1,0 % | +0,2 | ne tient pas |
-| conventions usuelles : ordre sur la bande, stop à 3 écarts-types, US100 (un des trois meilleurs marchés à la sélection) | 2495 | -0,005 % | 0,008 % | -0,016 % | -2,6 | -0,006 % | -0,6 | -14,2 % | -4,5 % | -0,9 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| conventions usuelles : ordre sur la bande, stop à 3 écarts-types, US100 (un des trois meilleurs marchés à la sélection) | 2495 | -0,012 % | 0,008 % | -0,023 % | -3,8 | -0,014 % | -1,4 | -20,0 % | -11,0 % | -2,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 
 Cours à la minute :
 
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | CrossTrade : bougie de rejet sur la bande, stop à 1 ATR, marchés de la source | 399 | -0,017 % | 0,007 % | -0,026 % | -1,6 | -0,017 % | -0,7 | -2,9 % | -1,4 % | -1,3 | perd même sans frais |
-| conventions usuelles : ordre sur la bande, stop à 3 écarts-types, marchés de la source | 6152 | -0,010 % | 0,007 % | -0,019 % | -3,6 | -0,013 % | -2,0 | -29,6 % | -19,5 % | -2,4 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| conventions usuelles : ordre sur la bande, stop à 3 écarts-types, marchés de la source | 6152 | -0,011 % | 0,007 % | -0,020 % | -3,8 | -0,014 % | -2,0 | -30,9 % | -20,4 % | -2,6 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | CrossTrade : bougie de rejet sur la bande, stop à 1 ATR, US500 (un des trois meilleurs marchés à la sélection) | 220 | -0,012 % | 0,006 % | -0,020 % | -1,2 | -0,012 % | -0,5 | -2,4 % | -1,2 % | -0,9 | perd même sans frais |
 | CrossTrade : bougie de rejet sur la bande, stop à 1 ATR, US100 (un des trois meilleurs marchés à la sélection) | 179 | -0,023 % | 0,007 % | -0,033 % | -1,4 | -0,024 % | -0,6 | -3,4 % | -1,6 % | -1,1 | perd même sans frais |
-| conventions usuelles : ordre sur la bande, stop à 3 écarts-types, US100 (un des trois meilleurs marchés à la sélection) | 2890 | -0,010 % | 0,007 % | -0,019 % | -2,9 | -0,015 % | -1,7 | -28,2 % | -21,3 % | -1,9 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| conventions usuelles : ordre sur la bande, stop à 3 écarts-types, US100 (un des trois meilleurs marchés à la sélection) | 2890 | -0,011 % | 0,007 % | -0,020 % | -3,1 | -0,016 % | -1,8 | -29,5 % | -22,4 % | -2,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 
 ### Bitcoin : quatre baisses de suite entre ses moyennes 50 et 100 jours, tenu 7 jours
 

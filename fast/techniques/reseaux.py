@@ -264,7 +264,7 @@ def grail_book(o, h, l, c, sp, adx, ema) -> list[tuple]:
     o, h, l, c, sp = (x.tolist() for x in (o, h, l, c, sp))
     out, state = [], "idle"
     goal = low = level = stop = paid = 0.0
-    tries, start, at_open = 0, 0, False
+    tries, start, at_open, early = 0, 0, False, False
     for i in range(1, len(c)):
         if state == "idle":
             state = "armed" if arm[i] else "idle"
@@ -290,17 +290,18 @@ def grail_book(o, h, l, c, sp, adx, ema) -> list[tuple]:
             if not fresh and o[i] <= stop:
                 done = (o[i], "open", False)
             elif not fresh and o[i] >= goal:     # l'ouverture précède le reste de la bougie
-                done = (o[i], "open", True)
+                done = (goal if early else o[i], "open", True)   # déjà touché dans la bougie d'entrée : jamais payé mieux que l'objectif
             elif l[i] <= stop:
                 done = (stop, "intra", False)
             elif (not fresh or at_open) and h[i] >= goal:   # servi en cours de bougie : pas d'objectif dans cette bougie
                 done = (goal, "intra", True)
+            early = h[i] >= goal if fresh else early
             if done:
                 out.append((start, i, paid, done[0], "open" if at_open else "intra", done[1]))
                 state = "order" if tries == 1 and not done[2] else "idle"   # stoppé : une seule réentrée
         low = min(low, l[i])
-    if state == "long":   # encore ouverte à la fin des cours : comptée au dernier cours, comme dans le moteur
-        out.append((start, len(c) - 1, paid, c[-1], "open" if at_open else "intra", "close"))
+    if state == "long":   # encore ouverte à la fin des cours : comptée au dernier cours, comme dans le moteur, jamais mieux que l'objectif
+        out.append((start, len(c) - 1, paid, min(c[-1], goal), "open" if at_open else "intra", "close"))
     return out
 
 
