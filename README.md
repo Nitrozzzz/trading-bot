@@ -22,7 +22,7 @@ Chaque poche suit une règle, réglée par `variant` dans `config.yaml`.
 | `trend_all` | Tient chaque actif en proportion du nombre d'horizons (1, 3, 6, 12 mois) où son prix a monté, avec une taille inverse à sa volatilité. |
 | `top_n` | Ne tient que les N actifs au momentum le plus fort, à parts égales. |
 
-Ce qui n'est pas investi reste en liquidités. Réglage actuel : `hold` sur le MSCI World pour les ETF, `trend_all` pour la crypto. Le backtest qui a conduit à ce choix est dans `backtest/RESULTATS.md`.
+Ce qui n'est pas investi reste en liquidités. Réglage actuel : `hold` sur le MSCI World pour les ETF, `trend_all` pour la crypto. Ce choix date du backtest d'avant le 26 décembre 2026, qui replaçait tous les gains. Avec le budget appliqué comme le fait le bot (`backtest/RESULTATS.md`), `trend_all` sur la crypto finit loin derrière acheter et garder (357,68 € contre 1 988,45 € pour 45 € de départ), avec une pire baisse de 22 % contre 83 %. Réglage laissé tel quel : à revoir avant tout argent réel.
 
 ## Les trois modes
 
@@ -62,6 +62,7 @@ Désactiver le workflow « Bot » dans l'onglet Actions suffit : plus aucun pass
 - L'API Trading 212 est en bêta et peut changer.
 - Yahoo Finance est une source gratuite et non officielle. Si elle tombe, le bot ne passe aucun ordre ce jour-là et le passage est marqué en échec.
 - Les ordres partent au marché : le prix d'exécution peut s'écarter du dernier cours connu.
+- Chez Trading 212 l'ordre est en nombre de parts, calculé sur la clôture de la veille. Si le cours a monté depuis, ou si cette clôture est fausse, l'achat coûte plus que le budget et le passage finit quand même en vert (essai : 109 € pour 105 € après une ouverture en hausse de 6 %). Sur un compte partagé, la différence est prise sur le reste du compte. Rien ne borne ce coût aujourd'hui : à régler avant le réel.
 - Le bot ne déclare rien aux impôts. Les deux comptes sont à l'étranger et se déclarent chaque année.
 - Le coupe-circuit compare la valeur à la mise constatée au premier passage. Après un dépôt ou un retrait, mettre la nouvelle mise dans `risk.deposited_eur`, sinon un retrait ressemble à une perte.
 - Le bot ne distingue pas ses lignes de celles achetées à la main. Avec un budget, il refuse de démarrer sur un compte où se trouve déjà un actif de ses poches (il le prendrait pour sien et pourrait le vendre) ; avec `budget_eur` à `null`, tout ce que le compte contient de ces actifs est à lui. Une fois le bot en route, ne pas acheter ni vendre à la main un de ces actifs sur ce compte.

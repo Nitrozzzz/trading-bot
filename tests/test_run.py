@@ -193,6 +193,11 @@ def test_dry_run_changes_nothing(cfg, tmp_path):
     report = (tmp_path / "RAPPORT.md").read_text()
     assert "à l'arrêt : [essai] coupe-circuit" in report and "- [essai] Coupe-circuit déclenché" in report
     assert not json.loads((tmp_path / "state.json").read_text())["halted"]
+    # De même une relance à blanc : le rapport l'annonce comme un essai, le bot reste à l'arrêt.
+    run(cfg, tmp_path, MONDAY + dt.timedelta(days=1), {}, price_loader=crash)
+    run(cfg, tmp_path, MONDAY + dt.timedelta(days=2), {}, dry_run=True, resume=True, price_loader=loader_factory(end="2026-12-08"))
+    assert "- [essai] Bot relancé" in (tmp_path / "RAPPORT.md").read_text()
+    assert json.loads((tmp_path / "state.json").read_text())["halted"]
 
 
 def test_falling_markets_keep_the_bot_in_cash(cfg, tmp_path):
@@ -403,6 +408,10 @@ def test_lines_already_on_a_real_account_are_not_taken_for_the_bot(cfg, tmp_path
         assert code == 1 and "WORLD déjà détenu sur le compte" in (tmp_path / "RAPPORT.md").read_text()
     assert json.loads((tmp_path / "t212.json").read_text())["quantities"] == {"WORLD": 15.0, "GOLD": 0.01}
     assert not [r for r in read_csv(tmp_path / "journal.csv") if r["broker"] == "t212"]
+    cfg["mode"]["t212"] = "paper"   # un portefeuille simulé n'est qu'au bot : privé de son état, il reprend ses lignes
+    for _ in range(2):
+        assert run(cfg, tmp_path / "papier", MONDAY, {}, price_loader=loader_factory()) == 0
+        (tmp_path / "papier" / "state.json").unlink()
 
 
 def test_a_halted_bot_stays_halted_when_the_mode_changes(cfg, tmp_path):

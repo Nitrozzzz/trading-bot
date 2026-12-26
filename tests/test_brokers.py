@@ -272,6 +272,22 @@ def test_t212_reads_the_instruments_again_when_an_etf_is_added(tmp_path):
         assert len(session.calls) == calls
 
 
+def test_t212_instrument_cache_survives_a_run_killed_while_writing(tmp_path, monkeypatch):
+    routes, path = {("GET", "/equity/metadata/instruments"): [Reply(payload=INSTRUMENTS)]}, tmp_path / "i.json"
+    broker = lambda assets: Trading212Broker("k", "s", "demo", assets, path, session=FakeSession(routes))
+    broker(T212_ASSETS[:1]).tickers()
+
+    def killed(path, text, **kwargs):   # le processus meurt au milieu de l'écriture
+        open(path, "w").write(text[:len(text) // 2])
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(type(path), "write_text", killed)
+    with pytest.raises(KeyboardInterrupt):
+        broker(T212_ASSETS).tickers()   # un ETF ajouté : le cache est à refaire
+    monkeypatch.undo()
+    assert set(broker(T212_ASSETS).tickers()) == {"WORLD", "GOLD"}
+
+
 def test_t212_ticker_override_wins():
     assets = [dict(T212_ASSETS[0], t212_ticker="IWDAa_EQ"), {"id": "APPLE", "isin": "US0378331005"}, T212_ASSETS[1]]
     assert resolve_tickers(assets, INSTRUMENTS) == {"WORLD": "IWDAa_EQ", "GOLD": "4GLDd_EQ"}   # Apple n'a pas de ligne en euros
@@ -370,13 +386,15 @@ def test_t212_exit_sends_the_full_negative_quantity():
     assert body["ticker"] == "EUNLd_EQ" and body["quantity"] == -0.5
 
 
-def test_t212_sells_nothing_when_no_share_is_available():
-    held = [dict(POSITIONS[0], quantityAvailableForTrading=0)]   # toute la ligne est dans un « pie » du propriétaire
+@pytest.mark.parametrize("free, status, sent", [(0, "skipped", []), (None, "filled", [-0.5])])
+def test_t212_sells_nothing_when_no_share_is_available(free, status, sent):
+    """0 : toute la ligne est dans un « pie » du propriétaire. Champ vide ou absent : la ligne entière, comme avant."""
+    held = [dict(POSITIONS[0], quantityAvailableForTrading=free)]
     broker, session = t212({("GET", "/equity/positions"): [Reply(payload=held)],
                             ("POST", "/equity/orders/market"): [Reply(payload={"id": 2, "status": "FILLED"})]})
     broker.account()
     fill = broker.execute(Order("etf", "WORLD", "sell", 50.0, close=True), 100.0)
-    assert fill.status == "skipped" and not [c for c in session.calls if c["method"] == "POST"]
+    assert fill.status == status and [c["json"]["quantity"] for c in session.calls if c["method"] == "POST"] == sent
 
 
 def test_t212_retries_with_fewer_decimals_only_on_precision_errors():
