@@ -68,30 +68,25 @@ def cash(rows: list[dict]) -> list[dict]:
 
 
 def probe(client) -> None:
-    """Forme brute des réponses, pour écrire la lecture par lots sans deviner."""
-    # Un marché ouvert le samedi (crypto) : la lecture de plusieurs marchés rend-elle ses cours ?
-    epics = "CS.D.BITCOIN.CFD.IP,CS.D.ETHUSD.CFD.IP,IX.D.DAX.IFMM.IP,CS.D.EURUSD.CEFM.IP"
-    for version, params in (("2", {"epics": epics, "filter": "SNAPSHOT_ONLY"}), ("2", {"epics": epics}), ("1", {"epics": epics})):
-        rows = (raw(client, "/markets", params, version) or {}).get("marketDetails") or []
-        print(f"\nPlusieurs marchés, version {version}, {params.get('filter', 'sans filtre')} : {len(rows)} lignes")
-        for row in rows:
-            print("   ", (row.get("instrument") or {}).get("epic"), row.get("snapshot"))
-    for epic in ("CS.D.BITCOIN.CFD.IP", "CS.D.ETHUSD.CFD.IP"):
+    """Ce que chaque compte démo voit : arborescence, cours d'un marché seul puis de plusieurs, recherche."""
+    print("\nCompte de la session :", client.active_account())
+    root = raw(client, "/marketnavigation") or {}
+    print("Racine :", [(n.get("id"), n.get("name")) for n in root.get("nodes") or []])
+    for epic in ("IX.D.DAX.IFMM.IP", "CS.D.BITCOIN.CFD.IP"):
         one = raw(client, f"/markets/{epic}", version="3") or {}
-        print(f"\nUn seul marché {epic} :", one.get("snapshot"), "|", {k: (one.get("instrument") or {}).get(k) for k in ("name", "type", "streamingPricesAvailable", "marketId", "currencies")},
-              "|", {k: (v or {}).get("value") if isinstance(v, dict) else v for k, v in (one.get("dealingRules") or {}).items()})
-    print("\nUn code inconnu dans un lot :", str(raw(client, "/markets", {"epics": "CS.D.BITCOIN.CFD.IP,IX.D.INCONNU.IFE.IP"}, "2"))[:300])
-    seen: dict[str, dict] = {}
-    for term in ("au comptant", "comptant (1€)", "Mini", "Spot", "($1)", "Cash", "EUR/", "USD/", "GBP/", "AUD/", "/JPY", "/CHF", "/CAD", "NZD", "Bitcoin ($1)",
-                 "Ether", "Brut", "Gaz", "Cuivre", "Platine", "Week-end", "Weekend", "Dimanche", "Volatility", "Obligation", "Bund", "Litecoin", "Solana", "Ripple"):
+        print(f"Un seul marché {epic} :", {k: (one.get("snapshot") or {}).get(k) for k in ("marketStatus", "bid", "offer", "high", "low", "percentageChange", "updateTime", "scalingFactor")},
+              "| flux :", (one.get("instrument") or {}).get("streamingPricesAvailable"))
+    rows = (raw(client, "/markets", {"epics": "IX.D.DAX.IFMM.IP,CS.D.EURUSD.CEFM.IP,CS.D.BITCOIN.CFD.IP"}, "2") or {}).get("marketDetails") or []
+    for row in rows:
+        print("   par lot :", (row.get("instrument") or {}).get("epic"), {k: (row.get("snapshot") or {}).get(k) for k in ("marketStatus", "bid", "offer", "high", "low", "percentageChange", "updateTime", "scalingFactor")})
+    for term in ("EUR/USD", "Bitcoin", "France 40"):
         found = (raw(client, "/markets", {"searchTerm": term}) or {}).get("markets") or []
-        kept = cash(found)
-        print(f"\nRecherche « {term} » : {len(found)} lignes, {len(kept)} sans échéance")
-        for row in kept:
-            seen[row.get("epic")] = row
-            print("   ", {k: row.get(k) for k in ("epic", "instrumentName", "instrumentType", "bid", "offer", "high", "low", "percentageChange", "updateTime", "marketStatus", "scalingFactor",
-                                                 "delayTime", "streamingPricesAvailable")})
-    print(f"\n{len(seen)} contrats sans échéance vus en tout")
+        kinds: dict[str, int] = {}
+        for row in found:
+            kinds[str(row.get("instrumentType"))] = kinds.get(str(row.get("instrumentType")), 0) + 1
+        print(f"Recherche « {term} » : {len(found)} lignes", kinds)
+        for row in [r for r in found if r.get("expiry") == "-"][:8]:
+            print("   ", {k: row.get(k) for k in ("epic", "instrumentName", "instrumentType", "bid", "offer", "high", "low", "percentageChange", "updateTime", "marketStatus", "scalingFactor", "streamingPricesAvailable")})
 
 
 def main() -> int:
@@ -99,11 +94,14 @@ def main() -> int:
     parser.add_argument("--mode", choices=["sonde", "releve"], default="sonde")
     parser.add_argument("--max", type=int, default=400, help="requêtes au plus pour le relevé")
     args = parser.parse_args()
+    if args.mode == "sonde":
+        for account in ("auto", ACCOUNT):   # le compte du bot complet (fast/compte.yaml), puis celui de l'explorateur
+            client = client_from_env(account=account)
+            client.login()
+            probe(client)
+        return 0
     client = client_from_env(account=ACCOUNT)
     client.login()
-    if args.mode == "sonde":
-        probe(client)
-        return 0
     rows, left = walk(client, args.max)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with OUT.open("w", newline="", encoding="utf-8") as handle:
