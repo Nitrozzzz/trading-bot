@@ -484,13 +484,17 @@ def test_level_candles_pass_from_one_relay_to_the_next_without_reading_the_broke
     explore.load_candles(Broker(), cfg, resumed, EXPLORE_START + timedelta(minutes=2))
 
 
-def test_the_explorer_reads_ig_on_the_shared_account_and_stays_on_paper():
-    from fast import ig
+def test_the_explorer_reads_ig_and_orders_on_the_shared_account_within_small_limits():
+    from fast import demo, ig
 
     cfg = explore.load_config()
     assert explore.client_from_env is ig.client_from_env and explore.STATE_DIR.name == "explore-ig"
-    assert not cfg["orders"] and not cfg["account"]                       # un seul compte démo CFD, celui du bot à règles : aucun ordre
-    assert explore.open_desk(object(), cfg, explore.STATE_DIR, {}) is None
+    # Un seul compte démo CFD, celui des bots à règles : partage déclaré, leurs marchés réservés, tailles et pertes bornées.
+    assert cfg["orders"] and cfg["shared_account"] and not cfg["account"]
+    assert explore.reserved(object(), cfg) == demo.engine_epics() | {"US500"} and explore.reserved(object(), {**cfg, "shared_account": False}) is None
+    assert "WEEKEND" in cfg["paper_classes"] and cfg["reserve_eur"] >= 3000 and cfg["max_daily_loss_eur"] <= 100
+    assert not cfg["orders_until"] or datetime.fromisoformat(cfg["orders_until"])          # une date lisible, ou rien
+    assert cfg["max_positions"] * cfg["max_notional_eur"] * cfg["stop_pct"] / 100 <= 500   # perte au pire si tous les stops garantis sautent
     assert {kind for _, kind in ig.MARKETS.values()} <= set(cfg["classes"]) & set(explore.CLASS_NAMES)
     listed = {name for idea in cfg["ideas"] for name in [idea.get("leader"), *(idea.get("markets") or [])] if name}
     assert {"US500", "BTCUSD", "DE40", "GOLD", "EURUSD", "FR40", "EU50", "UK100", "US100", "US30", "RTY"} <= listed & set(ig.MARKETS)
@@ -549,18 +553,27 @@ def test_a_close_without_a_price_or_with_a_lost_answer_is_not_taken_for_a_touche
     assert explore.settle(Desk([]), {**trade, "fermeture_apres": "2026-12-10T10:30:00+01:00"})["level"] == 97.0
 
 
-def test_an_unreadable_rate_is_asked_again():
-    class Rates:
-        asked = 0
-
-        def market(self, epic):
-            self.asked += 1
-            if self.asked == 1:
-                raise ConnectionError("coupure")
-            return {"snapshot": {"bid": 1.0, "offer": 1.2}}
-
-    client, rates = Rates(), {}
-    assert explore.eur_rate(client, "USD", rates) is None and explore.eur_rate(client, "USD", rates) == pytest.approx(1.1)
+def test_market_rules_are_read_once_per_relay_and_again_after_a_refused_order(tmp_path):
+    """Le compte n'a que 30 lectures par minute, partagées : les règles d'un marché ne sont relues qu'après un ordre refusé."""
+    _, cfg, broker, _ = explore_desk(tmp_path)
+    broker.price["GOLD"], known = 100.0, {}
+    q = explore.quote(market_row("GOLD", 100.0, kind="COMMODITIES"))
+    trade = lambda: explore.open_trade({"idea": "elan-5", "direction": 1, "strength": 5.0, "move": 0.004, "hold": 30}, q, EXPLORE_START)
+    assert explore.place(broker, cfg, trade(), q, EXPLORE_START, known) == "" and explore.place(broker, cfg, trade(), q, EXPLORE_START, known) == ""
+    assert broker.reads == ["GOLD"]
+    broker.open_position = lambda *args, **kwargs: {"dealStatus": "REJECTED", "rejectReason": "ATTACHED_ORDER_LEVEL_ERROR"}
+    assert "ATTACHED_ORDER_LEVEL_ERROR" in explore.place(broker, cfg, trade(), q, EXPLORE_START, known) and "GOLD" not in known
+    # Le week-end arrive avant la sortie : pas d'ordre réel, sauf sur les cryptos, ouvertes sept jours sur sept.
+    friday = datetime(2026, 12, 11, 21, 50, tzinfo=explore.PARIS)
+    late = explore.open_trade({"idea": "elan-5", "direction": 1, "strength": 5.0, "move": 0.004, "hold": 30}, q, friday)
+    assert explore.place(broker, cfg, late, q, friday, known) == "le week-end arrive avant la sortie"
+    # Stop garanti minimal donné en points (IG) : ramené en % du cours, avec 10 % de marge.
+    broker.market = lambda epic: {"instrument": {"currency": "USD", "currencies": [{"code": "USD", "baseExchangeRate": 1.25}], "controlledRiskAllowed": True},
+                                  "snapshot": {"scalingFactor": 10}, "dealingRules": {"minDealSize": {"value": 0.01}, "minControlledRiskStopDistance": {"unit": "POINTS", "value": 50}}}
+    sent = []
+    broker.open_position = lambda epic, way, size, stop_distance=None, guaranteed_stop=False: sent.append(stop_distance) or {"dealStatus": "REJECTED"}
+    explore.place(broker, cfg, trade(), q, EXPLORE_START, {})
+    assert sent == [pytest.approx(5.5)]   # 50 points = 5 de prix = 5 % du cours, plus que les 3 % voulus : 5,5 %
 
 
 def test_the_book_is_saved_when_the_broker_refuses_the_account_mid_run(tmp_path):
