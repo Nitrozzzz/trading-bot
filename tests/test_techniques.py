@@ -161,7 +161,7 @@ def test_no_rule_reads_the_future(technique, source):
                 starts = np.concatenate([book["minute"] for book in true.values() if book is not None] or [[]])
                 if len(starts):                            # et à la minute d'une entrée, rien de déjà pris ne change
                     limit = int(rng.choice(starts))
-                    second = technique.build({e: later(b, limit, 2000 + i) for i, (e, b) in enumerate(feed.items())}, **params) or {}
+                    second = technique.build({e: later(b, limit, int(rng.integers(1 << 30))) for e, b in feed.items()}, **params) or {}   # un tirage neuf à chaque fois : la même graine referait toujours la même suite
                     for epic in feed:
                         assert entered(true.get(epic), limit) == entered(second.get(epic), limit), f"{label}, {epic}, entrée de {limit}"
                 continue

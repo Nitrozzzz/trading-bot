@@ -99,6 +99,22 @@ def test_an_order_served_inside_a_bar_can_be_stopped_there_but_not_paid_there():
     kind = bars([(100, 101, 99, 100), (100, 110, 99, 109), (109, 109, 100, 100)])
     book = traders.play(kind, plan)
     assert list(book["exit"]) == [2] and list(book["why"]) == ["objectif"]               # l'objectif attend la bougie suivante
+    assert list(book["price_out"]) == [105.0]                                            # déjà touché dans la bougie d'entrée : payé à l'objectif, pas aux 109 de l'ouverture
+    jump = bars([(100, 101, 99, 100), (100, 103, 99, 102), (107, 108, 106, 107)])        # objectif jamais touché avant : un vrai saut d'ouverture
+    assert list(traders.play(jump, plan)["price_out"]) == [107.0]                        # payé à l'ouverture
+    later = bars([(100, 101, 99, 100), (100, 110, 99, 104), (104, 104, 103, 104), (107, 108, 106, 107)])
+    assert list(traders.play(later, plan)["price_out"]) == [105.0]                       # touché à l'entrée, revenu dessous, puis un saut : jamais mieux que l'objectif
+    book = traders.play(kind, {**plan, "exit_long": flag(3, 1)})                         # sortie au signal à la clôture de la bougie d'entrée, à 109
+    assert list(book["why"]) == ["signal"] and list(book["price_out"]) == [105.0]
+    short = {"sell_stop": col(3, i1=99.0), "stop_short": col(3, i1=102.0), "target_short": col(3, i1=95.0)}
+    fall = bars([(100, 101, 99, 100), (100, 101, 90, 91), (91, 100, 91, 100)])           # le miroir : vente à 99, objectif 95 touché, ouverture à 91
+    assert list(traders.play(fall, short)["price_out"]) == [95.0]
+    drop = bars([(100, 101, 99, 100), (100, 101, 97, 98), (93, 94, 92, 93)])               # objectif jamais touché avant : payé à l'ouverture
+    assert list(traders.play(drop, short)["price_out"]) == [93.0]
+    late = bars([(100, 101, 99, 100), (100, 106, 99, 100), (107, 108, 106, 107)])        # achat à la clôture : le haut de cette bougie est passé avant
+    assert list(traders.play(late, {"buy_close": flag(3, 1), "target_long": col(3, i1=105.0)})["price_out"]) == [107.0]
+    wrong = {**plan, "target_long": col(3, i1=100.5)}                                    # objectif du mauvais côté du prix d'achat (101) : rien à plafonner
+    assert list(traders.play(jump, wrong)["price_out"]) == [107.0]
 
 
 def test_signal_exit_then_reentry_on_the_same_close():

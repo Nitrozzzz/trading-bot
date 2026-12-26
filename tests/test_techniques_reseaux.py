@@ -407,6 +407,11 @@ def test_the_holy_grail_buys_above_the_previous_high_after_the_touch_and_aims_at
     assert grail(reseaux.grail_book, high, ADX + [30, 30]) == [(6, 7, 102, 111, "intra", "intra")]
     gap = GRAIL + [(100, 104, 100, 103), (111, 112, 97, 98)]                                          # ouvre au-dessus de l'objectif (110), puis chute sous le stop
     assert grail(reseaux.grail_book, gap, ADX + [30, 30]) == [(6, 7, 102, 111, "intra", "open")]    # vendu à l'ouverture, avant la chute
+    seen = GRAIL + [(100, 112, 100, 111), (111, 112, 97, 98)]                                         # la bougie d'entrée touche déjà l'objectif
+    assert grail(reseaux.grail_book, seen, ADX + [30, 30]) == [(6, 7, 102, 110, "intra", "open")]   # payé à l'objectif, pas aux 111 de l'ouverture
+    back = GRAIL + [(100, 112, 100, 109), (109, 109.5, 108, 109), (111, 112, 110, 111)]               # touché à l'entrée, revenu dessous, puis un vrai saut
+    assert grail(reseaux.grail_book, back, ADX + [30, 30, 30]) == [(6, 8, 102, 110, "intra", "open")]             # jamais mieux que l'objectif
+    assert grail(reseaux.grail_book, GRAIL + [(100, 112, 100, 111)], ADX + [30]) == [(6, 6, 102, 110, "intra", "close")]   # ni à la fin des cours
 
 
 def test_the_holy_grail_drops_a_pullback_once_price_is_back_at_the_swing_high_without_a_fill():
