@@ -221,6 +221,13 @@ class IGClient(CapitalClient):
                     rows.append({**(item.get("snapshot") or {}), "epic": name, "instrumentType": MARKETS[name][1]})
         return rows
 
+    def allowances(self) -> list[dict]:
+        """Limites réelles de la clé, démo comprise (requêtes par minute, points d'historique, abonnements du flux).
+        La réponse d'IG contient la clé elle-même : seuls ces champs sortent d'ici, les journaux sont publics."""
+        keep = ("allowanceAccountOverall", "allowanceAccountTrading", "allowanceApplicationOverall", "allowanceAccountHistoricalData",
+                "concurrentSubscriptionsLimit", "allowEquities", "status")
+        return [{key: app.get(key) for key in keep} for app in self._get("/operations/application") or []]
+
     def candles(self, epic: str, resolution: str, start: pd.Timestamp, end: pd.Timestamp, old=False) -> pd.DataFrame:
         """Comme CapitalClient.candles, mais les bougies déjà lues ne sont pas redemandées (10 000 points par semaine).
         La dernière bougie gardée est relue : elle pouvait être encore ouverte."""

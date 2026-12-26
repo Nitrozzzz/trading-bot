@@ -198,3 +198,10 @@ def test_all_markets_reads_the_fixed_list_in_batches_under_our_names():
     assert set(rows) == set(ig.MARKETS) - {"FR40"}
     assert rows["GOLD"] == {"bid": 1.0, "offer": 1.1, "marketStatus": "TRADEABLE", "epic": "GOLD", "instrumentType": "COMMODITIES"}   # l'or : une devise pour IG
     assert rows["BTCUSD"]["instrumentType"] == "CRYPTOCURRENCIES" and rows["WE_DE40"]["instrumentType"] == "WEEKEND"
+
+
+def test_allowances_give_the_limits_of_the_key_without_the_key():
+    app = {"name": "bots", "apiKey": "cle-secrete", "status": "ENABLED", "allowanceAccountOverall": 30, "allowanceAccountTrading": 100,
+           "allowanceApplicationOverall": 60, "allowanceAccountHistoricalData": 10000, "concurrentSubscriptionsLimit": 40, "allowEquities": False}
+    c = IGClient("k", "id", "pw", session=Session({("POST", "/session"): LOGIN, ("GET", "/operations/application"): Reply(200, [app])}), gap=0, pause=0, account=None)
+    assert c.allowances() == [{k: v for k, v in app.items() if k not in ("name", "apiKey")}]
