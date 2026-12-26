@@ -52,44 +52,48 @@ def walk(client, budget: int, say=print) -> tuple[list[dict], list[str]]:
     return rows, [path for _, path in queue]
 
 
+def raw(client, path: str, params: dict | None = None, version: str = "1"):
+    """Une lecture telle qu'IG la rend, sans rien lever : le corps, ou None avec le refus affiché."""
+    client._pace()
+    answer = client.http.request("GET", f"{client.base_url}{path}", headers=client._headers(version), params=params, timeout=30)
+    if answer.status_code != 200:
+        print(f"   GET {path} {params or ''} version {version} : HTTP {answer.status_code} {answer.text[:200]}")
+        return None
+    return answer.json()
+
+
 def probe(client) -> None:
     """Forme brute des réponses, pour écrire la lecture par lots sans deviner."""
-    root = node(client)
+    for path in ("/marketnavigation", "/marketnavigation/", "/marketnavigation/0"):
+        root = raw(client, path)
+        if root:
+            break
+    root = root or {}
     print("Racine :", [(n.get("id"), n.get("name")) for n in root.get("nodes") or []], "| marchés :", len(root.get("markets") or []))
     for child in (root.get("nodes") or [])[:14]:
-        below = node(client, child["id"])
+        below = raw(client, f"/marketnavigation/{child['id']}") or {}
         print(f"  {child.get('name')} :", [n.get("name") for n in below.get("nodes") or []][:40], "| marchés :", len(below.get("markets") or []))
         if below.get("markets"):
             print("    première ligne :", below["markets"][0])
     epics = "IX.D.DAX.IFMM.IP,CS.D.EURUSD.CEFM.IP,CS.D.USDJPY.MINI.IP,CS.D.CFEGOLD.CEF.IP,IX.D.SUNGOLD.CEF.IP"
     for version, params in (("2", {"epics": epics, "filter": "SNAPSHOT_ONLY"}), ("2", {"epics": epics}), ("1", {"epics": epics})):
-        client._pace()
-        answer = client.http.request("GET", f"{client.base_url}/markets", headers=client._headers(version), params=params, timeout=30)
-        body = answer.json() if answer.status_code == 200 else answer.text[:300]
-        rows = body.get("marketDetails") if isinstance(body, dict) else None
-        print(f"\nPlusieurs marchés, version {version}, {params.get('filter', 'sans filtre')} : HTTP {answer.status_code}, {len(rows or [])} lignes")
-        for row in (rows or [body])[:5 if version == "2" and "filter" in params else 2]:
+        rows = (raw(client, "/markets", params, version) or {}).get("marketDetails") or []
+        print(f"\nPlusieurs marchés, version {version}, {params.get('filter', 'sans filtre')} : {len(rows)} lignes")
+        for row in rows[:5 if "filter" in params else 2]:
             print("   ", row)
-    for term in ("Bitcoin", "Weekend", "Ether", "Brent", "VIX"):
-        found = client.markets(term)
+    for term in ("Bitcoin", "Weekend", "Ether", "Brent", "VIX", "CAC", "France 40", "GBP/USD", "Argent"):
+        found = (raw(client, "/markets", {"searchTerm": term}) or {}).get("markets") or []
         print(f"\nRecherche « {term} » : {len(found)} lignes")
-        for row in found[:8]:
+        for row in found[:12]:
             print("   ", {k: row.get(k) for k in ("epic", "instrumentName", "instrumentType", "expiry", "bid", "offer", "marketStatus", "scalingFactor", "delayTime")})
     ids = []
     for epic in ("IX.D.DAX.IFMM.IP", "CS.D.EURUSD.CEFM.IP", "CS.D.BITCOIN.CFD.IP"):
-        try:
-            inst = client.market(epic).get("instrument") or {}
-        except CapitalError as exc:
-            print(f"\n{epic} : {exc}")
-            continue
+        inst = (raw(client, f"/markets/{epic}", version="3") or {}).get("instrument") or {}
         ids.append(inst.get("marketId"))
         print(f"\n{epic} :", {k: inst.get(k) for k in ("name", "type", "marketId", "openingHours", "limitedRiskPremium", "slippageFactor", "expiry",
                                                       "streamingPricesAvailable", "country", "controlledRiskAllowed")})
-    for path, params in (("/clientsentiment", {"marketIds": ",".join(i for i in ids if i)}), ("/watchlists", None)):
-        try:
-            print(f"\n{path} :", str(client._get(path, params))[:1500])
-        except CapitalError as exc:
-            print(f"\n{path} : {exc}")
+    for path, params in (("/clientsentiment", {"marketIds": ",".join(i for i in ids if i)}), ("/watchlists", None), ("/watchlists/Popular Markets", None)):
+        print(f"\n{path} :", str(raw(client, path, params))[:2500])
 
 
 def main() -> int:
