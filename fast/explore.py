@@ -1,6 +1,6 @@
 """Bot explorateur : plusieurs idées à la fois, sur tous les marchés, en démo.
 
-Usage : python -m fast.explore --mode check|session|review
+Usage : python -m fast.explore --mode check|session|review|selftest
 
   check     lecture seule : combien de marchés, par classe d'actifs, à quel écart
   session   lit tous les marchés chaque minute et note les trades de chaque idée,
@@ -90,8 +90,8 @@ SPREAD_BANDS = (0.05, 0.5, 1.0)     # % d'écart : sous 0,05 % un marché est pr
 MOVE_BANDS = (5, 20)                # mouvement qui déclenche l'idée, en nombre d'écarts achat-vente
 USUAL_BANDS = (6, 12)               # le même mouvement, en nombre de fois le mouvement habituel du marché
 CROWD_BANDS = (40, 60)              # % des clients d'IG en position du même côté que le trade
-CROWD_MINUTES = 15
-REFUSAL_MINUTES = 30   # un marché dont l'ordre vient d'être refusé n'est pas retenté avant : chaque essai coûte des lectures du compte                  # délai entre deux lectures de la foule : trois lectures du compte à chaque fois
+CROWD_MINUTES = 15                  # délai entre deux lectures de la foule : trois lectures du compte à chaque fois
+REFUSAL_MINUTES = 30                # un marché dont l'ordre vient d'être refusé n'est pas retenté avant : chaque essai coûte des lectures du compte
 # Les mêmes cases mesurées par le rejeu sur l'historique (fast/replay.py) : marchés courants, puis échantillon de marchés chers.
 LESSONS_SUMMARIES = (ROOT / "data" / "exploration-historique-contextes.csv", ROOT / "data" / "exploration-historique-chers-contextes.csv")
 LESSON_KEY = ["cout", "idee", "question", "contexte"]
@@ -609,6 +609,21 @@ def follow(trade: dict, q: dict, now: datetime) -> None:
         trade["pire_pct"] = gain
 
 
+def note_crowd(state_dir: Path, tape: Tape, now: datetime) -> None:
+    """Garde la lecture de la foule avec le cours de la même minute, une ligne par marché ouvert, un fichier par jour.
+    IG ne donne pas l'historique de cette part : sans ce relevé, aucune idée sur la foule ne pourrait être rejouée plus tard."""
+    stamp = now.astimezone(UTC)
+    path = state_dir / f"foule-{stamp:%Y-%m-%d}.csv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fresh = not path.exists()
+    with path.open("a", newline="", encoding="utf-8") as handle:
+        out = csv.writer(handle)
+        if fresh:
+            out.writerow(["heure_utc", "marche", "acheteurs_pct", "achat", "vente"])
+        out.writerows([f"{stamp:%H:%M}", epic, longs, tape.last[epic]["bid"], tape.last[epic]["offer"]]
+                      for epic, longs in tape.crowd.items() if tape.was_open.get(epic) and epic in tape.last)
+
+
 def _append(path: Path, row: dict) -> None:
     """Ajoute une ligne au journal. Un journal commencé avec moins de colonnes est réécrit avec les nouvelles."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -729,8 +744,9 @@ def place(client, cfg: dict, trade: dict, q: dict, now: datetime, known: dict) -
     return ""
 
 
-def settle(client, trade: dict) -> dict | None:
+def settle(client, trade: dict, mark=None) -> dict | None:
     """Ferme la position réelle d'un trade. None : fermeture refusée, à retenter à la lecture suivante.
+    mark : enregistre le carnet, juste avant la demande de fermeture.
     Position disparue : un stop garanti est servi à son niveau exact, le trade est donc compté à ce niveau,
     pour que la perte entre dans le total du jour. Si elle a été fermée à la main, ce chiffre est faux."""
     try:
@@ -738,12 +754,15 @@ def settle(client, trade: dict) -> dict | None:
             if trade.get("stop_reel") is None or trade.get("fermeture_demandee"):   # fermeture déjà demandée : c'est elle qui est passée, pas le stop
                 return {"note": "position disparue : stop touché ou fermée à la main"}
             return {"note": "position disparue : comptée au niveau du stop garanti", "level": float(trade["stop_reel"])}
-        trade["fermeture_demandee"] = True   # noté avant la demande : un passage annulé pendant elle laisse la marque dans le carnet
+        trade["fermeture_demandee"] = True
+        if mark is not None:   # sur le disque avant la demande : un passage tué pendant elle (annulation, panne) laisse la marque dans le carnet
+            mark()
         confirm = client.close_position(trade["deal"])
     except Exception as exc:
         print(f"fermeture ratée {trade['marche']} : {type(exc).__name__} {exc}")
         return None
     if confirm.get("dealStatus") != "ACCEPTED":
+        trade.pop("fermeture_demandee", None)   # refus net : la position est toujours là, si elle disparaît ensuite ce sera bien le stop
         print(f"fermeture refusée {trade['marche']} : {confirm.get('rejectReason', confirm.get('dealStatus', ''))}")
         return None
     if confirm.get("level") is None:   # fermée, prix non rendu : à la lecture suivante elle passerait pour un stop touché
@@ -892,7 +911,7 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
                 continue   # fermeture refusée il y a peu : la redemander chaque minute userait le quota d'ordres
             if desk.get("skip") and rule_minute(now) and not final:
                 continue   # une fermeture coûte six lectures du compte ou plus : elle attend trois minutes au plus, le trade avec elle, sous son stop garanti
-            real = settle(desk["client"], trade)
+            real = settle(desk["client"], trade, lambda: save_book(state_dir, book))
             if real is None:
                 trade["fermeture_apres"] = (now.astimezone(UTC) + timedelta(minutes=CLOSE_RETRY_MINUTES)).isoformat()
                 continue
@@ -1050,18 +1069,21 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: datetime 
     print(f"Départ à {now:%H:%M}, relais à {stop.astimezone(PARIS):%H:%M} : {len(book)} trades ouverts repris, mouvement habituel connu pour {len(tape.usual)} marchés,"
           f" cours récents repris pour {resumed} marchés, ordres réels {'actifs' if desk and not desk['closing_only'] else 'coupés'}")
     beat, totals, reads, missed = clock(), {"sorties": 0, "entrees": 0, "ordres": 0}, 0, 0
-    crowd, crowd_due = getattr(client, "crowd", None), now
+    crowd, crowd_due, crowd_read = getattr(client, "crowd", None), now, False
     while (now := clock()) < stop:
         if crowd and now >= crowd_due and not rule_minute(now):   # pas dans les minutes des bots à règles, comme les ordres
             crowd_due = now + timedelta(minutes=CROWD_MINUTES)
             try:
-                tape.crowd = crowd()
+                tape.crowd, crowd_read = crowd(), True
             except Exception as exc:   # sans lecture fraîche, pas de foule : ni contexte faux ni idée déclenchée sur une part périmée
                 tape.crowd = {}
                 print(f"{now:%H:%M} foule illisible : {type(exc).__name__} {exc}")
         try:
             counts = cycle(cfg, tape, book, client.all_markets(), now, state_dir, desk=desk, lessons=lessons)
             totals, reads = {k: totals[k] + counts[k] for k in totals}, reads + 1
+            if crowd_read:      # après la lecture des cours : la part des clients et le cours de la même minute
+                note_crowd(state_dir, tape, now)
+                crowd_read = False
             if now >= beat:
                 print(f"{now:%H:%M} | {counts['marches']} marchés lus, {counts['ouverts']} ouverts | trades en cours : {len(book)}"
                       f" dont {sum(bool(t.get('reel')) for t in book.values())} en ordres réels"
@@ -1229,7 +1251,7 @@ def review(trades: pd.DataFrame, cfg: dict, promotion: dict | None = None, repla
     moments = common.assign(moment=[session_of(hour) for hour in common["ouverture_utc"].dt.tz_convert(PARIS).dt.hour]) if len(common) else common.assign(moment=[])
     by_moment = [{"idee": idea, "moment": name, **measure(group, rules)} for (idea, name), group in moments.groupby(["idee", "moment"])]
     by_idea = [{"cout": cost, "idee": idea, **measure(group, rules)} for (cost, idea), group in trades.groupby(["cout", "idee"])]
-    days = trades.assign(jour=trades["ouverture_utc"].dt.strftime("%Y-%m-%d")) if len(trades) else trades.assign(jour=[])
+    days = trades.assign(jour=trades["ouverture_utc"].dt.tz_convert(PARIS).dt.strftime("%Y-%m-%d")) if len(trades) else trades.assign(jour=[])
     by_day = [{"jour": day, "trades": int(len(group)), "net_pct": float(group["resultat_pct"].mean()),
                "gagnants": float((group["resultat_pct"] > 0).mean())} for day, group in days.groupby("jour")]
     order = lambda r: (r["cout"] != "courant", -(r["t"] if r["t"] == r["t"] else -99), r["idee"])
@@ -1284,7 +1306,9 @@ def promotion_check(trades: pd.DataFrame, cfg: dict, rules: dict, replay: dict |
         early, late = (half["resultat_pct"].mean() for half in halves(group))
         rest = group[group["jour"] != group.groupby("jour")["resultat_pct"].sum().idxmax()]["resultat_pct"]
         served = group[(group["reel"] == 1) & group["resultat_reel_pct"].notna()]["resultat_reel_pct"]
-        verdict = replay.get((idea, kind)) if cost == "courant" else None      # le rejeu ne couvre que les marchés courants
+        # Seul le rejeu des marchés courants est lu. Celui des marchés chers (data/exploration-historique-chers.csv) ne l'est pas :
+        # une case chère remplit toujours la condition du rejeu, même s'il la dit « à couper ».
+        verdict = replay.get((idea, kind)) if cost == "courant" else None
         t = m["t"]
         checks = [(m["trades"] >= rules["min_trades"], f"{whole(m['trades'])} trades sur {whole(rules['min_trades'])}"),
                   (m["groupes"] >= rules["min_groups"], f"{whole(m['groupes'])} essais sur {whole(rules['min_groups'])}"),

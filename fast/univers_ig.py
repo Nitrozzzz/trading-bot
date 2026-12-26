@@ -108,13 +108,31 @@ def crowd(client, say=print) -> dict[str, float]:
     return shares
 
 
+def categories(client, say=print) -> None:
+    """Tour des catégories d'IG (elles remplacent /marketnavigation) : par catégorie, les contrats sans échéance et si la page
+    porte leurs cours. Les actions (trop nombreuses, sans cours par l'API), les options et les introductions sont sautées."""
+    found = (raw(client, "/categories") or {}).get("categories") or []
+    say(f"Catégories : {[(c.get('code'), c.get('nonTradeable')) for c in found]}")
+    for code in (c.get("code") for c in found if c.get("code") not in ("EQUITIES", "OPTIONS", "IPOS")):
+        page = raw(client, f"/categories/{code}/instruments", {"pageSize": 500, "pageNumber": 0}) or {}
+        rows = page.get("instruments") or []
+        kept = [r for r in rows if r.get("expiry") == "-"]
+        priced = sum(r.get("bid") is not None and r.get("offer") is not None for r in kept)
+        say(f"{code} : {len(rows)} lignes, {len(kept)} sans échéance dont {priced} avec cours ; réponse {sorted(page)}, {page.get('metadata')} ; champs {sorted(rows[0]) if rows else []}")
+        for r in kept:
+            say("   " + " | ".join(str(r.get(k)) for k in ("epic", "instrumentName", "instrumentType", "marketStatus", "bid", "offer", "otcTradeable", "delayTime")))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--mode", choices=["sonde", "releve"], default="sonde")
-    parser.add_argument("--essais", default="", help="sonde : codes IG candidats et termes de recherche à montrer, séparés par des virgules")
+    parser.add_argument("--essais", default="", help="sonde : codes IG candidats et termes de recherche à montrer, séparés par des virgules ; le seul mot categories : le tour des catégories d'IG")
     args = parser.parse_args()
     client = client_from_env()   # le compte de fast/compte.yaml, celui que la connexion ouvre : pas de bascule
     client.login()
+    if args.essais.strip() == "categories":
+        categories(client)
+        return 0
     if args.mode == "sonde":
         probe(client, [x.strip() for x in args.essais.split(",") if x.strip()])
         return 0

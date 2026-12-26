@@ -153,9 +153,15 @@ def test_the_session_reads_the_crowd_every_quarter_hour_outside_the_rule_bots_mi
     monkeypatch.setattr(explore, "cycle", lambda cfg, tape, *args, **kwargs: seen.append(dict(tape.crowd)) or cycle(cfg, tape, *args, **kwargs))
     explore.run_session(Crowded(), explore_config(ideas=[MOVE]), tmp_path, EXPLORE_START + timedelta(minutes=20), clock=current, sleep=current.sleep)
     assert Crowded.asked == [2, 17] and seen[1] == {} and seen[2] == {"US100": 80.0}
+    # Chaque lecture est gardée avec le cours de la même minute : IG n'en donne pas l'historique.
+    kept, = tmp_path.glob("foule-*.csv")
+    head, first, second = [line.split(",") for line in kept.read_text(encoding="utf-8").splitlines()]
+    assert head == ["heure_utc", "marche", "acheteurs_pct", "achat", "vente"] and first[1:3] == second[1:3] == ["US100", "80.0"]
+    assert first[0].endswith(":02") and second[0].endswith(":17") and 0 < float(first[3]) < float(first[4])
     Crowded.fail = True                                              # lecture ratée : plus de foule, plutôt qu'une part périmée
     explore.run_session(Crowded(), explore_config(ideas=[MOVE]), tmp_path, current() + timedelta(minutes=5), clock=current, sleep=current.sleep)
     assert seen[-1] == {} and "foule illisible : ConnectionError" in capsys.readouterr().out
+    assert len(kept.read_text(encoding="utf-8").splitlines()) == 3      # lecture ratée : rien de noté
 
 
 def test_a_paper_idea_never_sends_a_real_order_and_the_journal_keeps_the_context(tmp_path):
@@ -602,12 +608,46 @@ def test_a_close_without_a_price_or_with_a_lost_answer_is_not_taken_for_a_touche
     lost = dict(trade)
     assert explore.settle(Desk(["d1"], ConnectionError("coupure")), lost) is None
     assert "level" not in explore.settle(Desk([]), lost)                     # fermeture demandée, réponse perdue
-    killed = dict(trade)
-    with pytest.raises(KeyboardInterrupt):                                   # passage annulé pendant la fermeture
-        explore.settle(Desk(["d1"], KeyboardInterrupt()), killed)
-    assert "level" not in explore.settle(Desk([]), killed)
+    refused = dict(trade)
+    assert explore.settle(Desk(["d1"], {"dealStatus": "REJECTED", "rejectReason": "MARKET_OFFLINE"}), refused) is None
+    assert explore.settle(Desk([]), refused)["level"] == 97.0                # refus net du courtier : la position était encore là, c'est le stop
+    killed, saved = dict(trade), {}
+    with pytest.raises(KeyboardInterrupt):                                   # passage tué pendant la fermeture : il ne reste que le carnet enregistré avant elle
+        explore.settle(Desk(["d1"], KeyboardInterrupt()), killed, lambda: saved.update(killed))
+    assert "level" not in explore.settle(Desk([]), saved)
     # jamais demandée, même après une lecture du compte ratée (cycle pose alors fermeture_apres) : le stop
     assert explore.settle(Desk([]), {**trade, "fermeture_apres": "2026-12-10T10:30:00+01:00"})["level"] == 97.0
+
+
+def test_the_book_on_disk_says_a_close_was_asked_before_the_broker_gets_it(tmp_path):
+    start = EXPLORE_START
+    trade = {"marche": "ON", "classe": "SHARES", "idee": "elan-5", "direction": 1, "force": 4.0, "mouvement_pct": 1.0, "ecart_pct": 0.2,
+             "entree": 100.1, "milieu": 100.0, "ouverture": start.isoformat(), "sortie_prevue": (start + timedelta(minutes=5)).isoformat(),
+             "reel": True, "deal": "d1", "taille": 2.0, "prix_reel": 100.0, "fx": 1.0, "stop_reel": 97.0}
+
+    class Killed(BaseException):
+        pass
+
+    class Account:
+        held = ["d1"]
+
+        def positions(self):
+            return [{"position": {"dealId": deal}, "market": {"epic": "ON"}} for deal in self.held]
+
+        def close_position(self, deal):
+            self.held.remove(deal)       # le courtier ferme, puis le processus est tué net : aucun `finally` ne tourne
+            raise Killed
+
+    explore.save_book(tmp_path, {("elan-5", "ON"): trade})
+    desk = {"client": Account(), "tally": {"jour": None, "ordres": 0, "resultat_eur": 0.0}, "scores": {}, "closing_only": True}
+    row = {"epic": "ON", "instrumentType": "SHARES", "bid": 100.9, "offer": 101.1, "marketStatus": "TRADEABLE"}
+    with pytest.raises(Killed):
+        explore.cycle(explore.load_config(), explore.Tape([5]), explore.load_book(tmp_path), [row], start + timedelta(minutes=6), tmp_path, desk=desk)
+    book = explore.load_book(tmp_path)                                       # le passage suivant repart du disque
+    explore.cycle(explore.load_config(), explore.Tape([5]), book, [row], start + timedelta(minutes=7), tmp_path, desk=desk)
+    journal = explore.load_trades(tmp_path)
+    assert not book and list(journal["note"]) == ["position disparue : stop touché ou fermée à la main"]
+    assert journal["resultat_eur"].isna().all() and desk["tally"]["resultat_eur"] == 0.0   # pas de perte au stop inventée
 
 
 def test_market_rules_are_read_once_per_relay_and_again_after_a_refused_order(tmp_path):
