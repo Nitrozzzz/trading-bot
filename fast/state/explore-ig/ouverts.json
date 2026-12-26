@@ -1,0 +1,42 @@
+[
+ {
+  "idee": "meneurs",
+  "marche": "BTCUSD",
+  "classe": "CRYPTOCURRENCIES",
+  "direction": 1,
+  "ouverture": "2026-12-26T22:00:40.906542+01:00",
+  "sortie_prevue": "2026-12-26T23:00:40.906542+01:00",
+  "entree": 49456.0,
+  "milieu": 49381.0,
+  "force": 1.7,
+  "mouvement_pct": 1.7,
+  "ecart_pct": 0.3038,
+  "reel": false,
+  "explorateur": "reaction",
+  "habituel_pct": "",
+  "jour_pct": 1.7,
+  "mieux_pct": 0.0061,
+  "pire_pct": -0.0628,
+  "mieux_min": 9
+ },
+ {
+  "idee": "rattrapage",
+  "marche": "BTCUSD",
+  "classe": "CRYPTOCURRENCIES",
+  "direction": -1,
+  "ouverture": "2026-12-26T22:00:40.906542+01:00",
+  "sortie_prevue": "2026-12-26T23:00:40.906542+01:00",
+  "entree": 49306.0,
+  "milieu": 49381.0,
+  "force": 1.7,
+  "mouvement_pct": 1.7,
+  "ecart_pct": 0.3038,
+  "reel": false,
+  "explorateur": "reaction",
+  "habituel_pct": "",
+  "jour_pct": 1.7,
+  "mieux_pct": 0.0628,
+  "pire_pct": -0.0061,
+  "mieux_min": 3
+ }
+]

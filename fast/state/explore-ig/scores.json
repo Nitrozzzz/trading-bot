@@ -1,0 +1,22 @@
+{
+ "rattrapage|CRYPTOCURRENCIES": {
+  "trades": 2,
+  "groupes": 2,
+  "net_pct": -0.1084,
+  "brut_pct": 0.19474999999999998,
+  "ecart_pct": 0.30305,
+  "gagnants": 0.5,
+  "t": -0.930472103004292,
+  "verdict": "trop tôt"
+ },
+ "meneurs|CRYPTOCURRENCIES": {
+  "trades": 2,
+  "groupes": 2,
+  "net_pct": -0.4971,
+  "brut_pct": -0.19474999999999998,
+  "ecart_pct": 0.30305,
+  "gagnants": 0.0,
+  "t": -4.315104166666668,
+  "verdict": "trop tôt"
+ }
+}

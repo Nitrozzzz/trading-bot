@@ -1,0 +1,5 @@
+ouverture_utc,fermeture_utc,marche,classe,idee,sens,force,mouvement_pct,ecart_pct,entree,sortie,brut_pct,resultat_pct,reel,note,taille,prix_reel_entree,prix_reel_sortie,resultat_reel_pct,resultat_eur,explorateur,habituel_pct,jour_pct,mieux_pct,pire_pct,mieux_min,prevu_pct
+2026-12-26 19:00:40,2026-12-26 20:00:40,BTCUSD,CRYPTOCURRENCIES,meneurs,achat,2.1,2.1,0.3026,49649.0,49345.0,-0.3106,-0.6123,0,,,,,,,reaction,,2.1,0.0081,-0.4821,1,
+2026-12-26 19:00:40,2026-12-26 20:00:40,BTCUSD,CRYPTOCURRENCIES,rattrapage,vente,2.1,2.1,0.3026,49499.0,49495.0,0.3106,0.0081,0,,,,,,,reaction,,2.1,0.4821,-0.0081,7,
+2026-12-26 20:00:40,2026-12-26 21:00:40,BTCUSD,CRYPTOCURRENCIES,meneurs,achat,1.78,1.78,0.3035,49495.0,49306.0,-0.0789,-0.3819,0,,,,,,,reaction,,1.78,0.0749,-0.1477,33,
+2026-12-26 20:00:40,2026-12-26 21:00:40,BTCUSD,CRYPTOCURRENCIES,rattrapage,vente,1.78,1.78,0.3035,49345.0,49456.0,0.0789,-0.2249,0,,,,,,,reaction,,1.78,0.1477,-0.0749,13,
