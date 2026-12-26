@@ -172,32 +172,26 @@ def client_from_env(env=os.environ, **kwargs) -> IGClient | None:
     return IGClient(*keys, **kwargs) if all(keys) else None
 
 
-# Marchés du bot complet et ses taux de change, à chercher chez IG : leur code (epic) n'est pas le même que chez Capital.com.
-PROBE_TERMS = {"DE40": "Germany 40", "US100": "US Tech 100", "GOLD": "Spot Gold", "USDJPY": "USD/JPY", "EURUSD": "EUR/USD", "EURJPY": "EUR/JPY"}
+# Nos noms de marché (ceux des fichiers de réglages et des journaux) et leur code chez IG, relevés le 26 déc. 2026.
+CODES = {"DE40": "IX.D.DAX.IFMM.IP", "US100": "IX.D.NASDAQ.IFE.IP", "GOLD": "CS.D.CFEGOLD.CEF.IP", "USDJPY": "CS.D.USDJPY.MINI.IP",
+         "EURUSD": "CS.D.EURUSD.CEFM.IP", "EURJPY": "CS.D.EURJPY.MINI.IP"}
 
 
-if __name__ == "__main__":   # lecture seule : connexion, comptes, codes des marchés et règles de taille, une bougie
+if __name__ == "__main__":   # lecture seule : connexion, comptes, règles de chaque marché, quelques bougies brutes
     client = client_from_env(account=None)
     if client is None:
         raise SystemExit("Secrets IG_API_KEY, IG_IDENTIFIER, IG_PASSWORD absents")
     client.login()
     print("Connexion acceptée")
     print("Comptes :", client.account_tags())
-    for ours, term in PROBE_TERMS.items():
-        found = client.markets(term)[:6]
-        print(f"\n{ours} ({term}) : {len(found)} résultats")
-        for m in found:
-            print("  ", {k: m.get(k) for k in ("epic", "instrumentName", "instrumentType", "expiry", "bid", "offer", "marketStatus")})
-        cash = next((m for m in found if m.get("expiry") == "-"), None)
-        if cash:
-            detail = client.market(cash["epic"])
-            inst, rules = detail.get("instrument") or {}, detail.get("dealingRules") or {}
-            print("   règles :", {k: inst.get(k) for k in ("epic", "type", "lotSize", "contractSize", "valueOfOnePip", "onePipMeans",
-                                                         "scalingFactor", "controlledRiskAllowed", "currencies")})
-            print("   tailles et stops :", {k: (rules.get(k) or {}).get("value") for k in ("minDealSize", "minNormalStopOrLimitDistance",
-                                                                                         "minControlledRiskStopDistance")})
-    first = next(iter(client.markets("Germany 40")), None)
-    if first:
-        end = pd.Timestamp.now(tz="UTC")
-        bars = client.candles(first["epic"], "MINUTE_30", end - pd.Timedelta(hours=6), end)
-        print(f"\nBougies de 30 min sur 6 h ({first['epic']}) :", len(bars), "| points restants cette semaine :", client.allowance)
+    for m in client.markets("US 500")[:8]:
+        print("  ", {k: m.get(k) for k in ("epic", "instrumentName", "expiry", "marketStatus")})
+    for ours, code in CODES.items():
+        detail = CapitalClient.market(client, code)
+        inst = detail.get("instrument") or {}
+        print(f"\n{ours} {code} :", {k: inst.get(k) for k in ("name", "type", "unit", "lotSize", "contractSize", "valueOfOnePip", "onePipMeans",
+                                                               "controlledRiskAllowed", "marginFactor", "marginFactorUnit", "currencies", "openingHours")})
+        print("   règles :", {k: (v.get("value"), v.get("unit")) if isinstance(v, dict) else v for k, v in (detail.get("dealingRules") or {}).items()})
+        print("   cotation :", detail.get("snapshot"))
+        raw = client._get(f"/prices/{code}", {"resolution": "MINUTE_30", "from": "2026-12-23T14:00:00", "to": "2026-12-23T15:00:00"}) or {}
+        print("   bougies brutes :", (raw.get("prices") or [])[:2], "| quota :", client.allowance)
