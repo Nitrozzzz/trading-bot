@@ -153,9 +153,15 @@ def test_the_session_reads_the_crowd_every_quarter_hour_outside_the_rule_bots_mi
     monkeypatch.setattr(explore, "cycle", lambda cfg, tape, *args, **kwargs: seen.append(dict(tape.crowd)) or cycle(cfg, tape, *args, **kwargs))
     explore.run_session(Crowded(), explore_config(ideas=[MOVE]), tmp_path, EXPLORE_START + timedelta(minutes=20), clock=current, sleep=current.sleep)
     assert Crowded.asked == [2, 17] and seen[1] == {} and seen[2] == {"US100": 80.0}
+    # Chaque lecture est gardée avec le cours de la même minute : IG n'en donne pas l'historique.
+    kept, = tmp_path.glob("foule-*.csv")
+    head, first, second = [line.split(",") for line in kept.read_text(encoding="utf-8").splitlines()]
+    assert head == ["heure_utc", "marche", "acheteurs_pct", "achat", "vente"] and first[1:3] == second[1:3] == ["US100", "80.0"]
+    assert first[0].endswith(":02") and second[0].endswith(":17") and 0 < float(first[3]) < float(first[4])
     Crowded.fail = True                                              # lecture ratée : plus de foule, plutôt qu'une part périmée
     explore.run_session(Crowded(), explore_config(ideas=[MOVE]), tmp_path, current() + timedelta(minutes=5), clock=current, sleep=current.sleep)
     assert seen[-1] == {} and "foule illisible : ConnectionError" in capsys.readouterr().out
+    assert len(kept.read_text(encoding="utf-8").splitlines()) == 3      # lecture ratée : rien de noté
 
 
 def test_a_paper_idea_never_sends_a_real_order_and_the_journal_keeps_the_context(tmp_path):

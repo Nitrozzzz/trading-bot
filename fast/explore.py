@@ -90,8 +90,8 @@ SPREAD_BANDS = (0.05, 0.5, 1.0)     # % d'écart : sous 0,05 % un marché est pr
 MOVE_BANDS = (5, 20)                # mouvement qui déclenche l'idée, en nombre d'écarts achat-vente
 USUAL_BANDS = (6, 12)               # le même mouvement, en nombre de fois le mouvement habituel du marché
 CROWD_BANDS = (40, 60)              # % des clients d'IG en position du même côté que le trade
-CROWD_MINUTES = 15
-REFUSAL_MINUTES = 30   # un marché dont l'ordre vient d'être refusé n'est pas retenté avant : chaque essai coûte des lectures du compte                  # délai entre deux lectures de la foule : trois lectures du compte à chaque fois
+CROWD_MINUTES = 15                  # délai entre deux lectures de la foule : trois lectures du compte à chaque fois
+REFUSAL_MINUTES = 30                # un marché dont l'ordre vient d'être refusé n'est pas retenté avant : chaque essai coûte des lectures du compte
 # Les mêmes cases mesurées par le rejeu sur l'historique (fast/replay.py) : marchés courants, puis échantillon de marchés chers.
 LESSONS_SUMMARIES = (ROOT / "data" / "exploration-historique-contextes.csv", ROOT / "data" / "exploration-historique-chers-contextes.csv")
 LESSON_KEY = ["cout", "idee", "question", "contexte"]
@@ -609,6 +609,21 @@ def follow(trade: dict, q: dict, now: datetime) -> None:
         trade["pire_pct"] = gain
 
 
+def note_crowd(state_dir: Path, tape: Tape, now: datetime) -> None:
+    """Garde la lecture de la foule avec le cours de la même minute, une ligne par marché ouvert, un fichier par jour.
+    IG ne donne pas l'historique de cette part : sans ce relevé, aucune idée sur la foule ne pourrait être rejouée plus tard."""
+    stamp = now.astimezone(UTC)
+    path = state_dir / f"foule-{stamp:%Y-%m-%d}.csv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fresh = not path.exists()
+    with path.open("a", newline="", encoding="utf-8") as handle:
+        out = csv.writer(handle)
+        if fresh:
+            out.writerow(["heure_utc", "marche", "acheteurs_pct", "achat", "vente"])
+        out.writerows([f"{stamp:%H:%M}", epic, longs, tape.last[epic]["bid"], tape.last[epic]["offer"]]
+                      for epic, longs in tape.crowd.items() if tape.was_open.get(epic) and epic in tape.last)
+
+
 def _append(path: Path, row: dict) -> None:
     """Ajoute une ligne au journal. Un journal commencé avec moins de colonnes est réécrit avec les nouvelles."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1053,18 +1068,21 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: datetime 
     print(f"Départ à {now:%H:%M}, relais à {stop.astimezone(PARIS):%H:%M} : {len(book)} trades ouverts repris, mouvement habituel connu pour {len(tape.usual)} marchés,"
           f" cours récents repris pour {resumed} marchés, ordres réels {'actifs' if desk and not desk['closing_only'] else 'coupés'}")
     beat, totals, reads, missed = clock(), {"sorties": 0, "entrees": 0, "ordres": 0}, 0, 0
-    crowd, crowd_due = getattr(client, "crowd", None), now
+    crowd, crowd_due, crowd_read = getattr(client, "crowd", None), now, False
     while (now := clock()) < stop:
         if crowd and now >= crowd_due and not rule_minute(now):   # pas dans les minutes des bots à règles, comme les ordres
             crowd_due = now + timedelta(minutes=CROWD_MINUTES)
             try:
-                tape.crowd = crowd()
+                tape.crowd, crowd_read = crowd(), True
             except Exception as exc:   # sans lecture fraîche, pas de foule : ni contexte faux ni idée déclenchée sur une part périmée
                 tape.crowd = {}
                 print(f"{now:%H:%M} foule illisible : {type(exc).__name__} {exc}")
         try:
             counts = cycle(cfg, tape, book, client.all_markets(), now, state_dir, desk=desk, lessons=lessons)
             totals, reads = {k: totals[k] + counts[k] for k in totals}, reads + 1
+            if crowd_read:      # après la lecture des cours : la part des clients et le cours de la même minute
+                note_crowd(state_dir, tape, now)
+                crowd_read = False
             if now >= beat:
                 print(f"{now:%H:%M} | {counts['marches']} marchés lus, {counts['ouverts']} ouverts | trades en cours : {len(book)}"
                       f" dont {sum(bool(t.get('reel')) for t in book.values())} en ordres réels"
