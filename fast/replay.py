@@ -209,7 +209,7 @@ def lesson_lines(trades: pd.DataFrame, table: pd.DataFrame, cfg: dict) -> list[s
     fr, rules = explore._fr, cfg["review"]
     wins = lambda half: (table[f"verdict_{half}"] == "à confirmer") & (table[f"net_{half}_pct"] > 0)
     judged = int(table["verdict_debut"].isin(["à couper", "rien de net", "à confirmer"]).sum())
-    picked = table[wins("debut")].sort_values("t_debut", ascending=False)
+    picked = table[wins("debut")].sort_values("t_debut", ascending=False, kind="stable")
     held = int((wins("debut") & wins("fin")).sum())
     lines = ["", "## Erreurs : ce que les trades perdants ont en commun", "", *explore.why_lines(explore.lessons(trades, cfg)["why"]), "",
              "### Contextes où une idée gagne", "",
@@ -251,7 +251,7 @@ def to_markdown(trades: pd.DataFrame, table: pd.DataFrame, markets: dict, cfg: d
         "| Idée, classe | Trades | Essais | Net moyen | Brut moyen | Écart moyen | Gagnants | t | 1re moitié | 2e moitié | Verdict |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|",
     ]
-    for r in (table.sort_values("t", ascending=False, na_position="last") if len(table) else table).to_dict("records"):
+    for r in (table.sort_values("t", ascending=False, kind="stable", na_position="last") if len(table) else table).to_dict("records"):
         steady = r["verdict"] == "à confirmer" and (r.get("net_debut_pct") or 0) > 0 and (r.get("net_fin_pct") or 0) > 0
         verdict = "à confirmer, tient sur les deux moitiés" if steady else ("une seule moitié" if r["verdict"] == "à confirmer" else r["verdict"])
         lines.append(f"| {explore.case_name(r)} | {r['trades']} | {r['groupes']} | {fr(r['net_pct'])} % | {fr(r['brut_pct'])} % | "

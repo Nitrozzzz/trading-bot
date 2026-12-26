@@ -1272,8 +1272,8 @@ Bougies journalières du courtier (douze ans) :
 | Trois jours de plus bas, crypto | 76 | +1,654 % | 0,076 % | +0,900 % | +0,6 | +1,849 % | +2,7 | +3,3 % | +9,2 % | +1,2 | trop peu de trades |
 | Trois jours de plus bas, devises | 134 | -0,101 % | 0,008 % | -0,209 % | -1,4 | -0,082 % | -0,7 | -0,6 % | -0,4 % | -1,1 | perd même sans frais |
 | Trois jours de plus bas, actions | 320 | +1,271 % | 0,245 % | +0,911 % | +1,6 | +0,913 % | +1,7 | +2,4 % | +5,6 % | +1,0 | positive, sous la barre |
-| TPS, perte arrêtée à 15 % de la mise (garde-fou maison), SHOP (un des trois meilleurs marchés à la sélection) | 196 | +0,231 % | 0,131 % | +0,525 % | +4,4 | -0,540 % | -1,3 | +9,2 % | -11,5 % | +0,6 | à la portée du hasard : 1,0 % des marchés fabriqués font aussi bien |
 | TPS, achat en quatre fois, SHOP (un des trois meilleurs marchés à la sélection) | 191 | +0,309 % | 0,132 % | +0,525 % | +4,4 | -0,398 % | -1,3 | +9,2 % | -8,0 % | +1,1 | à la portée du hasard : 1,0 % des marchés fabriqués font aussi bien |
+| TPS, perte arrêtée à 15 % de la mise (garde-fou maison), SHOP (un des trois meilleurs marchés à la sélection) | 196 | +0,231 % | 0,131 % | +0,525 % | +4,4 | -0,540 % | -1,3 | +9,2 % | -11,5 % | +0,6 | à la portée du hasard : 1,0 % des marchés fabriqués font aussi bien |
 | TPS, achat en quatre fois, AMD (un des trois meilleurs marchés à la sélection) | 228 | +0,752 % | 0,018 % | +0,790 % | +3,8 | +0,560 % | +2,9 | +14,2 % | +11,8 % | +3,2 | gagne avec le marché, pas mieux que lui |
 
 Bougies journalières de marchés hors univers, jamais regardés pendant la mise au point :
@@ -1327,8 +1327,8 @@ Bougies journalières de marchés hors univers, jamais regardés pendant la mise
 | Trois jours de plus bas, crypto | 237 | +0,105 % | 0,500 % | -3,306 % | -1,6 | +0,205 % | +0,3 | -6,6 % | +0,9 % | -0,2 | ne tient pas |
 | Trois jours de plus bas, devises | 311 | -0,016 % | 0,017 % | -0,056 % | -0,7 | -0,118 % | -1,0 | -0,2 % | -0,4 % | -0,1 | perd même sans frais |
 | Trois jours de plus bas, actions | 618 | +0,544 % | 0,233 % | +0,573 % | +2,6 | -0,330 % | -0,6 | +2,9 % | -1,6 % | +0,4 | ne tient pas |
-| TPS, quinze jours au plus (garde-fou maison), MSFT (un des trois meilleurs marchés à la sélection) | 205 | +0,207 % | 0,020 % | +0,320 % | +6,2 | -0,169 % | -1,0 | +5,5 % | -2,9 % | +2,1 | pas confirmée |
 | TPS, achat en quatre fois, MSFT (un des trois meilleurs marchés à la sélection) | 204 | +0,207 % | 0,020 % | +0,320 % | +6,2 | -0,177 % | -1,0 | +5,5 % | -2,9 % | +2,0 | pas confirmée |
+| TPS, quinze jours au plus (garde-fou maison), MSFT (un des trois meilleurs marchés à la sélection) | 205 | +0,207 % | 0,020 % | +0,320 % | +6,2 | -0,169 % | -1,0 | +5,5 % | -2,9 % | +2,1 | pas confirmée |
 | TPS, achat en quatre fois, MU (un des trois meilleurs marchés à la sélection) | 194 | +0,587 % | 0,014 % | +0,477 % | +5,2 | +0,635 % | +3,8 | +6,4 % | +14,0 % | +4,0 | pas confirmée |
 | R3, actions, marché agité (adaptation retenue) | 191 | +2,192 % | 0,275 % | +2,380 % | +3,9 | +0,913 % | +0,7 | +3,8 % | +1,4 % | +2,4 | pas confirmée |
 | TPS, achat en quatre fois, crypto, marché agité (adaptation retenue) | 597 | +0,726 % | 0,102 % | +0,657 % | +3,7 | +0,532 % | +1,9 | +2,3 % | +6,1 % | +3,0 | pas confirmée |

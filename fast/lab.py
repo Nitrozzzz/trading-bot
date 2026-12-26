@@ -496,7 +496,7 @@ def to_markdown(table: pd.DataFrame, info: dict, title: str) -> str:
         part = table[(table["angle"] == angle) & table["jugee"]]
         if part.empty:
             continue
-        best = part.sort_values("sel_t", ascending=False).iloc[0]
+        best = part.sort_values("sel_t", ascending=False, kind="stable").iloc[0]
         lines.append(f"| {label} | {len(part)} | {int(part['retenue'].sum())} | {int(part['confirmee'].sum())} | "
                      f"{best['idee']}, {best['sens']}, {kind(best['classe'])} | {fr(best['sel_net'])} % | {fr(best['ctl_net'])} % |")
     head = ["| Explorateur | Variante | Sens | Classe | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Verdict |",
@@ -510,7 +510,7 @@ def to_markdown(table: pd.DataFrame, info: dict, title: str) -> str:
         lines += ["", "### Variantes retenues sur la sélection, et ce qu'elles ont fait ensuite", "", *head, *[row(r) for r in kept.to_dict("records")]]
     else:
         lines += ["", "Aucune variante ne passe la sélection."]
-    near = table[table["jugee"] & ~table["retenue"]].sort_values("sel_t", ascending=False).head(10)
+    near = table[table["jugee"] & ~table["retenue"]].sort_values("sel_t", ascending=False, kind="stable").head(10)
     if len(near):
         lines += ["", "### Les dix suivantes, sous la barre de sélection", "", *head, *[row(r) for r in near.to_dict("records")]]
     return "\n".join(lines) + "\n"

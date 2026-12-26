@@ -38,7 +38,7 @@ def main() -> None:
         t = full[(full["portee"] == "principale") & (full["contexte"] == "tout")]
         d = deflate(t, trials=int(full["sel_t"].notna().sum()))
         win = d[(d["gagnants"] > 0.6) & (d["sel_net"] <= 0)]
-        top = d.sort_values("t_degonfle", ascending=False).head(5)
+        top = d.sort_values("t_degonfle", ascending=False, kind="stable").head(5)
         out.append(f"## {f.name.split('.')[0]} : {len(d)} lignes, t attendu du hasard {d['t_hasard'].iloc[0]:.2f}")
         out.append(f"- au-dessus du hasard : {int((d['t_degonfle'] > 0).sum())} ; win rate > 60 % mais net <= 0 : {len(win)}")
         for _, r in top.iterrows():
