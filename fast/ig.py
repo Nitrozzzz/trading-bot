@@ -63,7 +63,7 @@ class IGClient(CapitalClient):
         self.gap = gap          # secondes entre deux requêtes : 30 par minute au plus
         self.last_call = 0.0
         self.currencies: dict[str, str] = {}   # devise de chaque marché déjà lu
-        self.units: dict[str, tuple[float, float]] = {}   # par marché déjà lu : unités du sous-jacent par contrat, points par unité de prix
+        self.units: dict[str, tuple[float, float, float]] = {}   # par marché déjà lu : unités du sous-jacent par contrat, points par unité de prix, pas du stop en points
         self.allowance: dict = {}   # points d'historique restants cette semaine, tels qu'IG les donne
         self.folder = folder    # dossier où les bougies lues passent d'un passage au suivant (aucun si None)
         self.bars: dict[tuple[str, str], tuple[pd.Timestamp, pd.DataFrame]] = {}   # (début demandé, bougies rendues depuis)
@@ -131,11 +131,12 @@ class IGClient(CapitalClient):
         """Traduit l'ouverture et la fermeture d'une position demandées par CapitalClient."""
         if method == "POST" and path == "/api/v1/positions":
             currency = self.currencies.get(body["epic"]) or (self.market(body["epic"]).get("instrument") or {}).get("currency")
-            units, points = self._units(body["epic"])
+            units, points, step = self._units(body["epic"])
             path, body = "/positions/otc", {"expiry": "-", "orderType": "MARKET", "currencyCode": currency, "forceOpen": True,
                                             "guaranteedStop": False, **body, "size": round(body["size"] / units, 2)}
-            if "stopDistance" in body:   # IG la compte en points
-                body["stopDistance"] = round(body["stopDistance"] * points, 1)
+            if "stopDistance" in body:   # IG la compte en points, au pas du marché : sinon ATTACHED_ORDER_LEVEL_ERROR (essai du 26 déc. 2026)
+                distance = body["stopDistance"] * points
+                body["stopDistance"] = round(distance / step) * step if step else round(distance, 1)
         elif method == "DELETE" and path.startswith("/api/v1/positions/"):
             held = self._held(path.rsplit("/", 1)[1])
             if held is None:
@@ -157,13 +158,14 @@ class IGClient(CapitalClient):
         if inst.get("valueOfOnePip"):
             points = float((data.get("snapshot") or {}).get("scalingFactor") or 1)
             units = float(str(inst["valueOfOnePip"]).replace(",", "")) * points   # valeur d'un point par contrat x points par unité de prix
-            self.units[epic] = units, points
+            step = float(((data.get("dealingRules") or {}).get("minStepDistance") or {}).get("value") or 0)
+            self.units[epic] = units, points, step
             smallest = (data.get("dealingRules") or {}).get("minDealSize") or {}
             if smallest.get("value"):
                 smallest["value"] = round(float(smallest["value"]) * units, 6)
         return data
 
-    def _units(self, epic: str) -> tuple[float, float]:
+    def _units(self, epic: str) -> tuple[float, float, float]:
         if epic not in self.units:
             self.market(epic)
         if epic not in self.units:
@@ -262,6 +264,8 @@ def trial(client: IGClient, epic: str, hold: float = 5.0) -> None:
         print("   fermeture :", {k: closed.get(k) for k in ("dealStatus", "rejectReason", "level", "source", "profit", "profitCurrency")})
     print("   historique :", [{k: row.get(k) for k in ("date", "epic", "type", "status")} | {k: (row.get("details") or {}).get(k) for k in ("direction", "size", "level")}
                               for row in client.activity(600)])
+    print("   historique brut, sans dates :", [(row.get("date"), row.get("epic"), row.get("status"), (row.get("details") or {}).get("size"))
+                                               for row in (client._get("/history/activity", {"detailed": "true"}) or {}).get("activities", [])][:4])
     print("   heure UTC du passage :", f"{pd.Timestamp.now(tz='UTC'):%Y-%m-%dT%H:%M:%S}", "| positions restantes :", len(client.positions()))
 
 

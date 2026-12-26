@@ -141,7 +141,7 @@ def test_open_and_close_in_demo_only():
 def test_our_names_units_and_account_time():
     """Chez IG : un code par marché, des tailles en contrats, des stops en points et des dates à l'heure du compte."""
     detail = {"instrument": {"valueOfOnePip": "100.00", "currencies": [{"code": "JPY"}]}, "snapshot": {"scalingFactor": 100},
-              "dealingRules": {"minDealSize": {"value": 0.2}}}
+              "dealingRules": {"minDealSize": {"value": 0.2}, "minStepDistance": {"value": 5.0}}}
     held = {"position": {"dealId": "D1", "direction": "SELL", "size": 0.2}, "market": {"epic": "CS.D.USDJPY.MINI.IP"}}
     c = client({
         ("GET", "/markets/CS.D.USDJPY.MINI.IP"): Reply(payload=detail),
@@ -151,7 +151,7 @@ def test_our_names_units_and_account_time():
         ("GET", "/prices/CS.D.USDJPY.MINI.IP"): Reply(payload={"prices": []}),
     })
     assert c.market("USDJPY")["dealingRules"]["minDealSize"]["value"] == 2000   # 0,2 contrat de 10 000 dollars
-    c.open_position("USDJPY", "SELL", 2000, stop_distance=4.05, guaranteed_stop=True)
+    c.open_position("USDJPY", "SELL", 2000, stop_distance=4.07, guaranteed_stop=True)
     sent = next(x for x in c.http.calls if x["path"] == "/positions/otc")["json"]
     assert (sent["epic"], sent["size"], sent["stopDistance"], sent["currencyCode"]) == ("CS.D.USDJPY.MINI.IP", 0.2, 405.0, "JPY")
     assert [(p["market"]["epic"], p["position"]["size"]) for p in c.positions()] == [("USDJPY", 2000)]
