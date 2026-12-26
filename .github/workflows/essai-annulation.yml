@@ -1,0 +1,44 @@
+name: Essai d'annulation (provisoire)
+
+# Un passage annulé prévient-il le programme Python ? Deux jobs identiques, l'un lancé comme les bots aujourd'hui,
+# l'autre avec « exec ». Aucun secret, aucun courtier. Fichier à retirer après l'essai.
+
+on:
+  pull_request:
+    paths: [".github/workflows/essai-annulation.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  essai:
+    strategy:
+      matrix:
+        lancement: ["", "exec"]
+    name: lancement « ${{ matrix.lancement || 'sans exec' }} »
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Programme
+        run: |
+          cat > /tmp/boucle.py <<'PY'
+          import os, time
+          print("départ, pid", os.getpid(), flush=True)
+          try:
+              while True:
+                  time.sleep(1)
+                  print("tourne", time.strftime("%H:%M:%S"), flush=True)
+          finally:
+              print("FINALLY : état enregistré", time.strftime("%H:%M:%S"), flush=True)
+              open("/tmp/etat-enregistre", "w").write("oui")
+          PY
+          heure=$(date +%H:%M)
+          ${{ matrix.lancement }} python -u /tmp/boucle.py
+      - name: Après l'annulation
+        if: always()
+        run: |
+          date +%H:%M:%S
+          ls /tmp/etat-enregistre 2>/dev/null && echo "état enregistré par le programme" || echo "PAS d'état enregistré"
+          pgrep -af boucle.py && echo "le programme TOURNE ENCORE" || echo "le programme est arrêté"
+          sleep 3
+          pgrep -af boucle.py && echo "tourne encore 3 s plus tard" || echo "arrêté 3 s plus tard"
