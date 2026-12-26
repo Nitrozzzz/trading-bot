@@ -131,8 +131,8 @@ def fed_window(b: Bars, start: str = "14h", before: int = 0, control: bool = Fal
     eve, day = np.isin(date, fed - 1), np.isin(date, fed)
     end, limit = minute + b.step, 14 * 60 - before
     if control:   # tous les autres jours de bourse : de 14 h à 14 h le jour de bourse suivant
-        two = open_day & (end == 14 * 60) & (date <= KNOWN)
-        return {"buy_close": two & ~eve, "exit_long": two}
+        two = open_day & (end == 14 * 60)
+        return {"buy_close": two & ~eve & (date <= KNOWN), "exit_long": two}   # après KNOWN : plus d'achat, mais le dernier est rendu
     plan = {"exit_long": day & (end > limit - b.step)}   # la bougie qui ferme à l'heure dite ou juste avant ; la suivante si elle manque
     if start == "open":
         plan["buy_open"] = eve & (minute == 9 * 60 + 30)
