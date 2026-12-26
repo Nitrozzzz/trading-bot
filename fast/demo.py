@@ -100,10 +100,13 @@ def my_positions(client: CapitalClient, cfg: dict, state: dict) -> list[dict]:
         if (position["dealId"] not in order["before"] and position["direction"] == order["direction"]
                 and abs(float(position["size"]) - order["size"]) < 1e-9):
             state["deals"][position["dealId"]] = {"direction": position["direction"], "size": float(position["size"]), "level": float(position["level"]),
-                                                  "opened": order["opened"], "fx": order["fx"], "stop": position.get("stopLevel")}
+                                                  "opened": order["opened"], "fx": order["fx"]}
             del state["order"]
             break
-    return [p for p in held if p["position"]["dealId"] in state["deals"]]
+    mine = [p for p in held if p["position"]["dealId"] in state["deals"]]
+    for position in [p["position"] for p in mine]:   # encore sur le compte : son stop aussi, même si une fermeture ratée l'a retiré de l'état
+        state["deals"][position["dealId"]]["stop"] = position.get("stopLevel")
+    return mine
 
 
 def settle(state: dict, deal_id: str, level: float) -> float:
@@ -123,12 +126,15 @@ def close_all(client: CapitalClient, cfg: dict, state: dict, state_dir: Path, no
         stop = entry.pop("stop", None)   # si la réponse se perd, la position disparue ne sera pas prise pour un stop touché
         save_state(state_dir, state)
         confirm = client.close_position(deal_id)
-        entry["stop"] = stop
         level = confirm.get("level")
-        if confirm.get("dealStatus") != "ACCEPTED" or level is None:
+        if confirm.get("dealStatus") != "ACCEPTED":
+            entry["stop"] = stop
             log(state_dir, now, cfg, info, "fermeture refusée", size=entry["size"], note=str(confirm.get("rejectReason", confirm.get("dealStatus", ""))))
-            continue
-        log(state_dir, now, cfg, info, "fermeture", size=entry["size"], level=level, pnl=settle(state, deal_id, float(level)), note=note)
+        elif level is None:   # fermée, prix non rendu : gardée dans l'état, elle passerait pour un stop touché à la décision suivante
+            del state["deals"][deal_id]
+            log(state_dir, now, cfg, info, "fermeture", size=entry["size"], note="prix servi inconnu, résultat non compté")
+        else:
+            log(state_dir, now, cfg, info, "fermeture", size=entry["size"], level=level, pnl=settle(state, deal_id, float(level)), note=note)
     save_state(state_dir, state)
 
 
