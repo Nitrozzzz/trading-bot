@@ -1,16 +1,18 @@
 """Essais sur l'apprentissage de l'explorateur, sur les trades du rejeu et ses cours à la minute.
 
-Usage : python -m fast.essais [--data DOSSIER]    (après python -m fast.replay --mode run, qui écrit trades.csv.gz)
+Usage : python -m fast.essais [--data DOSSIER] [--sans-arbres]    (après python -m fast.replay --mode run, qui écrit trades.csv.gz)
 
 Trois mesures, demandées le 26 décembre 2026 (Ben : apprendre mieux et plus vite). Rien ne change dans ce que le bot trade.
 
   ampleur   les leçons (fast/apprendre.py) mêlent l'ampleur habituelle d'un marché à celle de tous les marchés, que
             quelques cryptos tirent vers le haut : le gain prévu d'un marché calme est gonflé. Essai : partir de
-            l'ampleur de sa classe d'actifs.
+            l'ampleur de sa classe d'actifs. Mesuré aussi sur des journaux neufs (vingt jours, un départ tous les
+            quarante) et sur le dixième des trades de chaque jour au meilleur gain net prévu.
   durées    chaque signal noté avec plusieurs sorties à la fois : la durée de l'idée, deux, quatre et huit fois plus,
             et un jour. La durée de chaque idée est choisie sur la première moitié des mois, jugée sur la seconde.
   arbres    un apprenant qui voit les combinaisons (arbres de décision renforcés) à la place d'une case par contexte,
-            réappris tous les trente jours sur les seuls trades déjà clos.
+            réappris tous les trente jours sur les seuls trades déjà clos. Demande scikit-learn, qui n'est pas dans
+            requirements.txt : sans lui, passer --sans-arbres.
 
 Les réglages sont fixés ici d'avance, pas d'après les résultats.
 """
@@ -233,10 +235,11 @@ def report(trades: pd.DataFrame, markets: dict, cfg: dict, trees: bool = True) -
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data", default=str(replay.DATA_DIR))
+    parser.add_argument("--sans-arbres", action="store_true")
     args = parser.parse_args()
     trades = pd.read_csv(Path(args.data) / "trades.csv.gz")
     trades["ouverture_utc"] = pd.to_datetime(trades["ouverture_utc"], utc=True)
-    print(report(trades, replay.load(Path(args.data)), replay.config()))
+    print(report(trades, replay.load(Path(args.data)), replay.config(), trees=not args.sans_arbres))
     return 0
 
 
