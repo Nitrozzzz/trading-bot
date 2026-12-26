@@ -1,14 +1,15 @@
-# Bot explorateur, en démo : tous les marchés, plusieurs idées à la fois.
+# Bot explorateur, en démo chez IG : les marchés de fast/ig_marches.yaml, plusieurs idées à la fois.
 #
 # Chaque idée qui se déclenche ouvre un trade noté dans le journal, au prix coté
 # à ce moment-là (achat au prix vendeur, vente au prix acheteur : l'écart est
 # payé). La revue classe ensuite les idées. Rien ici n'est une règle prouvée :
 # c'est un banc d'essai, fait pour mesurer.
 
-# Compte démo de l'explorateur, par son empreinte (affichée par le mode check).
-# Sans compte, aucun ordre ne part : tout reste sur le papier.
-account: cpt-e9276fbc1f4b    # deuxième compte démo, créé par Ben le 10 décembre 2026
-orders: true                 # false : aucun ordre, les trades sont seulement notés (ordres actifs depuis le 10 décembre, 13 h)
+# Chez IG (depuis le 26 décembre 2026), Ben n'a qu'un compte démo CFD : l'explorateur lit sur le compte du bot à règles
+# (fast/compte.yaml) et ne passe aucun ordre, tout reste sur le papier. Le compte Capital.com de l'explorateur
+# (cpt-e9276fbc1f4b, ordres du 10 au 16 décembre) a été fermé avec le reste. Les réglages d'ordres ci-dessous datent de là.
+account:                     # vide : pas de compte propre, donc pas d'ordre
+orders: false                # false : aucun ordre, les trades sont seulement notés
 
 # Ordres réels sur le compte démo de l'explorateur. Une partie des trades notés est
 # aussi passée en ordres, pour mesurer l'écart entre le prix noté et le prix servi.
@@ -51,7 +52,7 @@ min_move_spreads: 3          # un mouvement doit valoir au moins 3 fois l'écart
 warmup: 30                   # mesures d'un marché avant de juger ses mouvements
 memory: 200                  # mesures qui comptent dans le mouvement habituel
 per_cycle: 5                 # par idée et par classe d'actifs : les 5 signaux les plus forts de la minute
-classes: [INDICES, CURRENCIES, COMMODITIES, CRYPTOCURRENCIES, SHARES]
+classes: [INDICES, CURRENCIES, COMMODITIES, CRYPTOCURRENCIES, SHARES, WEEKEND]   # chez IG : pas d'actions, WEEKEND = marchés cotés le samedi et le dimanche
 
 # Plusieurs explorateurs dans le même programme (demande de Ben du 12 décembre 2026) : chaque idée appartient à
 # un explorateur (angle), qui regarde le marché à sa façon, et la revue les classe à part. reaction (par défaut) :
