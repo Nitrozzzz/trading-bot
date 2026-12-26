@@ -101,10 +101,9 @@ def main() -> int:
     epics = {e.strip() for e in args.epics.split(",") if e.strip()}
     client = client_from_env(account=account_for(args.account))
     print("Compte :", client.active_account(), "| marchés :", sorted(epics))
-    if args.close:
-        close(client, epics)
+    left = close(client, epics) if args.close else 0
     report(client, epics, args.hours)
-    return 0
+    return int(left > 0)   # fermeture demandée, position encore ouverte : échec
 
 
 if __name__ == "__main__":

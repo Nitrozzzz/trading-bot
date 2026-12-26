@@ -158,15 +158,14 @@ class CapitalClient:
     def _send(self, method: str, path: str, params: dict | None = None, body: dict | None = None):
         """Envoie une requête. Une session expirée (401) est rouverte une fois : le
         serveur n'a alors rien exécuté. Une coupure réseau n'est jamais rejouée."""
-        for attempt in range(2):
-            if not self.tokens:
-                self.login()
+        if not self.tokens:
+            self.login()
+        response = self._request(method, path, params, body)
+        if response.status_code == 401:
+            self.tokens = {}
+            self.login()
             response = self._request(method, path, params, body)
-            if response.status_code == 401 and attempt == 0:
-                self.tokens = {}
-                continue
-            return response
-        raise CapitalError(f"{method} {path} : session refusée")
+        return response
 
     def _busy(self, response) -> bool:
         return response.status_code in TRANSIENT
@@ -237,7 +236,11 @@ class CapitalClient:
         return (self._get("/api/v1/markets") or {}).get("markets", [])
 
     def positions(self) -> list[dict]:
-        return (self._get("/api/v1/positions") or {}).get("positions", [])
+        data = self._get("/api/v1/positions")
+        if not isinstance(data, dict) or "positions" not in data:
+            # Pas un compte vide : un bot y verrait ses positions disparues, stop compté et position oubliée.
+            raise CapitalError("GET /api/v1/positions : réponse sans la liste des positions")
+        return data["positions"]
 
     def activity(self, last_seconds: int = 3600) -> list[dict]:
         """Ordres passés sur le compte pendant les dernières secondes demandées (86 400 au plus)."""
@@ -319,7 +322,7 @@ class CapitalClient:
             time.sleep(wait)
             try:
                 rows = self.activity(600)
-            except CapitalError:
+            except (CapitalError, requests.RequestException):   # coupure comprise : la position a quitté le compte, son résultat ne se jette pas
                 return None
             fits = []
             for row in rows:

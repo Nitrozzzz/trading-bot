@@ -179,6 +179,9 @@ def test_capital_client_logs_in_once_and_pages_by_window():
     assert client.misses == {"HTTP 404 error.prices.not-found": 1}
     assert frame["close"].iloc[0] == 100.0 and frame["spread"].iloc[0] == 1.0
     assert str(frame.index.tz) == "UTC"
+    now = pd.Timestamp.now(tz="UTC").floor("s")
+    client.candles("US500", "MINUTE_30", now - pd.Timedelta(hours=1), now + pd.Timedelta(days=1))
+    assert pd.Timestamp(session.gets[-1][1]["to"], tz="UTC") < now   # le serveur refuse une fin dans le futur : quelques secondes de marge
 
 
 def test_capital_client_accepts_one_sided_old_quotes():
@@ -191,12 +194,13 @@ def test_capital_client_accepts_one_sided_old_quotes():
             return Reply(200, {"prices": [
                 {"snapshotTimeUTC": "2015-01-02T00:00:00", "openPrice": bid_only, "highPrice": bid_only, "lowPrice": bid_only, "closePrice": bid_only},
                 {"snapshotTimeUTC": "2015-01-03T00:00:00", "openPrice": {}, "highPrice": bid_only, "lowPrice": bid_only, "closePrice": bid_only},
+                *({"snapshotTimeUTC": f"2015-01-0{day}T00:00:00", **{f"{k}Price": bid_only for k in ("open", "high", "low", "close")}} for day in (4, 5, 6)),
             ]})
 
     client = CapitalClient("key", "me", "pw", session=OneSided(), pause=0)
     start = pd.Timestamp("2015-01-01", tz="UTC")
     frame = client.candles("GOLD", "DAY", start, start + pd.Timedelta(days=10))
-    assert len(frame) == 1  # la bougie sans prix d'ouverture est écartée
+    assert len(frame) == 4  # la bougie sans prix d'ouverture est écartée, pas les suivantes ; un écart nul n'est pas un acheteur au-dessus du vendeur
     assert frame["close"].iloc[0] == 50.0 and frame["spread"].iloc[0] == 0.0
 
 
@@ -204,15 +208,15 @@ def test_capital_client_retries_reads_when_the_server_is_busy():
     from fast.capital import CapitalClient, CapitalError
 
     class Busy(CapitalSession):
-        def __init__(self, failures):
+        def __init__(self, failures, status=503):
             super().__init__()
-            self.failures = failures
+            self.failures, self.status = failures, status
 
         def get(self, url, headers, params, timeout):
             if self.failures:
                 self.failures -= 1
                 self.gets.append((url, {}, {}))
-                return Reply(503)
+                return Reply(self.status)
             return super().get(url, headers, params, timeout)
 
     session = Busy(failures=2)
@@ -223,6 +227,10 @@ def test_capital_client_retries_reads_when_the_server_is_busy():
     stuck.retry_waits = (0, 0)
     with pytest.raises(CapitalError):
         stuck.markets("US500")
+    for status in (429, 500, 502, 504):   # refus de cadence et autres pannes passagères : relus aussi
+        client = CapitalClient("key", "me", "pw", session=Busy(failures=1, status=status), pause=0)
+        client.retry_waits = (0,)
+        assert len(client.markets("US500")) == 2 and len(client.http.gets) == 2
 
 
 def test_capital_client_renews_an_expired_session():
@@ -251,6 +259,13 @@ def test_capital_client_shrinks_a_window_the_server_refuses():
     frame = client.candles("US500", "MINUTE_30", start, start + pd.Timedelta(minutes=30 * 1500))
     assert client.misses == {"HTTP 400 error.invalid.max.daterange": 2}  # 900 puis 675 refusées, 506 acceptée
     assert len(frame) == 3 and frame.index.is_monotonic_increasing
+
+    class Deaf(CapitalSession):
+        def get(self, url, headers, params, timeout):
+            return Reply(400, {"errorCode": "error.invalid.max.daterange"})
+
+    deaf = CapitalClient("key", "me", "pw", session=Deaf(), pause=0)
+    assert deaf.candles("US500", "MINUTE_30", start, start + pd.Timedelta(minutes=30 * 200)).empty and deaf.window_bars == 89   # ne rétrécit pas sans fin
 
 
 def test_capital_client_rereads_candles_whose_two_price_sides_are_shifted():
@@ -378,6 +393,37 @@ def test_demo_sync_opens_flips_and_closes_only_its_own_positions(tmp_path):
     assert journal.count("fermeture") == 2 and "achat" in journal and "vente" in journal
 
 
+def test_demo_keeps_a_position_it_could_not_close_and_one_already_on_the_right_side(tmp_path):
+    class Stuck(FakeBroker):
+        def positions(self):
+            return [{**p, "position": {**p["position"], "stopLevel": 20500.0}} for p in super().positions()]
+
+        def close_position(self, deal_id):
+            return {"dealStatus": "REJECTED", "level": 20100.0, "rejectReason": "marché fermé"}
+
+    broker, state = Stuck(price=20000.0), demo.load_state(tmp_path)
+    broker.held["jumeau"] = {"direction": "SELL", "size": 0.01, "level": 1.0, "epic": "US100"}   # même sens et même taille, mais ouverte avant : pas au bot
+    now = datetime(2026, 12, 7, 11, 0, 5, tzinfo=NY)
+    info = {"bar": None, "close": 20000.0, "upper": 20010.126, "lower": 19990.126, "target": -1.0}
+    demo.sync(broker, CFG, state, tmp_path, now, info)
+    assert list(state["deals"]) == ["d1"]
+    demo.sync(broker, CFG, state, tmp_path, now, {**info, "target": 1.0})
+    assert list(state["deals"]) == ["d1"] and broker.count == 1 and state["realized"] == 0.0   # fermeture refusée : ni soldée, ni doublée d'un achat
+    del broker.held["d1"]                                                # puis le stop garanti est servi
+    demo.sync(broker, CFG, state, tmp_path, now, {**info, "target": 0.0})
+    assert state["realized"] == -5.0 and set(broker.held) == {"jumeau"}
+    journal = (tmp_path / "journal.csv").read_text(encoding="utf-8")
+    assert ",20010.13,19990.13," in journal and "fermeture refusée,0.01,,,marché fermé" in journal
+
+    broker, state = FakeBroker(price=20000.0), demo.load_state(tmp_path / "flatten")
+    demo.sync(broker, CFG, state, tmp_path / "flatten", now, info)
+    demo.sync(broker, CFG, state, tmp_path / "flatten", now, info)
+    assert broker.count == 1                                             # vendeur pour une cible vendeuse : rien à faire
+    broker.price = 20100.0
+    demo.close_all(broker, CFG, state, tmp_path / "flatten", now, {"bar": None, "target": 0.0}, note="fermeture demandée")   # fast.engine --mode flatten
+    assert demo.load_state(tmp_path / "flatten")["realized"] == -1.0 and not demo.engaged(demo.load_state(tmp_path / "flatten"))
+
+
 def test_demo_refuses_oversized_positions_and_halts_at_the_floor(tmp_path):
     broker = FakeBroker(price=20000.0)
     state = demo.load_state(tmp_path)
@@ -385,11 +431,29 @@ def test_demo_refuses_oversized_positions_and_halts_at_the_floor(tmp_path):
     info = {"bar": pd.Timestamp(now), "close": 20000.0, "upper": 1.0, "lower": 0.0, "target": 1.0}
     demo.sync(broker, {**CFG, "size": 1.0}, state, tmp_path, now, info)
     assert broker.held == {}  # 20 000 de position pour un plafond de 1 000
-    state["realized_eur"] = -61.0
+    state["realized_eur"] = -60.0   # le plancher : 40 % de la mise de 150 €
     demo.sync(broker, CFG, state, tmp_path, now, info)
     assert state["halted"] and broker.held == {}
     demo.sync(broker, CFG, state, tmp_path, now, info)
     assert broker.held == {}
+    journal = (tmp_path / "journal.csv").read_text(encoding="utf-8")
+    assert "au-dessus du plafond" in journal and "arrêt,,,,coupe-circuit : perte cumulée de 60.00 €" in journal
+
+
+def test_demo_opens_nothing_more_after_the_daily_loss_until_the_next_day(tmp_path):
+    broker, state = FakeBroker(price=20595.0), demo.load_state(tmp_path)
+    at = lambda day, price, target: (datetime(2026, 12, day, 11, 0, 5, tzinfo=NY), {"bar": None, "close": price, "target": target})
+    demo.sync(broker, CFG, state, tmp_path, *at(7, 20595.0, 1.0))
+    broker.price = 20000.0
+    demo.sync(broker, CFG, state, tmp_path, *at(7, 20000.0, -1.0))
+    assert state["day_pnl"] == -5.95 and broker.count == 2   # limite du jour : 3 % d'une position de 200, soit 6
+    broker.price = 20005.0
+    demo.sync(broker, CFG, state, tmp_path, *at(7, 20005.0, 0.0))
+    demo.sync(broker, CFG, state, tmp_path, *at(7, 20000.0, 1.0))
+    assert state["day_pnl"] == -6.0 and broker.count == 2    # limite atteinte : plus d'ouverture ce jour-là
+    assert "perte maximale du jour atteinte" in (tmp_path / "journal.csv").read_text(encoding="utf-8")
+    demo.sync(broker, CFG, state, tmp_path, *at(8, 20000.0, 1.0))
+    assert state["day_pnl"] == 0.0 and broker.count == 3     # le lendemain le compte du jour repart de zéro
 
 
 def test_demo_finds_the_position_of_an_order_whose_answer_is_late_or_lost(tmp_path):
@@ -418,6 +482,7 @@ def test_demo_finds_the_position_of_an_order_whose_answer_is_late_or_lost(tmp_pa
     assert state["deals"] == {} and demo.engaged(state)
     demo.sync(broker, CFG, state, tmp_path, now, info)
     assert list(state["deals"]) == ["d1"] and broker.count == 1            # reprise, pas doublée
+    assert list(demo.load_state(tmp_path)["deals"]) == ["d1"]              # et écrite, même sans ordre à passer
     demo.sync(broker, CFG, state, tmp_path, now, {**info, "target": 0.0})
     assert set(broker.held) == {"manuel"} and not demo.engaged(state)
 
@@ -428,6 +493,21 @@ def test_demo_finds_the_position_of_an_order_whose_answer_is_late_or_lost(tmp_pa
     state = demo.load_state(tmp_path / "refus")
     demo.sync(Refused(price=20000.0), CFG, state, tmp_path / "refus", now, info)
     assert not demo.engaged(state)
+    assert "ouverture refusée,0.01,,,trop petit" in (tmp_path / "refus" / "journal.csv").read_text(encoding="utf-8")
+
+    class Dropped(FakeBroker):
+        def open_position(self, *args):
+            raise requests.exceptions.ConnectionError("ordre jamais parti")
+
+    broker, state = Dropped(price=20000.0), demo.load_state(tmp_path / "perdu")
+    with pytest.raises(requests.exceptions.ConnectionError):
+        demo.sync(broker, CFG, state, tmp_path / "perdu", now, info)
+    assert demo.engaged(state)
+    demo.sync(broker, CFG, state, tmp_path / "perdu", now, {**info, "target": None})
+    assert not demo.engaged(demo.load_state(tmp_path / "perdu"))           # rien d'ouvert à la décision suivante : l'ordre est oublié
+    state["deals"]["main"] = {"direction": "BUY", "size": 0.01, "level": 1.0, "fx": 1.25}   # position sans stop connu, fermée à la main
+    demo.sync(broker, CFG, state, tmp_path / "perdu", now, {**info, "target": None})
+    assert state["deals"] == {} and state["realized"] == 0.0 and "fermée hors du bot" in (tmp_path / "perdu" / "journal.csv").read_text(encoding="utf-8")
 
 
 def test_demo_counts_a_touched_stop_until_the_floor(tmp_path):
@@ -458,6 +538,28 @@ def test_demo_counts_a_touched_stop_until_the_floor(tmp_path):
     demo.sync(broker, cfg, state, tmp_path / "coupe", now, {**info, "target": 0.0})
     assert state["deals"] == {} and state["realized_eur"] == 0.0           # fermée par le bot, réponse perdue : pas un stop
 
+    class NoPrice(Stops):
+        def close_position(self, deal_id):
+            return {**super().close_position(deal_id), "level": None}
+
+    broker, state = NoPrice(price=100.0), demo.load_state(tmp_path / "sans-prix")
+    for target in (1.0, 0.0, 0.0):
+        demo.sync(broker, cfg, state, tmp_path / "sans-prix", now, {**info, "target": target})
+    assert state["deals"] == {} and state["realized_eur"] == 0.0           # fermée, prix non rendu : pas un stop non plus
+
+    class Down(Stops):
+        def close_position(self, deal_id):
+            raise requests.exceptions.ConnectionError("coupure")
+
+    broker, state = Down(price=100.0), demo.load_state(tmp_path / "panne")
+    demo.sync(broker, cfg, state, tmp_path / "panne", now, {**info, "target": 1.0})
+    with pytest.raises(requests.exceptions.ConnectionError):
+        demo.sync(broker, cfg, state, tmp_path / "panne", now, {**info, "target": 0.0})
+    demo.sync(broker, cfg, state, tmp_path / "panne", now, {**info, "target": 1.0})   # encore ouverte : la règle la garde
+    broker.held.clear()                                                    # puis le courtier sert son stop garanti
+    demo.sync(broker, cfg, state, tmp_path / "panne", now, {**info, "target": 0.0})
+    assert state["realized_eur"] == -20.0                                  # un vrai stop : compté
+
 
 def test_demo_opens_nothing_without_an_exchange_rate_and_keeps_a_small_stop(tmp_path):
     now = datetime(2026, 12, 7, 11, 0, 5, tzinfo=NY)
@@ -474,6 +576,14 @@ def test_demo_opens_nothing_without_an_exchange_rate_and_keeps_a_small_stop(tmp_
     demo.sync(broker, CFG, demo.load_state(tmp_path), tmp_path, now, {"bar": None, "close": 1.08, "target": 1.0})
     assert broker.stops == [0.027]
 
+    class Euro(FakeBroker):   # marché coté en euros : pas de taux à lire, la mise n'est pas convertie
+        def market(self, epic):
+            return {"dealingRules": {"minDealSize": {"value": 0.1}}, "instrument": {"currency": "EUR"}} if epic == "DE40" else {}
+
+    broker, state = Euro(price=100.0), demo.load_state(tmp_path / "euro")
+    demo.sync(broker, {**CFG, "epic": "DE40"}, state, tmp_path / "euro", now, {"bar": None, "close": 100.0, "target": 1.0})
+    assert broker.held["d1"]["size"] == 1.5 and state["deals"]["d1"]["fx"] == 1.0
+
 
 def test_demo_position_size_follows_stake_and_market_step():
     details = {"dealingRules": {"minDealSize": {"value": 0.001}, "minSizeIncrement": {"value": 0.001}}}
@@ -481,6 +591,11 @@ def test_demo_position_size_follows_stake_and_market_step():
     assert demo.position_size({**CFG, "leverage": 2.0}, details, 26590.0, 1.17) == pytest.approx(0.013)
     assert demo.position_size({**CFG, "stake_eur": 5}, details, 26590.0, 1.17) == pytest.approx(0.001)  # plancher du marché
     assert demo.position_size({**CFG, "size": 0.01}, details, 26590.0, 1.17) == 0.01
+    assert demo.position_size({k: v for k, v in CFG.items() if k != "leverage"}, details, 26590.0, 1.17) == pytest.approx(0.006)  # levier non écrit : aucun
+    details["dealingRules"]["minDealSize"]["value"] = 0.004
+    assert demo.position_size(CFG, details, 26590.0, 1.17) == pytest.approx(0.006)  # arrondie au pas du marché, pas à sa taille minimale
+    hundredths = {"dealingRules": {"minDealSize": {"value": 0.01}}}
+    assert demo.position_size({**CFG, "stake_eur": 57}, hundredths, 100.0, 1.0) == 0.57  # 0,57 / 0,01 vaut 56,99999 en machine : 57 pas quand même
 
 
 def _daily_closes(days=600, seed=3):
@@ -948,6 +1063,22 @@ def test_news_session_survives_a_source_that_fails_and_closes_at_the_bell(tmp_pa
     assert len(pd.read_csv(tmp_path / "journal.csv")) == 2
 
 
+def test_news_insists_at_the_bell_through_a_minute_without_network(tmp_path):
+    from fast import news
+
+    current = Clock(datetime(2026, 12, 8, 14, 50, tzinfo=NY))
+
+    class Cut(NewsBroker):
+        def positions(self):
+            if "16:00" <= f"{current.now:%H:%M}" < "16:01":
+                raise ConnectionError("coupure")
+            return super().positions()
+
+    broker = Cut(current, moves=[("14:55", "16:10", 100.2)])
+    news.run_session(broker, NEWS, tmp_path, clock=current, sleep=current.sleep, get=news_feed(current, [("10", "2026-12-08 14:58:10", NEWS_TEXT, None)]))
+    assert broker.held == {} and news.load_memo(tmp_path)["exit_at"] is None
+
+
 def test_news_keeps_every_post_and_closes_a_position_whose_order_got_no_answer(tmp_path, monkeypatch):
     import sys
 
@@ -963,6 +1094,28 @@ def test_news_keeps_every_post_and_closes_a_position_whose_order_got_no_answer(t
     assert list(seen["decision"]) == ["erreur : ReadTimeout", "rafale : même événement"]
     journal = pd.read_csv(tmp_path / "journal.csv")
     assert broker.held == {} and list(journal["action"]) == ["fermeture"] and journal["heure_utc"].iloc[0][11:16] == "17:14"   # une heure après
+
+
+def test_news_run_that_could_do_nothing_fails(tmp_path, monkeypatch):
+    import sys
+    from fast import news
+
+    current = Clock(datetime(2026, 12, 8, 15, 50, tzinfo=NY))
+    with pytest.raises(SystemExit, match="Aucune lecture"):                 # source en panne du début à la fin
+        news.run_session(NewsBroker(current, []), NEWS, tmp_path, clock=current, sleep=current.sleep, get=lambda *a, **k: Reply(status=503))
+
+    class Stuck(NewsBroker):
+        def close_position(self, deal_id):
+            return {"dealStatus": "REJECTED", "level": None}
+
+    current = Clock(datetime(2026, 12, 8, 14, 50, tzinfo=NY))
+    broker = Stuck(current, moves=[("14:55", "16:00", 100.2)])
+    with pytest.raises(SystemExit, match="encore ouverte"):                 # la cloche a sonné, la fermeture est refusée à chaque essai
+        news.run_session(broker, NEWS, tmp_path, clock=current, sleep=current.sleep, get=news_feed(current, [("10", "2026-12-08 14:58:10", NEWS_TEXT, None)]))
+    monkeypatch.setattr(news, "client_from_env", lambda: broker)
+    monkeypatch.setattr(news, "load_config", lambda: NEWS)
+    monkeypatch.setattr(sys, "argv", ["news", "--mode", "flatten", "--state-dir", str(tmp_path)])
+    assert news.main() == 1 and len(broker.held) == 1                       # flatten sans effet : pas un succès non plus
 
 
 def test_news_reads_again_a_feed_it_could_not_parse():
@@ -1141,6 +1294,17 @@ def test_capital_client_moves_to_the_chosen_account_and_checks_it():
     assert client.active_account() == account_tag("B")
     assert client.account_tags() == [{"empreinte": account_tag(name), "par_defaut": name == "A", "devise": "EUR", "type": "CFD", "etat": "ENABLED"}
                                      for name in "AB"]  # rien d'autre : ni identifiant ni solde
+
+    class Renewing(AccountSession):   # la bascule renouvelle les jetons de la session
+        def request(self, method, url, headers=None, **more):
+            reply, self.sent = super().request(method, url, headers=headers, **more), dict(headers)
+            if method == "PUT":
+                reply.headers = {"CST": "cst-B", "X-SECURITY-TOKEN": "tok-B"}
+            return reply
+
+    moved = CapitalClient("key", "id", "pw", session=Renewing(), account=account_tag("B"))
+    moved.login()
+    assert moved.tokens == {"CST": "cst-B", "X-SECURITY-TOKEN": "tok-B"} == moved.http.sent   # la vérification qui suit la bascule les porte déjà
 
     # Le compte par défaut est déjà le bon : pas de bascule.
     same = AccountSession()
@@ -2087,11 +2251,21 @@ def test_audit_shows_only_the_named_markets():
     assert "aaaaaaaa" in text and "00000000-0001" not in text      # numéro d'ordre abrégé
 
 
-def test_audit_closes_only_the_named_markets():
+def test_audit_closes_only_the_named_markets(monkeypatch):
+    import sys
     from fast import audit
     client = AuditClient()
     assert audit.close(client, {"ON"}, lambda *parts: None) == 0
     assert client.closed == ["00000000-0001-aaaaaaaa"]
+    # Lancé par le workflow : une fermeture qui échoue se voit au code de sortie.
+    monkeypatch.setattr(sys, "argv", ["audit", "--account", "regles", "--epics", "ON", "--close"])
+    for stuck in (False, True):
+        account = AuditClient()
+        account.active_account = lambda: "cpt-test"
+        if stuck:
+            account.close_position = lambda deal_id: (_ for _ in ()).throw(RuntimeError("HTTP 503"))
+        monkeypatch.setattr(audit, "client_from_env", lambda account=None, found=account: found)
+        assert audit.main() == int(stuck)
 
 
 # --- Fermeture : seul le compte fait foi (confirmations fausses du 10 décembre 2026) ---
@@ -2140,6 +2314,17 @@ def closing_client(server):
     return client
 
 
+def test_a_close_keeps_its_result_when_the_network_drops_on_the_order_history():
+    class Cut(ClosingServer):
+        def request(self, method, url, **more):
+            if url.endswith("/history/activity"):
+                raise requests.exceptions.ConnectionError("coupure")
+            return super().request(method, url, **more)
+
+    confirm = closing_client(Cut(gone_after=0)).close_position("d1")
+    assert confirm["dealStatus"] == "ACCEPTED" and confirm["level"] == 25794.6 and confirm["source"] == "confirmation"
+
+
 def test_a_slow_close_is_priced_from_the_order_history_not_from_the_confirmation():
     confirm = closing_client(ClosingServer(gone_after=2)).close_position("d1")
     assert confirm["dealStatus"] == "ACCEPTED" and confirm["level"] == 25841.1 and confirm["source"] == "historique"
@@ -2153,6 +2338,70 @@ def test_a_rejected_close_is_not_taken_for_done():
 def test_a_close_missing_from_the_history_falls_back_on_the_confirmation():
     confirm = closing_client(ClosingServer(gone_after=0, history=False)).close_position("d1")
     assert confirm["dealStatus"] == "ACCEPTED" and confirm["level"] == 25794.6 and confirm["source"] == "confirmation"
+    good = {"dateUTC": "2026-12-10T13:30:09.568", "epic": "DE40", "type": "POSITION", "status": "ACCEPTED", "details": {"direction": "BUY", "size": 0.077, "level": 25841.1}}
+    no_size, no_price = {**good, "details": {"direction": "BUY"}}, {**good, "details": {"direction": "BUY", "size": 0.077}}
+
+    class History(ClosingServer):   # l'historique rend ces lignes, ou tombe en panne
+        def request(self, method, url, **more):
+            if not url.endswith("/history/activity"):
+                return super().request(method, url, **more)
+            return Reply(200, {"activities": self.history}) if self.history else Reply(500)
+
+    for rows, source, level in (([no_size, good], "historique", 25841.1), ([no_price], "confirmation", 25794.6), (None, "confirmation", 25794.6)):
+        client = closing_client(History(gone_after=0, history=rows))
+        client.retry_waits = ()
+        confirm = client.close_position("d1")
+        assert (confirm["dealStatus"], confirm["source"], confirm["level"]) == ("ACCEPTED", source, level)
+
+
+def test_capital_orders_carry_their_stop_wait_for_a_late_confirmation_and_never_leave_the_demo_server(monkeypatch):
+    from fast import capital
+
+    class Orders:
+        """Faux serveur : garde le corps de chaque ordre, et ne confirme qu'après `late` demandes sans réponse."""
+
+        def __init__(self):
+            self.bodies, self.asked, self.late = [], 0, 2
+
+        def post(self, url, headers, json, timeout):
+            return Reply(200, headers={"CST": "cst", "X-SECURITY-TOKEN": "tok"})
+
+        def request(self, method, url, headers=None, params=None, json=None, timeout=None):
+            if method == "POST":
+                self.bodies.append(json)
+                return Reply(200, {"dealReference": "o_1"})
+            self.asked += 1
+            return Reply(200, {"dealStatus": "ACCEPTED", "level": 100.0}) if self.asked > self.late else Reply(404, {"errorCode": "error.not-found.dealReference"})
+
+    naps = []
+    monkeypatch.setattr(capital.time, "sleep", naps.append)
+    server = Orders()
+    client = capital.CapitalClient("key", "me", "pw", session=server, pause=0, account=None)
+    assert client.open_position("DE40", "SELL", 0.5, guaranteed_stop=True, stop_level=25_750.0) == {"dealStatus": "ACCEPTED", "level": 100.0}
+    assert server.bodies == [{"epic": "DE40", "direction": "SELL", "size": 0.5, "stopLevel": 25_750.0, "guaranteedStop": True}] and naps == [0.5, 0.5]
+    client.open_position("DE40", "BUY", 0.5, stop_distance=50.0)
+    assert server.bodies[1] == {"epic": "DE40", "direction": "BUY", "size": 0.5, "stopDistance": 50.0}
+    server.asked, server.late = 0, 99   # la confirmation ne vient pas : cinq demandes, puis c'est au bot de lire le compte
+    assert client.open_position("DE40", "BUY", 0.5) == {"dealStatus": "INCONNU", "dealReference": "o_1"} and server.asked == 5
+    # Sur un serveur réel, ni ouverture ni fermeture : refusées avant toute requête (cette fausse session n'en accepte aucune).
+    real = capital.CapitalClient("key", "me", "pw", base_url="https://api-capital.backend-capital.com", session=object(), account=None)
+    for send in (lambda: real.open_position("DE40", "BUY", 0.5), lambda: real.close_position("d1")):
+        with pytest.raises(capital.CapitalError, match="serveur de démonstration"):
+            send()
+
+
+def test_an_answer_without_the_list_of_positions_is_not_an_empty_account(tmp_path):
+    from fast.capital import CapitalError
+
+    class Broken(ClosingServer):
+        def request(self, method, url, **kwargs):
+            return Reply(200, {"errorCode": "error.service.unavailable"})
+
+    state = demo.load_state(tmp_path)
+    state["deals"]["d1"] = {"direction": "SELL", "size": 0.077, "level": 25794.6, "fx": 1.0, "stop": 26439.5}
+    with pytest.raises(CapitalError):
+        demo.sync(closing_client(Broken(None)), {**CFG, "epic": "DE40"}, state, tmp_path, datetime(2026, 12, 10, 14, 0, tzinfo=NY), {"bar": None, "target": None})
+    assert list(state["deals"]) == ["d1"] and state["realized"] == 0.0   # ni stop compté, ni position oubliée
 
 
 # --- Explorateur : cotation fausse, fermeture refusée ---
@@ -2478,15 +2727,17 @@ def test_protections_are_off_in_demo_and_read_nothing(tmp_path):
 
 def test_protections_stop_new_entries_after_the_daily_and_the_weekly_loss(tmp_path):
     # 150 € perdus sur des trades fermés, 10 € de frais de nuit, 40 € de perte latente : 200 € sur un compte parti de 10 000 €.
-    broker = GuardBroker(value=9_800.0, open_pnl=-40.0, cashed=[("TRADE", -150.0), ("SWAP", -10.0), ("DEPOSIT", 5_000.0)])
+    broker = GuardBroker(value=9_800.0, open_pnl=-40.0, cashed=[("TRADE", -150.0), ("SWAP", -10.0), ("DEPOSIT", 5_000.0), ("TRADE", None)])   # une ligne sans montant ne compte pas
     guard, watch, _ = protections(tmp_path, broker)
     assert watch.entry(order()) == "compte à -2.00 % sur la journée, limite de -2 %"
     assert broker.asked == (QUIET.replace(hour=0), QUIET)              # les résultats encaissés depuis minuit, heure de Paris
     # Un compte très actif : 250 trades fermés à -1 €. Le courtier n'en rend que 100 par réponse, tous doivent compter.
     busy = GuardBroker(value=9_750.0, cashed=[("TRADE", -1.0)] * 250)
     assert protections(tmp_path / "actif", busy)[1].entry(order()) == "compte à -2.50 % sur la journée, limite de -2 %"
-    watch.entry(order())
+    watch.entry(order(), QUIET + timedelta(seconds=59))
     assert broker.reads == 1                                           # le compte n'est relu qu'une fois par minute
+    watch.entry(order(), QUIET + timedelta(seconds=60))
+    assert broker.reads == 2
     text = (tmp_path / guard.LEDGER).read_text(encoding="utf-8")
     assert guard.load_ledger(tmp_path)["jours"]["2026-12-08"]["resultat_pct"] == -2.0
     assert "9800" not in text and "10000" not in text and "200" not in text   # aucun montant dans le dépôt, seulement des pourcentages
@@ -2498,13 +2749,16 @@ def test_protections_stop_new_entries_after_the_daily_and_the_weekly_loss(tmp_pa
     _, week, _ = protections(tmp_path, calm, now=wednesday, max_drawdown_pct=None)
     assert week.week_pct(wednesday, -1.1) == pytest.approx(((0.98 * 0.98 * 0.989) - 1) * 100)   # le vendredi d'avant ne compte pas
     assert week.entry(order()).startswith("compte à -5.02 % sur la semaine, limite de -5 %")
+    assert guard.load_ledger(tmp_path)["jours"]["2026-12-09"]["resultat_pct"] == -1.1
     _, loose, _ = protections(tmp_path, calm, now=wednesday, max_drawdown_pct=None, max_weekly_loss_pct=None)
     assert loose.entry(order()) == ""
 
 
 def test_protections_count_a_loss_cashed_after_the_last_reading_of_the_day(tmp_path):
     monday, tuesday = datetime(2026, 12, 14, 10, 0, tzinfo=ZoneInfo("Europe/Paris")), datetime(2026, 12, 15, 10, 0, tzinfo=ZoneInfo("Europe/Paris"))
-    cashed = [(monday - timedelta(hours=1), -50.0), (monday + timedelta(hours=7), -350.0)]   # la seconde perte tombe après la dernière lecture de lundi
+    # La dernière perte tombe après la dernière lecture de lundi.
+    cashed = [(monday.replace(hour=0, minute=30), -20.0), (monday - timedelta(hours=1), -30.0), (monday + timedelta(hours=7), -360.0)]
+    (tmp_path / "protections.json").write_text(json.dumps({"jours": {"2026-12-11": {"resultat_pct": 1.0, "clos": True}}}), encoding="utf-8")   # un jour plus ancien, déjà recompté
 
     class Dated(GuardBroker):
         def transactions(self, start, end):
@@ -2512,15 +2766,51 @@ def test_protections_count_a_loss_cashed_after_the_last_reading_of_the_day(tmp_p
 
     _, watch, _ = protections(tmp_path, Dated(value=9_950.0), now=monday, max_weekly_loss_pct=3.0)
     assert watch.entry(order(eur=100.0)) == ""
-    guard, watch, _ = protections(tmp_path, Dated(value=9_600.0), now=tuesday, max_weekly_loss_pct=3.0)
-    assert watch.entry(order(eur=100.0)) == "compte à -4.00 % sur la semaine, limite de -3 %"
-    assert guard.load_ledger(tmp_path)["jours"]["2026-12-14"]["resultat_pct"] == -4.0
+    guard, watch, _ = protections(tmp_path, Dated(value=9_590.0), now=tuesday, max_weekly_loss_pct=3.0)
+    assert watch.entry(order(eur=100.0)) == "compte à -4.10 % sur la semaine, limite de -3 %"
+    assert guard.load_ledger(tmp_path)["jours"]["2026-12-14"]["resultat_pct"] == -4.1
+
+
+def test_protections_read_the_account_once_when_it_fails_and_give_up_on_a_history_that_stays_full(tmp_path):
+    class Down(GuardBroker):
+        def account_value(self):
+            self.reads += 1
+            raise RuntimeError("compte illisible")
+
+    guard, blind, _ = protections(tmp_path, Down())
+    assert [reason for _, reason in blind.verdicts(order(), QUIET)][-6:] == ["protection illisible (RuntimeError)"] * 6
+    assert blind.client.reads == 1                                     # six protections lisent le compte : une seule demande au courtier
+
+    class Full(GuardBroker):   # un serveur qui rend cent lignes pour toute tranche qui touche le début (0) ou la fin (1) de la journée
+        calls = 0
+
+        def transactions(self, start, end):
+            self.calls += 1
+            self.asked = self.asked or (start, end)
+            return [{"transactionType": "TRADE", "size": -1.0, "n": n} for n in range(100)] if (start, end)[self.side] == self.asked[self.side] else []
+
+    for side, calls in ((0, 8), (1, 15)):
+        Full.side = side
+        _, watch, _ = protections(tmp_path, Full())
+        with pytest.raises(guard.CapitalError, match="sept découpes"):
+            watch.account(QUIET)
+        assert watch.client.calls == calls                             # la tranche est coupée en deux sept fois, pas plus
+
+    class Moved(GuardBroker):   # une vente dont le marché a monté depuis l'entrée, et une position sans cotation
+        def positions(self):
+            return [{"position": {"direction": "SELL", "size": 0.4, "level": 20_000.0, "currency": "EUR"}, "market": {"epic": "DE40", "bid": 22_490.0, "offer": 22_510.0}},
+                    {"position": {"direction": "BUY", "size": 2.0, "level": 100.0, "currency": "EUR"}, "market": {"epic": "FR40"}}]
+
+    _, watch, _ = protections(tmp_path, Moved())
+    assert watch.account(QUIET)["positions"] == [{"epic": "DE40", "direction": -1, "eur": 9_000.0}, {"epic": "FR40", "direction": 1, "eur": 200.0}]
+    assert watch.entry(order("DE40", 1, 1_500.0)) == ""                # un achat réduit la vente en cours
+    assert watch.entry(order("DE40", -1, 1_500.0)) == "DE40 à 105 % du compte avec cet ordre, limite de 100 %"
 
 
 def test_protections_circuit_breaker_stays_tripped_until_someone_resets_it(tmp_path):
     from fast import guard
 
-    days = {"2026-12-01": 10.0, "2026-12-02": -8.0, "2026-12-03": -6.0}
+    days = {"2026-12-01": 10.0, "2026-12-02": -8.0, "2026-12-03": -6.0, "2026-12-04": 0.0}
     (tmp_path / guard.LEDGER).write_text(json.dumps({"jours": {day: {"resultat_pct": pct, "clos": True} for day, pct in days.items()}}), encoding="utf-8")
     broker = GuardBroker(value=9_900.0, cashed=[("TRADE", -100.0)])    # -1 % aujourd'hui
     _, watch, _ = protections(tmp_path, broker, max_weekly_loss_pct=None)
@@ -2547,6 +2837,10 @@ def test_protections_cap_leverage_one_market_and_a_group_of_related_markets(tmp_
     assert watch.entry(order("US100", 1, 7_000.0)) == "groupe « indices américains » à 160 % du compte avec cet ordre, limite de 150 %"
     assert watch.entry(order("US100", -1, 7_000.0)) == ""              # une vente réduit le pari commun du groupe
     assert watch.entry(order("US100", 1, 6_000.0)) == ""               # 150 % tout juste
+    assert watch.entry(order("US500", 1, 1_000.0)) == ""               # 100 % du compte sur un marché, tout juste
+    assert watch.entry(order("GOLD", 1, 11_000.0)).startswith("GOLD à 110 %")   # levier de 2 tout juste : seule la taille par marché refuse
+    # Dans le groupe du dollar, acheter une paire en « ...USD » c'est vendre du dollar ; partout ailleurs un achat pèse pour un.
+    assert all(sign == (-1 if name == "dollar" and epic.endswith("USD") else 1) for name, members in guard.GROUPS.items() for epic, sign in members.items())
     assert watch.entry(order("US500", 1, 1_500.0)) == "US500 à 105 % du compte avec cet ordre, limite de 100 %"
     assert watch.entry(order("GOLD", 1, 11_500.0)) == "positions à 2.05 fois le compte avec cet ordre, levier maximal de 2"
     # Le dollar : acheter EURUSD, c'est en vendre. La position en yens est convertie au cours de l'euro-yen.
@@ -2586,20 +2880,41 @@ def test_protections_avoid_macro_announcements_wide_spreads_and_frozen_quotes(tm
     assert "calendrier des annonces macro périmé" in stale.entry(order())
     _, without, _ = protections(tmp_path, now=cpi, macro_before_minutes=None, macro_after_minutes=None)
     assert without.entry(order()) == ""
+    for side, minutes, refused in (("before", -1, False), ("before", 10, True), ("after", 1, False), ("after", -10, True)):   # un seul côté réglé
+        _, half, _ = protections(tmp_path, now=cpi + timedelta(minutes=minutes), **{f"macro_{side}_minutes": None})
+        assert bool(half.entry(order())) is refused
+    last = guard.macro_moments()[-1]                                   # le calendrier est tenu pour bon 45 jours après sa dernière annonce
+    assert protections(tmp_path, now=last + timedelta(days=45))[1].entry(order()) == ""
+    assert "périmé" in protections(tmp_path, now=last + timedelta(days=45, minutes=1))[1].entry(order())
 
     _, watch, _ = protections(tmp_path)
     quotes = lambda mid, spread: {"DE40": {"epic": "DE40", "mid": mid, "spread": spread / 100}}
     for minute in range(4):
         watch.watch(quotes(25_000.0 + minute, 0.02), QUIET + timedelta(minutes=minute))
     assert watch.entry(order(spread_pct=0.50, mid=25_010.0), QUIET + timedelta(minutes=4)) == ""   # trop peu de lectures pour juger
+    assert watch.entry(order(spread_pct=0.50, mid=25_010.0), QUIET + timedelta(minutes=4)) == "écart achat-vente de 0.500 %, 25.0 fois l'habituel"   # cinq : assez
+    assert len(watch.spreads["DE40"]) == 5                             # une lecture par instant, même demandée deux fois
+    assert guard.load_ledger(tmp_path)["ecarts"] == {}                 # explorateur : rien de gardé, il relit tout chaque minute
     watch.watch(quotes(25_011.0, 0.02), QUIET + timedelta(minutes=5))
     assert watch.entry(order(spread_pct=0.05, mid=25_012.0), QUIET + timedelta(minutes=6)) == ""
     assert watch.entry(order(spread_pct=0.20, mid=25_013.0), QUIET + timedelta(minutes=7)).startswith("écart achat-vente de 0.200 %")
     for minute in range(8, 20):                                        # le cours ne bouge plus
         watch.watch(quotes(25_020.0, 0.02), QUIET + timedelta(minutes=minute))
+    assert watch.entry(order(spread_pct=0.02, mid=25_020.0), QUIET + timedelta(minutes=17, seconds=59)) == ""
+    assert watch.entry(order(spread_pct=0.02, mid=25_020.0), QUIET + timedelta(minutes=18)) == "cours figé depuis 10 min"
     assert watch.entry(order(spread_pct=0.02, mid=25_020.0), QUIET + timedelta(minutes=20)) == "cours figé depuis 12 min"
     watch.watch(quotes(25_021.0, 0.02), QUIET + timedelta(minutes=21))
     assert watch.entry(order(spread_pct=0.02, mid=25_021.0), QUIET + timedelta(minutes=22)) == ""
+    # Bot à règles : il ne lit un marché qu'à ses décisions, sa mémoire des écarts passe donc d'un passage au suivant.
+    for minute in range(5):
+        slow = protections(tmp_path / "regles")[1]
+        assert slow.entry(order(spread_pct=0.25, mid=100.0 + minute), QUIET + timedelta(minutes=30 * minute)) == ""
+    slow = protections(tmp_path / "regles")[1]
+    assert slow.entry(order(spread_pct=0.75, mid=110.0), QUIET + timedelta(hours=3)) == ""   # trois fois l'habituel tout juste
+    assert slow.entry(order(spread_pct=0.76, mid=111.0), QUIET + timedelta(hours=4)).startswith("écart achat-vente de 0.760 %")
+    never = protections(tmp_path / "nul")[1]                            # écart habituel nul : rien à comparer
+    for minute in range(6):
+        assert never.entry(order(spread_pct=0.5 * (minute == 5), mid=100.0 + minute), QUIET + timedelta(minutes=minute)) == ""
 
 
 def test_protections_count_orders_and_orders_served_far_from_the_decided_price(tmp_path):
@@ -2617,6 +2932,24 @@ def test_protections_count_orders_and_orders_served_far_from_the_decided_price(t
         "resultat_pct": 0.0, "ordres": 5, "ecarts_hors_norme": 3, "demandes": 3, "refus": 2, "par_protection": {"ordres du jour": 1, "écart d'exécution": 2}}
     _, next_day, _ = protections(tmp_path, now=QUIET + timedelta(days=1, hours=3), max_orders_per_day=5)
     assert next_day.entry(order()) == ""                               # les compteurs repartent chaque jour
+
+
+def test_protections_in_doubt_refuse_when_on_and_never_stop_a_bot(tmp_path):
+    nameless = {"direction": 1, "notional_eur": 100.0}                 # un ordre mal décrit : impossible à juger
+    guard, strict, _ = protections(tmp_path)
+    assert strict.entry(nameless) == "protections illisibles (KeyError)"
+    _, seen, said = protections(tmp_path / "observation", mode="observe")
+    assert seen.entry(nameless) == ""                                  # l'observation ne bloque jamais rien
+    seen.watch({"DE40": {"epic": "DE40"}}, QUIET)                      # une cotation incomplète
+    assert said[-1] == "protections : cotations illisibles (KeyError)"
+    seen.save = lambda: 1 / 0                                          # une mémoire impossible à écrire
+    assert seen.filled("DE40", 1, 100.0, 100.0) is None and said[-1] == "protections : ordre non compté (ZeroDivisionError)"
+    lines = []
+    guard.report(protections(tmp_path / "panne", object())[1], QUIET, say=lines.append)   # un compte illisible : la lecture le dit et va au bout
+    assert len(lines) == 13 and lines[-1].startswith("   compte illisible : AttributeError")
+    path = tmp_path / "protections.yaml"
+    path.write_text("mode: on\nmacro_after_minutes: 0", encoding="utf-8")
+    assert guard.load_config(path)["macro_after_minutes"] == 0         # zéro est un seuil comme un autre
 
 
 def test_engine_with_protections_opens_nothing_they_refuse_and_keeps_what_is_held(tmp_path):
@@ -2720,6 +3053,30 @@ def test_capital_client_reads_the_account_value_of_its_own_session():
     assert client.account_value() == {"valeur": 92.89, "latent": 2.51} and client.funds() == 64.66
     answers["/api/v1/accounts"] = {"accounts": [{"accountId": "222", "balance": {}}]}
     assert client.account_value() is None
+    answers["/api/v1/accounts"] = {"accounts": [{"accountId": "222", "balance": {"balance": 100.0}}]}
+    assert client.account_value() == {"valeur": 100.0, "latent": 0.0}
+    answers["/api/v1/accounts"] = {"accounts": [{"accountId": "111", "balance": {"balance": 950.0}}]}   # le compte de la session n'est pas dans la liste
+    assert client.account_value() is None and client.funds() is None
+    # Mouvements d'argent : la tranche demandée part en UTC, et sans tranche une journée au plus.
+    asked = []
+    client._get = lambda path, params=None: asked.append((path, params)) or {"transactions": [{"size": "1"}]}
+    paris = ZoneInfo("Europe/Paris")
+    assert client.transactions(start=datetime(2026, 12, 8, tzinfo=paris), end=datetime(2026, 12, 8, 11, tzinfo=paris)) == [{"size": "1"}]
+    assert asked[-1] == ("/api/v1/history/transactions", {"from": "2026-12-07T23:00:00", "to": "2026-12-08T10:00:00"})
+    client.transactions(), client.transactions(7 * 86400)
+    assert [params for _, params in asked[1:]] == [{"lastPeriod": 3600}, {"lastPeriod": 86400}]
+
+
+def test_capital_client_needs_the_three_keys_of_the_environment(monkeypatch):
+    from fast import capital
+
+    for key in capital.ENV_KEYS:
+        monkeypatch.setenv(key, key.lower())
+    client = capital.client_from_env(account=None, pause=0)
+    assert (client.api_key, client.identifier, client.password, client.pause) == ("capital_api_key", "capital_identifier", "capital_api_password", 0)
+    monkeypatch.delenv("CAPITAL_API_PASSWORD")
+    with pytest.raises(SystemExit, match="absente"):
+        capital.client_from_env()
 
 
 def test_observation_lets_every_order_through_even_when_the_account_cannot_be_read(tmp_path):
