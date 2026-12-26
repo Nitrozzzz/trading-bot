@@ -108,7 +108,9 @@ class Trading212Broker:
             aid = by_ticker.get(ticker)
             if aid is None:
                 continue  # ligne ouverte hors du bot : il n'y touche pas
-            qty = float(raw.get("quantity") or 0)
+            if raw.get("quantity") is None:   # sautée, la ligne passerait pour vendue sans rien rapporter : même fausse perte
+                raise BrokerError(f"quantité de la ligne {ticker} illisible")
+            qty = float(raw["quantity"])
             if qty <= 0:
                 continue
             value = float((raw.get("walletImpact") or {}).get("currentValue") or qty * float(raw.get("currentPrice") or 0))
