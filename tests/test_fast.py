@@ -1212,7 +1212,8 @@ def test_explore_config_describes_each_idea_in_both_directions():
     assert all(found == {"follow", "fade"} for found in sides.values())
     from fast.capital import chosen_account
     rule_bots = chosen_account(explore.ROOT / "compte.yaml")
-    assert rule_bots and cfg["account"] and cfg["account"] != rule_bots   # jamais le compte des bots à règles
+    # Jamais d'ordre sur le compte des bots à règles : un compte propre à l'explorateur, ou pas d'ordre du tout (IG, un seul compte démo CFD).
+    assert rule_bots and cfg["account"] != rule_bots and (cfg["account"] or not cfg["orders"])
     assert cfg["position_eur"] <= 500 and cfg["max_positions"] * cfg["position_eur"] <= 10000 and cfg["max_stop_pct"] <= 90
     assert cfg["max_per_class"] * 5 >= cfg["max_positions"] and cfg["max_daily_loss_eur"] * 30 <= 11000   # le compte tient plus de 30 séances
     # Depuis le 10 décembre 2026 (demande de Ben) : plus de plafond d'écart, les marchés chers sont tradés et jugés à part.

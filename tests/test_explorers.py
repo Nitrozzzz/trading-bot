@@ -467,6 +467,35 @@ def test_level_ideas_are_described_and_start_from_the_broker_candles():
     assert not blind.bars
 
 
+def test_level_candles_pass_from_one_relay_to_the_next_without_reading_the_broker_again(tmp_path):
+    """Chez IG l'historique est compté : les bougies reprises du relais précédent ne sont pas redemandées."""
+    cfg = explore.load_config()
+    first = explore.Tape([5])
+    first.candle(explore.quote(gold(103.0)[0]), EXPLORE_START)
+    first.keep_recent(tmp_path, EXPLORE_START)
+    resumed = explore.Tape([5])
+    resumed.resume_recent(tmp_path, EXPLORE_START + timedelta(minutes=2))
+    assert resumed.bars == first.bars and list(resumed.bars["GOLD"]) == [explore.bar_start(EXPLORE_START)]
+
+    class Broker:
+        def candles(self, *args):
+            raise AssertionError("bougies déjà reprises : aucune lecture de l'historique")
+
+    explore.load_candles(Broker(), cfg, resumed, EXPLORE_START + timedelta(minutes=2))
+
+
+def test_the_explorer_reads_ig_on_the_shared_account_and_stays_on_paper():
+    from fast import ig
+
+    cfg = explore.load_config()
+    assert explore.client_from_env is ig.client_from_env and explore.STATE_DIR.name == "explore-ig"
+    assert not cfg["orders"] and not cfg["account"]                       # un seul compte démo CFD, celui du bot à règles : aucun ordre
+    assert explore.open_desk(object(), cfg, explore.STATE_DIR, {}) is None
+    assert {kind for _, kind in ig.MARKETS.values()} <= set(cfg["classes"]) & set(explore.CLASS_NAMES)
+    listed = {name for idea in cfg["ideas"] for name in [idea.get("leader"), *(idea.get("markets") or [])] if name}
+    assert {"US500", "BTCUSD", "DE40", "GOLD", "EURUSD", "FR40", "EU50", "UK100", "US100", "US30", "RTY"} <= listed & set(ig.MARKETS)
+
+
 def broker_order(tmp_path, monkeypatch, answer):
     """Un ordre passe chez le courtier, mais sa réponse est `answer` (une erreur est levée). Rend la raison du refus, le trade et le courtier."""
     _, cfg, broker, desk = explore_desk(tmp_path)

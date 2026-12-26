@@ -1,7 +1,8 @@
 name: Explorateur (démo)
 
-# Lit tous les marchés chaque minute et note les trades de chaque idée (fast/explore.yaml).
-# Journal sous fast/state/explore/, classement des idées dans fast/RESULTATS-exploration.md.
+# Lit chaque minute les marchés d'IG de fast/ig_marches.yaml et note les trades de chaque idée (fast/explore.yaml).
+# Journal sous fast/state/explore-ig/, classement des idées dans fast/RESULTATS-exploration.md. Aucun ordre : tout est noté.
+# Il partage le compte démo du bot à règles (30 lectures par minute pour le compte) : trois lectures par minute ici.
 #
 # Depuis le 12 décembre 2026 (demande de Ben), le mode session tourne jour, nuit et week-end. Un job dure six heures
 # au plus : chaque job va jusqu'au prochain relais de fast/explore.yaml (3 h, 8 h, 13 h, 18 h, 22 h 10, heure de Paris),
@@ -14,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = lecture seule, session = tourner en continu, review = classer les idées, selftest = essai d'ordres, sonde et releve = marchés d'IG (fast/univers_ig.py)"
+        description: "check = lecture seule, session = tourner en continu, review = classer les idées, selftest = essai d'ordres (refusé sans compte propre), sonde et releve = marchés d'IG (fast/univers_ig.py)"
         type: choice
         options: [check, session, review, selftest, sonde, releve]
         default: check
@@ -75,7 +76,7 @@ jobs:
         env:
           CONFLIT: -X theirs   # une revue lancée à la main pendant la session réécrit le même bilan : celui de la session, refait à la fin, l'emporte
         run: |
-          bash .github/enregistrer.sh "Explorateur : journal" fast/state/explore fast/RESULTATS-exploration.md fast/data/ig
+          bash .github/enregistrer.sh "Explorateur : journal" fast/state/explore-ig fast/RESULTATS-exploration.md fast/data/ig
       # Dernier relais. Le passage suivant attend dans le groupe de concurrence que celui-ci soit fini : quelques secondes.
       # Un passage annulé ne relance rien : c'est la façon d'arrêter l'explorateur. Un dernier relais qui a planté non plus,
       # pour qu'une panne du programme ne tourne pas en boucle. Par curl : la commande gh n'existe pas sur notre machine.

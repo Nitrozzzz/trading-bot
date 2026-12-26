@@ -8,8 +8,8 @@ Usage : python -m fast.explore --mode check|session|review
   review    classe les idées d'après les trades notés
   selftest  ouvre puis referme une petite position par marché demandé (--epics)
 
-Chaque minute, le bot lit la cotation de tous les marchés de Capital.com en
-une seule requête. Pour chaque marché il tient à jour le mouvement habituel
+Chaque minute, le bot lit la cotation des marchés d'IG de sa liste (fast/ig_marches.yaml,
+trois requêtes). Pour chaque marché il tient à jour le mouvement habituel
 sur 5, 15 et 60 minutes, le plus haut et le plus bas du jour, et l'état ouvert
 ou fermé. Une idée (fast/explore.yaml) se déclenche quand ce qu'elle guette
 arrive : un mouvement inhabituel, un record du jour franchi, une réouverture
@@ -37,9 +37,9 @@ La revue compte ensuite, par idée et par classe d'actifs, ce que ces trades
 ont donné, et dit quelles idées couper et lesquelles méritent d'être confirmées.
 
 Quand les ordres sont actifs (orders: true), une partie des trades notés part
-aussi en ordres réels sur le compte démo de l'explorateur : une position par
-marché, dix au plus, avec stop garanti. La revue compare alors le résultat
-noté et le résultat servi.
+aussi en ordres réels sur le compte démo : une position par marché, avec stop
+garanti. La revue compare alors le résultat noté et le résultat servi. Depuis
+le passage chez IG (26 décembre 2026) les ordres sont coupés : tout est noté.
 
 Ce n'est pas une règle prouvée, c'est un banc d'essai. À la fin de chaque
 passage, la revue apprend des trades clos (fast/apprendre.py) : au passage
@@ -66,14 +66,15 @@ import pandas as pd
 import yaml
 
 from . import demo, guard as protections
-from .capital import CapitalError, chosen_account, client_from_env
+from .capital import CapitalError, chosen_account
 from .files import read_json, write_json
+from .ig import client_from_env
 
 PARIS = ZoneInfo("Europe/Paris")
 UTC = ZoneInfo("UTC")
 ROOT = Path(__file__).resolve().parent
 CONFIG = ROOT / "explore.yaml"
-STATE_DIR = ROOT / "state" / "explore"
+STATE_DIR = ROOT / "state" / "explore-ig"   # journal tenu chez IG ; celui de Capital.com (10 au 16 décembre 2026) reste sous state/explore
 TAPE_DIR = ROOT / "data" / "explore-tape"   # cours récents, hors du dépôt : le cache du workflow les passe d'un relais au suivant
 TAPE_MAX_AGE_MINUTES = 20                   # des cours gardés depuis plus longtemps ne sont pas repris
 REPORT = ROOT / "RESULTATS-exploration.md"
@@ -115,7 +116,7 @@ LEVEL_GAP_MINUTES = 120   # marché fermé depuis plus longtemps : le trade sort
 LEVEL_ISSUES = ["stop", "entrée", "partiel puis entrée", "objectif"]   # fins d'un trade à niveaux notées par step_out ; toute autre note : la durée
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 CLASS_NAMES = {"INDICES": "Indices", "CURRENCIES": "Devises", "COMMODITIES": "Matières premières",
-               "CRYPTOCURRENCIES": "Crypto", "SHARES": "Actions"}
+               "CRYPTOCURRENCIES": "Crypto", "SHARES": "Actions", "WEEKEND": "Marchés du week-end"}
 
 
 def load_config(path: Path = CONFIG) -> dict:
@@ -312,7 +313,7 @@ class Tape:
                              for epic, ext in self.extremes.items()},
                 "open": [epic for epic, is_open in self.was_open.items() if is_open],
                 "closed": [epic for epic, is_open in self.was_open.items() if not is_open],
-                "last": {epic: [q["bid"], q["offer"]] for epic, q in self.last.items()}, "ref": self.ref, "ranked": self.ranked}
+                "last": {epic: [q["bid"], q["offer"]] for epic, q in self.last.items()}, "ref": self.ref, "ranked": self.ranked, "bars": self.bars}
         with gzip.open(folder / "recent.json.gz", "wt", encoding="utf-8") as handle:
             json.dump(data, handle)
 
@@ -331,9 +332,10 @@ class Tape:
             was_open = {**{epic: True for epic in data["open"]}, **{epic: False for epic in data["closed"]}}
             last = {epic: {"epic": epic, "bid": bid, "offer": offer, "mid": (bid + offer) / 2} for epic, (bid, offer) in data["last"].items()}
             ref, ranked = {epic: float(mid) for epic, mid in data["ref"].items()}, {name: int(mark) for name, mark in data["ranked"].items()}
+            bars = {epic: {int(start): list(map(float, bar)) for start, bar in kept.items()} for epic, kept in (data.get("bars") or {}).items()}
         except Exception:
             return 0
-        self.series, self.extremes, self.was_open, self.last, self.ref, self.ranked = series, extremes, was_open, last, ref, ranked
+        self.series, self.extremes, self.was_open, self.last, self.ref, self.ranked, self.bars = series, extremes, was_open, last, ref, ranked, bars
         return len(series)
 
     def save(self, state_dir: Path) -> None:
@@ -961,11 +963,15 @@ def open_desk(client, cfg: dict, state_dir: Path, book: dict | None = None, rng=
 
 def load_candles(client, cfg: dict, tape: Tape, now: datetime) -> None:
     """Reprend chez le courtier les bougies des marchés des idées à niveaux : sans elles, un passage ne connaît aucun
-    creux ni sommet avant six heures. Des bougies de 5 minutes, regroupées par 10. Un marché illisible repart de zéro."""
+    creux ni sommet avant six heures. Des bougies de 5 minutes, regroupées par 10. Un marché illisible repart de zéro.
+    Un marché dont les bougies viennent d'être reprises du relais précédent n'est pas relu : chez IG l'historique est
+    compté (10 000 points par semaine, partagés avec le bot à règles)."""
     from . import fvg
     epics = sorted({epic for idea in cfg["ideas"] if idea["kind"] == "level" for epic in idea["markets"]})
     end = pd.Timestamp(now).tz_convert("UTC")
     for epic in epics:
+        if tape.bars.get(epic):
+            continue
         try:
             bars = fvg.resample(client.candles(epic, "MINUTE_5", end - pd.Timedelta(days=LEVEL_DAYS), end), LEVEL_STEP).tail(LEVEL_BARS)
             tape.bars[epic] = {int(stamp.timestamp() // 60): row for stamp, row in
@@ -1500,12 +1506,12 @@ def check(client, cfg: dict, state_dir: Path) -> None:
     for row in rows:
         states[str(row.get("marketStatus"))] = states.get(str(row.get("marketStatus")), 0) + 1
     print("États :", states)
-    for epic in ("US100", "AAPL", "BTCUSD"):
+    for epic in ("US500", "EURGBP", "BTCUSD"):
         try:
             details = client.market(epic)
             print(f"  {epic} | horaires : {(details.get('instrument') or {}).get('openingHours')} | règles : "
-                  f"{ {k: (details.get('dealingRules') or {}).get(k) for k in ('minDealSize', 'minGuaranteedStopDistance')} }"
-                  f" | stop garanti possible : {(details.get('instrument') or {}).get('guaranteedStopAllowed')}")
+                  f"{ {k: (details.get('dealingRules') or {}).get(k) for k in ('minDealSize', 'minControlledRiskStopDistance')} }"
+                  f" | stop garanti possible : {(details.get('instrument') or {}).get('controlledRiskAllowed')}")
         except CapitalError as exc:
             print(f"  {epic} : {exc}")
     book = load_book(state_dir)
@@ -1562,7 +1568,8 @@ def main() -> int:
         write_review(cfg)
         print(REPORT.read_text(encoding="utf-8"))
         return 0
-    client = client_from_env(account=cfg.get("account"))
+    # Le compte de fast/compte.yaml, celui que la connexion ouvre : chez IG une bascule de compte coupe la session des autres bots.
+    client = client_from_env(folder=STATE_DIR / "bougies")
     if args.mode == "check":
         check(client, cfg, STATE_DIR)
     elif args.mode == "selftest":
