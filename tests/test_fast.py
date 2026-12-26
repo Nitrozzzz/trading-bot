@@ -1826,6 +1826,9 @@ def test_explore_review_counts_a_quarter_hour_as_one_try(tmp_path):
     assert by_idea["retour-5"]["verdict"] == "rien de net"
     assert by_idea["cassure"]["verdict"] == "trop tôt"   # dix trades gagnants dans le même quart d'heure : un seul essai
     assert {(r["idee"], r["classe"]) for r in result["cells"]} == {("elan-5", "SHARES"), ("retour-5", "SHARES"), ("cassure", "COMMODITIES")}
+    # « Par jour » compte en jours de Paris, comme le reste du rapport : 23 h 30 UTC, c'est déjà le lendemain
+    late = trades.iloc[:1].assign(ouverture_utc=pd.Timestamp("2026-12-10 23:30", tz="UTC"))
+    assert [d["jour"] for d in explore.review(late, cfg)["days"]] == ["2026-12-11"]
     text = explore.to_markdown(result, trades, cfg)
     assert "| elan-5 | 200 | 40 | -0,08" in text and "à couper" in text and "par hasard" in text and "cotation figée" not in text
     # Trades pris sur une cotation figée (écart nul) : écartés des tableaux, comptés à part, l'ordre réel gardé avec les ordres réels.

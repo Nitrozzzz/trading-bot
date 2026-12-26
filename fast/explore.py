@@ -1232,7 +1232,7 @@ def review(trades: pd.DataFrame, cfg: dict, promotion: dict | None = None, repla
     moments = common.assign(moment=[session_of(hour) for hour in common["ouverture_utc"].dt.tz_convert(PARIS).dt.hour]) if len(common) else common.assign(moment=[])
     by_moment = [{"idee": idea, "moment": name, **measure(group, rules)} for (idea, name), group in moments.groupby(["idee", "moment"])]
     by_idea = [{"cout": cost, "idee": idea, **measure(group, rules)} for (cost, idea), group in trades.groupby(["cout", "idee"])]
-    days = trades.assign(jour=trades["ouverture_utc"].dt.strftime("%Y-%m-%d")) if len(trades) else trades.assign(jour=[])
+    days = trades.assign(jour=trades["ouverture_utc"].dt.tz_convert(PARIS).dt.strftime("%Y-%m-%d")) if len(trades) else trades.assign(jour=[])
     by_day = [{"jour": day, "trades": int(len(group)), "net_pct": float(group["resultat_pct"].mean()),
                "gagnants": float((group["resultat_pct"] > 0).mean())} for day, group in days.groupby("jour")]
     order = lambda r: (r["cout"] != "courant", -(r["t"] if r["t"] == r["t"] else -99), r["idee"])
@@ -1287,7 +1287,9 @@ def promotion_check(trades: pd.DataFrame, cfg: dict, rules: dict, replay: dict |
         early, late = (half["resultat_pct"].mean() for half in halves(group))
         rest = group[group["jour"] != group.groupby("jour")["resultat_pct"].sum().idxmax()]["resultat_pct"]
         served = group[(group["reel"] == 1) & group["resultat_reel_pct"].notna()]["resultat_reel_pct"]
-        verdict = replay.get((idea, kind)) if cost == "courant" else None      # le rejeu ne couvre que les marchés courants
+        # Seul le rejeu des marchés courants est lu. Celui des marchés chers (data/exploration-historique-chers.csv) ne l'est pas :
+        # une case chère remplit toujours la condition du rejeu, même s'il la dit « à couper ».
+        verdict = replay.get((idea, kind)) if cost == "courant" else None
         t = m["t"]
         checks = [(m["trades"] >= rules["min_trades"], f"{whole(m['trades'])} trades sur {whole(rules['min_trades'])}"),
                   (m["groupes"] >= rules["min_groups"], f"{whole(m['groupes'])} essais sur {whole(rules['min_groups'])}"),
