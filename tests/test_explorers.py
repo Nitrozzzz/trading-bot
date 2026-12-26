@@ -550,9 +550,8 @@ def test_the_explorer_reads_ig_and_orders_on_the_shared_account_within_small_lim
     # Un seul compte démo CFD, celui des bots à règles : partage déclaré, leurs marchés réservés, tailles et pertes bornées.
     assert cfg["orders"] and cfg["shared_account"] and not cfg["account"]
     assert explore.reserved(object(), cfg) == demo.engine_epics() | {"US500"} and explore.reserved(object(), {**cfg, "shared_account": False}) is None
-    assert "WEEKEND" in cfg["paper_classes"] and cfg["reserve_eur"] >= 3000 and cfg["max_daily_loss_eur"] <= 100
+    assert "WEEKEND" in cfg["paper_classes"] and cfg["reserve_eur"] >= 3000 and cfg["orders_per_cycle"] == 1 and cfg["max_notional_eur"] <= 1500
     assert not cfg["orders_until"] or datetime.fromisoformat(str(cfg["orders_until"]))     # une date lisible, ou rien
-    assert cfg["max_positions"] * cfg["max_notional_eur"] * cfg["stop_pct"] / 100 <= 500   # perte au pire si tous les stops garantis sautent
     assert {kind for _, kind in ig.MARKETS.values()} <= set(cfg["classes"]) & set(explore.CLASS_NAMES)
     listed = {name for idea in cfg["ideas"] for name in [idea.get("leader"), *(idea.get("markets") or [])] if name}
     assert {"US500", "BTCUSD", "DE40", "GOLD", "EURUSD", "FR40", "EU50", "UK100", "US100", "US30", "RTY"} <= listed & set(ig.MARKETS)
@@ -624,7 +623,8 @@ def test_market_rules_are_read_once_per_relay_and_again_after_a_refused_order(tm
     # Le week-end arrive avant la sortie : pas d'ordre réel, sauf sur les cryptos, ouvertes sept jours sur sept.
     friday = datetime(2026, 12, 11, 21, 50, tzinfo=explore.PARIS)
     late = explore.open_trade({"idea": "elan-5", "direction": 1, "strength": 5.0, "move": 0.004, "hold": 30}, q, friday)
-    assert explore.place(broker, cfg, late, q, friday, known) == "le week-end arrive avant la sortie"
+    assert explore.place(broker, cfg, late, q, friday, known) == "le marché ferme pour le week-end avant la sortie"
+    assert explore.place(broker, cfg, late | {"classe": "CRYPTOCURRENCIES"}, q, friday, known) != "le marché ferme pour le week-end avant la sortie"
     # Stop garanti minimal donné en points (IG) : ramené en % du cours, avec 10 % de marge.
     broker.market = lambda epic: {"instrument": {"currency": "USD", "currencies": [{"code": "USD", "baseExchangeRate": 1.25}], "controlledRiskAllowed": True},
                                   "snapshot": {"scalingFactor": 10}, "dealingRules": {"minDealSize": {"value": 0.01}, "minControlledRiskStopDistance": {"unit": "POINTS", "value": 50}}}

@@ -1730,14 +1730,20 @@ def test_a_state_being_written_is_never_left_half_done(tmp_path, monkeypatch):
 
 
 def test_explore_keeps_real_orders_out_of_the_weekend():
-    """IG ne donne pas les horaires de ses marchés : une position réelle ne s'ouvre pas si sa sortie tombe après le vendredi 22 h."""
+    """IG ne donne pas les horaires de ses marchés : une position réelle ne s'ouvre pas si sa sortie tombe marché fermé."""
     from fast import explore
 
     at = lambda day, hour, minute=0: datetime(2026, 12, day, hour, minute, tzinfo=explore.PARIS)   # le 10 décembre 2026 est un jeudi
-    assert not explore.weekend_within(at(10, 15), 60) and not explore.weekend_within(at(10, 15), 24 * 60)
-    assert not explore.weekend_within(at(11, 20, 44), 75) and explore.weekend_within(at(11, 20, 46), 75)   # sortie à 22 h 01 le vendredi
-    assert explore.weekend_within(at(11, 22, 30), 5) and explore.weekend_within(at(12, 12), 5) and explore.weekend_within(at(13, 23, 30), 5)
-    assert not explore.weekend_within(at(14, 0, 5), 60)                                                    # lundi
+    shut = lambda *when, minutes, kind="CURRENCIES": explore.closed_within(kind, at(*when), minutes)
+    assert not shut(10, 15, minutes=60) and not shut(10, 15, minutes=24 * 60)
+    assert not shut(11, 20, 44, minutes=75) and shut(11, 20, 46, minutes=75)             # sortie à 22 h 01 le vendredi
+    assert shut(11, 22, 30, minutes=5) and shut(12, 12, minutes=5) and shut(13, 23, 30, minutes=5)
+    assert not shut(14, 0, 5, minutes=60)                                                # lundi
+    assert explore.closed_within("INDICES", datetime(2026, 12, 12, 11, 0, tzinfo=ZoneInfo("UTC")), 5)   # l'heure compte à Paris, d'où qu'elle vienne
+    # Les cryptos cotent le week-end, sauf du vendredi 23 h au samedi 9 h.
+    crypto = lambda *when, minutes: shut(*when, minutes=minutes, kind="CRYPTOCURRENCIES")
+    assert not crypto(11, 22, 30, minutes=5) and crypto(11, 22, 30, minutes=45) and crypto(12, 8, 0, minutes=5)
+    assert not crypto(12, 9, 0, minutes=600) and not crypto(13, 12, minutes=5) and not crypto(10, 15, minutes=60)
 
 
 class ExploreDesk:
@@ -1903,7 +1909,7 @@ def test_explore_shares_the_account_of_the_rule_bots_without_touching_their_mark
 def test_explore_selftest_opens_and_closes_without_touching_the_journal(tmp_path, capsys, monkeypatch):
     from fast import explore
 
-    monkeypatch.setattr(explore, "weekend_within", lambda now, minutes: False)   # l'essai lit l'heure qu'il est : pas un week-end ici
+    monkeypatch.setattr(explore, "closed_within", lambda kind, now, minutes: False)   # l'essai lit l'heure qu'il est : pas un week-end ici
     cfg = explore_config(orders=False, account="cpt-explorateur", shared_account=False)
     broker = ExploreDesk()
     broker.price = {"US100": 100.0, "NOSTOP": 50.0}

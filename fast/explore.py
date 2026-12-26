@@ -664,13 +664,16 @@ def save_book(state_dir: Path, book: dict) -> None:
 
 # --- Ordres réels sur le compte démo de l'explorateur ------------------------------
 
-def weekend_within(now: datetime, minutes: float) -> bool:
-    """Vrai si on est en week-end ou si la sortie tomberait après la fermeture du vendredi soir (22 h à Paris). IG ne donne pas
-    les horaires de ses marchés (openingHours vide), et une position réelle ne sort que marché ouvert.
+def closed_within(kind: str | None, now: datetime, minutes: float) -> bool:
+    """Vrai si le marché est fermé pour le week-end, ou le sera avant la sortie. IG ne donne pas les horaires de ses marchés
+    (openingHours vide), et une position réelle ne sort que marché ouvert. Les cryptos ne cotent pas du vendredi 23 h au
+    samedi 9 h, heure de Paris (page des cryptos d'IG France, lue le 26 décembre 2026) ; le reste, du vendredi 22 h au lundi.
     shortcut: jours fériés et coupures de nuit ignorés, la position attend alors la réouverture sous son stop garanti ; apprendre les horaires de chaque marché si ça arrive souvent."""
     local = now.astimezone(PARIS)
-    friday = datetime.combine(local.date() + timedelta(days=(4 - local.weekday()) % 7), clock_time(22, 0), PARIS)
-    return local.weekday() >= 5 or local + timedelta(minutes=minutes) > friday
+    monday = datetime.combine(local.date() - timedelta(days=local.weekday()), clock_time(0), PARIS)
+    crypto = kind == "CRYPTOCURRENCIES"
+    shut, back = monday + timedelta(days=4, hours=23 if crypto else 22), monday + timedelta(days=5, hours=9) if crypto else monday + timedelta(days=7)
+    return local < back and local + timedelta(minutes=minutes) > shut
 
 
 def place(client, cfg: dict, trade: dict, q: dict, now: datetime, known: dict) -> str:
@@ -683,8 +686,8 @@ def place(client, cfg: dict, trade: dict, q: dict, now: datetime, known: dict) -
     if not instrument.get("controlledRiskAllowed"):
         return "pas de stop garanti sur ce marché"
     hold = (datetime.fromisoformat(trade["sortie_prevue"]) - datetime.fromisoformat(trade["ouverture"])).total_seconds() / 60
-    if trade.get("classe") != "CRYPTOCURRENCIES" and weekend_within(now, hold + GRACE_MINUTES):
-        return "le week-end arrive avant la sortie"
+    if closed_within(trade.get("classe"), now, hold + GRACE_MINUTES):
+        return "le marché ferme pour le week-end avant la sortie"
     floor = dealing.get("minControlledRiskStopDistance") or {}
     floor_pct = float(floor.get("value") or 0.0)
     if floor.get("unit") != "PERCENTAGE":   # en points : ramenés en prix par les points par unité de prix, puis en % du cours
