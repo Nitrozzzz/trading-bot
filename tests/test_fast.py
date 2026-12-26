@@ -1886,24 +1886,46 @@ def test_explore_shares_the_account_of_the_rule_bots_without_touching_their_mark
     quotes = {name: explore.quote(market_row(name, 100.0, 0.02, kind=kind)) for name, kind in kinds.items()}
     fresh = lambda now: [explore.open_trade({"idea": "elan-5", "direction": 1, "strength": 5, "move": 0.05, "hold": 30}, quotes[name], now) for name in kinds]
     cfg["orders_per_cycle"] = 9
-    for minute, sent in ((0, []), (31, []), (2, ["EURGBP"])):        # 10 h 00 et 10 h 31 : minutes du bot à règles
+    assert [m for m in range(60) if explore.rule_minute(EXPLORE_START + timedelta(minutes=m))] == [0, 1, 29, 30, 31, 59]
+    for minute, sent in ((0, []), (29, []), (31, []), (59, []), (2, ["EURGBP"])):   # la minute d'avant et les deux d'après chaque demi-heure : au bot à règles
         broker.orders.clear(), broker.held.clear()
         now = EXPLORE_START + timedelta(minutes=minute)
         assert explore.send_orders(cfg, desk, {}, fresh(now), quotes, now) == len(sent) and [o["epic"] for o in broker.orders] == sent, minute
     cfg["orders_until"] = "2026-12-10 10:02"                         # heure de Paris : à partir de là, plus d'ordre ouvert
     assert explore.send_orders(cfg, desk, {}, fresh(now), quotes, now) == 0 and len(broker.orders) == 1
+    cfg["orders_until"] = None
+    # Une sortie due pendant les minutes du bot à règles attend : une fermeture coûte six lectures du compte ou plus.
+    tape, book = explore.Tape([5]), {}
+    trade = fresh(now)[0]
+    assert explore.place(broker, cfg, trade, quotes["EURGBP"], now, {}) == "" and len(broker.held) == 2
+    book[("elan-5", "EURGBP")] = trade
+    rows = [market_row("EURGBP", 100.0, 0.02, kind="CURRENCIES")]
+    assert explore.cycle(cfg, tape, book, rows, EXPLORE_START + timedelta(minutes=59), tmp_path, desk=desk)["sorties"] == 0 and len(broker.held) == 2
+    assert explore.cycle(cfg, tape, book, rows, EXPLORE_START + timedelta(minutes=62), tmp_path, desk=desk)["sorties"] == 1 and len(broker.held) == 1
     # L'explorateur ne ferme que sa position, reconnue à son numéro : celle du bot à règles reste sur le compte.
     broker.held["regle"] = {"direction": "BUY", "size": 1, "level": 100.0, "epic": "GOLD"}
     mine = next(deal for deal in broker.held if deal != "regle")
     assert explore.settle(broker, {"deal": mine, "marche": "EURGBP"}) and list(broker.held) == ["regle"]
     capsys.readouterr()
-    broker.available = 2999.0                                        # sous la réserve : de quoi fermer, rien de plus, et le solde n'est pas affiché
-    assert explore.open_desk(broker, cfg, tmp_path)["closing_only"] and "2999" not in capsys.readouterr().out
+    # Fonds passés sous la réserve pendant le relais (le bot à règles a pris sa marge) : relus avant chaque ordre, plus rien n'est ouvert.
+    broker.available, broker.orders = 2999.0, []
+    assert explore.send_orders(cfg, desk, {}, fresh(now), quotes, now) == 0 and not broker.orders and desk["closing_only"]
+    assert explore.open_desk(broker, cfg, tmp_path)["closing_only"] and "2999" not in capsys.readouterr().out   # le solde n'est jamais affiché
     broker.funds = lambda: None
     assert explore.open_desk(broker, cfg, tmp_path)["closing_only"]
-    # Sur un compte partagé, l'essai d'ordres saute aussi les marchés des bots à règles.
-    broker.funds, broker.all_markets = (lambda: 10000.0), (lambda: [market_row("GOLD", 100.0, 0.02, kind="COMMODITIES")])
-    assert explore.selftest(broker, cfg, ["GOLD"], pause=lambda s: None) == 0 and "GOLD : marché d'un bot à règles, pas d'essai" in capsys.readouterr().out
+    broker.funds = lambda: 10000.0
+    # Protections : elles jugent le compte entier, elles restent aux bots à règles sur un compte partagé.
+    assert explore.open_desk(broker, cfg, tmp_path)["guard"] is None
+    # Partage retiré alors qu'une position réelle est encore ouverte : de quoi la fermer, rien de plus.
+    left = explore.open_desk(broker, {**cfg, "shared_account": False}, tmp_path, {("elan-5", "EURGBP"): {"reel": True, "deal": "d1"}})
+    assert left["closing_only"] and left["skip"] == set() and explore.open_desk(broker, {**cfg, "shared_account": False}, tmp_path) is None
+    # L'essai d'ordres suit les mêmes règles : ni marché d'un bot à règles, ni classe gardée sur le papier, ni après la fin des ordres.
+    broker.all_markets = lambda: [market_row("GOLD", 100.0, 0.02, kind="COMMODITIES"), market_row("WE_GOLD", 100.0, 0.02, kind="WEEKEND")]
+    capsys.readouterr()
+    assert explore.selftest(broker, cfg, ["GOLD", "WE_GOLD"], pause=lambda s: None) == 0
+    out = capsys.readouterr().out
+    assert "GOLD : marché d'un bot à règles, pas d'essai" in out and "WE_GOLD : classe gardée sur le papier" in out and not broker.orders
+    assert explore.selftest(broker, cfg | {"orders_until": "2026-12-10 10:02"}, ["WE_GOLD"], pause=lambda s: None) == 1
 
 
 def test_explore_selftest_opens_and_closes_without_touching_the_journal(tmp_path, capsys, monkeypatch):

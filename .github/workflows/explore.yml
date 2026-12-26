@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = lecture seule, session = tourner en continu, review = classer les idées, selftest = essai d'ordres (refusé sans compte propre), sonde et releve = marchés d'IG (fast/univers_ig.py)"
+        description: "check = lecture seule, session = tourner en continu, review = classer les idées, selftest = essai d'ordres (une petite position ouverte puis fermée sur chaque marché donné, hors marchés des bots à règles), sonde et releve = marchés d'IG (fast/univers_ig.py)"
         type: choice
         options: [check, session, review, selftest, sonde, releve]
         default: check

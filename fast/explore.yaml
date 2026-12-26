@@ -8,16 +8,18 @@
 # Chez IG (depuis le 26 décembre 2026), Ben n'a qu'un compte démo CFD : l'explorateur partage celui des bots à règles
 # (fast/compte.yaml). Conditions du partage : aucun ordre sur leurs marchés (ceux de fast/markets.yaml, plus orders_skip),
 # l'explorateur ne ferme que ses propres positions (reconnues à leur numéro), ses résultats sont comptés à part dans son
-# journal, il n'ouvre rien quand les fonds disponibles passent sous reserve_eur, ni dans les deux minutes qui suivent
-# chaque demi-heure (le bot à règles lit alors vingt fois le compte, limité à 30 lectures par minute pour tous).
+# journal, il n'ouvre rien quand les fonds disponibles passent sous reserve_eur, et il n'ouvre ni ne ferme rien de la
+# minute qui précède chaque demi-heure aux deux qui la suivent (le bot à règles lit alors vingt fois le compte, limité
+# à 30 lectures par minute pour tous). Pour arrêter ses ordres : orders: false, ses positions se ferment à leur heure.
 # Le compte Capital.com de l'explorateur (cpt-e9276fbc1f4b, ordres du 10 au 16 décembre) a été fermé avec le reste.
 account:                     # vide : pas de compte propre à l'explorateur
 shared_account: true         # ses ordres partent sur le compte des bots à règles, aux conditions ci-dessus
 orders: true                 # false : aucun ordre, les trades sont seulement notés
 # Rodage du week-end des 26 et 27 décembre : ordres sur les cryptos seulement, et plus aucun ordre ouvert à partir de lundi
-# 8 h, pour que la première séance du bot à règles chez IG (lundi 28, 9 h) se passe sans second bot sur le compte.
-# Une fois cette séance passée : vider orders_until et ramener paper_classes à [WEEKEND].
-orders_until: "2026-12-28 08:00"   # heure de Paris ; vide : pas de fin
+# 6 h 45, pour que la première séance du bot à règles chez IG (lundi 28, 9 h) se passe sans second bot sur le compte :
+# la tenue la plus longue d'un ordre est de deux heures. Une fois cette séance passée : vider orders_until et ramener
+# paper_classes à [WEEKEND].
+orders_until: "2026-12-28 06:45"   # heure de Paris ; vide : pas de fin
 orders_skip: [US500]         # marchés sans ordre de l'explorateur, en plus de ceux de fast/markets.yaml : le bot des posts (S&P 500)
 paper_classes: [WEEKEND, INDICES, CURRENCIES, COMMODITIES]   # classes gardées sur le papier. WEEKEND y reste toujours : IG affiche ces marchés ouverts mais y refuse les ordres
 reserve_eur: 3000            # fonds disponibles sous lesquels l'explorateur n'ouvre plus rien : la marge des bots à règles d'abord
@@ -37,7 +39,7 @@ position_eur: 200            # taille visée ; sous la taille minimale du march�
 max_notional_eur: 1500       # marché dont la taille minimale dépasse cela : pas d'ordre
 max_positions: 40            # positions ouvertes en même temps
 max_per_class: 12            # dont douze au plus par classe d'actifs
-orders_per_cycle: 1          # ordres ouverts par minute au plus : chaque ordre coûte trois ou quatre lectures du compte
+orders_per_cycle: 1          # ordres ouverts par minute au plus : chaque ordre coûte cinq à sept lectures du compte (fonds, positions avant et après, confirmation)
 stop_pct: 3.0                # stop garanti à 3 % du cours, ou au minimum exigé par le marché (10 % sur le bitcoin)
 max_stop_pct: 90.0           # marché qui exige un stop garanti plus loin : pas d'ordre
 # Choix de Ben du 12 décembre 2026, sur les chiffres des 10 et 11 : 82 ordres réels sur des marchés à plus de 0,5 % d'écart

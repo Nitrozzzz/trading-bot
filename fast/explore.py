@@ -761,6 +761,19 @@ def load_scores(state_dir: Path) -> dict:
     return read_json(state_dir / "scores.json")
 
 
+def rule_minute(now: datetime) -> bool:
+    """Vrai dans les minutes laissées aux bots à règles sur un compte partagé : celle d'avant et les deux d'après chaque
+    demi-heure. Ils lisent alors une vingtaine de fois le compte, limité à 30 lectures par minute pour tous les bots. La
+    minute d'avant compte aussi : un ordre décidé à xx h 29 min 50 s part vingt secondes plus tard."""
+    return (now.minute + 1) % 30 < 3
+
+
+def orders_over(cfg: dict, now: datetime) -> bool:
+    """Vrai quand la date de fin des ordres (orders_until, heure de Paris) est passée."""
+    until = cfg.get("orders_until")   # str : YAML rend une date quand elle porte des secondes
+    return bool(until) and now >= datetime.fromisoformat(str(until)).replace(tzinfo=PARIS)
+
+
 def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: dict, now: datetime) -> int:
     """Choisit, parmi les trades notés à cette lecture, ceux qui partent aussi en ordres réels.
     Une position par marché, d'abord les trades dont le gain prévu dépasse le plus l'écart (sans leçons : les idées au
@@ -769,11 +782,9 @@ def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: di
     tally, scores = desk["tally"], desk["scores"]
     if tally["ordres"] >= cfg["max_orders_per_day"] or tally["resultat_eur"] <= -cfg["max_daily_loss_eur"]:
         return 0
-    if cfg.get("orders_until") and now >= datetime.fromisoformat(str(cfg["orders_until"])).replace(tzinfo=PARIS):   # str : YAML rend une date quand elle porte des secondes
-        return 0
     skip = desk.get("skip") or ()   # compte partagé avec les bots à règles : leurs marchés, jamais touchés
-    if skip and now.minute % 30 < 2:
-        return 0   # le bot à règles lit une vingtaine de fois le compte juste après chaque demi-heure : on lui laisse les 30 lectures par minute
+    if orders_over(cfg, now) or (skip and rule_minute(now)):
+        return 0
 
     cell = lambda trade: scores.get(score_key(trade["idee"], trade["classe"], tier(trade["ecart_pct"], cfg))) or {}
 
@@ -796,6 +807,9 @@ def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: di
             continue
         if any(t["marche"] == trade["marche"] for t in live) or sum(t["classe"] == trade["classe"] for t in live) >= cfg["max_per_class"]:
             continue
+        if skip and not room(desk["client"], cfg, quiet=True):   # les bots à règles ont pu prendre leur marge depuis le départ du relais
+            desk["closing_only"] = True
+            break
         q, watch = quotes[trade["marche"]], desk.get("guard")   # watch : les protections (fast/guard.py), None quand elles sont coupées
         try:
             refusal = watch.entry({"epic": trade["marche"], "direction": trade["direction"], "notional_eur": cfg["position_eur"],
@@ -868,6 +882,8 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
             retry = trade.get("fermeture_apres")
             if retry and not final and now < datetime.fromisoformat(retry):
                 continue   # fermeture refusée il y a peu : la redemander chaque minute userait le quota d'ordres
+            if desk.get("skip") and rule_minute(now) and not final:
+                continue   # une fermeture coûte six lectures du compte ou plus : elle attend trois minutes au plus, le trade avec elle, sous son stop garanti
             real = settle(desk["client"], trade)
             if real is None:
                 trade["fermeture_apres"] = (now + timedelta(minutes=CLOSE_RETRY_MINUTES)).isoformat()
@@ -916,17 +932,18 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
     return counts
 
 
-def room(client, cfg: dict) -> bool:
+def room(client, cfg: dict, quiet: bool = False) -> bool:
     """Vrai si les fonds disponibles du compte dépassent la réserve (reserve_eur). En dessous l'explorateur n'ouvre rien :
-    la marge des bots à règles passe d'abord. Le solde n'est jamais affiché (journaux publics)."""
+    la marge des bots à règles passe d'abord. Le solde n'est jamais affiché (journaux publics). quiet : ne rien dire quand tout va bien."""
     try:
         funds = client.funds()
     except Exception as exc:
-        print(f"Fonds du compte illisibles ({type(exc).__name__}) : aucun ordre ouvert pendant ce passage")
+        print(f"Fonds du compte illisibles ({type(exc).__name__}) : aucun ordre ouvert d'ici le prochain relais")
         return False
     enough = funds is not None and funds >= (cfg.get("reserve_eur") or 0)
-    print(f"Fonds du compte {'au-dessus de' if enough else 'illisibles ou sous'} la réserve de {cfg.get('reserve_eur') or 0} € :",
-          "ordres permis" if enough else "aucun ordre ouvert pendant ce passage")
+    if not (enough and quiet):
+        print(f"Fonds du compte {'au-dessus de' if enough else 'illisibles ou sous'} la réserve de {cfg.get('reserve_eur') or 0} € :",
+              "ordres permis" if enough else "aucun ordre ouvert d'ici le prochain relais")
     return enough
 
 
@@ -951,9 +968,14 @@ def open_desk(client, cfg: dict, state_dir: Path, book: dict | None = None, rng=
     skip = reserved(client, cfg)
     if skip is None:
         print("Ordres réels refusés : l'explorateur n'a pas de compte où les passer. Les trades sont seulement notés.")
-        return None
-    desk = {"client": client, "scores": load_scores(state_dir), "tally": load_desk(state_dir), "rng": rng or random.Random(), "rules": {}, "skip": skip,
-            "closing_only": not cfg.get("orders"), "guard": protections.start(client, state_dir)}   # None en démo : protections coupées
+        if not pending or cfg.get("account"):
+            return None
+        # Partage retiré avec des positions encore ouvertes : elles sont sur le compte de la connexion, le seul, et se ferment à leur heure.
+        print("Ses positions réelles encore ouvertes seront fermées à leur heure, sans en ouvrir d'autres.")
+    # Protections (fast/guard.py, en observation) : elles jugent le compte entier, tous bots confondus, et chaque évaluation
+    # coûte quatre lectures. Sur un compte partagé elles restent l'affaire des bots à règles.
+    desk = {"client": client, "scores": load_scores(state_dir), "tally": load_desk(state_dir), "rng": rng or random.Random(), "rules": {}, "skip": skip or set(),
+            "closing_only": skip is None or not cfg.get("orders"), "guard": None if skip or skip is None else protections.start(client, state_dir)}
     if skip:
         print("Compte partagé avec les bots à règles : aucun ordre de l'explorateur sur", ", ".join(sorted(skip)))
     if cfg.get("orders_until"):
@@ -1019,7 +1041,7 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: datetime 
     beat, totals, reads, missed = clock(), {"sorties": 0, "entrees": 0, "ordres": 0}, 0, 0
     crowd, crowd_due = getattr(client, "crowd", None), now
     while (now := clock()) < stop:
-        if crowd and now >= crowd_due and now.minute % 30 >= 2:   # pas dans les deux minutes du bot à règles, comme les ordres
+        if crowd and now >= crowd_due and not rule_minute(now):   # pas dans les minutes des bots à règles, comme les ordres
             crowd_due = now + timedelta(minutes=CROWD_MINUTES)
             try:
                 tape.crowd = crowd()
@@ -1546,8 +1568,8 @@ def selftest(client, cfg: dict, epics: list[str], pause=time.sleep) -> int:
     """Ouvre puis referme une petite position sur chaque marché demandé, là où l'explorateur passe ses ordres, pour
     vérifier la chaîne d'ordres. Rien n'est écrit dans le journal des trades. Sur un compte partagé, les marchés des bots à règles sont sautés."""
     skip = reserved(client, cfg)
-    if skip is None or not room(client, cfg):
-        print("Essai refusé : pas de compte où passer les ordres de l'explorateur, ou fonds sous la réserve")
+    if skip is None or orders_over(cfg, datetime.now(PARIS)) or not room(client, cfg):
+        print("Essai refusé : pas de compte où passer les ordres de l'explorateur, ordres arrêtés (orders_until) ou fonds sous la réserve")
         return 1
     rows = {row.get("epic"): row for row in client.all_markets()}
     rules, failures = {}, 0
@@ -1559,7 +1581,13 @@ def selftest(client, cfg: dict, epics: list[str], pause=time.sleep) -> int:
         if q is None or not q["open"]:
             print(f"{epic} : marché fermé ou sans cotation")
             continue
+        if q["kind"] in (cfg.get("paper_classes") or ()):
+            print(f"{epic} : classe gardée sur le papier (paper_classes), pas d'essai")
+            continue
         now = datetime.now(PARIS)
+        if skip and rule_minute(now):
+            print(f"{epic} : minute laissée aux bots à règles, à relancer dans trois minutes")
+            continue
         trade = open_trade({"idea": "essai", "direction": 1, "strength": 0.0, "move": 0.0, "hold": 5}, q, now)
         try:
             refusal = place(client, cfg, trade, q, now, rules)
