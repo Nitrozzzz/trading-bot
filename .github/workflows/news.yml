@@ -39,7 +39,8 @@ jobs:
           MODE: ${{ inputs.mode || 'session' }}
         run: |
           if [[ $(TZ=America/New_York date +%H:%M) < 12:45 ]]; then UNTIL=12:45; else UNTIL=; fi
-          python -u -m fast.news --mode "$MODE" ${UNTIL:+--until "$UNTIL"}
+          # exec : l'annulation du job ne prévient que le processus de l'étape. Sans exec c'est le shell, et Python tourne encore pendant l'enregistrement (essai du 26 décembre 2026).
+          exec python -u -m fast.news --mode "$MODE" ${UNTIL:+--until "$UNTIL"}
       - name: Enregistrer l'état   # il sert au passage suivant : position ouverte, heure de sortie
         if: always()
         run: |

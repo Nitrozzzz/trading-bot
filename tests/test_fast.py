@@ -1152,14 +1152,14 @@ def test_news_session_survives_a_source_that_fails_and_closes_at_the_bell(tmp_pa
     assert len(pd.read_csv(tmp_path / "journal.csv")) == 2
 
 
-def test_news_insists_at_the_bell_through_a_minute_without_network(tmp_path):
+def test_news_insists_at_the_bell_as_long_as_the_rule_bot(tmp_path):
     from fast import news
 
     current = Clock(datetime(2026, 12, 8, 14, 50, tzinfo=NY))
 
     class Cut(NewsBroker):
         def positions(self):
-            if "16:00" <= f"{current.now:%H:%M}" < "16:01":
+            if "16:00" <= f"{current.now:%H:%M}" < "16:07":   # sept minutes sans réseau : le cinquième essai, à 16 h 07 min 30, ferme
                 raise ConnectionError("coupure")
             return super().positions()
 
@@ -1266,6 +1266,9 @@ def test_news_run_that_could_do_nothing_fails(tmp_path, monkeypatch):
     current = Clock(datetime(2026, 12, 8, 15, 50, tzinfo=NY))
     with pytest.raises(SystemExit, match="Aucune lecture"):                 # source en panne du début à la fin
         news.run_session(NewsBroker(current, []), NEWS, tmp_path, clock=current, sleep=current.sleep, get=lambda *a, **k: Reply(status=503))
+
+    late = Clock(datetime(2026, 12, 8, 16, 30, tzinfo=NY))                  # lancé après la cloche, sans position : rien à lire, pas un échec
+    news.run_session(NewsBroker(late, []), NEWS, tmp_path / "tard", clock=late, sleep=late.sleep, get=lambda *a, **k: Reply(status=503))
 
     class Stuck(NewsBroker):
         def close_position(self, deal_id):

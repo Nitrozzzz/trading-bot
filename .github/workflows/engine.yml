@@ -44,7 +44,8 @@ jobs:
         run: |
           heure=$(TZ=Europe/Paris date +%H:%M)
           if [[ $heure < 13:00 ]]; then UNTIL=13:00; elif [[ $heure < 18:00 ]]; then UNTIL=18:00; else UNTIL=; fi
-          python -u -m fast.engine --mode "$MODE" ${UNTIL:+--until "$UNTIL"}
+          # exec : l'annulation du job ne prévient que le processus de l'étape. Sans exec c'est le shell, et Python tourne encore pendant l'enregistrement (essai du 26 décembre 2026).
+          exec python -u -m fast.engine --mode "$MODE" ${UNTIL:+--until "$UNTIL"}
       - name: Enregistrer le journal
         if: always()
         run: |
