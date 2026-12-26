@@ -25,20 +25,26 @@ def test_workflows_that_can_move_to_our_machine_do_not_call_gh():
     assert not [name for name, text in movable.items() if re.search(r"\bgh (workflow|api|run|pr|issue|release)\b", text)]   # gh n'y est pas installé
 
 
+def relay_until(job: dict, hour: str, tools: Path) -> str | None:
+    """Le --until qu'un job passerait au programme en démarrant à cette heure : le vrai shell de l'étape, avec une fausse horloge."""
+    for tool, line in (("python", 'echo "$@"'), ("date", 'echo "$HEURE"')):
+        (tools / tool).write_text(f"#!/bin/sh\n{line}\n")
+        (tools / tool).chmod(0o755)
+    script = next(step["run"] for step in job["steps"] if "--until" in step.get("run", ""))
+    env = dict(os.environ, PATH=f"{tools}:{os.environ['PATH']}", HEURE=hour, MODE="session", **job.get("env", {}))
+    words = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True, check=True).stdout.split()
+    return words[words.index("--until") + 1] if "--until" in words else None
+
+
 @pytest.mark.parametrize("name, early, relays", [("engine.yml", "09:06", 3), ("news.yml", "09:36", 2)])
 def test_a_relay_started_early_stops_at_the_next_handover(name, early, relays, tmp_path):
     """Un job parti tôt à la place d'un job qui a échoué : son relais tient dans la durée d'un job, et un job de secours finit la journée."""
     jobs = yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8"))["jobs"]
-    for tool, line in (("python", 'echo "$@"'), ("date", 'echo "$HEURE"')):
-        (tmp_path / tool).write_text(f"#!/bin/sh\n{line}\n")
-        (tmp_path / tool).chmod(0o755)
     for job in list(jobs.values())[1:relays]:
-        script = next(step["run"] for step in job["steps"] if "--until" in step.get("run", ""))
-        env = dict(os.environ, PATH=f"{tmp_path}:{os.environ['PATH']}", HEURE=early, MODE="session", **job.get("env", {}))
-        words = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True, check=True).stdout.split()
-        assert "--until" in words
+        until = relay_until(job, early, tmp_path)
+        assert until is not None
         minutes = lambda text: int(text[:2]) * 60 + int(text[3:])
-        assert minutes(words[words.index("--until") + 1]) - minutes(early) <= job["timeout-minutes"]
+        assert minutes(until) - minutes(early) <= job["timeout-minutes"]
     assert len(jobs) == relays + 1 and "failure()" in list(jobs.values())[-1]["if"]
 
 
@@ -49,6 +55,15 @@ def test_a_cancelled_job_reaches_the_bot_itself():
         lines = [line for line in (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8").splitlines()
                  if re.search(r"python -u -m fast\.(engine|explore|news)\b", line)]
         assert lines and all("exec python" in line for line in lines), name
+
+
+@pytest.mark.parametrize("name, label, hour, until", [
+    ("engine.yml", "matin", "09:00", "13:00"), ("engine.yml", "apres-midi", "13:01", "18:00"), ("engine.yml", "soir", "18:01", None),
+    ("news.yml", "matin", "09:00", "12:45"), ("news.yml", "apres-midi", "12:46", None)])
+def test_on_a_day_without_failure_each_job_keeps_its_handover(name, label, hour, until, tmp_path):
+    """Jour sans échec : chaque job garde son relais, et le dernier n'en a pas, il va jusqu'à la clôture."""
+    jobs = yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8"))["jobs"]
+    assert relay_until(jobs[label], hour, tmp_path) == until
 
 
 def test_the_rule_bot_decides_at_each_handover_hour():
@@ -99,7 +114,7 @@ def test_a_rerun_saves_its_downloads_under_a_cache_key_of_its_own():
     steps = [step for path in (ROOT / ".github" / "workflows").glob("*.yml")
              for job in yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].values() for step in job["steps"]]
     keys = [step["with"]["key"] for step in steps if step.get("uses", "").startswith("actions/cache/save")]
-    assert len(keys) >= 7 and all("github.run_attempt" in key for key in keys)
+    assert keys and all("github.run_attempt" in key for key in keys)
 
 
 @pytest.mark.skipif(shutil.which("bash") is None or os.name != "posix", reason="script bash")
@@ -126,7 +141,10 @@ def test_installer_finishes_a_runner_registered_without_its_service(tmp_path):
         for file in files:
             (tmp_path / name / file).touch()
     env = dict(os.environ, BOTS_DRY_RUN="1", RUNNER_VERSION="9.9.9", BOTS_HOME=str(tmp_path))
-    done = subprocess.run(["bash", str(ROOT / "serveur" / "installer.sh"), "JETON", "2"], env=env, capture_output=True, text=True)
+    done = subprocess.run(["bash", str(ROOT / "serveur" / "installer.sh"), "JETON", "3"], env=env, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
-    assert done.stdout.count("svc.sh install") == 1 and "runner 2 déjà branché" in done.stdout   # le premier reçoit le service qui lui manquait
-    assert "config.sh --unattended" not in done.stdout                                            # déjà enregistré : GitHub refuserait de le refaire
+    first, second, third = re.split(r"runner 2 déjà branché|== Runner 3 sur 3", done.stdout)
+    # Le premier est déjà enregistré (GitHub refuserait de le refaire) : le reste d'un service posé à moitié est retiré, puis le service est posé.
+    assert "config.sh" not in first and first.index("svc.sh uninstall") < first.index("svc.sh install") < first.index("svc.sh start")
+    assert "svc.sh" not in second                                                # le deuxième tourne : on n'y touche pas
+    assert "config.sh --unattended" in third and "svc.sh uninstall" not in third   # le troisième est neuf

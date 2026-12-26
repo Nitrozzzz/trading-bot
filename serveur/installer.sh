@@ -121,7 +121,13 @@ for i in $(seq 1 "$COUNT"); do
   as_owner "$UV" venv --quiet --clear --managed-python --python "$PYTHON" --seed "$dir/venv"
   (
     [ -n "$DRY" ] || cd "$dir"
-    [ -f "$dir/.runner" ] || as_owner ./config.sh --unattended --url "$REPO_URL" --token "$TOKEN" --name "$HOST-$i" --labels "$LABEL" --work _work --replace
+    if [ -f "$dir/.runner" ]; then
+      # Essai d'avant arrêté après l'enregistrement : GitHub refuserait de l'enregistrer encore, et svc.sh install refuse
+      # un service posé à moitié (« error: exists »). On retire ce reste, puis on reprend au service.
+      run ./svc.sh uninstall 2> /dev/null || true
+    else
+      as_owner ./config.sh --unattended --url "$REPO_URL" --token "$TOKEN" --name "$HOST-$i" --labels "$LABEL" --work _work --replace
+    fi
     # Le PATH des jobs : le Python de ce runner d'abord. Le service le lit dans ce fichier à son démarrage.
     if [ -n "$DRY" ]; then
       echo "   + écrire $dir/.path"
