@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = lecture seule, session = tourner en continu, review = classer les idées, selftest = essai d'ordres"
+        description: "check = lecture seule, session = tourner en continu, review = classer les idées, selftest = essai d'ordres, sonde et releve = marchés d'IG (fast/univers_ig.py)"
         type: choice
-        options: [check, session, review, selftest]
+        options: [check, session, review, selftest, sonde, releve]
         default: check
       epics:
         description: "Marchés de l'essai d'ordres, séparés par des virgules"
@@ -38,7 +38,7 @@ jobs:
     steps: &relais
       - uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.ref_name }}   # la branche du passage, à son dernier état : main pour la session en continu
       - uses: ./.github/actions/python
       # Les cours des dernières heures passent d'un relais au suivant par le cache : sans eux chaque relais repart à
       # l'aveugle (pas de mouvement sur une heure avant une heure, pas de record franchi avant deux heures).
@@ -53,12 +53,16 @@ jobs:
       - name: Explorateur
         id: explorateur
         env:
-          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
-          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
-          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
+          IG_API_KEY: ${{ secrets.IG_API_KEY }}
+          IG_IDENTIFIER: ${{ secrets.IG_IDENTIFIER }}
+          IG_PASSWORD: ${{ secrets.IG_PASSWORD }}
           MODE: ${{ inputs.mode }}
           EPICS: ${{ inputs.epics }}
-        run: python -u -m fast.explore --mode "$MODE" --epics "$EPICS"
+        run: |
+          case "$MODE" in
+            sonde | releve) python -u -m fast.univers_ig --mode "$MODE" ;;
+            *) python -u -m fast.explore --mode "$MODE" --epics "$EPICS" ;;
+          esac
       - name: Garder les cours récents
         if: ${{ always() && inputs.mode == 'session' }}
         continue-on-error: true
@@ -71,7 +75,7 @@ jobs:
         env:
           CONFLIT: -X theirs   # une revue lancée à la main pendant la session réécrit le même bilan : celui de la session, refait à la fin, l'emporte
         run: |
-          bash .github/enregistrer.sh "Explorateur : journal" fast/state/explore fast/RESULTATS-exploration.md
+          bash .github/enregistrer.sh "Explorateur : journal" fast/state/explore fast/RESULTATS-exploration.md fast/data/ig
       # Dernier relais. Le passage suivant attend dans le groupe de concurrence que celui-ci soit fini : quelques secondes.
       # Un passage annulé ne relance rien : c'est la façon d'arrêter l'explorateur. Un dernier relais qui a planté non plus,
       # pour qu'une panne du programme ne tourne pas en boucle. Par curl : la commande gh n'existe pas sur notre machine.
