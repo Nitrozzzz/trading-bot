@@ -762,6 +762,7 @@ def settle(client, trade: dict, mark=None) -> dict | None:
         print(f"fermeture ratée {trade['marche']} : {type(exc).__name__} {exc}")
         return None
     if confirm.get("dealStatus") != "ACCEPTED":
+        trade.pop("fermeture_demandee", None)   # refus net : la position est toujours là, si elle disparaît ensuite ce sera bien le stop
         print(f"fermeture refusée {trade['marche']} : {confirm.get('rejectReason', confirm.get('dealStatus', ''))}")
         return None
     if confirm.get("level") is None:   # fermée, prix non rendu : à la lecture suivante elle passerait pour un stop touché

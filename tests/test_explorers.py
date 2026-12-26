@@ -608,6 +608,9 @@ def test_a_close_without_a_price_or_with_a_lost_answer_is_not_taken_for_a_touche
     lost = dict(trade)
     assert explore.settle(Desk(["d1"], ConnectionError("coupure")), lost) is None
     assert "level" not in explore.settle(Desk([]), lost)                     # fermeture demandée, réponse perdue
+    refused = dict(trade)
+    assert explore.settle(Desk(["d1"], {"dealStatus": "REJECTED", "rejectReason": "MARKET_OFFLINE"}), refused) is None
+    assert explore.settle(Desk([]), refused)["level"] == 97.0                # refus net du courtier : la position était encore là, c'est le stop
     killed, saved = dict(trade), {}
     with pytest.raises(KeyboardInterrupt):                                   # passage tué pendant la fermeture : il ne reste que le carnet enregistré avant elle
         explore.settle(Desk(["d1"], KeyboardInterrupt()), killed, lambda: saved.update(killed))

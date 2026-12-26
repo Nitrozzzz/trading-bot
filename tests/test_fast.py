@@ -1646,8 +1646,9 @@ def test_explore_trade_pays_the_spread_and_leaves_after_its_hold(tmp_path):
     cfg = explore_config(ideas=[{"name": "elan-5", "kind": "move", "window": 5, "z": 4.0, "side": "follow", "hold": 30}])
     tape, book = quiet_tape(explore), {}
     now = EXPLORE_START + timedelta(minutes=45)
-    counts = explore.cycle(cfg, tape, book, [market_row("US100", 100.5, 0.02), market_row("ETF1", 50.0, kind="ETF")], now, tmp_path)
-    assert counts["entrees"] == 1 and counts["marches"] == 1   # une classe non suivie n'est même pas lue
+    rows = [market_row("ETF1", 50.0, kind="ETF"), {"epic": "VIDE", "instrumentType": "INDICES"}, market_row("US100", 100.5, 0.02)]
+    counts = explore.cycle(cfg, tape, book, rows, now, tmp_path)
+    assert counts == {"marches": 1, "ouverts": 1, "sorties": 0, "entrees": 1, "ordres": 0}   # une classe non suivie ou une ligne sans cours n'est pas lue, la suite l'est
     trade = book[("elan-5", "US100")]
     assert trade["entree"] == pytest.approx(100.5 * 1.0001) and trade["direction"] == 1
     # Tant que la durée n'est pas écoulée, le trade reste, et la même idée ne rentre pas deux fois sur ce marché.
@@ -1660,6 +1661,8 @@ def test_explore_trade_pays_the_spread_and_leaves_after_its_hold(tmp_path):
     counts = explore.cycle(cfg, still, idle, [market_row("US100", 97.0, 0.0)], now, tmp_path / "fige")
     assert counts["entrees"] == 0 and counts["marches"] == 0
     assert explore.cycle(cfg, still, idle, [market_row("US100", 100.0, 0.02)], now + timedelta(minutes=1), tmp_path / "fige")["entrees"] == 0
+    assert explore.quote({"epic": "X", "bid": 0.0, "offer": 0.01}) is None                                    # un prix acheteur nul n'est pas une cotation
+    assert explore.quote({"epic": "EURGBP", "bid": 0.8599, "offer": 0.8601})["mid"] == pytest.approx(0.86)    # un marché coté sous 1 en est une
     row = pd.read_csv(tmp_path / "trades-2026-12-10.csv").iloc[0]
     assert row["sens"] == "achat" and row["idee"] == "elan-5" and row["reel"] == 0
     assert row["resultat_pct"] == pytest.approx((101.0 * 0.9999 / (100.5 * 1.0001) - 1) * 100, abs=1e-3)
@@ -1697,6 +1700,71 @@ def test_explore_keeps_the_strongest_signals_of_each_idea_and_class(tmp_path):
     book = {}
     explore.cycle(cfg, tape, book, rows, EXPLORE_START + timedelta(minutes=45), tmp_path)
     assert sorted(epic for _, epic in book) == ["DE40", "S2", "S3"]   # deux actions au plus, les plus fortes, et l'indice à part
+
+
+def test_explore_spread_cap_keeps_every_idea_out_of_a_market_that_costs_too_much(tmp_path):
+    from fast import explore
+
+    ideas = [{"name": "elan-5", "kind": "move", "window": 5, "z": 4.0, "side": "follow", "hold": 30},
+             {"name": "cloche", "kind": "clock", "at": "10:45", "side": "follow", "hold": 30, "markets": ["US100"]}]
+    now, rows = EXPLORE_START + timedelta(minutes=45), [market_row("US100", 103.0, 0.4)]
+    at_cap = explore.quote(rows[0])["spread"] * 100
+    enter = lambda cap: explore.cycle(explore_config(ideas=ideas, max_spread_pct=cap), quiet_tape(explore, spread_pct=0.4), {}, rows, now, tmp_path)
+    assert enter(at_cap)["entrees"] == 2   # au plafond (max_spread_pct, vide aujourd'hui), le marché est encore suivi
+    assert enter(0.39) == {"marches": 1, "ouverts": 1, "sorties": 0, "entrees": 0, "ordres": 0}   # au-dessus : ni l'idée de mouvement, ni celle d'horloge
+
+
+def test_explore_trade_that_must_wait_never_holds_back_the_exit_of_the_others(tmp_path):
+    from fast import explore
+
+    class Stuck:
+        """Compte qui refuse toute fermeture."""
+
+        def positions(self):
+            return [{"position": {"dealId": deal}, "market": {"epic": "X"}} for deal in ("d1", "d2", "d3")]
+
+        def close_position(self, deal_id):
+            return {"dealStatus": "REJECTED", "rejectReason": "marché saturé"}
+
+    now = EXPLORE_START + timedelta(hours=1)
+
+    def trade(epic, late, way=1, **more):
+        """Trade de 30 minutes sur ce marché, dû depuis `late` minutes."""
+        opened = now - timedelta(minutes=30 + late)
+        return explore.open_trade({"idea": "elan-5", "direction": way, "strength": 5.0, "move": 0.004, "hold": 30}, explore.quote(market_row(epic, 100.0, 0.02)), opened) | more
+
+    real = {"reel": True, "taille": 2.0, "prix_reel": 100.0, "fx": 1.25, "stop_reel": 97.0}
+    trades = [trade("SHUT", 1, deal="d1", **real),                                                         # position réelle, marché fermé : elle attend
+              trade("ASKED", 1, deal="d2", fermeture_apres=(now + timedelta(minutes=3)).isoformat(), **real),   # fermeture refusée il y a deux minutes
+              trade("REFUSED", 1, deal="d3", **real),                                                      # fermeture refusée à l'instant
+              trade("PAUSE", 1),                                                                           # sur le papier, marché fermé depuis peu
+              trade("GONE", 20), trade("GONE2", 20, way=-1),                                               # marché fermé, jamais vu dans ce passage
+              trade("VANISHED", 1, deal="d9", fermeture_demandee=True, **real),                            # fermeture demandée, position partie depuis
+              trade("LATE", 31), trade("EDGE", 30), trade("OPEN", 1)]                                      # marché ouvert : ils sortent
+    book = {("elan-5", t["marche"]): t for t in trades}
+    rows = [market_row("SHUT", 100.0, 0.02, status="CLOSED"), market_row("ASKED", 100.0, 0.02), market_row("REFUSED", 100.0, 0.02),
+            market_row("PAUSE", 100.0, 0.02, status="CLOSED"), market_row("VANISHED", 101.0, 0.02), market_row("LATE", 101.0, 0.02),
+            market_row("EDGE", 101.0, 0.02), market_row("OPEN", 101.0, 0.02)]
+    desk = {"client": Stuck(), "tally": {"jour": "2026-12-10", "ordres": 3, "resultat_eur": 0.0}, "scores": {}, "closing_only": True}
+    counts = explore.cycle(explore_config(ideas=[]), explore.Tape([5]), book, rows, now, tmp_path, desk=desk, say=lambda *parts: None)
+    assert counts["sorties"] == 6 and [epic for _, epic in book] == ["SHUT", "ASKED", "REFUSED", "PAUSE"]
+    out = explore.load_trades(tmp_path).fillna("").set_index("marche")
+    assert list(out.loc[["LATE", "EDGE", "OPEN"], "note"]) == ["sortie en retard", "", ""]   # en retard : plus d'une demi-heure après l'heure prévue
+    # Jamais vu ouvert dans ce passage : sorti à son prix d'entrée, l'écart payé, dans un sens comme dans l'autre.
+    assert out.loc[["GONE", "GONE2"], ["note", "brut_pct", "resultat_pct"]].values.tolist() == [["marché fermé : sans cours", 0.0, -0.02]] * 2
+    # Position partie après une demande de fermeture, sans prix connu : le trade est noté, sans résultat réel, et le total du jour ne bouge pas.
+    assert out.loc["VANISHED", ["note", "resultat_eur"]].tolist() == ["position disparue : stop touché ou fermée à la main", ""] and desk["tally"]["resultat_eur"] == 0.0
+
+
+def test_explore_level_trade_steps_out_exactly_at_its_levels():
+    from fast import explore
+
+    level = {"direction": 1, "entree": 100.0, "risque": 1.0, "stop": 99.0, "objectif": 103.0}
+    at = lambda bid: {"bid": bid, "offer": bid + 0.1, "mid": bid + 0.05}
+    assert explore.step_out(dict(level), at(99.0))[1] == "stop" and explore.step_out(dict(level), at(103.0))[1] == "objectif"   # touché suffit
+    moved, sold = dict(level), dict(level)
+    assert explore.step_out(moved, at(101.0)) is None and moved["stop"] == 100.0           # à +1 fois le risque, le stop passe au prix d'entrée
+    assert explore.step_out(sold, at(102.0)) is None and sold["vendu"] == [2 / 3, 102.0]   # à +2 fois, les deux tiers sont vendus
 
 
 class ExploreBroker:
@@ -1951,6 +2019,7 @@ def test_explore_keeps_real_orders_out_of_the_weekend():
     shut = lambda *when, minutes, kind="CURRENCIES": explore.closed_within(kind, at(*when), minutes)
     assert not shut(10, 15, minutes=60) and not shut(10, 15, minutes=24 * 60)
     assert not shut(11, 20, 44, minutes=75) and shut(11, 20, 46, minutes=75)             # sortie à 22 h 01 le vendredi
+    assert not shut(11, 20, 45, minutes=75)                                              # la fermeture tombe juste au bout du délai : le trade sort à temps
     assert shut(11, 22, 30, minutes=5) and shut(12, 12, minutes=5) and shut(13, 23, 30, minutes=5)
     assert not shut(14, 0, 5, minutes=60)                                                # lundi
     assert explore.closed_within("INDICES", datetime(2026, 12, 12, 11, 0, tzinfo=ZoneInfo("UTC")), 5)   # l'heure compte à Paris, d'où qu'elle vienne
@@ -2040,6 +2109,66 @@ def test_explore_sends_a_noted_trade_as_a_real_order_with_a_guaranteed_stop(tmp_
     assert result["real"][0]["ordres"] == 1 and "Écart d'exécution" in explore.to_markdown(result, explore.load_trades(tmp_path), cfg)
 
 
+def test_explore_order_takes_its_stop_its_size_and_its_refusals_from_what_the_broker_requires(tmp_path, monkeypatch):
+    class Strict(ExploreDesk):
+        """Courtier dont chaque marché a ses exigences : stop garanti minimal, taille minimale. Il peut perdre un ordre, ou la lecture du compte."""
+        rules = {"PCT5": {"minControlledRiskStopDistance": {"unit": "PERCENTAGE", "value": 5.0}},
+                 "PCT6": {"minControlledRiskStopDistance": {"unit": "PERCENTAGE", "value": 6.0}},
+                 "BIG": {"minDealSize": {"value": 15.0}}, "HUGE": {"minDealSize": {"value": 15.5}}}
+        looks = cuts = down = 0
+
+        def market(self, epic):
+            details = super().market(epic)
+            details["dealingRules"].update(self.rules.get(epic, {}))
+            return details
+
+        def positions(self):
+            self.looks += 1
+            if self.down:
+                self.down -= 1
+                raise ConnectionError("coupure")
+            return super().positions()
+
+        def open_position(self, epic, *args, **options):
+            self.down = self.cuts   # lectures du compte qui échouent après l'ordre
+            if epic == "CUT":
+                raise ConnectionError("coupure")
+            return super().open_position(epic, *args, **options)
+
+    explore, cfg, _, desk = explore_desk(tmp_path, max_stop_pct=5.0 * 1.1, max_notional_eur=600.0)
+    broker, naps = Strict(), []
+    monkeypatch.setattr(explore.time, "sleep", naps.append)
+
+    def order(epic, hold=30, now=EXPLORE_START):
+        """Un trade noté à 50, puis son ordre : la raison du refus (vide si l'ordre est passé) et le trade."""
+        broker.price[epic] = 50.0
+        q = explore.quote(market_row(epic, 50.0, 0.02))
+        trade = explore.open_trade({"idea": "elan-5", "direction": 1, "strength": 5.0, "move": 0.004, "hold": hold}, q, now)
+        return explore.place(broker, cfg, trade, q, now, desk["rules"]), trade
+
+    assert order("US100")[0] == "" and broker.looks == 2   # le compte est lu avant l'ordre et après, pas plus : 30 lectures par minute pour tous les bots
+    # Stop garanti minimal du marché, en % : 10 % plus loin, tant que le plafond max_stop_pct n'est pas dépassé.
+    assert order("PCT5")[0] == "" and broker.orders[-1]["stop_distance"] == pytest.approx(50.0 * 0.055)
+    assert order("PCT6")[0] == "stop garanti minimal de 6 %"
+    # Taille minimale : jusqu'à max_notional_eur (600 €) l'ordre part à cette taille, au-delà non.
+    assert order("BIG")[0] == "" and broker.orders[-1]["size"] == 15.0 and order("HUGE")[0] == "taille minimale trop grosse"
+    # Vendredi 21 h, une heure avant la fermeture : un trade de 45 minutes sort à temps avec le quart d'heure de marge, pas un trade de 46.
+    friday = datetime(2026, 12, 11, 21, 0, tzinfo=explore.PARIS)
+    assert order("US100", hold=46, now=friday)[0] == "le marché ferme pour le week-end avant la sortie" and order("US100", hold=45, now=friday)[0] == ""
+    # Ordre jamais arrivé : le refus porte la raison de la coupure, et rien n'est pris pour sa position.
+    sent = len(broker.orders)
+    refusal, trade = order("CUT")
+    assert refusal == "ordre refusé : ConnectionError coupure" and not trade["reel"] and len(broker.orders) == sent
+    # Compte illisible après l'ordre : relu trois fois en une minute, puis l'erreur remonte.
+    broker.cuts = 3
+    refusal, trade = order("GOLD")
+    assert refusal == "" and trade["reel"] and naps == [5, 15, 40]
+    broker.cuts = 4
+    with pytest.raises(ConnectionError):
+        order("GOLD")
+    assert naps == [5, 15, 40] * 2
+
+
 def test_explore_orders_take_one_position_per_market_and_skip_what_the_review_cut(tmp_path):
     ideas = [{"name": "elan-5", "kind": "move", "window": 5, "z": 4.0, "side": "follow", "hold": 30},
              {"name": "retour-5", "kind": "move", "window": 5, "z": 4.0, "side": "fade", "hold": 30}]
@@ -2064,14 +2193,56 @@ def test_explore_orders_take_one_position_per_market_and_skip_what_the_review_cu
 
     # Garde-fou du jour, quand il est réglé : après la perte maximale, plus d'ordre.
     cfg["max_daily_loss_eur"] = 300.0
-    desk["tally"]["resultat_eur"] = -cfg["max_daily_loss_eur"]
+    desk["tally"]["resultat_eur"], broker.price["GOLD"] = -cfg["max_daily_loss_eur"], 100.0
     fresh = [explore.open_trade({"idea": "retour-5", "direction": 1, "strength": 5, "move": 0.004, "hold": 30}, explore.quote(market_row("GOLD", 100.0, kind="COMMODITIES")), now)]
     assert explore.send_orders(cfg, desk, {}, fresh, {"GOLD": explore.quote(market_row("GOLD", 100.0, kind="COMMODITIES"))}, now) == 0
+    assert len(broker.orders) == 2   # c'est le garde-fou qui retient l'ordre : le courtier, lui, l'aurait pris
     # Le lendemain la première lecture remet les compteurs à zéro : l'ordre passe.
-    desk["tally"]["resultat_eur"], broker.price["GOLD"] = -cfg["max_daily_loss_eur"], 100.0
     explore.cycle(cfg, tape, {}, [], now + timedelta(days=1), tmp_path, desk=desk)
     assert explore.send_orders(cfg, desk, {}, fresh, {"GOLD": explore.quote(market_row("GOLD", 100.0, kind="COMMODITIES"))}, now + timedelta(days=1)) == 1
     assert desk["tally"] == {"jour": "2026-12-11", "ordres": 1, "resultat_eur": 0.0} and broker.orders[-1]["direction"] == "BUY"
+
+
+def test_explore_orders_stop_at_each_cap_and_go_first_to_the_ideas_with_a_proven_record(tmp_path):
+    import random
+
+    scores = {"elan-5|INDICES": {"groupes": 40, "t": 3.0}, "elan-5|SHARES": {"groupes": 40, "t": 2.0}, "elan-5|COMMODITIES": {"groupes": 40, "t": 1.0},
+              "bon|CURRENCIES": {"groupes": 5, "t": 1.0}, "mauvais|CURRENCIES": {"groupes": 5, "t": -1.0}, "neuf|CURRENCIES": {"groupes": 4, "t": 9.0},
+              "tiede|CRYPTOCURRENCIES": {"groupes": 5, "t": 0.5}, "neuf|CRYPTOCURRENCIES": {"groupes": 4, "t": 9.0}}
+    explore, cfg, broker, desk = explore_desk(tmp_path, scores, max_positions=2, max_per_class=1, orders_per_cycle=10)
+    quotes = {}
+
+    def noted(epic, kind="INDICES", idea="elan-5", spread=0.02):
+        quotes[epic], broker.price[epic] = explore.quote(market_row(epic, 100.0, spread, kind=kind)), 100.0
+        return explore.open_trade({"idea": idea, "direction": 1, "strength": 5.0, "move": 0.004, "hold": 30}, quotes[epic], EXPLORE_START)
+
+    def sent(fresh):
+        """Les trades de cette lecture partis en ordres réels, sur un compte vide."""
+        broker.held.clear()
+        count = explore.send_orders(cfg, desk, {(t["idee"], t["marche"]): t for t in fresh}, fresh, quotes, EXPLORE_START)
+        real = sorted((t["idee"], t["marche"]) for t in fresh if t["reel"])
+        assert count == len(real)
+        return real
+
+    # Une position par classe d'actifs et deux en tout : les deux classes au meilleur bilan, pas la troisième.
+    real = sent([noted("A1"), noted("A2"), noted("B1", "SHARES"), noted("C1", "COMMODITIES")])
+    assert len(real) == 2 and real[0][1] in ("A1", "A2") and real[1] == ("elan-5", "B1")
+    # Le dernier ordre permis ce jour-là part, pas le suivant.
+    desk["tally"]["ordres"] = cfg["max_orders_per_day"] - 1
+    assert len(sent([noted("A1"), noted("B1", "SHARES")])) == 1 and desk["tally"]["ordres"] == cfg["max_orders_per_day"]
+    assert sent([noted("A1")]) == []
+    desk["tally"]["ordres"], cfg["max_positions"], cfg["max_per_class"] = 0, 5, 5
+    # À 0,50 % d'écart l'ordre part encore. Au-dessus, le trade reste noté sur le papier.
+    assert sent([noted("A1", spread=0.5), noted("A2", spread=0.51)]) == [("elan-5", "A1")]
+    # Courtier illisible pour un marché : pas d'ordre sur celui-là, rien ne casse, et l'ordre déjà passé reste.
+    read = broker.market
+    broker.market = lambda epic: 1 / 0 if epic == "EURX" else read(epic)
+    assert sent([noted("EURX", "CURRENCIES", "bon"), noted("A1")]) == [("elan-5", "A1")]
+    # Plusieurs idées sur un marché : l'ordre va au meilleur bilan prouvé (cinq groupes au moins), quel que soit le tirage qui départage les autres.
+    for seed in range(5):
+        desk["rng"] = random.Random(seed)
+        assert sent([noted("GBPUSD", "CURRENCIES", idea) for idea in ("neuf", "mauvais", "bon")]) == [("bon", "GBPUSD")]
+        assert sent([noted("BTCUSD", "CRYPTOCURRENCIES", idea) for idea in ("neuf", "tiede")]) == [("tiede", "BTCUSD")]
 
 
 def test_explore_never_orders_on_the_account_of_the_rule_bots(tmp_path, monkeypatch, capsys):
@@ -2086,6 +2257,9 @@ def test_explore_never_orders_on_the_account_of_the_rule_bots(tmp_path, monkeypa
     left.held = {"d1": {"direction": "BUY", "size": 1, "level": 100.0, "epic": "US100"}, "d9": {"direction": "BUY", "size": 1, "level": 5.0, "epic": "GOLD"}}
     closing = explore.open_desk(left, {**cfg, "orders": False}, tmp_path, {("elan-5", "US100"): {"reel": True, "deal": "d1"}})
     assert closing["closing_only"] and "1 positions ouvertes sur le compte ne viennent pas du journal de l'explorateur" in capsys.readouterr().out
+    blind = ExploreDesk("cpt-explorateur")
+    blind.positions = lambda: 1 / 0   # compte illisible au départ : le passage commence quand même
+    assert explore.open_desk(blind, cfg, tmp_path) is not None and "positions du compte illisibles : ZeroDivisionError" in capsys.readouterr().out
     (tmp_path / "compte.yaml").write_text("account: cpt-explorateur\n", encoding="utf-8")
     monkeypatch.setattr(capital, "ACCOUNT_FILE", tmp_path / "compte.yaml")
     assert explore.open_desk(ExploreDesk("cpt-explorateur"), cfg, tmp_path) is None    # même compte que les bots à règles, partage non déclaré
@@ -2182,12 +2356,25 @@ def test_explore_selftest_opens_and_closes_without_touching_the_journal(tmp_path
     cfg = explore_config(orders=False, account="cpt-explorateur", shared_account=False)
     broker = ExploreDesk()
     broker.price = {"US100": 100.0, "NOSTOP": 50.0}
-    broker.all_markets = lambda: [market_row("US100", 100.0, 0.02), market_row("NOSTOP", 50.0, kind="SHARES"), market_row("AAPL", 10.0, kind="SHARES", status="CLOSED")]
-    assert explore.selftest(broker, cfg, ["US100", "NOSTOP", "AAPL", "ABSENT"], pause=lambda s: None) == 0
+    broker.all_markets = lambda: [market_row("US100", 100.0, 0.02), market_row("NOSTOP", 50.0, kind="SHARES"), market_row("AAPL", 10.0, kind="SHARES", status="CLOSED"),
+                                  market_row("EURX", 1.0, kind="CURRENCIES")]
+    read = broker.market
+    broker.market = lambda epic: 1 / 0 if epic == "EURX" else read(epic)   # règles d'un marché illisibles : l'essai passe aux suivants
+    assert explore.selftest(broker, cfg, ["EURX", "US100", "NOSTOP", "AAPL", "ABSENT"], pause=lambda s: None) == 0
     out = capsys.readouterr().out
+    assert "EURX : pas d'ordre, ZeroDivisionError" in out and (broker.orders[0]["direction"], broker.orders[0]["stop_distance"]) == ("BUY", pytest.approx(3.0))
     assert "US100 : achat de" in out and "US100 : fermeture {'level'" in out and "NOSTOP : pas d'ordre, pas de stop garanti" in out
     assert "AAPL : marché fermé" in out and "ABSENT : marché fermé ou sans cotation" in out
     assert not broker.held and len(broker.orders) == 1
+
+    class Sticky(ExploreDesk):
+        def close_position(self, deal_id):
+            return {"dealStatus": "REJECTED", "rejectReason": "marché fermé"}
+
+    sticky, pauses = Sticky(), []
+    sticky.price, sticky.all_markets = {"US100": 100.0}, lambda: [market_row("US100", 100.0, 0.02)]
+    assert explore.selftest(sticky, cfg, ["US100"], pause=pauses.append) == 1 and pauses == [2, 2, 2]   # trois demandes, puis l'essai est compté raté
+    assert "US100 : fermeture RATÉE, position encore ouverte" in capsys.readouterr().out and len(sticky.held) == 1
 
 
 def test_explore_journal_started_with_fewer_columns_is_kept(tmp_path):
@@ -2476,6 +2663,8 @@ def test_explore_checks_the_reserve_of_the_account_without_showing_the_balance(c
     assert explore.room(client, cfg) and "au-dessus de la réserve de 3000 €" in capsys.readouterr().out
     answers["/api/v1/session"] = {"accountId": "111"}
     assert not explore.room(client, cfg)
+    answers["/api/v1/accounts"]["accounts"][0]["balance"]["available"] = 3000.0   # juste la réserve : elle suffit
+    assert explore.room(client, cfg)
     answers["/api/v1/accounts"] = {"accounts": [{"accountId": "111", "balance": {}}]}
     assert client.funds() is None and not explore.room(client, cfg)
     client._get = lambda path, params=None: (_ for _ in ()).throw(capital.CapitalError("HTTP 500"))
