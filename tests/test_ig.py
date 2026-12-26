@@ -205,3 +205,23 @@ def test_allowances_give_the_limits_of_the_key_without_the_key():
            "allowanceApplicationOverall": 60, "allowanceAccountHistoricalData": 10000, "concurrentSubscriptionsLimit": 40, "allowEquities": False}
     c = IGClient("k", "id", "pw", session=Session({("POST", "/session"): LOGIN, ("GET", "/operations/application"): Reply(200, [app])}), gap=0, pause=0, account=None)
     assert c.allowances() == [{k: v for k, v in app.items() if k not in ("name", "apiKey")}]
+
+
+def test_crowd_reads_the_share_of_buyers_by_market_id_and_learns_the_ids_once(monkeypatch):
+    from fast import ig, univers_ig
+
+    listed = {name: ig.MARKETS[name] for name in ("DE40", "GOLD", "EURGBP", "SG25")}
+    monkeypatch.setattr(ig, "MARKETS", listed)
+    monkeypatch.setattr(univers_ig, "MARKETS", listed)
+    details = {"marketDetails": [{"instrument": {"epic": listed["DE40"][0], "marketId": "DE30"}}, {"instrument": {"epic": listed["GOLD"][0], "marketId": "GC"}},
+                                 {"instrument": {"epic": listed["EURGBP"][0], "marketId": "EURGBP"}}, {"instrument": {"epic": listed["SG25"][0]}}]}
+    share = lambda market, longs, shorts: {"marketId": market, "longPositionPercentage": longs, "shortPositionPercentage": shorts}
+    c = client({("GET", "/markets"): Reply(200, details),
+                ("GET", "/clientsentiment"): Reply(200, {"clientSentiments": [share("DE30", 62.0, 38.0), share("GC", 77.0, 23.0), share("EURGBP", 0.0, 0.0)]})})
+    c.login()
+    assert c.crowd() == {"DE40": 62.0, "GOLD": 77.0} == c.crowd()        # EURGBP : aucun client compté ; SG25 : pas de marketId
+    reads = [(call["path"], call["params"], call["headers"]["Version"]) for call in c.http.calls if call["method"] == "GET"]
+    assert reads == [("/markets", {"epics": ",".join(code for code, _ in listed.values())}, "2")] + [("/clientsentiment", {"marketIds": "DE30,EURGBP,GC"}, "1")] * 2
+    said = []
+    assert univers_ig.crowd(c, said.append) == {"DE40": 62.0, "GOLD": 77.0}
+    assert said[0] == "Foule : 3 marketId pour 4 marchés, 2 avec une part d'acheteurs" and "   GOLD | GC | 77.0" in said

@@ -34,19 +34,3 @@ def test_probe_names_the_markets_to_review_and_tries_candidates(monkeypatch):
     assert "CN50" in review and "DE40" not in review and "FR40" in review   # sans cours, coté, sans réponse
     assert [call["params"] for call in c.http.calls if call["path"] == "/markets"] == [{"epics": "CS.D.ETHUSD.CFD.IP"}, {"searchTerm": "Ether"}]
     assert any("1 connus d'IG sur 1" in line for line in said) and any("« Ether » : 1 lignes" in line for line in said)
-
-
-
-def test_crowd_reads_the_share_of_buyers_by_market_id(monkeypatch):
-    from fast import ig
-
-    monkeypatch.setattr(univers_ig, "MARKETS", {"DE40": ig.MARKETS["DE40"], "WE_DE40": ig.MARKETS["WE_DE40"], "GOLD": ig.MARKETS["GOLD"]})
-    details = {"marketDetails": [{"instrument": {"epic": ig.MARKETS["DE40"][0], "marketId": "DE30"}}, {"instrument": {"epic": ig.MARKETS["WE_DE40"][0], "marketId": "DE30"}},
-                                 {"instrument": {"epic": ig.MARKETS["GOLD"][0], "marketId": "GC"}}]}
-    c = client({("GET", "/markets"): Reply(200, details),
-                ("GET", "/clientsentiment"): Reply(200, {"clientSentiments": [{"marketId": "DE30", "longPositionPercentage": 62.0, "shortPositionPercentage": 38.0}]})})
-    c.login()
-    said = []
-    assert univers_ig.crowd(c, said.append) == {"DE40": ("DE30", 62.0, 38.0), "WE_DE40": ("DE30", 62.0, 38.0), "GOLD": ("GC", None, None)}
-    assert [call["params"] for call in c.http.calls if call["path"] == "/clientsentiment"] == [{"marketIds": "DE30,GC"}]   # un marketId par sous-jacent, demandé une fois
-    assert said[0] == "Foule : 2 marketId pour 3 marchés, 2 avec une part d'acheteurs"

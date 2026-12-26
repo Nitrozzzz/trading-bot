@@ -99,24 +99,13 @@ def probe(client, extra: list[str], say=print) -> list[str]:
     return silent + unpriced
 
 
-def crowd(client, say=print) -> dict[str, tuple]:
-    """Part des clients d'IG acheteurs et vendeurs sur chaque marché de la liste. IG la donne par marketId (un par
-    sous-jacent, lu dans la fiche complète du marché), pas par code de contrat. Rend {nom: (marketId, % acheteurs, % vendeurs)}."""
-    names, ids = list(MARKETS), {}
-    for start in range(0, len(names), BATCH):
-        found = (raw(client, "/markets", {"epics": ",".join(MARKETS[name][0] for name in names[start:start + BATCH])}, "2") or {}).get("marketDetails") or []
-        by_code = {(item.get("instrument") or {}).get("epic"): (item.get("instrument") or {}).get("marketId") for item in found}
-        ids |= {name: by_code.get(MARKETS[name][0]) for name in names[start:start + BATCH]}
-    wanted = sorted({market for market in ids.values() if market})
-    shares = {}
-    for start in range(0, len(wanted), BATCH):
-        rows = (raw(client, "/clientsentiment", {"marketIds": ",".join(wanted[start:start + BATCH])}) or {}).get("clientSentiments") or []
-        shares |= {row.get("marketId"): (row.get("longPositionPercentage"), row.get("shortPositionPercentage")) for row in rows}
-    out = {name: (market, *shares.get(market, (None, None))) for name, market in ids.items()}
-    say(f"Foule : {len(wanted)} marketId pour {len(names)} marchés, {sum(v[1] is not None for v in out.values())} avec une part d'acheteurs")
-    for name, (market, longs, shorts) in out.items():
-        say(f"   {name} | {market} | {longs} | {shorts}")
-    return out
+def crowd(client, say=print) -> dict[str, float]:
+    """Part des clients d'IG acheteurs sur chaque marché de la liste (IGClient.crowd), avec le marketId d'IG de chacun."""
+    shares = client.crowd()
+    say(f"Foule : {len(set(client.market_ids.values()))} marketId pour {len(MARKETS)} marchés, {len(shares)} avec une part d'acheteurs")
+    for name, market in client.market_ids.items():
+        say(f"   {name} | {market} | {shares.get(name)}")
+    return shares
 
 
 def main() -> int:
