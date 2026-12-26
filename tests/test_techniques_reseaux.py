@@ -11,6 +11,7 @@ from fast import traders
 from fast.techniques import indicators as ind
 from fast.techniques import reseaux
 from tests.test_techniques import changed, market, prices, settled
+from tests.test_techniques_cassures import mirror
 from tests.test_techniques_nuit import at, flat, local, only
 
 NY = reseaux.NY
@@ -98,6 +99,9 @@ def test_vwap_trend_skips_the_first_bar_turns_at_the_next_open_and_ends_flat():
     assert local(b, traders.play(b, reseaux.vwap_trend(b))["exit"][:1]) == ["Mon 12:30"]    # 103 clôture sous le VWAP : retournée
     kept = traders.play(b, reseaux.vwap_trend(b, band=0.01))                 # à moins de 1 % du VWAP : l'achat est gardé jusqu'à la chute
     assert local(b, kept["entry"]) == ["Mon 10:30", "Mon 13:30"] and list(kept["way"]) == [1, -1]
+    m = mirror(b)                                                            # le miroir : la vente est gardée de même, jusqu'à la hausse
+    sold = traders.play(m, reseaux.vwap_trend(m, band=0.01))
+    assert local(m, sold["entry"]) == ["Mon 10:30", "Mon 13:30"] and list(sold["way"]) == [-1, 1]
 
 
 def test_vwap_trend_on_minute_bars_waits_a_minute_and_is_flat_at_one_to_four():
@@ -130,6 +134,12 @@ def test_vwap_fade_buys_a_rejection_candle_on_the_lower_band_and_aims_at_the_vwa
     assert np.isclose(plan["stop_long"][i + 4], 98.4 - ind.atr(b.h, b.l, b.c, 14)[i + 3]) and np.isclose(plan["target_long"][i + 4], line[i + 3])
     book = traders.play(b, plan)
     assert list(book["price_in"]) == [99.3] and np.allclose(book["price_out"], line[i + 3]) and list(book["why"]) == ["objectif"]
+    m = mirror(b)                                                             # le miroir : rejet sur la bande haute, vente à l'ouverture suivante
+    sold = reseaux.vwap_fade(m)
+    assert list(np.flatnonzero(sold["sell_open"])) == [i + 4] and not sold["buy_open"].any()
+    assert np.isclose(sold["stop_short"][i + 4], 200 - plan["stop_long"][i + 4]) and np.isclose(sold["target_short"][i + 4], 200 - line[i + 3])
+    short = traders.play(m, sold)
+    assert list(short["way"]) == [-1.0] and np.allclose(short["price_out"], 200 - line[i + 3]) and list(short["why"]) == ["objectif"]
     b.c[i + 3] = 99.0                                                         # clôture en baisse : plus de rejet
     assert not reseaux.vwap_fade(b)["buy_open"].any()
     first, i = fade_day()
@@ -144,6 +154,7 @@ def test_the_usual_vwap_fade_rests_a_limit_on_the_band_known_at_the_open():
     plan = reseaux.vwap_fade(b, rule="usual")
     assert np.isnan(plan["buy_limit"][i]) and np.isclose(plan["buy_limit"][i + 3], (line - 2 * sd)[i + 2])
     assert np.isclose(plan["stop_long"][i + 3], (line - 3 * sd)[i + 2]) and np.isclose(plan["sell_limit"][i + 3], (line + 2 * sd)[i + 2])
+    assert np.isclose(plan["stop_short"][i + 3], (line + 3 * sd)[i + 2])
     book = traders.play(b, plan)                                              # 11 h descend sur la bande basse ; 11 h 30 rejoint le VWAP connu à l'entrée
     assert list(book["entry"][:1]) == [i + 3] and np.isclose(book["price_in"][0], (line - 2 * sd)[i + 2])
     assert list(book["exit"][:1]) == [i + 4] and np.isclose(book["price_out"][0], line[i + 2])
@@ -256,6 +267,8 @@ def test_ichimoku_lines_look_back_only_and_the_three_signals_must_agree():
     assert plan["sell_open"][118] and plan["exit_long_open"] is plan["sell_open"]                       # et retourné
     early = traders.play(b, reseaux.ichimoku(b, leave="kijun"))
     assert list(early["entry"][:1]) == [78] and list(early["exit"][:1]) == [106]                        # première clôture sous Kijun : 105
+    sold = traders.play(mirror(b, 300.0), reseaux.ichimoku(mirror(b, 300.0), leave="kijun"))            # le miroir : la vente sort au-dessus de Kijun
+    assert list(sold["entry"][:1]) == [78] and list(sold["exit"][:1]) == [106] and sold["way"][0] == -1
 
 
 # --- Cassure d'une action meneuse -------------------------------------------------------
@@ -383,13 +396,17 @@ def test_the_holy_grail_buys_above_the_previous_high_after_the_touch_and_aims_at
     rows = GRAIL + [(100, 104, 100, 103), (103, 107, 102, 106), (106, 111, 105, 110), (110, 111, 109, 110)]
     adx = ADX + [30, 30, 31, 32]
     assert grail(reseaux.grail_book, rows, adx) == [(6, 8, 102, 110, "intra", "intra")]             # stop au plus bas du repli, 98
+    assert grail(reseaux.grail_book, rows[:8], adx[:8]) == [(6, 7, 102, 106, "intra", "close")]     # encore ouverte à la fin des cours : comptée au dernier cours
     assert grail(reseaux.grail_book, rows, adx, spread=1.5) == []                                   # 4 de risque pour 4,5 demandés
     mirror = [(200 - o, 200 - l, 200 - h, 200 - c) for o, h, l, c in rows]
     assert grail(reseaux.grail_book, mirror, adx, side=-1) == [(6, 8, -98, -90, "intra", "intra")]  # la vente : mêmes cours, signe inversé
     assert grail(reseaux.grail_book, rows, [25, 31, 33, 29, 28, 28, 28, 28, 28, 28]) == []          # ADX retombé avant le contact
+    assert grail(reseaux.grail_book, rows, [35, 34, 33, 32, 31, 30.5, 30, 30, 30, 30]) == []        # ADX au-dessus de 30 mais en baisse : pas armé
     high = GRAIL[:4] + [(102, 111, 99, 101), (101, 102, 98, 100), (100, 104, 100, 103), (103, 112, 102, 111)]
     # la bougie du contact fait le sommet (111) : pas d'ordre à 111 le lendemain, puis achat à 102, objectif 111
     assert grail(reseaux.grail_book, high, ADX + [30, 30]) == [(6, 7, 102, 111, "intra", "intra")]
+    gap = GRAIL + [(100, 104, 100, 103), (111, 112, 97, 98)]                                          # ouvre au-dessus de l'objectif (110), puis chute sous le stop
+    assert grail(reseaux.grail_book, gap, ADX + [30, 30]) == [(6, 7, 102, 111, "intra", "open")]    # vendu à l'ouverture, avant la chute
 
 
 def test_the_holy_grail_drops_a_pullback_once_price_is_back_at_the_swing_high_without_a_fill():
@@ -442,6 +459,7 @@ def test_the_pineify_version_buys_the_open_after_a_close_above_the_touch_bar():
     assert grail(reseaux.grail_pineify, won, adx + [30, 30], ema + [100, 100]) == [(30, 31, 109.2, 110, "open", "intra")]
     slow = rows + [(109.5, 109.9, 108.5, 109.4)] * 4 + [(109.4, 109.9, 108.5, 109.3), (109.3, 112, 109, 111)]
     assert grail(reseaux.grail_pineify, slow, adx + [30] * 6, ema + [100] * 6) == [(30, 35, 109.2, 109.3, "open", "close")]   # cinquième bougie
+    assert grail(reseaux.grail_pineify, slow[:33], adx + [30] * 2, ema + [100] * 2) == [(30, 32, 109.2, 109.4, "open", "close")]   # fin des cours avant la cinquième bougie
     lost = rows + [(109.5, 109.6, 98, 99), (99, 100, 98, 99)]
     assert grail(reseaux.grail_pineify, lost, adx + [30, 30], ema + [100, 100]) == [(30, 31, 109.2, 99, "open", "intra")]     # stop au bas du contact
     rows[28] = (101, 102, 98.5, 99.5)                                         # clôture sous la moyenne avant la confirmation : annulé

@@ -122,6 +122,27 @@ def settled(book, limit):
     return sorted(zip(*(np.round(np.asarray(book[k], dtype=float)[keep], 9).tolist() for k in ("minute", "out", "way", "price_in", "price_out", "gross"))))
 
 
+def later(b, minute, seed):
+    """D'autres cours après la minute `minute` : les bougies qui commencent là ou plus tard (changed()), et la clôture
+    de la bougie en cours, que personne ne connaît encore."""
+    cut = int(np.searchsorted(b.tmin, minute))
+    new = changed(b, cut, seed)
+    if cut and minute < b.tend[cut - 1]:
+        c = new.c.copy()
+        c[cut - 1] = np.random.default_rng(seed).uniform(b.l[cut - 1], b.h[cut - 1])
+        new = dataclasses.replace(new, c=c)
+    return new
+
+
+def entered(book, limit):
+    """Les positions d'un lot déjà prises à la minute `limit` (settled() ne voit pas une entrée qui lit la suite : son
+    trade se ferme après la coupure)."""
+    if book is None:
+        return set()
+    keep = book["minute"] <= limit
+    return set(zip(*(np.round(np.asarray(book[k], dtype=float)[keep], 9).tolist() for k in ("minute", "way", "price_in"))))
+
+
 @pytest.mark.parametrize("technique,source", [(t, s) for t in CATALOGUE for s in t.sources], ids=lambda x: getattr(x, "key", x))
 def test_no_rule_reads_the_future(technique, source):
     feed = picked(technique, source)
@@ -137,6 +158,12 @@ def test_no_rule_reads_the_future(technique, source):
                 second = technique.build(other, **params) or {}
                 for epic in feed:
                     assert settled(true.get(epic), limit) == settled(second.get(epic), limit), f"{label}, {epic}"
+                starts = np.concatenate([book["minute"] for book in true.values() if book is not None] or [[]])
+                if len(starts):                            # et à la minute d'une entrée, rien de déjà pris ne change
+                    limit = int(rng.choice(starts))
+                    second = technique.build({e: later(b, limit, 2000 + i) for i, (e, b) in enumerate(feed.items())}, **params) or {}
+                    for epic in feed:
+                        assert entered(true.get(epic), limit) == entered(second.get(epic), limit), f"{label}, {epic}, entrée de {limit}"
                 continue
             for epic, b in feed.items():
                 cut = int(rng.integers(len(b) // 2, len(b) - 2))
@@ -144,6 +171,10 @@ def test_no_rule_reads_the_future(technique, source):
                 if first is None or "gross" in first:      # trades calculés à la main
                     assert second is None or "gross" in second
                     assert settled(first, int(b.tmin[cut])) == settled(second, int(b.tmin[cut])), f"{label}, {epic}"
+                    if first is not None and len(first["minute"]):   # et à la minute d'une entrée, rien de déjà pris ne change
+                        limit = int(rng.choice(first["minute"]))
+                        second = technique.build(later(b, limit, 2000 + cut), **params)
+                        assert entered(first, limit) == entered(second, limit), f"{label}, {epic}, entrée de {limit}"
                     continue
                 unknown = set(first) - set(AT_OPEN + AT_CLOSE + AT_ENTRY + SCALARS)
                 assert not unknown, f"{label} : clés que play() ne lit pas : {unknown}"
