@@ -176,27 +176,13 @@ def planned_size(client, market: dict, details: dict | None = None) -> dict:
 
 
 def show_accounts(client, watched: set[str]) -> None:
-    """Lecture seule : les comptes de l'identifiant par leur empreinte, celui que
-    les bots utilisent, et un essai de bascule vers chacun. Aucun ordre.
-
-    Deux bots sur deux comptes tournent en même temps : la bascule d'une
-    session ne doit pas déplacer les autres. L'essai le vérifie. Pour chaque
-    compte, seules les positions sur les marchés des bots sont nommées."""
-    tags = client.account_tags()
-    print("Comptes :", tags)
+    """Lecture seule : les comptes de l'identifiant par leur empreinte, celui de cette session et ses positions sur les
+    marchés des bots. Aucune bascule vers un autre compte : chez IG elle invalide le jeton des autres sessions du même
+    identifiant, donc celui d'un bot en séance (constaté le 26 décembre 2026)."""
+    print("Comptes :", client.account_tags())
     print("Compte choisi pour les bots à règles :", client.account or "celui que le courtier ouvre par défaut")
-    mine = client.active_account()
-    print("Compte de cette session :", mine)
-    for row in tags:
-        try:
-            other = client_from_env(account=row["empreinte"])
-            other.login()
-            held = [p.get("market", {}).get("epic") for p in other.positions()]
-            print("   bascule vers", row["empreinte"], ": possible" if other.active_account() == row["empreinte"] else ": la session reste ailleurs",
-                  "| la première session n'a pas bougé :", client.active_account() == mine,
-                  "| positions ouvertes :", len(held), "dont marchés des bots :", sorted(e for e in held if e in watched))
-        except CapitalError as exc:
-            print("   bascule vers", row["empreinte"], ": refusée,", exc)
+    held = [p.get("market", {}).get("epic") for p in client.positions()]
+    print("Compte de cette session :", client.active_account(), "| positions ouvertes :", len(held), "dont marchés des bots :", sorted(e for e in held if e in watched))
 
 
 def decision_times(now: datetime, market: dict) -> list[datetime]:
