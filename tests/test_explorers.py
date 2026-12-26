@@ -493,7 +493,7 @@ def test_the_explorer_reads_ig_and_orders_on_the_shared_account_within_small_lim
     assert cfg["orders"] and cfg["shared_account"] and not cfg["account"]
     assert explore.reserved(object(), cfg) == demo.engine_epics() | {"US500"} and explore.reserved(object(), {**cfg, "shared_account": False}) is None
     assert "WEEKEND" in cfg["paper_classes"] and cfg["reserve_eur"] >= 3000 and cfg["max_daily_loss_eur"] <= 100
-    assert not cfg["orders_until"] or datetime.fromisoformat(cfg["orders_until"])          # une date lisible, ou rien
+    assert not cfg["orders_until"] or datetime.fromisoformat(str(cfg["orders_until"]))     # une date lisible, ou rien
     assert cfg["max_positions"] * cfg["max_notional_eur"] * cfg["stop_pct"] / 100 <= 500   # perte au pire si tous les stops garantis sautent
     assert {kind for _, kind in ig.MARKETS.values()} <= set(cfg["classes"]) & set(explore.CLASS_NAMES)
     listed = {name for idea in cfg["ideas"] for name in [idea.get("leader"), *(idea.get("markets") or [])] if name}

@@ -758,7 +758,7 @@ def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: di
     tally, scores = desk["tally"], desk["scores"]
     if tally["ordres"] >= cfg["max_orders_per_day"] or tally["resultat_eur"] <= -cfg["max_daily_loss_eur"]:
         return 0
-    if cfg.get("orders_until") and now >= datetime.fromisoformat(cfg["orders_until"]).replace(tzinfo=PARIS):
+    if cfg.get("orders_until") and now >= datetime.fromisoformat(str(cfg["orders_until"])).replace(tzinfo=PARIS):   # str : YAML rend une date quand elle porte des secondes
         return 0
     skip = desk.get("skip") or ()   # compte partagé avec les bots à règles : leurs marchés, jamais touchés
     if skip and now.minute % 30 < 2:
