@@ -10,9 +10,16 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def test_every_package_has_a_ceiling_below_its_next_major_version():
+    """Le bot installe ses paquets à chaque passage : sans plafond, une version majeure arrive chez lui sans avoir vu un test."""
+    lines = [line for name in ("requirements.txt", "requirements-dev.txt") for line in (ROOT / name).read_text().splitlines() if not line.startswith("-r")]
+    assert len(lines) == 6 and all(re.fullmatch(r"[a-z]+>=[\d.]+,<\d+", line) for line in lines)
+
+
 def test_workflows_that_can_move_to_our_machine_do_not_call_gh():
     texts = {path.name: path.read_text(encoding="utf-8") for path in (ROOT / ".github" / "workflows").glob("*.yml")}
     assert all(yaml.safe_load(text)["jobs"] for text in texts.values())
+    assert all(yaml.safe_load(text).get("permissions") for text in texts.values())   # sinon le jeton a les droits par défaut du dépôt
     movable = {name: text for name, text in texts.items() if "BOTS_RUNNER" in text}
     assert {"bot.yml", "engine.yml", "explore.yml", "news.yml"} <= set(movable)
     assert not [name for name, text in movable.items() if re.search(r"\bgh (workflow|api|run|pr|issue|release)\b", text)]   # gh n'y est pas installé
@@ -45,6 +52,14 @@ def test_a_run_is_saved_in_the_repo_and_a_conflict_fails_loudly(tmp_path):
     assert git("show", "main:journal.csv", cwd=tmp_path / "depot.git") == "b\n"
 
 
+def test_a_rerun_saves_its_downloads_under_a_cache_key_of_its_own():
+    """Un cache ne se remplace pas : sous la clé du premier essai, la relance d'un passage ne garderait rien de ce qu'elle télécharge."""
+    steps = [step for path in (ROOT / ".github" / "workflows").glob("*.yml")
+             for job in yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].values() for step in job["steps"]]
+    keys = [step["with"]["key"] for step in steps if step.get("uses", "").startswith("actions/cache/save")]
+    assert len(keys) >= 7 and all("github.run_attempt" in key for key in keys)
+
+
 @pytest.mark.skipif(shutil.which("bash") is None or os.name != "posix", reason="script bash")
 def test_installer_dry_run_registers_each_runner_with_the_bots_label(tmp_path):
     env = dict(os.environ, BOTS_DRY_RUN="1", RUNNER_VERSION="9.9.9", BOTS_HOME=str(tmp_path / "bots"))
@@ -61,3 +76,15 @@ def test_installer_dry_run_registers_each_runner_with_the_bots_label(tmp_path):
 
     missing = subprocess.run(["bash", script], env=env, capture_output=True, text=True)
     assert missing.returncode == 1 and "il manque le jeton" in missing.stderr
+
+
+def test_installer_finishes_a_runner_registered_without_its_service(tmp_path):
+    for name, files in (("runner-1", [".runner"]), ("runner-2", [".runner", ".service"])):
+        (tmp_path / name).mkdir()
+        for file in files:
+            (tmp_path / name / file).touch()
+    env = dict(os.environ, BOTS_DRY_RUN="1", RUNNER_VERSION="9.9.9", BOTS_HOME=str(tmp_path))
+    done = subprocess.run(["bash", str(ROOT / "serveur" / "installer.sh"), "JETON", "2"], env=env, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.count("svc.sh install") == 1 and "runner 2 déjà branché" in done.stdout   # le premier reçoit le service qui lui manquait
+    assert "config.sh --unattended" not in done.stdout                                            # déjà enregistré : GitHub refuserait de le refaire

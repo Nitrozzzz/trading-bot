@@ -183,11 +183,12 @@ def run(
         if not state["halted"] and total <= floor:
             state["halted"] = triggered = True
             state["selling"] = [ctx["broker_name"] for ctx in ready.values()]
-            state["halt_reason"] = (
+            trial = "[essai] " if dry_run else ""   # un passage à blanc ne vend rien et n'arrête rien : le rapport le dit
+            state["halt_reason"] = trial + (
                 f"coupe-circuit du {today.isoformat()} : valeur de {total:.2f} € passée sous le plancher "
                 f"de {floor:.2f} € ({float(risk['kill_switch_floor']) * 100:.0f} % de la mise)"
             )
-            notes.append("Coupe-circuit déclenché : le bot vend tout et attend une relance manuelle.")
+            notes.append(trial + "Coupe-circuit déclenché : le bot vend tout et attend une relance manuelle.")
             problems += 1
 
     # Coupe-circuit : chaque passage retente les ventes d'un compte jusqu'à le relire vide (partie 4). Ensuite le bot

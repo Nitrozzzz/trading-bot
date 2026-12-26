@@ -108,7 +108,7 @@ HOST="$(hostname -s 2>/dev/null || hostname)"
 added=0
 for i in $(seq 1 "$COUNT"); do
   dir="$BASE/runner-$i"
-  if [ -f "$dir/.runner" ]; then
+  if [ -f "$dir/.service" ]; then   # posé par svc.sh install : avant lui le runner est enregistré chez GitHub, mais rien ne le fait tourner
     echo "   runner $i déjà branché : laissé tel quel"
     continue
   fi
@@ -121,7 +121,7 @@ for i in $(seq 1 "$COUNT"); do
   as_owner "$UV" venv --quiet --clear --managed-python --python "$PYTHON" --seed "$dir/venv"
   (
     [ -n "$DRY" ] || cd "$dir"
-    as_owner ./config.sh --unattended --url "$REPO_URL" --token "$TOKEN" --name "$HOST-$i" --labels "$LABEL" --work _work --replace
+    [ -f "$dir/.runner" ] || as_owner ./config.sh --unattended --url "$REPO_URL" --token "$TOKEN" --name "$HOST-$i" --labels "$LABEL" --work _work --replace
     # Le PATH des jobs : le Python de ce runner d'abord. Le service le lit dans ce fichier à son démarrage.
     if [ -n "$DRY" ]; then
       echo "   + écrire $dir/.path"
