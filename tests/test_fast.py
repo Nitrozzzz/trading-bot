@@ -1463,7 +1463,8 @@ def explore_config(**changes):
     from fast import explore
 
     cfg = explore.load_config()
-    cfg.update({"orders_until": None, "paper_classes": ["WEEKEND"]} | changes)   # réglages du rodage, passagers : pas ceux que les tests jugent
+    # Réglages du rodage et interrupteurs du fichier réel : passagers, pas ceux que les tests jugent.
+    cfg.update({"orders_until": None, "paper_classes": ["WEEKEND"], "orders": False, "shared_account": False} | changes)
     return cfg
 
 
@@ -1946,6 +1947,12 @@ def test_explore_sends_a_noted_trade_as_a_real_order_with_a_guaranteed_stop(tmp_
     assert not book and not broker.held and row["reel"] == 1
     assert row["resultat_reel_pct"] == pytest.approx((101.0 * 0.9995 / (100.5 * 1.0005) - 1) * 100, abs=1e-3)
     assert row["resultat_reel_pct"] < row["resultat_pct"]   # servi moins bien que noté : c'est l'écart d'exécution
+    # Position rendue sans son niveau de stop : le stop compté est celui qui a été demandé, 3 % au-dessus pour une vente.
+    served = broker.open_position
+    broker.open_position = lambda *args, **kwargs: (served(*args, **kwargs), broker.held[f"d{broker.count}"].pop("stopLevel"))[0]
+    q = explore.quote(market_row("US100", 101.0, 0.02))
+    trade = explore.open_trade({"idea": "elan-5", "direction": -1, "strength": 5.0, "move": 0.4, "hold": 30}, q, now)
+    assert explore.place(broker, cfg, trade, q, now, {}) == "" and trade["stop_reel"] == pytest.approx(trade["prix_reel"] * 1.03)
     assert row["resultat_eur"] == pytest.approx(row["taille"] * (101.0 * 0.9995 - 100.5 * 1.0005) / 1.25, abs=1e-3)
     assert desk["tally"]["resultat_eur"] == pytest.approx(row["resultat_eur"]) and explore.load_desk(tmp_path)["ordres"] == 1
     result = explore.review(explore.load_trades(tmp_path), cfg)

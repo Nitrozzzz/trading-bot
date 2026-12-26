@@ -549,7 +549,7 @@ def test_the_explorer_reads_ig_and_orders_on_the_shared_account_within_small_lim
     assert explore.client_from_env is ig.client_from_env and explore.STATE_DIR.name == "explore-ig"
     # Un seul compte démo CFD, celui des bots à règles : partage déclaré, leurs marchés réservés, tailles et pertes bornées.
     assert not cfg["account"] and (cfg["shared_account"] or not cfg["orders"])   # couper les ordres (orders: false) reste permis
-    assert explore.reserved(object(), cfg) == demo.engine_epics() | {"US500"} and explore.reserved(object(), {**cfg, "shared_account": False}) is None
+    assert explore.reserved(object(), {**cfg, "shared_account": True}) == demo.engine_epics() | {"US500"} and explore.reserved(object(), {**cfg, "shared_account": False}) is None
     assert "WEEKEND" in cfg["paper_classes"] and cfg["reserve_eur"] >= 3000 and cfg["orders_per_cycle"] == 1 and cfg["max_notional_eur"] <= 1500
     assert not cfg["orders_until"] or datetime.fromisoformat(str(cfg["orders_until"]))     # une date lisible, ou rien
     assert {kind for _, kind in ig.MARKETS.values()} <= set(cfg["classes"]) & set(explore.CLASS_NAMES)
@@ -719,3 +719,43 @@ def test_the_replay_knows_the_night_records_and_keeps_the_last_day():
     # Heure d'hiver le 25 octobre 2026 : le dernier jour, fini à 22 h à Paris, est rejoué comme les autres.
     seen = replay.run(market(pd.date_range("2026-10-22", periods=6, tz="UTC"), day), cfg, progress=lambda *_: None)
     assert pd.to_datetime(seen["ouverture_utc"]).dt.date.astype(str).tolist() == ["2026-10-22", "2026-10-23", "2026-10-26", "2026-10-27"]
+
+
+# --- Leçons (fast/apprendre.py) : de la revue au passage suivant, puis au choix des ordres ---
+
+def test_the_review_writes_the_lessons_and_the_next_session_notes_their_forecast(tmp_path):
+    from tests.test_apprendre import journal
+    from tests.test_fast import ExploreBroker
+
+    cfg, trades = explore_config(ideas=[MOVE]), journal(days=3)
+    trades.assign(ouverture_utc=trades["ouverture_utc"].astype(str), idee=trades["idee"] + "-5").to_csv(tmp_path / "trades-2026-06-01.csv", index=False)
+    explore.write_review(cfg, tmp_path, tmp_path / "revue.md", promotion={}, replay={}, history={})
+    assert "## Adaptation : ce qu'apprendre des trades passés aurait donné" in (tmp_path / "revue.md").read_text(encoding="utf-8")
+    current = Clock(EXPLORE_START)
+    explore.run_session(ExploreBroker(), cfg, tmp_path, EXPLORE_START + timedelta(minutes=50), clock=current, sleep=current.sleep)
+    assert isinstance(explore.load_book(tmp_path)[("elan-5", "US100")]["prevu_pct"], float)      # appris par la revue, noté à l'entrée
+
+
+def test_the_forecast_is_noted_before_the_orders_are_chosen(tmp_path):
+    scores = {"elan-5|INDICES": {"groupes": 9, "t": 3.0}}      # sans gain prévu, ce bilan ferait passer US100 d'abord
+    _, cfg, broker, desk = explore_desk(tmp_path, scores, ideas=[MOVE], orders_per_cycle=1)
+    tape, book = explore.Tape([5]), {}
+    quiet(tape, ["US100"], spread_pct=0.02)
+    now = quiet(tape, ["GOLD"], spread_pct=0.02, kind="COMMODITIES")
+    broker.price.update(US100=100.5, GOLD=100.5)
+    rows = [market_row("US100", 100.5, 0.02), market_row("GOLD", 100.5, 0.02, kind="COMMODITIES")]
+    lessons = lambda fresh: [t.update(prevu_pct=0.2 if t["marche"] == "GOLD" else -0.1) for t in fresh]
+    assert explore.cycle(cfg, tape, book, rows, now, tmp_path, desk=desk, lessons=lessons)["ordres"] == 1
+    assert [t["marche"] for t in book.values() if t["reel"]] == ["GOLD"]
+
+
+def test_a_sale_has_its_best_moment_when_the_price_falls_and_a_trade_due_during_the_relay_is_kept(tmp_path):
+    sale = {"direction": -1, "milieu": 100.0, "ouverture": EXPLORE_START.isoformat(), "mieux_pct": 0.0, "pire_pct": 0.0, "mieux_min": 0}
+    for minute, mid in ((5, 101.0), (12, 98.0)):
+        explore.follow(sale, {"mid": mid}, EXPLORE_START + timedelta(minutes=minute))
+    assert (sale["mieux_pct"], sale["mieux_min"], sale["pire_pct"]) == (2.0, 12, -1.0)
+    # Un trade papier dû depuis dix minutes, le temps d'un relais : il n'est pas abandonné, le passage suivant le sort.
+    late = explore.open_trade({"idea": "elan-5", "direction": 1, "strength": 5.0, "move": 0.01, "hold": 30}, explore.quote(market_row("US100", 100.0)), EXPLORE_START - timedelta(minutes=40))
+    explore.save_book(tmp_path, {1: late})
+    explore.run_session(None, explore_config(ideas=[MOVE], orders=False), tmp_path, until=EXPLORE_START, clock=lambda: EXPLORE_START, sleep=lambda _: None)
+    assert list(explore.load_book(tmp_path)) == [("elan-5", "US100")]

@@ -27,8 +27,8 @@ paper_classes: [WEEKEND, INDICES, CURRENCIES, COMMODITIES]   # classes gardées 
 reserve_eur: 3000            # fonds disponibles sous lesquels l'explorateur n'ouvre plus rien : la marge des bots à règles d'abord
 
 # Ordres réels sur le compte démo. Une partie des trades notés est aussi passée en ordres, pour mesurer l'écart entre le
-# prix noté et le prix servi. Les trades au meilleur gain prévu passent d'abord (fast/apprendre.py), une idée « à couper »
-# n'a plus d'ordre. Chaque ordre porte un stop garanti.
+# prix noté et le prix servi. Les trades dont le gain prévu dépasse le plus l'écart passent d'abord (fast/apprendre.py ;
+# sans leçons, les idées au meilleur bilan), une idée « à couper » n'a plus d'ordre. Chaque ordre porte un stop garanti.
 # Chez IG la taille minimale décide : 0,1 contrat mini sur une paire de devises fait 500 à 1 200 € de position, le
 # bitcoin se prend dès 90 €, un indice demande 7 000 à 13 000 € et la plupart des matières premières aussi.
 # Ce que le partage du compte impose (26 décembre 2026) : pas d'ordre au-dessus de 1 500 € de position (quelques
