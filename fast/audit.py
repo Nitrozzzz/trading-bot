@@ -5,6 +5,8 @@ Usage : python -m fast.audit --account regles|explorateur --epics ON,SMH [--hour
 Lecture : positions ouvertes, ordres passés et mouvements d'argent sur ces marchés.
 Avec --close, les positions ouvertes sur ces marchés sont fermées. C'est un geste
 explicite : un bot ne ferme jamais seul une position qui n'est pas dans son journal.
+Chez IG l'explorateur partage le compte des bots à règles : les deux noms lisent alors le
+même compte, et --close ferme les positions de ces marchés quel que soit le bot qui les tient.
 
 Les journaux d'exécution sont publics : seuls les marchés nommés sont montrés, jamais
 le solde ni les autres positions du compte.
@@ -15,7 +17,8 @@ from __future__ import annotations
 import argparse
 
 from fast import explore
-from fast.capital import CapitalError, chosen_account, client_from_env
+from fast.capital import CapitalError, chosen_account
+from fast.ig import client_from_env
 
 
 def short(deal_id) -> str:
@@ -24,8 +27,8 @@ def short(deal_id) -> str:
 
 
 def account_for(name: str) -> str | None:
-    """Empreinte du compte nommé : celui des bots à règles ou celui de l'explorateur."""
-    return explore.load_config().get("account") if name == "explorateur" else chosen_account()
+    """Empreinte du compte nommé : celui des bots à règles, ou celui de l'explorateur quand il en a un à lui."""
+    return (explore.load_config().get("account") if name == "explorateur" else None) or chosen_account()
 
 
 def held(client, epics: set[str]) -> list[dict]:

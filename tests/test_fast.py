@@ -2575,6 +2575,27 @@ def test_audit_closes_only_the_named_markets(monkeypatch):
         assert audit.main() == int(stuck)
 
 
+def test_audit_and_protections_read_the_shared_account_when_the_explorer_has_none(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    from fast import audit, capital, guard
+
+    monkeypatch.setattr(audit.explore, "load_config", lambda: {"account": None, "shared_account": True})
+    assert audit.account_for("explorateur") == audit.account_for("regles") == capital.chosen_account()
+    monkeypatch.setattr(audit.explore, "load_config", lambda: {"account": "cpt-a-lui"})
+    assert audit.account_for("explorateur") == "cpt-a-lui" and audit.account_for("regles") == capital.chosen_account()
+    # La lecture des protections (python -m fast.guard) : même compte, et la mémoire que le bot à règles tient chez IG.
+    seen = {}
+    monkeypatch.setattr(guard.yaml, "safe_load", lambda text: {"account": None})
+    monkeypatch.setattr(guard, "load_config", lambda: {"mode": "observe"})
+    monkeypatch.setattr(guard, "client_from_env", lambda account: seen.update(account=account) or SimpleNamespace(active_account=lambda: "cpt-test"))
+    monkeypatch.setattr(guard, "Guard", lambda cfg, client, state_dir: seen.update(dossier=state_dir.name) or SimpleNamespace())
+    monkeypatch.setattr(guard, "report", lambda watch, now: None)
+    for name in ("explorateur", "regles"):
+        monkeypatch.setattr(sys, "argv", ["guard", "--account", name])
+        assert guard.main() == 0 and seen == {"account": capital.chosen_account(), "dossier": "ig"}
+
+
 # --- Fermeture : seul le compte fait foi (confirmations fausses du 10 décembre 2026) ---
 
 class ClosingServer:
