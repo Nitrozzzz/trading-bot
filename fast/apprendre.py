@@ -60,9 +60,10 @@ def paths(trades: pd.DataFrame) -> list[dict]:
 def features(trades: pd.DataFrame, cfg: dict) -> list[list[str]]:
     """Les cases de chaque trade : l'idée seule, avec sa classe, avec chaque contexte, et le sens par classe."""
     table = explore.contexts(trades, cfg)
-    text = {name: table[name].astype(object).fillna("?").astype(str) for name in ("idee", "classe", "sens", *explore.CONTEXTS)}
+    asked = [name for name in explore.CONTEXTS if table[name].notna().any()]   # une question sans aucune réponse (la foule, avant le 26 décembre 2026) ne fait pas de case
+    text = {name: table[name].astype(object).fillna("?").astype(str) for name in ("idee", "classe", "sens", *asked)}
     idea = text["idee"]
-    columns = [idea, idea + "|" + text["classe"], text["classe"] + "|" + text["sens"], *(idea + "|" + name + "|" + text[name] for name in explore.CONTEXTS)]
+    columns = [idea, idea + "|" + text["classe"], text["classe"] + "|" + text["sens"], *(idea + "|" + name + "|" + text[name] for name in asked)]
     return [list(row) for row in zip(*columns)]
 
 

@@ -131,6 +131,17 @@ ideas:
   - {name: us-15h35-vente, kind: clock, at: "15:35", side: fade,   hold: 60, angle: horloge, orders: false, per_cycle: 20,
      markets: [US500, US100, US30, RTY, NVDA, TSLA, AAPL, MSFT, AMZN, META, GOOGL, AMD]}
 
+  # --- Explorateur Foule (26 décembre 2026) : ce que font les autres clients d'IG ---
+  # IG donne, pour chaque marché, la part de ses clients qui sont acheteurs et celle qui sont vendeurs. Cinq minutes après
+  # l'ouverture de l'Europe et de Wall Street, sur les marchés où au moins 70 % des clients sont du même côté, « avec »
+  # prend leur côté et « contre » le côté opposé, pour quatre heures. Cette part est aussi notée à l'entrée de chaque
+  # trade des autres idées (colonne foule_pct), et la revue dit si une idée marche mieux avec ou contre la foule.
+  # Sur le papier seulement, et hors du rejeu : cette part n'a pas d'historique.
+  - {name: foule-9h05-avec,    kind: clock, at: "09:05", share: 70, side: follow, hold: 240, angle: foule, orders: false, per_cycle: 20}
+  - {name: foule-9h05-contre,  kind: clock, at: "09:05", share: 70, side: fade,   hold: 240, angle: foule, orders: false, per_cycle: 20}
+  - {name: foule-15h35-avec,   kind: clock, at: "15:35", share: 70, side: follow, hold: 240, angle: foule, orders: false, per_cycle: 20}
+  - {name: foule-15h35-contre, kind: clock, at: "15:35", share: 70, side: fade,   hold: 240, angle: foule, orders: false, per_cycle: 20}
+
   # --- Explorateur Niveaux (13 décembre 2026) : la méthode de la vidéo Kasper Trading, demandée par Ben ---
   # Sur l'or en bougies de 10 minutes : les creux et sommets des trois derniers jours, et quand le cours passe sous un
   # creux, achat dessous entre 4 h et 6 h, 10 h et 12 h ou 16 h et 18 h, objectif au dernier sommet, sortie par paliers

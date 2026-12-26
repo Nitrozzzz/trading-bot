@@ -85,10 +85,12 @@ PROMOTION_SHOWN = 5    # cases les plus proches de la promotion montrées dans l
 # Erreurs : chaque idée est recoupée selon le contexte noté à l'entrée du trade. Les bornes sont fixées ici, pas d'après
 # les résultats, pour que le direct et le rejeu sur l'historique se comparent case par case.
 CONTEXTS = {"ecart": "écart achat-vente", "moment": "moment de la journée", "ampleur": "mouvement face à l'écart",
-            "force": "mouvement face à l'habituel", "jour": "sens du jour"}
+            "force": "mouvement face à l'habituel", "jour": "sens du jour", "foule": "côté des autres clients d'IG"}
 SPREAD_BANDS = (0.05, 0.5, 1.0)     # % d'écart : sous 0,05 % un marché est presque sans frais (grands indices, devises, or)
 MOVE_BANDS = (5, 20)                # mouvement qui déclenche l'idée, en nombre d'écarts achat-vente
 USUAL_BANDS = (6, 12)               # le même mouvement, en nombre de fois le mouvement habituel du marché
+CROWD_BANDS = (40, 60)              # % des clients d'IG en position du même côté que le trade
+CROWD_MINUTES = 15                  # délai entre deux lectures de la foule : trois lectures du compte à chaque fois
 # Les mêmes cases mesurées par le rejeu sur l'historique (fast/replay.py) : marchés courants, puis échantillon de marchés chers.
 LESSONS_SUMMARIES = (ROOT / "data" / "exploration-historique-contextes.csv", ROOT / "data" / "exploration-historique-chers-contextes.csv")
 LESSON_KEY = ["cout", "idee", "question", "contexte"]
@@ -103,10 +105,11 @@ TRADE_FIELDS = ["ouverture_utc", "fermeture_utc", "marche", "classe", "idee", "s
                 "ecart_pct", "entree", "sortie", "brut_pct", "resultat_pct", "reel", "note",
                 "taille", "prix_reel_entree", "prix_reel_sortie", "resultat_reel_pct", "resultat_eur",
                 "explorateur", "habituel_pct", "jour_pct",   # contexte du trade, noté depuis le 13 décembre 2026
-                "mieux_pct", "pire_pct", "mieux_min", "prevu_pct"]   # parcours du trade et gain prévu (fast/apprendre.py)
+                "mieux_pct", "pire_pct", "mieux_min", "prevu_pct",   # parcours du trade et gain prévu (fast/apprendre.py)
+                "foule_pct"]   # part des clients d'IG en position du même côté que le trade, notée depuis le 26 décembre 2026
 KINDS = ("move", "breakout", "gap", "rank", "lead", "clock", "level")
 # Un explorateur regarde le marché sous un angle : chaque idée appartient à l'un d'eux, et la revue les classe.
-ANGLES = {"reaction": "Réaction", "patience": "Patience", "horloge": "Horloge", "liens": "Liens", "tri": "Tri", "niveaux": "Niveaux"}
+ANGLES = {"reaction": "Réaction", "patience": "Patience", "horloge": "Horloge", "liens": "Liens", "tri": "Tri", "niveaux": "Niveaux", "foule": "Foule"}
 SESSIONS = (("nuit", 22, 8), ("matin", 8, 14), ("après-midi", 14, 18), ("soir", 18, 22))   # heure de Paris, pour la revue
 CLOCK_GRACE_MINUTES = 5   # une idée d'horloge part dans les cinq minutes qui suivent son heure, une fois par jour
 # Idées à niveaux (kind: level) : la règle et ses réglages sont ceux de fast/killzone.py, lus sur des bougies de 10 minutes.
@@ -132,8 +135,8 @@ def load_config(path: Path = CONFIG) -> dict:
             raise ValueError(f"Idée de meneur sans meneur ou sans suiveurs : {idea['name']}")
         if idea["kind"] == "clock":
             clock_time.fromisoformat(idea["at"])
-            if not idea.get("markets"):
-                raise ValueError(f"Idée d'horloge sans liste de marchés : {idea['name']}")
+            if not idea.get("markets") and not idea.get("share"):
+                raise ValueError(f"Idée d'horloge sans liste de marchés ni part de la foule : {idea['name']}")
         if idea["kind"] == "level" and not (idea.get("entry") in ("reprise", "sous") and idea.get("markets")):
             raise ValueError(f"Idée à niveaux sans entrée (reprise ou sous) ou sans liste de marchés : {idea['name']}")
         if idea.get("when") is not None and not (len(idea["when"]) == 2 and all(0 <= hour <= 24 for hour in idea["when"])):
@@ -209,6 +212,7 @@ class Tape:
         self.doubt: dict[str, tuple[float, int]] = {}        # cours hors norme en attente : (cours, lectures de suite)
         self.ranked: dict[str, int] = {}                     # idée de classement -> dernière période relevée
         self.bars: dict[str, dict[int, list[float]]] = {}    # marché d'une idée à niveaux -> début de bougie (minutes) -> [ouverture, haut, bas, clôture, écart]
+        self.crowd: dict[str, float] = {}                    # marché -> % des clients du courtier acheteurs, à la dernière lecture (vide : pas lue)
 
     @staticmethod
     def _past(series, stamp: float, minutes: int) -> float | None:
@@ -449,7 +453,9 @@ def leads(ideas: list[dict], quotes: dict, seens: dict, hour: float | None = Non
 
 def clocks(ideas: list[dict], quotes: dict, tape: Tape, now: datetime) -> list[dict]:
     """Idées d'horloge : à heure fixe (heure de Paris), « follow » achète et « fade » vend les marchés de la liste,
-    une fois par jour, dans les cinq minutes qui suivent l'heure. Un marché fermé à ce moment-là est sauté."""
+    une fois par jour, dans les cinq minutes qui suivent l'heure. Un marché fermé à ce moment-là est sauté.
+    Avec share, l'idée suit la foule : elle prend les marchés où au moins cette part des clients du courtier est du même
+    côté, « follow » de leur côté et « fade » en face, les plus massés d'abord."""
     found = []
     local = now.astimezone(PARIS)
     for idea in ideas:
@@ -458,7 +464,9 @@ def clocks(ideas: list[dict], quotes: dict, tape: Tape, now: datetime) -> list[d
         late = (local - datetime.combine(local.date(), clock_time.fromisoformat(idea["at"]), PARIS)).total_seconds() / 60
         if not 0 <= late < CLOCK_GRACE_MINUTES or tape.ranked.get(idea["name"]) == local.toordinal():
             continue
-        fired = [_signal(idea, quotes[epic], 1, 0.0, 0.0) for epic in idea["markets"]
+        picks = [(epic, 1, 0.0) for epic in idea.get("markets") or []] if not idea.get("share") else \
+            [(epic, 1 if longs >= 50 else -1, max(longs, 100 - longs)) for epic, longs in tape.crowd.items() if max(longs, 100 - longs) >= idea["share"]]
+        fired = [_signal(idea, quotes[epic], way, share, 0.0) for epic, way, share in picks
                  if epic in quotes and quotes[epic]["open"] and fits(idea, quotes[epic])]
         if fired:
             tape.ranked[idea["name"]] = local.toordinal()
@@ -632,7 +640,7 @@ def close_trade(trade: dict, q: dict, now: datetime, state_dir: Path | list, not
            "mouvement_pct": trade["mouvement_pct"], "ecart_pct": trade["ecart_pct"], "entree": trade["entree"], "sortie": leave,
            "brut_pct": round(way * (mid / trade["milieu"] - 1) * 100, 4), "resultat_pct": round(net * 100, 4),
            "reel": int(bool(trade.get("reel"))), "note": note, "explorateur": trade.get("explorateur", ""),
-           **{name: trade.get(name, "") for name in ("habituel_pct", "jour_pct", "mieux_pct", "pire_pct", "mieux_min", "prevu_pct")}}
+           **{name: trade.get(name, "") for name in ("habituel_pct", "jour_pct", "mieux_pct", "pire_pct", "mieux_min", "prevu_pct", "foule_pct")}}
     if trade.get("reel"):
         row.update(taille=trade["taille"], prix_reel_entree=trade["prix_reel"])
         if real and real.get("level") is not None:
@@ -889,6 +897,8 @@ def cycle(cfg: dict, tape: Tape, book: dict, rows: list[dict], now: datetime, st
                 continue   # idée à niveaux déjà sortie dans cette bougie : pas d'autre entrée avant la suivante, comme le rejeu
             taken[group] = taken.get(group, 0) + 1
             trade = open_trade(sig, quotes[sig["epic"]], now)
+            if sig["epic"] in tape.crowd:   # contexte : la part des autres clients du courtier du même côté que ce trade
+                trade["foule_pct"] = round(tape.crowd[sig["epic"]] if sig["direction"] > 0 else 100 - tape.crowd[sig["epic"]], 1)
             book[(sig["idea"], sig["epic"])] = trade
             fresh.append(trade)
             counts["entrees"] += 1
@@ -1004,7 +1014,15 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: datetime 
     print(f"Départ à {now:%H:%M}, relais à {stop.astimezone(PARIS):%H:%M} : {len(book)} trades ouverts repris, mouvement habituel connu pour {len(tape.usual)} marchés,"
           f" cours récents repris pour {resumed} marchés, ordres réels {'actifs' if desk and not desk['closing_only'] else 'coupés'}")
     beat, totals, reads, missed = clock(), {"sorties": 0, "entrees": 0, "ordres": 0}, 0, 0
+    crowd, crowd_due = getattr(client, "crowd", None), now
     while (now := clock()) < stop:
+        if crowd and now >= crowd_due and now.minute % 30 >= 2:   # pas dans les deux minutes du bot à règles, comme les ordres
+            crowd_due = now + timedelta(minutes=CROWD_MINUTES)
+            try:
+                tape.crowd = crowd()
+            except Exception as exc:   # sans lecture fraîche, pas de foule : ni contexte faux ni idée déclenchée sur une part périmée
+                tape.crowd = {}
+                print(f"{now:%H:%M} foule illisible : {type(exc).__name__} {exc}")
         try:
             counts = cycle(cfg, tape, book, client.all_markets(), now, state_dir, desk=desk, lessons=lessons)
             totals, reads = {k: totals[k] + counts[k] for k in totals}, reads + 1
@@ -1108,7 +1126,8 @@ def contexts(trades: pd.DataFrame, cfg: dict) -> pd.DataFrame:
                                                                      f"plus de {MOVE_BANDS[1]} écarts"]),
         force=_bands(number("force").where(number("habituel_pct") > 0), USUAL_BANDS,
                      [f"moins de {USUAL_BANDS[0]} fois l'habituel", f"{USUAL_BANDS[0]} à {USUAL_BANDS[1]} fois l'habituel", f"plus de {USUAL_BANDS[1]} fois l'habituel"]),
-        jour=_bands(day.where(day != 0), (0,), ["contre le jour", "dans le sens du jour"]))
+        jour=_bands(day.where(day != 0), (0,), ["contre le jour", "dans le sens du jour"]),
+        foule=_bands(number("foule_pct"), CROWD_BANDS, ["contre la foule", "foule partagée", "avec la foule"]))
 
 
 def lessons(trades: pd.DataFrame, cfg: dict) -> dict:

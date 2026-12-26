@@ -100,6 +100,64 @@ def test_a_clock_idea_fires_once_a_day_at_its_hour(tmp_path):
     assert explore.cycle(cfg, explore.Tape([5]), {}, rows, at(15, 35), tmp_path / "tard")["entrees"] == 0
 
 
+def test_the_crowd_explorer_sides_with_or_against_the_other_clients_and_every_trade_notes_their_side(tmp_path):
+    """Explorateur Foule : à l'heure dite, les marchés où au moins 70 % des clients du courtier sont du même côté, « avec »
+    de leur côté et « contre » en face. La part des clients du côté d'un trade est notée avec chaque trade, quelle que soit l'idée."""
+    crowd = {"name": "foule-avec", "kind": "clock", "at": "15:30", "share": 70, "hold": 2, "angle": "foule", "orders": False}
+    cfg = explore_config(ideas=[crowd | {"side": "follow"}, crowd | {"name": "foule-contre", "side": "fade"},
+                                {"name": "achat-15h30", "kind": "clock", "at": "15:30", "markets": ["FR40"], "hold": 2, "side": "follow"}])
+    rows = [market_row("GOLD", 100.0, kind="COMMODITIES"), market_row("EURUSD", 1.1, kind="CURRENCIES"), market_row("FR40", 300.0), market_row("SHUT", 50.0, status="CLOSED")]
+    tape, book = explore.Tape([5]), {}
+    at = lambda hour, minute, days=0: EXPLORE_START.replace(hour=hour, minute=minute) + timedelta(days=days)
+    assert explore.cycle(cfg, tape, book, rows, at(15, 30), tmp_path)["entrees"] == 1 and "foule_pct" not in book[("achat-15h30", "FR40")]   # foule pas lue : rien
+    tape.crowd = {"GOLD": 77.0, "EURUSD": 25.0, "FR40": 65.0, "SHUT": 90.0, "ABSENT": 99.0}   # % d'acheteurs
+    assert explore.cycle(cfg, tape, book, rows, at(15, 31), tmp_path)["entrees"] == 4
+    assert {key: (t["direction"], t["foule_pct"], t["force"]) for key, t in book.items() if key[0].startswith("foule")} == {
+        ("foule-avec", "GOLD"): (1, 77.0, 77.0), ("foule-contre", "GOLD"): (-1, 23.0, 77.0),          # 77 % d'acheteurs : avec = achat
+        ("foule-avec", "EURUSD"): (-1, 75.0, 75.0), ("foule-contre", "EURUSD"): (1, 25.0, 75.0)}      # 75 % de vendeurs : avec = vente
+    assert book[("foule-avec", "GOLD")]["explorateur"] == "foule" and book[("foule-avec", "GOLD")]["papier"]
+    counts = explore.cycle(cfg, tape, book, rows, at(15, 34), tmp_path)
+    assert counts["sorties"] == 5 and counts["entrees"] == 0                                         # une fois par jour
+    journal = explore.contexts(explore.load_trades(tmp_path), cfg).set_index(["idee", "marche"])
+    assert journal.loc[("foule-avec", "GOLD"), ["foule_pct", "foule"]].tolist() == [77.0, "avec la foule"]
+    assert journal.loc[("foule-contre", "EURUSD"), "foule"] == "contre la foule" and pd.isna(journal.loc[("achat-15h30", "FR40"), "foule"])
+    assert explore.cycle(cfg, tape, book, rows, at(15, 30, days=1), tmp_path)["entrees"] == 5         # le lendemain, FR40 (65 % d'acheteurs) note sa foule
+    assert book[("achat-15h30", "FR40")]["foule_pct"] == 65.0
+    # Les leçons : une question à laquelle aucun trade ne répond (la foule dans le rejeu sur l'historique) ne crée pas de case.
+    from fast import apprendre
+    trades = explore.load_trades(tmp_path)
+    assert any("|foule|" in cell for cells in apprendre.features(trades, cfg) for cell in cells)
+    assert not any("|foule|" in cell for cells in apprendre.features(trades.assign(foule_pct=float("nan")), cfg) for cell in cells)
+    listed = explore.load_config()["ideas"]
+    assert {i["name"] for i in listed if i.get("share")} == {"foule-9h05-avec", "foule-9h05-contre", "foule-15h35-avec", "foule-15h35-contre"}
+    assert all(i["orders"] is False and i["angle"] == "foule" for i in listed if i.get("share"))
+    with pytest.raises(ValueError, match="sans liste de marchés ni part de la foule"):
+        bad = tmp_path / "bad.yaml"
+        bad.write_text(yaml.safe_dump({"ideas": [{"name": "x", "kind": "clock", "at": "09:00", "side": "follow", "hold": 5}]}), encoding="utf-8")
+        explore.load_config(bad)
+
+
+def test_the_session_reads_the_crowd_every_quarter_hour_outside_the_rule_bots_minutes(tmp_path, capsys, monkeypatch):
+    from tests.test_fast import ExploreBroker
+
+    class Crowded(ExploreBroker):
+        asked, fail = [], False
+
+        def crowd(self):
+            self.asked.append(current().minute)
+            if self.fail:
+                raise ConnectionError("coupure")
+            return {"US100": 80.0}
+
+    current, seen, cycle = Clock(EXPLORE_START), [], explore.cycle   # 10 h 00 : minute du bot à règles, la foule attend 10 h 02
+    monkeypatch.setattr(explore, "cycle", lambda cfg, tape, *args, **kwargs: seen.append(dict(tape.crowd)) or cycle(cfg, tape, *args, **kwargs))
+    explore.run_session(Crowded(), explore_config(ideas=[MOVE]), tmp_path, EXPLORE_START + timedelta(minutes=20), clock=current, sleep=current.sleep)
+    assert Crowded.asked == [2, 17] and seen[1] == {} and seen[2] == {"US100": 80.0}
+    Crowded.fail = True                                              # lecture ratée : plus de foule, plutôt qu'une part périmée
+    explore.run_session(Crowded(), explore_config(ideas=[MOVE]), tmp_path, current() + timedelta(minutes=5), clock=current, sleep=current.sleep)
+    assert seen[-1] == {} and "foule illisible : ConnectionError" in capsys.readouterr().out
+
+
 def test_a_paper_idea_never_sends_a_real_order_and_the_journal_keeps_the_context(tmp_path):
     for paper in (False, True):
         state = tmp_path / str(paper)
