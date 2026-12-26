@@ -502,9 +502,12 @@ def test_t212_counts_the_cash_held_by_waiting_orders():
 
 def test_t212_refuses_an_account_it_cannot_value():
     for routes in ({("GET", "/equity/positions"): [Reply(payload=[{"instrument": {"ticker": "EUNLd_EQ"}, "quantity": 0.5}])]},
+                   {("GET", "/equity/positions"): [Reply(payload=[{"instrument": {"ticker": "EUNLd_EQ"}, "currentPrice": 100.0}])]},
                    {("GET", "/equity/account/summary"): [Reply(payload={"currency": "EUR"})]}):
         with pytest.raises(Exception, match="illisible"):   # compté à zéro, le compte passerait pour une perte : coupe-circuit
             t212(routes)[0].account()
+    # Une ligne ouverte à la main, hors du bot, ne bloque rien, même illisible.
+    assert t212({("GET", "/equity/positions"): [Reply(payload=[{"instrument": {"ticker": "AAPL_US_EQ"}}])]})[0].account().positions == {}
 
 
 def test_t212_refuses_an_account_not_in_euros():

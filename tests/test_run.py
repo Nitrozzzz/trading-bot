@@ -223,6 +223,15 @@ def test_a_missing_sleeve_does_not_look_like_a_loss(cfg, tmp_path):
     assert "Valeur des comptes lus" in report and "Depuis le départ" not in report and "Écart au plus haut" not in report
 
 
+def test_resume_leaves_a_bot_that_is_not_halted_alone(cfg, tmp_path):
+    run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory())
+    dip = loader_factory(end="2026-12-07", crash=crash_all(cfg, 0.7))
+    # Pas d'arrêt en cours : la relance ne déplace pas la mise, donc pas le plancher du coupe-circuit.
+    assert run(cfg, tmp_path, MONDAY + dt.timedelta(days=1), {}, resume=True, price_loader=dip) == 0
+    state = json.loads((tmp_path / "state.json").read_text())
+    assert state["stake"] == 150.0 and "relancé" not in (tmp_path / "RAPPORT.md").read_text()
+
+
 def test_kill_switch_sells_everything_and_stays_halted(cfg, tmp_path):
     run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory())
     later = MONDAY + dt.timedelta(days=1)
@@ -480,6 +489,16 @@ def test_live_mode_is_locked_without_the_explicit_switch(cfg, tmp_path):
         build_broker(cfg, "bitvavo", cfg["sleeves"]["crypto"], {}, tmp_path, env)
     broker = build_broker(cfg, "bitvavo", cfg["sleeves"]["crypto"], {}, tmp_path, dict(env, LIVE_TRADING="yes"))
     assert broker.operator_id == 1 and broker.mode == "live"
+
+
+def test_only_yes_unlocks_real_money_on_either_account(cfg, tmp_path):
+    cfg["mode"].update(t212="live", bitvavo="live")
+    keys = {"T212_API_KEY": "k", "T212_API_SECRET": "s", "BITVAVO_API_KEY": "k", "BITVAVO_API_SECRET": "s"}
+    for name, sleeve in (("t212", "etf"), ("bitvavo", "crypto")):
+        for value in ("", "no", "true", "1"):   # variable de dépôt absente : GitHub passe une chaîne vide
+            with pytest.raises(run_module.LiveLockError):
+                build_broker(cfg, name, cfg["sleeves"][sleeve], {}, tmp_path, dict(keys, LIVE_TRADING=value))
+    assert build_broker(cfg, "t212", cfg["sleeves"]["etf"], {}, tmp_path, dict(keys, LIVE_TRADING="yes")).mode == "live"
 
 
 def test_missing_secrets_are_reported(cfg, tmp_path):
