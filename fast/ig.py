@@ -82,6 +82,18 @@ class IGClient(CapitalClient):
         return self.http.post(f"{self.base_url}/session", headers=self._headers("2"),
                               json={"identifier": self.identifier, "password": self.password}, timeout=30)
 
+    def login(self) -> None:
+        """Le 26 décembre 2026, une connexion acceptée sur trois ou quatre était suivie d'un 401 account-token-invalid dès la
+        première lecture, aux moments où un autre passage se connectait avec le même identifiant. On se reconnecte."""
+        for wait in (3, 8, 20, None):
+            try:
+                return super().login()
+            except CapitalError as exc:
+                if wait is None or "account-token-invalid" not in str(exc):
+                    raise
+                print(f"IG : jeton de compte refusé juste après la connexion, nouvel essai dans {wait} s")
+                time.sleep(wait)
+
     def _request(self, method: str, path: str, params: dict | None = None, body: dict | None = None):
         path = path.removeprefix("/api/v1")
         head, _, tail = path.rpartition("/")

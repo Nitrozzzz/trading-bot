@@ -158,3 +158,15 @@ def test_our_names_units_and_account_time():
     c.candles("USDJPY", "MINUTE_30", pd.Timestamp("2026-07-01 08:00", tz="UTC"), pd.Timestamp("2026-07-01 09:00", tz="UTC"))
     asked = next(x for x in c.http.calls if x["path"].startswith("/prices/"))["params"]
     assert (asked["from"], asked["to"]) == ("2026-07-01T10:00:00", "2026-07-01T11:00:00")   # heure de Paris, été
+
+
+def test_login_again_when_the_account_token_is_refused(monkeypatch):
+    monkeypatch.setattr("fast.ig.time.sleep", lambda s: None)
+    bad = Reply(401, {"errorCode": "error.security.account-token-invalid"})
+    session = Session({("POST", "/session"): LOGIN, ("GET", "/accounts"): [bad, Reply(payload={"accounts": [{"accountId": "A"}]})],
+                       ("GET", "/session"): Reply(payload={"accountId": "A"})})
+    from fast.capital import account_tag
+    c = IGClient("k", "id", "pw", session=session, gap=0, pause=0, account=account_tag("A"))
+    c.login_pause = 0
+    c.login()
+    assert c.tokens and len([x for x in session.calls if x["path"] == "/session" and x["method"] == "POST"]) == 2
