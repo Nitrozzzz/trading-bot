@@ -217,8 +217,9 @@ def closing(moment: datetime, market: dict) -> bool:
     return pd.Timestamp(moment).tz_convert(_zone(market)).time() >= clock_time.fromisoformat(market["close"])
 
 
-def step(client, market: dict, state_dir: Path, moment: datetime, clock, sleep, watch=None) -> None:
-    """Une décision sur un marché, ordres compris. watch : les protections, ou None quand elles sont coupées."""
+def step(client, market: dict, state_dir: Path, moment: datetime, clock, sleep, watch=None) -> bool:
+    """Une décision sur un marché, ordres compris. watch : les protections, ou None quand elles sont coupées.
+    Rend vrai si les cours ont pu être lus."""
     expected = pd.Timestamp(moment) - pd.Timedelta(minutes=market["bar_minutes"])
     state = demo.load_state(state_dir)
     info = {"target": None, "bar": None, "reason": "aucune donnée"}
@@ -258,19 +259,23 @@ def step(client, market: dict, state_dir: Path, moment: datetime, clock, sleep, 
         if not wait or not demo.engaged(state):
             break
         sleep(wait)
+    return info.get("bar") is not None or info.get("reason") == "pas de bougie de séance aujourd'hui"
 
 
 def run_session(client, markets: list[dict], root: Path = STATE_ROOT, until: clock_time | None = None,
-                clock=lambda: datetime.now(PARIS), sleep=time.sleep, watch=None) -> None:
+                clock=lambda: datetime.now(PARIS), sleep=time.sleep, watch=None) -> int:
+    """Suit les séances du jour. Rend 1, pour que le passage finisse rouge, si aucune décision n'a pu lire les cours
+    ou si une position reste ouverte après la clôture de son marché."""
     now = clock()
     if now.weekday() >= 5:
         print("Week-end : pas de séance")
-        return
+        return 0
     events = sorted(((moment, market) for market in markets for moment in decision_times(now, market)), key=lambda e: e[0])
     if events and now < events[0][0] - pd.Timedelta(minutes=EARLY_MINUTES):
         # Un passage lancé des heures trop tôt serait coupé par la limite de durée en pleine séance : il s'arrête là.
         print(f"Lancé trop tôt ({now:%H:%M}, première décision à {events[0][0]:%H:%M}) : rien à faire")
-        return
+        return 0
+    read = []
     for moment, market in events:
         if until is not None and pd.Timestamp(moment).tz_convert(PARIS).time() > until:
             break
@@ -279,7 +284,13 @@ def run_session(client, markets: list[dict], root: Path = STATE_ROOT, until: clo
             continue  # décision déjà passée : on attend la suivante, sauf une clôture qui laisserait une position ouverte
         if now < moment:
             sleep((moment - now).total_seconds() + 5)
-        step(client, market, root / market["epic"], moment, clock, sleep, watch)
+        read.append(step(client, market, root / market["epic"], moment, clock, sleep, watch))
+    left = [m["epic"] for m in markets if closing(clock(), m) and demo.engaged(demo.load_state(root / m["epic"]))]
+    if left:
+        print("Positions encore ouvertes après la clôture :", left)
+    if read and not any(read):
+        print("Aucune décision n'a pu lire les cours pendant ce passage")
+    return int(bool(left) or bool(read and not any(read)))
 
 
 def main() -> int:
@@ -295,21 +306,28 @@ def main() -> int:
     if args.mode == "check":
         show_accounts(client, {"US500", *(m["epic"] for m in markets)})
     if args.mode == "session":
-        run_session(client, markets, root, clock_time.fromisoformat(args.until) if args.until else None,
-                    watch=protections.start(client, root))   # None en démo : protections coupées (fast/protections.yaml)
-        return 0
+        return run_session(client, markets, root, clock_time.fromisoformat(args.until) if args.until else None,
+                           watch=protections.start(client, root))   # None en démo : protections coupées (fast/protections.yaml)
+    failed = []
     for market in markets:
         state_dir = root / market["epic"]
         state = demo.load_state(state_dir)
         if args.mode == "flatten":
-            demo.close_all(client, market, state, state_dir, now, {"bar": None, "target": 0.0}, note="fermeture demandée")
+            try:   # une panne sur un marché n'empêche pas de fermer les suivants
+                demo.close_all(client, market, state, state_dir, now, {"bar": None, "target": 0.0}, note="fermeture demandée")
+            except Exception as exc:
+                print(market["epic"], ": fermeture impossible,", type(exc).__name__, exc)
+            if demo.engaged(state):
+                failed.append(market["epic"])
             continue
         bars = session_bars(client, market, now)
         info = decide(bars, now, market)
         shown = {k: (f"{v:%Y-%m-%d %H:%M}" if k == "bar" and v is not None else v) for k, v in info.items()}
         print(market["epic"], "| règle :", market["rule"], "| décision :", shown, "| positions du bot :", len(demo.my_positions(client, market, state)))
         print("   taille prévue :", planned_size(client, market))
-    return 0
+    if failed:
+        print("Positions restées ouvertes :", failed)
+    return int(bool(failed))
 
 
 if __name__ == "__main__":
