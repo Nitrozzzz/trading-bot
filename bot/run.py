@@ -142,8 +142,10 @@ def run(
                     ctx["weights"][aid] = 0.0
             budget = (cfg.get("budget_eur") or {}).get(broker_name)
             there = [a for a, p in ctx["account"].positions.items() if p.value >= risk["min_trade_eur"]]
-            if there and budget is not None and not state.get("started") and broker_name not in state.get("ledger", {}):
-                # premier contact avec un compte partagé : le bot prendrait ces lignes pour les siennes et pourrait les vendre
+            fresh = not state.get("started") and broker_name not in state.get("ledger", {})
+            if there and fresh and budget is not None and cfg["mode"][broker_name] != "paper":
+                # premier contact avec un vrai compte : le bot prendrait ces lignes pour les siennes et pourrait les vendre.
+                # Un portefeuille simulé, lui, ne contient que les achats du bot.
                 raise BrokerError(f"{', '.join(there)} déjà détenu sur le compte avant le premier achat du bot : "
                                   "le vendre à la main ou le retirer de assets")
             ctx["value"], ctx["capital"], ctx["cash"] = bot_capital(
@@ -158,6 +160,7 @@ def run(
     all_ready = len(ready) == len(sleeves)
     total = sum(c["value"] for c in ready.values())
     min_trade, triggered = float(risk["min_trade_eur"]), False
+    trial = "[essai] " if dry_run else ""   # un passage à blanc n'arrête rien, ne vend rien, ne relance rien : le rapport le dit
 
     # 2. Suivi du plus haut et coupe-circuit. Sans la vue complète des comptes,
     #    le total est faux : on ne juge pas la perte ce jour-là.
@@ -167,7 +170,7 @@ def run(
     if resume and state.get("halted") and all_ready:
         # Relance après un coupe-circuit : la mise de référence repart de la valeur du jour, même si une mise est déclarée.
         state.update(halted=False, halt_reason="", selling=[], stake=round(total, 2), stake_declared=risk.get("deposited_eur"))
-        notes.append("Bot relancé à la main après un arrêt.")
+        notes.append(trial + "Bot relancé à la main après un arrêt.")
     if all_ready and total > 0:
         if not state.get("started"):
             state["started"] = today.isoformat()
@@ -183,7 +186,6 @@ def run(
         if not state["halted"] and total <= floor:
             state["halted"] = triggered = True
             state["selling"] = [ctx["broker_name"] for ctx in ready.values()]
-            trial = "[essai] " if dry_run else ""   # un passage à blanc ne vend rien et n'arrête rien : le rapport le dit
             state["halt_reason"] = trial + (
                 f"coupe-circuit du {today.isoformat()} : valeur de {total:.2f} € passée sous le plancher "
                 f"de {floor:.2f} € ({float(risk['kill_switch_floor']) * 100:.0f} % de la mise)"

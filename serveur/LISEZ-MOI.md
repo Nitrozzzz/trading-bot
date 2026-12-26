@@ -36,6 +36,8 @@ Ben, un quart d'heure :
 
    Le script installe six runners (six jobs en même temps), leur Python, un pare-feu qui ne laisse entrer que SSH,
    et les services qui redémarrent avec la machine. Sur la page des runners, ils passent « Idle ».
+   Si l'un reste « Offline » alors que le script le dit « déjà branché » (son démarrage a été refusé une fois) :
+   `sudo ./svc.sh start` dans son dossier, ou redémarrer la machine.
 4. Trancher : dépôt privé, ou public avec approbation (voir « Dépôt public ou privé »).
 5. Settings > Secrets and variables > Actions > Variables : créer `BOTS_RUNNER` avec la valeur `bots`. Les workflows
    des bots demandent alors cette étiquette. Les tests et les études (backtest, rejeu, tour des marchés) restent sur

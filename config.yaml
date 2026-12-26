@@ -31,7 +31,7 @@ sleeves:
     variant: hold               # hold | trend_all | top_n
     hold: {WORLD: 1.0}          # actifs gardés par la règle hold, en parts de la poche
     periods_per_year: 252
-    max_weight: 0.35            # plafond par actif, en part de la poche
+    max_weight: 0.35            # plafond par actif, en part de la poche : règles trend_all et top_n seulement, hold suit ses parts telles quelles
     top_n: 3                    # utilisé par la variante top_n
     cost_bps: 10                # écart achat-vente estimé (Trading 212 ne prend pas de commission)
     assets:

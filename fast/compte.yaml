@@ -1,4 +1,5 @@
 # Compte démo des bots à règles (bot complet, suivi des posts), par son
-# empreinte : celle qu'affiche le mode check du bot complet. L'empreinte ne permet pas
-# de retrouver l'identifiant du compte. L'explorateur partage ce compte, hors des marchés de ces bots (fast/explore.yaml).
+# empreinte : celle qu'affiche le mode check du bot complet. L'empreinte évite d'écrire
+# l'identifiant en clair, sans le cacher pour autant : un identifiant court, comme ceux d'IG, se retrouve à partir d'elle.
+# L'explorateur partage ce compte, hors des marchés de ces bots (fast/explore.yaml).
 account: cpt-7727bf6e6521   # IG, compte démo « CFD IA » (depuis le 26 décembre 2026)

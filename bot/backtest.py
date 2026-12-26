@@ -110,18 +110,12 @@ def _values(book: PaperBroker, px: dict[str, float]) -> dict[str, float]:
 
 
 def metrics(equity: pd.Series) -> dict:
-    equity = equity.dropna()
     days = (equity.index[-1] - equity.index[0]).days
     start, end = float(equity.iloc[0]), float(equity.iloc[-1])
-    rets = equity.pct_change().dropna()
-    vol = float(rets.std(ddof=1)) * math.sqrt(365) if len(rets) > 1 else 0.0
     drawdown = equity / equity.cummax() - 1.0
     return {
-        "start": start,
         "end": end,
         "cagr": (end / start) ** (365.0 / days) - 1.0 if days > 0 and start > 0 else 0.0,
-        "vol": vol,
-        "sharpe": float(rets.mean()) * 365 / vol if vol > 0 else 0.0,
         "max_drawdown": float(drawdown.min()),
     }
 
