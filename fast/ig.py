@@ -72,6 +72,7 @@ class IGClient(CapitalClient):
         self.currencies: dict[str, str] = {}   # devise de chaque marché déjà lu
         self.units: dict[str, tuple[float, float, float]] = {}   # par marché déjà lu : unités du sous-jacent par contrat, points par unité de prix, pas du stop en points
         self.allowance: dict = {}   # points d'historique restants cette semaine, tels qu'IG les donne
+        self.market_ids: dict[str, str] = {}   # marketId d'IG de chaque marché de la liste, lu à la première demande de la foule
         self.folder = folder    # dossier où les bougies lues passent d'un passage au suivant (aucun si None)
         self.bars: dict[tuple[str, str], tuple[pd.Timestamp, pd.DataFrame]] = {}   # (début demandé, bougies rendues depuis)
 
@@ -220,6 +221,31 @@ class IGClient(CapitalClient):
                 if name in MARKETS:
                     rows.append({**(item.get("snapshot") or {}), "epic": name, "instrumentType": MARKETS[name][1]})
         return rows
+
+    def allowances(self) -> list[dict]:
+        """Limites réelles de la clé, démo comprise (requêtes par minute, points d'historique, abonnements du flux).
+        La réponse d'IG contient la clé elle-même : seuls ces champs sortent d'ici, les journaux sont publics."""
+        keep = ("allowanceAccountOverall", "allowanceAccountTrading", "allowanceApplicationOverall", "allowanceAccountHistoricalData",
+                "concurrentSubscriptionsLimit", "allowEquities", "status")
+        return [{key: app.get(key) for key in keep} for app in self._get("/operations/application") or []]
+
+    def crowd(self) -> dict[str, float]:
+        """Part des clients d'IG acheteurs sur chaque marché de la liste, en % (les autres sont vendeurs). IG la donne par
+        marketId, lu une fois dans la fiche complète des marchés : trois lectures la première fois, puis trois par appel.
+        Un marché où IG ne compte aucun client (les deux parts à zéro) n'est pas rendu."""
+        names = list(MARKETS)
+        for start in range(0, len(names) if not self.market_ids else 0, BATCH):
+            data = self._get("/markets", {"epics": ",".join(MARKETS[name][0] for name in names[start:start + BATCH])}) or {}
+            for item in data.get("marketDetails") or []:
+                inst = item.get("instrument") or {}
+                if NAMES.get(inst.get("epic")) in MARKETS and inst.get("marketId"):
+                    self.market_ids[NAMES[inst["epic"]]] = inst["marketId"]
+        ids, shares = sorted(set(self.market_ids.values())), {}
+        for start in range(0, len(ids), BATCH):
+            rows = (self._get("/clientsentiment", {"marketIds": ",".join(ids[start:start + BATCH])}) or {}).get("clientSentiments") or []
+            shares |= {row.get("marketId"): float(row["longPositionPercentage"]) for row in rows
+                       if float(row.get("longPositionPercentage") or 0) + float(row.get("shortPositionPercentage") or 0) > 99}
+        return {name: shares[market] for name, market in self.market_ids.items() if market in shares}
 
     def candles(self, epic: str, resolution: str, start: pd.Timestamp, end: pd.Timestamp, old=False) -> pd.DataFrame:
         """Comme CapitalClient.candles, mais les bougies déjà lues ne sont pas redemandées (10 000 points par semaine).

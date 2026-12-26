@@ -5,33 +5,52 @@
 # payé). La revue classe ensuite les idées. Rien ici n'est une règle prouvée :
 # c'est un banc d'essai, fait pour mesurer.
 
-# Chez IG (depuis le 26 décembre 2026), Ben n'a qu'un compte démo CFD : l'explorateur lit sur le compte du bot à règles
-# (fast/compte.yaml) et ne passe aucun ordre, tout reste sur le papier. Le compte Capital.com de l'explorateur
-# (cpt-e9276fbc1f4b, ordres du 10 au 16 décembre) a été fermé avec le reste. Les réglages d'ordres ci-dessous datent de là.
-account:                     # vide : pas de compte propre, donc pas d'ordre
-orders: false                # false : aucun ordre, les trades sont seulement notés
+# Chez IG (depuis le 26 décembre 2026), Ben n'a qu'un compte démo CFD : l'explorateur partage celui des bots à règles
+# (fast/compte.yaml). Conditions du partage : aucun ordre sur leurs marchés (ceux de fast/markets.yaml, plus orders_skip),
+# l'explorateur ne ferme que ses propres positions (reconnues à leur numéro), ses résultats sont comptés à part dans son
+# journal, il n'ouvre rien quand les fonds disponibles passent sous reserve_eur, et il n'ouvre ni ne ferme rien de la
+# minute qui précède chaque demi-heure aux deux qui la suivent (le bot à règles lit alors vingt fois le compte, limité
+# à 30 lectures par minute pour tous). Pour arrêter ses ordres : orders: false, ses positions se ferment à leur heure.
+# Le compte Capital.com de l'explorateur (cpt-e9276fbc1f4b, ordres du 10 au 16 décembre) a été fermé avec le reste.
+account:                     # vide : pas de compte propre à l'explorateur
+shared_account: true         # ses ordres partent sur le compte des bots à règles, aux conditions ci-dessus
+orders: true                 # false : aucun ordre, les trades sont seulement notés
+# Rodage du week-end des 26 et 27 décembre : ordres sur les cryptos seulement, et plus aucun ordre ouvert à partir de lundi
+# 6 h 45, pour que la première séance du bot à règles chez IG (lundi 28, 9 h) se passe sans second bot sur le compte :
+# la tenue la plus longue d'un ordre est de deux heures. Une fois cette séance passée : vider orders_until et ramener
+# paper_classes à [WEEKEND].
+# Jours fériés : IG ne donne pas ses horaires, seul le week-end est évité (closed_within). Une position ouverte la veille
+# d'un jour férié peut attendre la réouverture sous son stop garanti (3 % de 1 500 € au pire) : accepté en démo.
+orders_until: "2026-12-28 06:45"   # heure de Paris ; vide : pas de fin
+orders_skip: [US500]         # marchés sans ordre de l'explorateur, en plus de ceux de fast/markets.yaml : le bot des posts (S&P 500)
+paper_classes: [WEEKEND, INDICES, CURRENCIES, COMMODITIES]   # classes gardées sur le papier. WEEKEND y reste toujours : IG affiche ces marchés ouverts mais y refuse les ordres
+reserve_eur: 3000            # fonds disponibles sous lesquels l'explorateur n'ouvre plus rien : la marge des bots à règles d'abord
 
-# Ordres réels sur le compte démo de l'explorateur. Une partie des trades notés est
-# aussi passée en ordres, pour mesurer l'écart entre le prix noté et le prix servi.
-# Les trades au meilleur gain prévu passent d'abord (fast/apprendre.py), une idée « à couper » n'a plus d'ordre.
-# Ce qui reste borné, et pourquoi : le stop garanti est imposé par le courtier, la taille est fixe pour
-# comparer les résultats, la perte du jour protège la durée du test.
-# Le 10 décembre à 14 h 23, Ben a ajouté 10 000 € sur ce compte (environ 11 000 €) pour tester plus d'idées
-# en parallèle. La taille reste à 200 € pour que les résultats restent comparables : 40 positions font
-# 8 000 € engagés au plus, moins que les fonds du compte. Avant : 10 positions, 4 par classe, 300 ordres, 60 €.
-position_eur: 200            # taille d'une position
-max_notional_eur: 600        # marché dont la taille minimale dépasse cela : pas d'ordre
+# Ordres réels sur le compte démo. Une partie des trades notés est aussi passée en ordres, pour mesurer l'écart entre le
+# prix noté et le prix servi. Les trades dont le gain prévu dépasse le plus l'écart passent d'abord (fast/apprendre.py ;
+# sans leçons, les idées au meilleur bilan), une idée « à couper » n'a plus d'ordre. Chaque ordre porte un stop garanti.
+# Chez IG la taille minimale décide : 0,1 contrat mini sur une paire de devises fait 500 à 1 200 € de position, le
+# bitcoin se prend dès 90 €, un indice demande 7 000 à 13 000 € et la plupart des matières premières aussi.
+# Ce que le partage du compte impose (26 décembre 2026) : pas d'ordre au-dessus de 1 500 € de position (quelques
+# positions sur indices prendraient la marge des bots à règles), donc des ordres sur les devises et le bitcoin, le reste
+# étant noté ; un ordre par minute (le compte n'a que 30 lectures par minute pour tous les bots) ; la réserve ci-dessus.
+# Le reste est ce que Ben a accepté le 10 décembre 2026 (« sans limite pour les perfs ») : 40 positions, 12 par classe,
+# 800 ordres par jour. Plus de perte maximale par jour depuis le 26 décembre 2026 (Ben : « enlève les pertes maximales
+# parce que je peux remettre de l'argent, donc si ça peut l'aider à apprendre on y va »). Ce qui arrête encore les
+# ordres : la réserve, qui garde la marge des bots à règles.
+position_eur: 200            # taille visée ; sous la taille minimale du marché, c'est elle qui est prise
+max_notional_eur: 1500       # marché dont la taille minimale dépasse cela : pas d'ordre
 max_positions: 40            # positions ouvertes en même temps
 max_per_class: 12            # dont douze au plus par classe d'actifs
-orders_per_cycle: 3          # ordres ouverts par minute au plus
-stop_pct: 3.0                # stop garanti à 3 % du cours, ou au minimum exigé par le marché
-max_stop_pct: 90.0           # marché qui exige un stop garanti plus loin : pas d'ordre (10 % jusqu'au 10 décembre)
+orders_per_cycle: 1          # ordres essayés par minute au plus : une ouverture coûte sept requêtes (fonds, règles du marché, positions avant et après, ordre, confirmation), une fermeture sept aussi
+stop_pct: 3.0                # stop garanti à 3 % du cours, ou au minimum exigé par le marché (10 % sur le bitcoin)
+max_stop_pct: 90.0           # marché qui exige un stop garanti plus loin : pas d'ordre
 # Choix de Ben du 12 décembre 2026, sur les chiffres des 10 et 11 : 82 ordres réels sur des marchés à plus de 0,5 % d'écart
 # ont coûté 243 € des 273 € perdus, alors qu'ils sont servis au prix noté (ils n'apprennent rien de plus que le papier).
 # Les ordres réels ne partent donc plus que sous 0,5 % d'écart. Les marchés plus chers restent notés et jugés à part.
 orders_max_spread_pct: 0.50  # écart achat-vente au-dessus duquel un trade reste sur le papier ; vide : pas de plafond
 max_orders_per_day: 800      # garde-fou contre un emballement
-max_daily_loss_eur: 300      # plus d'ordre ce jour-là après cette perte réelle : le compte tient au moins 36 séances
+max_daily_loss_eur:          # vide : pas de perte maximale. Un montant : plus d'ordre ce jour-là après cette perte réelle
 
 cycle_seconds: 60            # une lecture de tous les marchés par minute
 # Ben, le 12 décembre 2026 : « tout, tout le temps ». L'explorateur tourne jour, nuit et week-end, sur tous les marchés
@@ -79,6 +98,8 @@ ideas:
   - {name: ecart-retour, kind: gap, min_pct: 3.0, side: fade,   hold: 60}
   # Toutes les heures, dans chaque classe d'actifs : les trois plus fortes hausses et les trois plus
   # fortes baisses du jour (1 % au moins). On les suit, ou on parie sur leur retour.
+  # Classements : ils tombent à l'heure pile, minute laissée aux bots à règles sur le compte partagé. Ces deux idées
+  # restent donc sur le papier tant que le compte est partagé.
   - {name: meneurs,    kind: rank, every: 60, top: 3, min_pct: 1.0, side: follow, hold: 60}
   - {name: rattrapage, kind: rank, every: 60, top: 3, min_pct: 1.0, side: fade,   hold: 60}
 
@@ -120,6 +141,17 @@ ideas:
      markets: [US500, US100, US30, RTY, NVDA, TSLA, AAPL, MSFT, AMZN, META, GOOGL, AMD]}
   - {name: us-15h35-vente, kind: clock, at: "15:35", side: fade,   hold: 60, angle: horloge, orders: false, per_cycle: 20,
      markets: [US500, US100, US30, RTY, NVDA, TSLA, AAPL, MSFT, AMZN, META, GOOGL, AMD]}
+
+  # --- Explorateur Foule (26 décembre 2026) : ce que font les autres clients d'IG ---
+  # IG donne, pour chaque marché, la part de ses clients qui sont acheteurs et celle qui sont vendeurs. Cinq minutes après
+  # l'ouverture de l'Europe et de Wall Street, sur les marchés où au moins 70 % des clients sont du même côté, « avec »
+  # prend leur côté et « contre » le côté opposé, pour quatre heures. Cette part est aussi notée à l'entrée de chaque
+  # trade des autres idées (colonne foule_pct), et la revue dit si une idée marche mieux avec ou contre la foule.
+  # Sur le papier seulement, et hors du rejeu : cette part n'a pas d'historique.
+  - {name: foule-9h05-avec,    kind: clock, at: "09:05", share: 70, side: follow, hold: 240, angle: foule, orders: false, per_cycle: 20}
+  - {name: foule-9h05-contre,  kind: clock, at: "09:05", share: 70, side: fade,   hold: 240, angle: foule, orders: false, per_cycle: 20}
+  - {name: foule-15h35-avec,   kind: clock, at: "15:35", share: 70, side: follow, hold: 240, angle: foule, orders: false, per_cycle: 20}
+  - {name: foule-15h35-contre, kind: clock, at: "15:35", share: 70, side: fade,   hold: 240, angle: foule, orders: false, per_cycle: 20}
 
   # --- Explorateur Niveaux (13 décembre 2026) : la méthode de la vidéo Kasper Trading, demandée par Ben ---
   # Sur l'or en bougies de 10 minutes : les creux et sommets des trois derniers jours, et quand le cours passe sous un

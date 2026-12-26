@@ -3,7 +3,8 @@
 Usage : python -m fast.univers_ig --mode sonde|releve
 
   sonde   lit la liste de fast/ig_marches.yaml comme l'explorateur (trois lectures) et dit les marchés qui ne répondent pas ou
-          ne cotent pas ; --essais ajoute des codes candidats à essayer et des termes de recherche à montrer en entier
+          ne cotent pas ; --essais ajoute des codes candidats à essayer et des termes de recherche à montrer en entier ;
+          montre aussi les limites réelles de la clé et la part des clients d'IG acheteurs sur chaque marché de la liste
   releve  cherche chaque terme de TERMS et écrit dans fast/data/ig/marches.csv les contrats sans échéance trouvés
           (ni actions, ni options, ni barrières), avec leur cotation du moment
 
@@ -93,7 +94,18 @@ def probe(client, extra: list[str], say=print) -> list[str]:
         say(f"« {term} » : {len(found)} lignes")
         for row in found:
             say("   " + " | ".join(str(row.get(k)) for k in ("epic", "instrumentName", "instrumentType", "expiry", "marketStatus", "bid", "offer")))
+    say(f"Limites de la clé : {client.allowances()}")
+    crowd(client, say)
     return silent + unpriced
+
+
+def crowd(client, say=print) -> dict[str, float]:
+    """Part des clients d'IG acheteurs sur chaque marché de la liste (IGClient.crowd), avec le marketId d'IG de chacun."""
+    shares = client.crowd()
+    say(f"Foule : {len(set(client.market_ids.values()))} marketId pour {len(MARKETS)} marchés, {len(shares)} avec une part d'acheteurs")
+    for name, market in client.market_ids.items():
+        say(f"   {name} | {market} | {shares.get(name)}")
+    return shares
 
 
 def main() -> int:

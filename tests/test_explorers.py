@@ -100,6 +100,64 @@ def test_a_clock_idea_fires_once_a_day_at_its_hour(tmp_path):
     assert explore.cycle(cfg, explore.Tape([5]), {}, rows, at(15, 35), tmp_path / "tard")["entrees"] == 0
 
 
+def test_the_crowd_explorer_sides_with_or_against_the_other_clients_and_every_trade_notes_their_side(tmp_path):
+    """Explorateur Foule : à l'heure dite, les marchés où au moins 70 % des clients du courtier sont du même côté, « avec »
+    de leur côté et « contre » en face. La part des clients du côté d'un trade est notée avec chaque trade, quelle que soit l'idée."""
+    crowd = {"name": "foule-avec", "kind": "clock", "at": "15:30", "share": 70, "hold": 2, "angle": "foule", "orders": False}
+    cfg = explore_config(ideas=[crowd | {"side": "follow"}, crowd | {"name": "foule-contre", "side": "fade"},
+                                {"name": "achat-15h30", "kind": "clock", "at": "15:30", "markets": ["FR40"], "hold": 2, "side": "follow"}])
+    rows = [market_row("GOLD", 100.0, kind="COMMODITIES"), market_row("EURUSD", 1.1, kind="CURRENCIES"), market_row("FR40", 300.0), market_row("SHUT", 50.0, status="CLOSED")]
+    tape, book = explore.Tape([5]), {}
+    at = lambda hour, minute, days=0: EXPLORE_START.replace(hour=hour, minute=minute) + timedelta(days=days)
+    assert explore.cycle(cfg, tape, book, rows, at(15, 30), tmp_path)["entrees"] == 1 and "foule_pct" not in book[("achat-15h30", "FR40")]   # foule pas lue : rien
+    tape.crowd = {"GOLD": 77.0, "EURUSD": 25.0, "FR40": 65.0, "SHUT": 90.0, "ABSENT": 99.0}   # % d'acheteurs
+    assert explore.cycle(cfg, tape, book, rows, at(15, 31), tmp_path)["entrees"] == 4
+    assert {key: (t["direction"], t["foule_pct"], t["force"]) for key, t in book.items() if key[0].startswith("foule")} == {
+        ("foule-avec", "GOLD"): (1, 77.0, 77.0), ("foule-contre", "GOLD"): (-1, 23.0, 77.0),          # 77 % d'acheteurs : avec = achat
+        ("foule-avec", "EURUSD"): (-1, 75.0, 75.0), ("foule-contre", "EURUSD"): (1, 25.0, 75.0)}      # 75 % de vendeurs : avec = vente
+    assert book[("foule-avec", "GOLD")]["explorateur"] == "foule" and book[("foule-avec", "GOLD")]["papier"]
+    counts = explore.cycle(cfg, tape, book, rows, at(15, 34), tmp_path)
+    assert counts["sorties"] == 5 and counts["entrees"] == 0                                         # une fois par jour
+    journal = explore.contexts(explore.load_trades(tmp_path), cfg).set_index(["idee", "marche"])
+    assert journal.loc[("foule-avec", "GOLD"), ["foule_pct", "foule"]].tolist() == [77.0, "avec la foule"]
+    assert journal.loc[("foule-contre", "EURUSD"), "foule"] == "contre la foule" and pd.isna(journal.loc[("achat-15h30", "FR40"), "foule"])
+    assert explore.cycle(cfg, tape, book, rows, at(15, 30, days=1), tmp_path)["entrees"] == 5         # le lendemain, FR40 (65 % d'acheteurs) note sa foule
+    assert book[("achat-15h30", "FR40")]["foule_pct"] == 65.0
+    # Les leçons : une question à laquelle aucun trade ne répond (la foule dans le rejeu sur l'historique) ne crée pas de case.
+    from fast import apprendre
+    trades = explore.load_trades(tmp_path)
+    assert any("|foule|" in cell for cells in apprendre.features(trades, cfg) for cell in cells)
+    assert not any("|foule|" in cell for cells in apprendre.features(trades.assign(foule_pct=float("nan")), cfg) for cell in cells)
+    listed = explore.load_config()["ideas"]
+    assert {i["name"] for i in listed if i.get("share")} == {"foule-9h05-avec", "foule-9h05-contre", "foule-15h35-avec", "foule-15h35-contre"}
+    assert all(i["orders"] is False and i["angle"] == "foule" for i in listed if i.get("share"))
+    with pytest.raises(ValueError, match="sans liste de marchés ni part de la foule"):
+        bad = tmp_path / "bad.yaml"
+        bad.write_text(yaml.safe_dump({"ideas": [{"name": "x", "kind": "clock", "at": "09:00", "side": "follow", "hold": 5}]}), encoding="utf-8")
+        explore.load_config(bad)
+
+
+def test_the_session_reads_the_crowd_every_quarter_hour_outside_the_rule_bots_minutes(tmp_path, capsys, monkeypatch):
+    from tests.test_fast import ExploreBroker
+
+    class Crowded(ExploreBroker):
+        asked, fail = [], False
+
+        def crowd(self):
+            self.asked.append(current().minute)
+            if self.fail:
+                raise ConnectionError("coupure")
+            return {"US100": 80.0}
+
+    current, seen, cycle = Clock(EXPLORE_START), [], explore.cycle   # 10 h 00 : minute du bot à règles, la foule attend 10 h 02
+    monkeypatch.setattr(explore, "cycle", lambda cfg, tape, *args, **kwargs: seen.append(dict(tape.crowd)) or cycle(cfg, tape, *args, **kwargs))
+    explore.run_session(Crowded(), explore_config(ideas=[MOVE]), tmp_path, EXPLORE_START + timedelta(minutes=20), clock=current, sleep=current.sleep)
+    assert Crowded.asked == [2, 17] and seen[1] == {} and seen[2] == {"US100": 80.0}
+    Crowded.fail = True                                              # lecture ratée : plus de foule, plutôt qu'une part périmée
+    explore.run_session(Crowded(), explore_config(ideas=[MOVE]), tmp_path, current() + timedelta(minutes=5), clock=current, sleep=current.sleep)
+    assert seen[-1] == {} and "foule illisible : ConnectionError" in capsys.readouterr().out
+
+
 def test_a_paper_idea_never_sends_a_real_order_and_the_journal_keeps_the_context(tmp_path):
     for paper in (False, True):
         state = tmp_path / str(paper)
@@ -484,13 +542,16 @@ def test_level_candles_pass_from_one_relay_to_the_next_without_reading_the_broke
     explore.load_candles(Broker(), cfg, resumed, EXPLORE_START + timedelta(minutes=2))
 
 
-def test_the_explorer_reads_ig_on_the_shared_account_and_stays_on_paper():
-    from fast import ig
+def test_the_explorer_reads_ig_and_orders_on_the_shared_account_within_small_limits():
+    from fast import demo, ig
 
     cfg = explore.load_config()
     assert explore.client_from_env is ig.client_from_env and explore.STATE_DIR.name == "explore-ig"
-    assert not cfg["orders"] and not cfg["account"]                       # un seul compte démo CFD, celui du bot à règles : aucun ordre
-    assert explore.open_desk(object(), cfg, explore.STATE_DIR, {}) is None
+    # Un seul compte démo CFD, celui des bots à règles : partage déclaré, leurs marchés réservés, tailles et pertes bornées.
+    assert not cfg["account"] and (cfg["shared_account"] or not cfg["orders"])   # couper les ordres (orders: false) reste permis
+    assert explore.reserved(object(), {**cfg, "shared_account": True}) == demo.engine_epics() | {"US500"} and explore.reserved(object(), {**cfg, "shared_account": False}) is None
+    assert "WEEKEND" in cfg["paper_classes"] and cfg["reserve_eur"] >= 3000 and cfg["orders_per_cycle"] == 1 and cfg["max_notional_eur"] <= 1500
+    assert not cfg["orders_until"] or datetime.fromisoformat(str(cfg["orders_until"]))     # une date lisible, ou rien
     assert {kind for _, kind in ig.MARKETS.values()} <= set(cfg["classes"]) & set(explore.CLASS_NAMES)
     listed = {name for idea in cfg["ideas"] for name in [idea.get("leader"), *(idea.get("markets") or [])] if name}
     assert {"US500", "BTCUSD", "DE40", "GOLD", "EURUSD", "FR40", "EU50", "UK100", "US100", "US30", "RTY"} <= listed & set(ig.MARKETS)
@@ -549,18 +610,28 @@ def test_a_close_without_a_price_or_with_a_lost_answer_is_not_taken_for_a_touche
     assert explore.settle(Desk([]), {**trade, "fermeture_apres": "2026-12-10T10:30:00+01:00"})["level"] == 97.0
 
 
-def test_an_unreadable_rate_is_asked_again():
-    class Rates:
-        asked = 0
-
-        def market(self, epic):
-            self.asked += 1
-            if self.asked == 1:
-                raise ConnectionError("coupure")
-            return {"snapshot": {"bid": 1.0, "offer": 1.2}}
-
-    client, rates = Rates(), {}
-    assert explore.eur_rate(client, "USD", rates) is None and explore.eur_rate(client, "USD", rates) == pytest.approx(1.1)
+def test_market_rules_are_read_once_per_relay_and_again_after_a_refused_order(tmp_path):
+    """Le compte n'a que 30 lectures par minute, partagées : les règles d'un marché ne sont relues qu'après un ordre refusé."""
+    _, cfg, broker, _ = explore_desk(tmp_path)
+    broker.price["GOLD"], known = 100.0, {}
+    q = explore.quote(market_row("GOLD", 100.0, kind="COMMODITIES"))
+    trade = lambda: explore.open_trade({"idea": "elan-5", "direction": 1, "strength": 5.0, "move": 0.004, "hold": 30}, q, EXPLORE_START)
+    assert explore.place(broker, cfg, trade(), q, EXPLORE_START, known) == "" and explore.place(broker, cfg, trade(), q, EXPLORE_START, known) == ""
+    assert broker.reads == ["GOLD"]
+    broker.open_position = lambda *args, **kwargs: {"dealStatus": "REJECTED", "rejectReason": "ATTACHED_ORDER_LEVEL_ERROR"}
+    assert "ATTACHED_ORDER_LEVEL_ERROR" in explore.place(broker, cfg, trade(), q, EXPLORE_START, known) and "GOLD" not in known
+    # Le week-end arrive avant la sortie : pas d'ordre réel, sauf sur les cryptos, ouvertes sept jours sur sept.
+    friday = datetime(2026, 12, 11, 21, 50, tzinfo=explore.PARIS)
+    late = explore.open_trade({"idea": "elan-5", "direction": 1, "strength": 5.0, "move": 0.004, "hold": 30}, q, friday)
+    assert explore.place(broker, cfg, late, q, friday, known) == "le marché ferme pour le week-end avant la sortie"
+    assert explore.place(broker, cfg, late | {"classe": "CRYPTOCURRENCIES"}, q, friday, known) != "le marché ferme pour le week-end avant la sortie"
+    # Stop garanti minimal donné en points (IG) : ramené en % du cours, avec 10 % de marge.
+    broker.market = lambda epic: {"instrument": {"currency": "USD", "currencies": [{"code": "USD", "baseExchangeRate": 1.25}], "controlledRiskAllowed": True},
+                                  "snapshot": {"scalingFactor": 10}, "dealingRules": {"minDealSize": {"value": 0.01}, "minControlledRiskStopDistance": {"unit": "POINTS", "value": 50}}}
+    sent = []
+    broker.open_position = lambda epic, way, size, stop_distance=None, guaranteed_stop=False: sent.append(stop_distance) or {"dealStatus": "REJECTED"}
+    explore.place(broker, cfg, trade(), q, EXPLORE_START, {})
+    assert sent == [pytest.approx(5.5)]   # 50 points = 5 de prix = 5 % du cours, plus que les 3 % voulus : 5,5 %
 
 
 def test_the_book_is_saved_when_the_broker_refuses_the_account_mid_run(tmp_path):
@@ -648,3 +719,43 @@ def test_the_replay_knows_the_night_records_and_keeps_the_last_day():
     # Heure d'hiver le 25 octobre 2026 : le dernier jour, fini à 22 h à Paris, est rejoué comme les autres.
     seen = replay.run(market(pd.date_range("2026-10-22", periods=6, tz="UTC"), day), cfg, progress=lambda *_: None)
     assert pd.to_datetime(seen["ouverture_utc"]).dt.date.astype(str).tolist() == ["2026-10-22", "2026-10-23", "2026-10-26", "2026-10-27"]
+
+
+# --- Leçons (fast/apprendre.py) : de la revue au passage suivant, puis au choix des ordres ---
+
+def test_the_review_writes_the_lessons_and_the_next_session_notes_their_forecast(tmp_path):
+    from tests.test_apprendre import journal
+    from tests.test_fast import ExploreBroker
+
+    cfg, trades = explore_config(ideas=[MOVE]), journal(days=3)
+    trades.assign(ouverture_utc=trades["ouverture_utc"].astype(str), idee=trades["idee"] + "-5").to_csv(tmp_path / "trades-2026-06-01.csv", index=False)
+    explore.write_review(cfg, tmp_path, tmp_path / "revue.md", promotion={}, replay={}, history={})
+    assert "## Adaptation : ce qu'apprendre des trades passés aurait donné" in (tmp_path / "revue.md").read_text(encoding="utf-8")
+    current = Clock(EXPLORE_START)
+    explore.run_session(ExploreBroker(), cfg, tmp_path, EXPLORE_START + timedelta(minutes=50), clock=current, sleep=current.sleep)
+    assert isinstance(explore.load_book(tmp_path)[("elan-5", "US100")]["prevu_pct"], float)      # appris par la revue, noté à l'entrée
+
+
+def test_the_forecast_is_noted_before_the_orders_are_chosen(tmp_path):
+    scores = {"elan-5|INDICES": {"groupes": 9, "t": 3.0}}      # sans gain prévu, ce bilan ferait passer US100 d'abord
+    _, cfg, broker, desk = explore_desk(tmp_path, scores, ideas=[MOVE], orders_per_cycle=1)
+    tape, book = explore.Tape([5]), {}
+    quiet(tape, ["US100"], spread_pct=0.02)
+    now = quiet(tape, ["GOLD"], spread_pct=0.02, kind="COMMODITIES")
+    broker.price.update(US100=100.5, GOLD=100.5)
+    rows = [market_row("US100", 100.5, 0.02), market_row("GOLD", 100.5, 0.02, kind="COMMODITIES")]
+    lessons = lambda fresh: [t.update(prevu_pct=0.2 if t["marche"] == "GOLD" else -0.1) for t in fresh]
+    assert explore.cycle(cfg, tape, book, rows, now, tmp_path, desk=desk, lessons=lessons)["ordres"] == 1
+    assert [t["marche"] for t in book.values() if t["reel"]] == ["GOLD"]
+
+
+def test_a_sale_has_its_best_moment_when_the_price_falls_and_a_trade_due_during_the_relay_is_kept(tmp_path):
+    sale = {"direction": -1, "milieu": 100.0, "ouverture": EXPLORE_START.isoformat(), "mieux_pct": 0.0, "pire_pct": 0.0, "mieux_min": 0}
+    for minute, mid in ((5, 101.0), (12, 98.0)):
+        explore.follow(sale, {"mid": mid}, EXPLORE_START + timedelta(minutes=minute))
+    assert (sale["mieux_pct"], sale["mieux_min"], sale["pire_pct"]) == (2.0, 12, -1.0)
+    # Un trade papier dû depuis dix minutes, le temps d'un relais : il n'est pas abandonné, le passage suivant le sort.
+    late = explore.open_trade({"idea": "elan-5", "direction": 1, "strength": 5.0, "move": 0.01, "hold": 30}, explore.quote(market_row("US100", 100.0)), EXPLORE_START - timedelta(minutes=40))
+    explore.save_book(tmp_path, {1: late})
+    explore.run_session(None, explore_config(ideas=[MOVE], orders=False), tmp_path, until=EXPLORE_START, clock=lambda: EXPLORE_START, sleep=lambda _: None)
+    assert list(explore.load_book(tmp_path)) == [("elan-5", "US100")]

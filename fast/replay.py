@@ -213,7 +213,7 @@ def lesson_lines(trades: pd.DataFrame, table: pd.DataFrame, cfg: dict) -> list[s
     held = int((wins("debut") & wins("fin")).sum())
     lines = ["", "## Erreurs : ce que les trades perdants ont en commun", "", *explore.why_lines(explore.lessons(trades, cfg)["why"]), "",
              "### Contextes où une idée gagne", "",
-             f"Chaque idée est recoupée selon ce qui était noté à l'entrée du trade : {', '.join(explore.CONTEXTS.values())}. Les cases "
+             f"Chaque idée est recoupée selon ce qui était noté à l'entrée du trade : {', '.join(label for name, label in explore.CONTEXTS.items() if name in set(table['question']))}. Les cases "
              f"sont choisies sur la première moitié de la période (net positif, t de {fr(rules['keep_t'], 1, False)} ou plus), puis vérifiées "
              f"sur la seconde, que le choix n'a pas vue. Sur {judged} cases jugées, {len(picked)} sont choisies, pour environ "
              f"{fr(judged * 0.025, 1, False)} attendues par hasard. {held} gagnent encore nettement sur la seconde moitié, pour environ "
