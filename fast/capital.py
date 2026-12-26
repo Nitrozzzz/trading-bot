@@ -322,8 +322,10 @@ class CapitalClient:
             time.sleep(wait)
             try:
                 rows = self.activity(600)
-            except (CapitalError, requests.RequestException):   # coupure comprise : la position a quitté le compte, son résultat ne se jette pas
+            except CapitalError:
                 return None
+            except requests.RequestException:   # coupure : la position a quitté le compte, son résultat ne se jette pas, l'historique est relu
+                continue
             fits = []
             for row in rows:
                 details = row.get("details") or {}

@@ -2448,11 +2448,17 @@ def closing_client(server):
 
 def test_a_close_keeps_its_result_when_the_network_drops_on_the_order_history():
     class Cut(ClosingServer):
+        cuts = 1
+
         def request(self, method, url, **more):
-            if url.endswith("/history/activity"):
+            if url.endswith("/history/activity") and self.cuts:
+                self.cuts -= 1
                 raise requests.exceptions.ConnectionError("coupure")
             return super().request(method, url, **more)
 
+    confirm = closing_client(Cut(gone_after=0)).close_position("d1")            # une lecture coupée : l'historique est relu
+    assert confirm["dealStatus"] == "ACCEPTED" and confirm["level"] == 25841.1 and confirm["source"] == "historique"
+    Cut.cuts = 99                                                               # coupé jusqu'au bout : la confirmation, comme pour une erreur HTTP
     confirm = closing_client(Cut(gone_after=0)).close_position("d1")
     assert confirm["dealStatus"] == "ACCEPTED" and confirm["level"] == 25794.6 and confirm["source"] == "confirmation"
 
