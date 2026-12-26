@@ -19,9 +19,11 @@ def days(text: str) -> np.ndarray:
     return np.sort(np.array(text.split(), dtype="datetime64[D]").astype(np.int64))
 
 
-# Jour de l'annonce (14 h, New York) de chaque réunion programmée de la Fed, 2014-2026. Source : federalreserve.gov,
+# Jour de l'annonce (14 h, New York) de chaque réunion programmée de la Fed, 2014-2027. Source : federalreserve.gov,
 # fomccalendars.htm (2021-2026) et fomchistorical2014.htm à 2020.htm, lus le 15 décembre 2026. Hors liste : les réunions
 # non programmées (dont celles de mars 2020), les votes par écrit, et la réunion des 17 et 18 mars 2020, annulée.
+# 2027 : calendrier révisé du 12 novembre 2026 (monetary20261112a.htm), lu le 26 décembre 2026. Sept annonces : la réunion
+# des 26 et 27 octobre, consacrée à la stratégie, n'en fait pas ; celle de décembre est avancée aux 16 et 17 novembre.
 FED = days(
     "2014-01-29 2014-03-19 2014-04-30 2014-06-18 2014-07-30 2014-09-17 2014-10-29 2014-12-17 "
     "2015-01-28 2015-03-18 2015-04-29 2015-06-17 2015-07-29 2015-09-17 2015-10-28 2015-12-16 "
@@ -35,11 +37,13 @@ FED = days(
     "2023-02-01 2023-03-22 2023-05-03 2023-06-14 2023-07-26 2023-09-20 2023-11-01 2023-12-13 "
     "2024-01-31 2024-03-20 2024-05-01 2024-06-12 2024-07-31 2024-09-18 2024-11-07 2024-12-18 "
     "2025-01-29 2025-03-19 2025-05-07 2025-06-18 2025-07-30 2025-09-17 2025-10-29 2025-12-10 "
-    "2026-01-28 2026-03-18 2026-04-29 2026-06-17 2026-07-29 2026-09-16 2026-10-28 2026-12-09")
+    "2026-01-28 2026-03-18 2026-04-29 2026-06-17 2026-07-29 2026-09-16 2026-10-28 2026-12-09 "
+    "2027-01-27 2027-03-17 2027-04-28 2027-06-09 2027-07-28 2027-09-15 2027-11-17")
 
 # Fin des calendriers d'annonces écrits à la main (Fed ici, les autres dans flux.py), à avancer quand une année s'ajoute :
-# au-delà, un jour sans annonce connue n'est pas un jour sans annonce.
-KNOWN = days("2026-12-31")[0]
+# au-delà, un jour sans annonce connue n'est pas un jour sans annonce. Les dates de 2027 sont celles des calendriers
+# officiels lus le 26 décembre 2026 : programmées, à relire une fois passées.
+KNOWN = days("2027-12-31")[0]
 
 
 def yearly(*rules: Holiday) -> np.ndarray:
@@ -50,7 +54,7 @@ def yearly(*rules: Holiday) -> np.ndarray:
 
 fixed = lambda month, day, moved=None, **k: Holiday("", month=month, day=day, observance=moved, **k)
 # Jours de fermeture complète de la bourse de New York, par fête : la règle de la bourse redonne une à une les dates de ses
-# communiqués annuels (ir.theice.com) de 2014 à 2026. Pas de nouvel an quand il tombe un samedi ; Juneteenth depuis 2022.
+# communiqués annuels (ir.theice.com) de 2014 à 2027. Pas de nouvel an quand il tombe un samedi ; Juneteenth depuis 2022.
 HOLIDAYS = {name: yearly(rule) for name, rule in {
     "nouvel an": fixed(1, 1, sunday_to_monday), "martin luther king": USMartinLutherKingJr, "presidents day": USPresidentsDay,
     "vendredi saint": GoodFriday, "memorial day": USMemorialDay, "juneteenth": fixed(6, 19, nearest_workday, start_date="2022-01-01"),

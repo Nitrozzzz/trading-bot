@@ -2349,7 +2349,8 @@ def test_replay_load_skips_files_that_are_not_prices(tmp_path):
 def test_macro_calendar_and_reaction_trades():
     from datetime import date
     from fast import ideas
-    assert len(ideas.MACRO["inflation"][1]) == 35 and len(ideas.MACRO["emploi"][1]) == 35 and len(ideas.MACRO["Fed"][1]) == 24
+    assert {name: sum(day <= ideas.MACRO_PAST for day in days) for name, (_, days) in ideas.MACRO.items()} == {"inflation": 35, "emploi": 35, "Fed": 24}
+    assert {name: sum(day.year == 2027 for day in days) for name, (_, days) in ideas.MACRO.items()} == {"inflation": 12, "emploi": 12, "Fed": 7}
     assert date(2025, 11, 13) not in ideas.MACRO["inflation"][1] and date(2025, 10, 24) in ideas.MACRO["inflation"][1]   # fermeture de 2025
     assert all(day.weekday() < 5 for _, days in ideas.MACRO.values() for day in days)
     # Marché coté jour et nuit : la bougie de 8 h 30 monte de 1 %, la position suit de 9 h à 16 h.
@@ -2560,7 +2561,8 @@ def test_protections_avoid_macro_announcements_wide_spreads_and_frozen_quotes(tm
     for minutes, refused in ((-16, False), (-15, True), (0, True), (30, True), (31, False)):
         _, watch, _ = protections(tmp_path, now=cpi + timedelta(minutes=minutes))
         assert (watch.entry(order()) == "annonce macro américaine à 14 h 30") is refused
-    _, stale, _ = protections(tmp_path, now=datetime(2027, 3, 1, 11, 0, tzinfo=paris))
+    from fast import guard
+    _, stale, _ = protections(tmp_path, now=guard.macro_moments()[-1] + timedelta(days=guard.CALENDAR_GRACE_DAYS, minutes=1))   # 45 jours après la dernière annonce connue
     assert "calendrier des annonces macro périmé" in stale.entry(order())
     _, without, _ = protections(tmp_path, now=cpi, macro_before_minutes=None, macro_after_minutes=None)
     assert without.entry(order()) == ""

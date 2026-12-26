@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from .. import traders
-from ..ideas import MACRO as RECENT   # emploi et prix à la consommation 2024-2026, relevés sur bls.gov le 11 décembre 2026
+from ..ideas import MACRO as RECENT   # emploi et prix à la consommation 2024-2027, relevés sur bls.gov (2027 : dates programmées)
 from ..traders import DAILY, Bars, Technique
 from ..universe import NY, US
 from . import calendrier as cal, indicators as ind, nuit, repli
@@ -20,12 +20,13 @@ days = cal.days
 recent = lambda name: np.array(RECENT[name][1], dtype="datetime64[D]").astype(np.int64)
 
 
-# --- Annonces macro américaines, janvier 2015 à décembre 2026, relues le 16 décembre 2026 ------------------------------
+# --- Annonces macro américaines, janvier 2015 à décembre 2027, relues le 16 décembre 2026 ------------------------------
 # Rapport sur l'emploi et indices des prix : archives des communiqués du BLS, dont chaque fichier porte sa date de
 # publication (bls.gov/bls/news-release/empsit.htm, cpi.htm, ppi.htm). Fermeture de l'administration de fin 2025 : pas
 # de rapport sur l'emploi en octobre, pas de prix à la production en octobre ni en décembre. Les trois listes ont été
 # comparées date par date, à la relecture, aux dates de publication tenues par la Fed de Saint-Louis
 # (alfred.stlouisfed.org, publications n° 50, 10 et 46) ; le 15 décembre 2026 vient du calendrier du BLS.
+# 2027 : dates programmées de bls.gov/schedule/2027 (liste et vue calendrier de chaque mois), lues le 26 décembre 2026.
 JOBS = np.r_[days(
     "2015-01-09 2015-02-06 2015-03-06 2015-04-03 2015-05-08 2015-06-05 2015-07-02 2015-08-07 2015-09-04 2015-10-02 2015-11-06 2015-12-04 "
     "2016-01-08 2016-02-05 2016-03-04 2016-04-01 2016-05-06 2016-06-03 2016-07-08 2016-08-05 2016-09-02 2016-10-07 2016-11-04 2016-12-02 "
@@ -60,7 +61,8 @@ PPI = days(
     "2023-01-18 2023-02-16 2023-03-15 2023-04-13 2023-05-11 2023-06-14 2023-07-13 2023-08-11 2023-09-14 2023-10-11 2023-11-15 2023-12-13 "
     "2024-01-12 2024-02-16 2024-03-14 2024-04-11 2024-05-14 2024-06-13 2024-07-12 2024-08-13 2024-09-12 2024-10-11 2024-11-14 2024-12-12 "
     "2025-01-14 2025-02-13 2025-03-13 2025-04-11 2025-05-15 2025-06-12 2025-07-16 2025-08-14 2025-09-10 2025-11-25 "
-    "2026-01-14 2026-01-30 2026-02-27 2026-03-18 2026-04-14 2026-05-13 2026-06-11 2026-07-15 2026-08-13 2026-09-10 2026-10-15 2026-11-13 2026-12-15")
+    "2026-01-14 2026-01-30 2026-02-27 2026-03-18 2026-04-14 2026-05-13 2026-06-11 2026-07-15 2026-08-13 2026-09-10 2026-10-15 2026-11-13 2026-12-15 "
+    "2027-01-14 2027-02-12 2027-03-12 2027-04-14 2027-05-13 2027-06-11 2027-07-15 2027-08-10 2027-09-10 2027-10-15 2027-11-12 2027-12-15")
 
 
 def firsts(dates: np.ndarray) -> np.ndarray:
@@ -76,31 +78,35 @@ PRICES = firsts(np.union1d(CPI, PPI))   # « inflation » d'Ai, Bansal et Guo : 
 # 25 octobre 2018 la première estimation publiée le 26 (date du communiqué lui-même, et de la Fed de Saint-Louis).
 # Fermetures de l'administration : une seule estimation « initiale » le 28 février 2019 et le 23 décembre 2025 (comptées
 # comme premières), une estimation « mise à jour » le 22 janvier 2026 (comptée comme dernière). Le 23 décembre 2026 est
-# la date annoncée au calendrier du BEA.
+# la date annoncée au calendrier du BEA. 2027 : calendrier du BEA (bea.gov/news/schedule), lu le 26 décembre 2026.
 GDP = {name: days(text) for name, text in {
     "première": "2015-01-30 2015-04-29 2015-07-30 2015-10-29 2016-01-29 2016-04-28 2016-07-29 2016-10-28 "
                 "2017-01-27 2017-04-28 2017-07-28 2017-10-27 2018-01-26 2018-04-27 2018-07-27 2018-10-26 "
                 "2019-02-28 2019-04-26 2019-07-26 2019-10-30 2020-01-30 2020-04-29 2020-07-30 2020-10-29 "
                 "2021-01-28 2021-04-29 2021-07-29 2021-10-28 2022-01-27 2022-04-28 2022-07-28 2022-10-27 "
                 "2023-01-26 2023-04-27 2023-07-27 2023-10-26 2024-01-25 2024-04-25 2024-07-25 2024-10-30 "
-                "2025-01-30 2025-04-30 2025-07-30 2025-12-23 2026-02-20 2026-04-30 2026-07-30 2026-10-29",
+                "2025-01-30 2025-04-30 2025-07-30 2025-12-23 2026-02-20 2026-04-30 2026-07-30 2026-10-29 "
+                "2027-01-28 2027-04-29 2027-07-29 2027-10-28",
     "deuxième": "2015-02-27 2015-05-29 2015-08-27 2015-11-24 2016-02-26 2016-05-27 2016-08-26 2016-11-29 "
                 "2017-02-28 2017-05-26 2017-08-30 2017-11-29 2018-02-28 2018-05-30 2018-08-29 2018-11-28 "
                 "2019-05-30 2019-08-29 2019-11-27 2020-02-27 2020-05-28 2020-08-27 2020-11-25 "
                 "2021-02-25 2021-05-27 2021-08-26 2021-11-24 2022-02-24 2022-05-26 2022-08-25 2022-11-30 "
                 "2023-02-23 2023-05-25 2023-08-30 2023-11-29 2024-02-28 2024-05-30 2024-08-29 2024-11-27 "
-                "2025-02-27 2025-05-29 2025-08-28 2026-03-13 2026-05-28 2026-08-26 2026-11-25",
+                "2025-02-27 2025-05-29 2025-08-28 2026-03-13 2026-05-28 2026-08-26 2026-11-25 "
+                "2027-02-25 2027-05-27 2027-08-25 2027-11-24",
     "dernière": "2015-03-27 2015-06-24 2015-09-25 2015-12-22 2016-03-25 2016-06-28 2016-09-29 2016-12-22 "
                 "2017-03-30 2017-06-29 2017-09-28 2017-12-21 2018-03-28 2018-06-28 2018-09-27 2018-12-21 "
                 "2019-03-28 2019-06-27 2019-09-26 2019-12-20 2020-03-26 2020-06-25 2020-09-30 2020-12-22 "
                 "2021-03-25 2021-06-24 2021-09-30 2021-12-22 2022-03-30 2022-06-29 2022-09-29 2022-12-22 "
                 "2023-03-30 2023-06-29 2023-09-28 2023-12-21 2024-03-28 2024-06-27 2024-09-26 2024-12-19 "
-                "2025-03-27 2025-06-26 2025-09-25 2026-01-22 2026-04-09 2026-06-25 2026-09-30 2026-12-23"}.items()}
+                "2025-03-27 2025-06-26 2025-09-25 2026-01-22 2026-04-09 2026-06-25 2026-09-30 2026-12-23 "
+                "2027-03-31 2027-06-25 2027-09-30 2027-12-22"}.items()}
 
 # ISM manufacturier : l'institut ne publie que le calendrier de l'année à venir (ismworld.org, rob-report-calendar). Dates
 # refaites par la règle de ses communiqués : « le premier jour ouvré du mois, sauf si la bourse de New York est fermée »,
 # à 10 h. Janvier est laissé de côté : l'ISM le décale après le nouvel an, d'un nombre de jours que rien ne permet de relire.
-_months = np.arange("2015-01", "2027-01", dtype="datetime64[M]")
+# La règle redonne les onze dates du calendrier 2027 de l'institut, lu le 26 décembre 2026.
+_months = np.arange("2015-01", "2028-01", dtype="datetime64[M]")
 ISM = np.busday_offset(_months[_months.astype(np.int64) % 12 > 0].astype("datetime64[D]"), 0, roll="forward",
                        holidays=cal.NYSE.astype("datetime64[D]")).astype(np.int64)
 
@@ -109,7 +115,9 @@ NIGHTS = {**ANNOUNCED, "pib": np.sort(np.concatenate([*GDP.values()]))}   # Hu, 
 EVERY = np.unique(np.concatenate([*NIGHTS.values()]))
 START = JOBS[0]   # rien n'est joué avant la première date de ces listes
 
-# --- Banques centrales, 2015-2026, réunions programmées, jour de la décision ------------------------------------------
+# --- Banques centrales, 2015-2027, réunions programmées, jour de la décision ------------------------------------------
+# 2027 : calendriers de chaque banque, lus le 26 décembre 2026 (ecb.europa.eu/press/calendars/mgcgc et communiqué du
+# 30 juin 2026 ; boj.or.jp/en/mopo/mpmsche_minu ; snb.ch, « Time schedule »).
 # BCE : jours de conférence de presse (ecb.europa.eu/press/tvservices/webcast, lu le 16 décembre 2026 ; les mêmes dates
 # jusqu'en septembre 2018 dans l'annexe d'Altavilla et al., « Measuring Euro Area Monetary Policy ») ; le 17 décembre
 # 2026 vient du calendrier des réunions. Recoupé à la relecture avec les communiqués « Monetary policy decisions » de
@@ -126,7 +134,8 @@ ECB = days(
     "2023-02-02 2023-03-16 2023-05-04 2023-06-15 2023-07-27 2023-09-14 2023-10-26 2023-12-14 "
     "2024-01-25 2024-03-07 2024-04-11 2024-06-06 2024-07-18 2024-09-12 2024-10-17 2024-12-12 "
     "2025-01-30 2025-03-06 2025-04-17 2025-06-05 2025-07-24 2025-09-11 2025-10-30 2025-12-18 "
-    "2026-02-05 2026-03-19 2026-04-30 2026-06-11 2026-07-23 2026-09-10 2026-10-29 2026-12-17")
+    "2026-02-05 2026-03-19 2026-04-30 2026-06-11 2026-07-23 2026-09-10 2026-10-29 2026-12-17 "
+    "2027-02-04 2027-03-18 2027-04-29 2027-06-10 2027-07-22 2027-09-09 2027-10-28 2027-12-16")
 # Banque du Japon : dernier jour de chaque réunion (boj.or.jp/en/mopo/mpmsche_minu, pages « past » et de l'année en
 # cours). Hors liste : les réunions non programmées des 16 mars et 22 mai 2020.
 BOJ = days(
@@ -142,7 +151,8 @@ BOJ = days(
     "2023-01-18 2023-03-10 2023-04-28 2023-06-16 2023-07-28 2023-09-22 2023-10-31 2023-12-19 "
     "2024-01-23 2024-03-19 2024-04-26 2024-06-14 2024-07-31 2024-09-20 2024-10-31 2024-12-19 "
     "2025-01-24 2025-03-19 2025-05-01 2025-06-17 2025-07-31 2025-09-19 2025-10-30 2025-12-19 "
-    "2026-01-23 2026-03-19 2026-04-28 2026-06-16 2026-07-31 2026-09-18 2026-10-30 2026-12-18")
+    "2026-01-23 2026-03-19 2026-04-28 2026-06-16 2026-07-31 2026-09-18 2026-10-30 2026-12-18 "
+    "2027-01-22 2027-03-18 2027-04-28 2027-06-11 2027-07-22 2027-09-22 2027-10-29 2027-12-17")
 # Banque nationale suisse : examens trimestriels (snb.ch, « The SNB's monetary policy decisions »). Hors liste : les
 # décisions hors calendrier (15 janvier 2015, 25 mars et 11 mai 2020).
 SNB = days(
@@ -151,7 +161,8 @@ SNB = days(
     "2019-03-21 2019-06-13 2019-09-19 2019-12-12 2020-03-19 2020-06-18 2020-09-24 2020-12-17 "
     "2021-03-25 2021-06-17 2021-09-23 2021-12-16 2022-03-24 2022-06-16 2022-09-22 2022-12-15 "
     "2023-03-23 2023-06-22 2023-09-21 2023-12-14 2024-03-21 2024-06-20 2024-09-26 2024-12-12 "
-    "2025-03-20 2025-06-19 2025-09-25 2025-12-11 2026-03-19 2026-06-18 2026-09-24 2026-12-10")
+    "2025-03-20 2025-06-19 2025-09-25 2025-12-11 2026-03-19 2026-06-18 2026-09-24 2026-12-10 "
+    "2027-03-18 2027-06-24 2027-09-23 2027-12-16")
 EVES = {**dict.fromkeys(("DE40", "EU50", "FR40"), ECB), "J225": BOJ, "SW20": SNB}   # la banque centrale de chaque indice
 
 SETTLEMENT = days("2017-09-05 2024-05-28")   # règlement des actions américaines : 2 jours, puis 1 jour (communiqués de la SEC)

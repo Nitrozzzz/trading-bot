@@ -71,23 +71,30 @@ EXITS = [  # variante, réglages
 # Inflation et emploi : archives des communiqués du BLS (le nom de chaque fichier porte sa date de publication) et
 # page des dates révisées après les fermetures de l'administration de 2025 et 2026. L'inflation d'octobre 2025 et
 # l'emploi d'octobre 2025 n'ont pas été publiés. Fed : calendrier des réunions, communiqué à 14 h le dernier jour.
+# 2027 : dates programmées, lues le 26 décembre 2026 (bls.gov/schedule/2027, liste et vue calendrier de chaque mois ;
+# communiqué de la Fed du 12 novembre 2026). À relire une fois passées : une fermeture de l'administration les décale.
+# La réunion de la Fed des 26 et 27 octobre 2027, consacrée à sa stratégie, n'annonce pas de décision : hors liste.
 MACRO_SOURCES = ["https://www.bls.gov/bls/news-release/cpi.htm", "https://www.bls.gov/bls/news-release/empsit.htm",
                  "https://www.bls.gov/bls/2025-lapse-revised-release-dates.htm", "https://www.bls.gov/schedule/news_release/cpi.htm",
                  "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"]
+MACRO_PAST = date(2026, 12, 31)   # jusqu'ici, des publications relevées ; au-delà, des dates programmées
 _days = lambda text: [date.fromisoformat(part) for part in text.split()]
 MACRO = {   # nom : (heure de New York, jours)
     "inflation": ("08:30", _days(
         "2024-01-11 2024-02-13 2024-03-12 2024-04-10 2024-05-15 2024-06-12 2024-07-11 2024-08-14 2024-09-11 2024-10-10 2024-11-13 2024-12-11 "
         "2025-01-15 2025-02-12 2025-03-12 2025-04-10 2025-05-13 2025-06-11 2025-07-15 2025-08-12 2025-09-11 2025-10-24 2025-12-18 "
-        "2026-01-13 2026-02-13 2026-03-11 2026-04-10 2026-05-12 2026-06-10 2026-07-14 2026-08-12 2026-09-11 2026-10-14 2026-11-10 2026-12-10")),
+        "2026-01-13 2026-02-13 2026-03-11 2026-04-10 2026-05-12 2026-06-10 2026-07-14 2026-08-12 2026-09-11 2026-10-14 2026-11-10 2026-12-10 "
+        "2027-01-13 2027-02-11 2027-03-10 2027-04-13 2027-05-12 2027-06-10 2027-07-14 2027-08-11 2027-09-14 2027-10-14 2027-11-10 2027-12-10")),
     "emploi": ("08:30", _days(
         "2024-01-05 2024-02-02 2024-03-08 2024-04-05 2024-05-03 2024-06-07 2024-07-05 2024-08-02 2024-09-06 2024-10-04 2024-11-01 2024-12-06 "
         "2025-01-10 2025-02-07 2025-03-07 2025-04-04 2025-05-02 2025-06-06 2025-07-03 2025-08-01 2025-09-05 2025-11-20 2025-12-16 "
-        "2026-01-09 2026-02-11 2026-03-06 2026-04-03 2026-05-08 2026-06-05 2026-07-02 2026-08-07 2026-09-04 2026-10-02 2026-11-06 2026-12-04")),
+        "2026-01-09 2026-02-11 2026-03-06 2026-04-03 2026-05-08 2026-06-05 2026-07-02 2026-08-07 2026-09-04 2026-10-02 2026-11-06 2026-12-04 "
+        "2027-01-08 2027-02-05 2027-03-05 2027-04-02 2027-05-07 2027-06-04 2027-07-02 2027-08-06 2027-09-03 2027-10-08 2027-11-05 2027-12-03")),
     "Fed": ("14:00", _days(
         "2024-01-31 2024-03-20 2024-05-01 2024-06-12 2024-07-31 2024-09-18 2024-11-07 2024-12-18 "
         "2025-01-29 2025-03-19 2025-05-07 2025-06-18 2025-07-30 2025-09-17 2025-10-29 2025-12-10 "
-        "2026-01-28 2026-03-18 2026-04-29 2026-06-17 2026-07-29 2026-09-16 2026-10-28 2026-12-09")),
+        "2026-01-28 2026-03-18 2026-04-29 2026-06-17 2026-07-29 2026-09-16 2026-10-28 2026-12-09 "
+        "2027-01-27 2027-03-17 2027-04-28 2027-06-09 2027-07-28 2027-09-15 2027-11-17")),
 }
 MACRO_MARKETS = ["US500", "US100", "GOLD", "EURUSD", "USDJPY"]   # fixés avant de lire les résultats
 NEW_YORK = "America/New_York"
@@ -258,7 +265,7 @@ def to_markdown(result: dict) -> str:
                   "rien de net en 2024-2025, mieux en 2026. Le stop garanti du bot (2,5 %) et l'écart d'exécution ne sont pas dans ce calcul."]
     macro = result.get("macro")
     if macro:
-        counts = ", ".join(f"{len(days)} publications pour {'la ' if name == 'Fed' else chr(108) + chr(39)}{name}" for name, (_, days) in MACRO.items())
+        counts = ", ".join(f"{sum(day <= MACRO_PAST for day in days)} publications pour {'la ' if name == 'Fed' else chr(108) + chr(39)}{name}" for name, (_, days) in MACRO.items())
         lines += ["", "## 4. Annonces macro américaines (inflation, emploi, Fed)", "",
                   f"Dates réelles de publication de janvier 2024 à décembre 2026, reports dus aux fermetures de l'administration compris : {counts}. "
                   "Inflation et emploi sortent à 8 h 30 à New York (14 h 30 à Paris), la décision de la Fed à 14 h (20 h à Paris).", "",

@@ -12,7 +12,7 @@ from tests.test_techniques_calendrier import daily, dates, half_hours, trades
 from tests.test_techniques_nuit import at, flat, local, only
 
 NY, TOKYO = flux.NY, flux.TOKYO
-YEARS = range(2015, 2027)
+YEARS = range(2015, 2028)
 
 
 def per_year(days, years=YEARS):
@@ -47,7 +47,7 @@ def test_jobs_and_price_reports_come_once_a_month():
     assert sum(d.weekday() == 4 for d in jobs) >= 0.95 * len(jobs)                    # un vendredi, sauf veille de fête et fermetures
     assert [str(d) for d in jobs if d.day > 12] == ["2025-11-20", "2025-12-16"]       # rattrapage après la fermeture de l'administration
     # l'inflation : le premier publié des deux indices, un par mois civil
-    assert len(flux.PRICES) == 144 == len({(d.year, d.month) for d in dates(flux.PRICES)})
+    assert len(flux.PRICES) == 156 == len({(d.year, d.month) for d in dates(flux.PRICES)})
     assert np.isin(flux.PRICES, np.r_[flux.CPI, flux.PPI]).all()
     assert {"2015-02-18", "2020-04-09", "2025-10-24", "2025-11-25", "2026-01-13"} <= set(texts(flux.PRICES))
     assert not {"2015-02-26", "2020-04-10", "2026-01-14", "2026-01-30"} & set(texts(flux.PRICES))
@@ -59,6 +59,8 @@ def test_ism_days_are_the_first_trading_day_of_each_month_but_january():
     assert all(d.month > 1 and d.weekday() < 5 and d.day <= 4 for d in days) and not np.isin(flux.ISM, cal.NYSE).any()
     # 1er décembre 2020 : la date du communiqué de l'ISM ; 4 septembre 2018 : samedi 1er, puis la fête du travail
     assert {"2020-12-01", "2018-09-04", "2025-09-02", "2024-11-01"} <= set(texts(flux.ISM))
+    assert [t[5:] for t in texts(flux.ISM) if t < "2028" and t > "2027"] == [   # le calendrier 2027 de l'institut, lu le 26 décembre 2026
+        "02-01", "03-01", "04-01", "05-03", "06-01", "07-01", "08-02", "09-01", "10-01", "11-01", "12-01"]
 
 
 def test_gdp_estimates_follow_each_other_within_a_quarter():
@@ -68,9 +70,9 @@ def test_gdp_estimates_follow_each_other_within_a_quarter():
     every = np.concatenate([first, second, last])
     assert len(set(every)) == len(every) and all(d.weekday() < 5 for d in dates(every))
     wait = last - first                                                  # de la première estimation d'un trimestre à sa dernière
-    assert len(first) == len(last) == 48 and (wait >= 28).all() and (wait <= 63).all()
+    assert len(first) == len(last) == 52 and (wait >= 28).all() and (wait <= 63).all()
     assert "2018-10-26" in texts(first) and "2018-10-25" not in texts(first)         # l'archive du BEA affiche le 25
-    assert np.array_equal(flux.ANNOUNCED["pib"], np.union1d(first, last)) and len(flux.NIGHTS["pib"]) == 142
+    assert np.array_equal(flux.ANNOUNCED["pib"], np.union1d(first, last)) and len(flux.NIGHTS["pib"]) == 154
     assert flux.START == flux.JOBS[0] and str(dates([flux.START])[0]) == "2015-01-09"
 
 
@@ -87,14 +89,21 @@ def test_central_bank_days_are_the_scheduled_ones():
     assert set(flux.EVES) == {"DE40", "EU50", "FR40", "J225", "SW20"}
 
 
+def test_every_typed_calendar_reaches_the_year_the_rules_trust():
+    """`KNOWN` dit jusqu'où un jour hors liste est un jour sans annonce : aucune liste ne doit s'arrêter avant son année."""
+    year = dates([cal.KNOWN])[0].year
+    for days in (cal.FED, flux.JOBS, flux.CPI, flux.PPI, flux.ISM, *flux.GDP.values(), flux.ECB, flux.BOJ, flux.SNB):
+        assert dates(days[-1:])[0].year == year
+
+
 def test_gotobi_days_move_back_to_a_japanese_business_day():
     days, seen = dates(flux.GOTOBI), set(texts(flux.GOTOBI))
     assert all(d.weekday() < 5 for d in days) and not np.isin(flux.GOTOBI.astype("datetime64[D]"), flux.JAPAN_CLOSED).any()
     # six par mois, pas de 30 février ; le dimanche 5 janvier 2025 recule jusqu'au lundi 30 décembre, déjà compté
-    assert per_year(flux.GOTOBI, range(2024, 2027)) == {2024: 71, 2025: 70, 2026: 71}
+    assert per_year(flux.GOTOBI, range(2024, 2028)) == {2024: 71, 2025: 70, 2026: 71, 2027: 70}
     assert {"2026-05-01", "2024-11-29", "2024-12-30", "2026-11-13"} <= seen          # 5 mai férié comme les 3 et 4 ; samedi 30 novembre
     assert not {"2026-05-05", "2024-11-30", "2025-01-03", "2026-11-15"} & seen
-    assert per_year(flux.JAPAN_CLOSED.astype(np.int64), range(2024, 2027)) == {2024: 24, 2025: 22, 2026: 21}   # fériés, 2, 3 janvier et 31 décembre
+    assert per_year(flux.JAPAN_CLOSED.astype(np.int64), range(2024, 2028)) == {2024: 24, 2025: 22, 2026: 21, 2027: 20}   # fériés, 2, 3 janvier et 31 décembre
 
 
 # --- Les règles ------------------------------------------------------------------------
