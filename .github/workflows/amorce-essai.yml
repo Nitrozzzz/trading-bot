@@ -1,0 +1,36 @@
+name: Essai de l'amorce des leçons (temporaire)
+# Temporaire, retiré avant toute fusion : rejoue les 24 mois de cours gardés dans le cache de la branche visée, puis mesure
+# ce que vaut un journal neuf amorcé par les leçons de l'historique (fast/apprendre.py, cold_starts). Aucune connexion à un courtier.
+# Ne part que si le titre de la PR porte [mesure] : sans cela chaque commit poussé sur la branche relancerait deux heures de calcul.
+on:
+  pull_request:
+    branches: [claude/project-thread-t96714]
+permissions:
+  contents: read
+jobs:
+  essai:
+    if: contains(github.event.pull_request.title, '[mesure]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}   # le code de la branche, pas sa fusion avec la branche du cache
+      - uses: ./.github/actions/python
+      - uses: actions/cache/restore@v4
+        with:
+          path: fast/data/replay
+          key: rejeu-24-aucun
+          restore-keys: rejeu-24-
+      - run: ls fast/data/replay | wc -l && du -sh fast/data/replay
+      - run: python -u -m fast.replay --mode run
+      - name: Leçons apprises jour par jour sur 24 mois (comme le 21 décembre)
+        run: sed -n '/## Adaptation/,$p' fast/RESULTATS-exploration-historique.md
+      - name: Amorce d'un journal neuf
+        run: python -u -m fast.apprendre --trades fast/data/replay/trades.csv.gz --amorce --garder lecons-historique.json
+      - name: Leçons des 24 mois (fichier, gzip puis base64)
+        run: |
+          wc -c lecons-historique.json
+          echo "DEBUT-LECONS"
+          gzip -9 -c lecons-historique.json | base64 -w 160
+          echo "FIN-LECONS"

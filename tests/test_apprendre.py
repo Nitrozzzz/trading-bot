@@ -140,3 +140,31 @@ def test_paper_trades_left_open_by_a_long_stop_are_dropped_not_judged(tmp_path):
     ex.save_book(tmp_path, {1: old, 2: recent, 3: real})
     ex.run_session(broker, cfg | {"orders": False}, tmp_path, until=EXPLORE_START, clock=lambda: EXPLORE_START, sleep=lambda _: None)
     assert [t["marche"] for t in ex.load_book(tmp_path).values()] == ["DE40", "GOLD"] and not len(ex.load_trades(tmp_path))
+
+
+def test_a_new_journal_starts_from_the_lessons_of_history_instead_of_zero():
+    cfg, trades = explore_config(), journal()
+    history = apprendre.fit(trades, cfg)
+    assert apprendre.fit(trades.iloc[:0], cfg, prior=history) is history and apprendre.fit(trades.iloc[:0], cfg) is None
+    fresh = journal(days=1, per_day=4, seed=2).assign(marche="NEUF")     # quelques trades d'un marché que l'historique ne connaît pas
+    seeded, cells = apprendre.fit(fresh, cfg, prior=history), apprendre.features(apprendre.usable(trades), cfg)
+    blank = apprendre.fit(fresh, cfg)
+    markets = apprendre.usable(trades)["marche"]
+    told, kept, alone = (model.expect(cells, markets) for model in (history, seeded, blank))
+    assert np.corrcoef(told, kept)[0, 1] > 0.99 and np.abs(kept).mean() > 3 * np.abs(alone).mean()   # huit trades ne font pas oublier l'historique, ni n'apprennent seuls
+    # Mais le journal l'emporte quand il contredit l'amorce assez longtemps : le même historique, gains inversés.
+    turned = apprendre.fit(trades.assign(brut_pct=-trades["brut_pct"]), cfg, prior=history)
+    assert np.corrcoef(told, turned.expect(cells, markets))[0, 1] < -0.5
+    assert seeded.squares["M0"][1] == pytest.approx(min(history.squares["M0"][1], apprendre.RIDGE)) and "NEUF" in seeded.squares
+
+
+def test_cold_starts_compare_a_seeded_journal_with_a_blank_one_on_the_same_days():
+    cfg = explore_config()
+    table = apprendre.cold_starts(journal(), cfg, every=10, span=5, warm=10)
+    assert set(table["bras"]) == {"zéro", "amorce"} and table["depart"].nunique() == 3 and (table.groupby(["depart", "regle"])["offerts"].nunique() == 1).all()
+    rule = table[table["regle"] == "lecons"].groupby("bras")[["trades", "somme_pct"]].sum()
+    # L'idée gagne l'après-midi : le journal amorcé le sait dès le premier matin, le journal neuf met des jours à le voir.
+    assert rule.loc["amorce", "trades"] > 2 * rule.loc["zéro", "trades"] and rule.loc["amorce", "somme_pct"] > rule.loc["zéro", "somme_pct"] > -1
+    text = "\n".join(apprendre.cold_lines(table))
+    assert "| lecons | amorce | 3 |" in text and "nan" not in text.split("\n\n")[0]
+    assert apprendre.cold_lines(apprendre.cold_starts(journal(days=5), cfg)) == ["Amorce : pas assez de jours pour un seul départ."]
