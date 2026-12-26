@@ -1,6 +1,6 @@
 """Bot explorateur : plusieurs idées à la fois, sur tous les marchés, en démo.
 
-Usage : python -m fast.explore --mode check|session|review
+Usage : python -m fast.explore --mode check|session|review|selftest
 
   check     lecture seule : combien de marchés, par classe d'actifs, à quel écart
   session   lit tous les marchés chaque minute et note les trades de chaque idée,
