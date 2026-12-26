@@ -3409,10 +3409,10 @@ Cours à la minute :
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | CrossTrade : bougie de rejet sur la bande, stop à 1 ATR, marchés de la source | 399 | -0,017 % | 0,007 % | -0,026 % | -1,6 | -0,017 % | -0,7 | -2,9 % | -1,4 % | -1,3 | perd même sans frais |
-| conventions usuelles : ordre sur la bande, stop à 3 écarts-types, marchés de la source | 6152 | -0,010 % | 0,007 % | -0,019 % | -3,6 | -0,013 % | -2,0 | -29,6 % | -19,5 % | -2,4 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| conventions usuelles : ordre sur la bande, stop à 3 écarts-types, marchés de la source | 6152 | -0,011 % | 0,007 % | -0,020 % | -3,8 | -0,014 % | -2,0 | -30,9 % | -20,4 % | -2,6 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | CrossTrade : bougie de rejet sur la bande, stop à 1 ATR, US500 (un des trois meilleurs marchés à la sélection) | 220 | -0,012 % | 0,006 % | -0,020 % | -1,2 | -0,012 % | -0,5 | -2,4 % | -1,2 % | -0,9 | perd même sans frais |
 | CrossTrade : bougie de rejet sur la bande, stop à 1 ATR, US100 (un des trois meilleurs marchés à la sélection) | 179 | -0,023 % | 0,007 % | -0,033 % | -1,4 | -0,024 % | -0,6 | -3,4 % | -1,6 % | -1,1 | perd même sans frais |
-| conventions usuelles : ordre sur la bande, stop à 3 écarts-types, US100 (un des trois meilleurs marchés à la sélection) | 2890 | -0,010 % | 0,007 % | -0,019 % | -2,9 | -0,015 % | -1,7 | -28,2 % | -21,3 % | -1,9 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| conventions usuelles : ordre sur la bande, stop à 3 écarts-types, US100 (un des trois meilleurs marchés à la sélection) | 2890 | -0,011 % | 0,007 % | -0,020 % | -3,1 | -0,016 % | -1,8 | -29,5 % | -22,4 % | -2,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 
 ### Bitcoin : quatre baisses de suite entre ses moyennes 50 et 100 jours, tenu 7 jours
 
