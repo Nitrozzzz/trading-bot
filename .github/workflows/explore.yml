@@ -64,7 +64,8 @@ jobs:
         run: |
           case "$MODE" in
             sonde | releve) python -u -m fast.univers_ig --mode "$MODE" --essais "$EPICS" ;;
-            *) python -u -m fast.explore --mode "$MODE" --epics "$EPICS" ;;
+            # exec : l'annulation du job ne prévient que le processus de l'étape. Sans exec c'est le shell, et Python tourne encore pendant l'enregistrement (essai du 26 décembre 2026).
+            *) exec python -u -m fast.explore --mode "$MODE" --epics "$EPICS" ;;
           esac
       - name: Garder les cours récents
         if: ${{ always() && inputs.mode == 'session' }}
