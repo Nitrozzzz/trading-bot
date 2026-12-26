@@ -43,7 +43,7 @@ Ben, un quart d'heure :
 
 Claude, ensuite :
 
-6. Lancer une lecture seule (workflow « État du compte démo », puis l'explorateur en mode check) et lire le journal :
+6. Lancer une lecture seule (workflow « IG, lecture seule (démo) », puis l'explorateur en mode check) et lire le journal :
    le job doit tourner sur le serveur et joindre le courtier.
 7. Les bots passent sur le serveur à leur prochain démarrage : l'explorateur à sa relance de 8 h, les autres à leur
    lancement du jour. Un passage déjà parti finit sur la machine où il a commencé.

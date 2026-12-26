@@ -31,8 +31,9 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
-from .capital import CapitalClient, CapitalError, chosen_account, client_from_env
+from .capital import CapitalClient, CapitalError, chosen_account
 from .files import read_json, write_json
+from .ig import client_from_env
 
 PARIS = ZoneInfo("Europe/Paris")
 NEW_YORK = ZoneInfo("America/New_York")
@@ -424,11 +425,9 @@ def main() -> int:
     parser.add_argument("--account", choices=["regles", "explorateur"], required=True)
     args = parser.parse_args()
     cfg = load_config()
-    if args.account == "explorateur":
-        account = (yaml.safe_load((ROOT / "explore.yaml").read_text(encoding="utf-8")) or {}).get("account")
-        state_dir = ROOT / "state" / "explore"
-    else:
-        account, state_dir = chosen_account(), ROOT / "state" / "v2"
+    own = (yaml.safe_load((ROOT / "explore.yaml").read_text(encoding="utf-8")) or {}).get("account") if args.account == "explorateur" else None
+    # Sans compte à lui, l'explorateur partage celui des bots à règles : même compte, et la mémoire des protections est la leur.
+    account, state_dir = (own, ROOT / "state" / "explore-ig") if own else (chosen_account(), ROOT / "state" / "ig")
     client = client_from_env(account=account)
     print("Compte :", client.active_account(), "| mode des protections :", cfg["mode"])
     guard = Guard(cfg, client, state_dir)
