@@ -53,6 +53,23 @@ def test_the_usual_size_of_a_calm_market_starts_from_its_class_not_from_the_cryp
     assert by_class.scale(["INCONNU"])[0] == pytest.approx(plain.scale(["INCONNU"])[0])   # classe inconnue : comme avant
 
 
+def test_a_young_journal_starts_again_from_nothing():
+    from tests.test_apprendre import journal
+    from tests.test_fast import explore_config
+    trades, cfg = journal(days=100, per_day=4), explore_config()
+    fresh = essais.young(trades, cfg, every=40, span=20)
+    age = (fresh["jour"] - fresh["jour"].min()).dt.days + 1
+    assert sorted(set(age)) == [*range(1, 20), *range(41, 60), *range(81, 100)]     # le premier jour de chaque journal ne sert qu'à apprendre
+    # Les quarante premiers jours changés : le deuxième journal prévoit pareil, il ne sait rien du premier.
+    early = trades["ouverture_utc"] < trades["ouverture_utc"].min() + pd.Timedelta(days=40)
+    again = essais.young(trades.assign(brut_pct=trades["brut_pct"].where(~early, 5.0)), cfg, every=40, span=20)
+    assert not np.allclose(fresh.loc[age < 20, "prevu_pct"], again.loc[age < 20, "prevu_pct"])
+    assert np.allclose(fresh.loc[age > 40, "prevu_pct"], again.loc[age > 40, "prevu_pct"])
+    best = essais.head(fresh)
+    assert 0 < len(best) <= len(fresh) / 4 and best.groupby("jour").size().min() >= 1
+    assert (best["prevu_pct"].groupby(best["jour"]).min() >= fresh["prevu_pct"].groupby(fresh["jour"]).median()).all()     # même écart partout : les mieux prévus
+
+
 def test_the_trees_learn_a_combination_from_closed_trades_only():
     pytest.importorskip("sklearn")
     rng = np.random.default_rng(1)

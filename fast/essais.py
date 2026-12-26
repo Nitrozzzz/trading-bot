@@ -57,6 +57,29 @@ class ByClass(apprendre.Lessons):
         return np.sqrt([(s + apprendre.SCALE_PRIOR * usual(name)) / (n + apprendre.SCALE_PRIOR) for name, (s, n) in found])
 
 
+def young(trades: pd.DataFrame, cfg: dict, learner=None, every: int = 40, span: int = 20) -> pd.DataFrame:
+    """Des journaux neufs, un tous les `every` jours : chacun n'apprend que de ses propres trades, pendant `span` jours.
+    Rend leurs trades prévus, bout à bout : ce que vaut une façon d'apprendre tant que le journal est jeune."""
+    trades = apprendre.usable(trades)
+    day = trades["ouverture_utc"].dt.tz_convert(PARIS).dt.normalize()
+    parts = [trades[(day >= start) & (day < start + pd.Timedelta(days=span))] for start in pd.date_range(day.min(), day.max(), freq=f"{every}D")]
+    return pd.concat([apprendre.walk(part, cfg, learner) for part in parts if len(part)], ignore_index=True)
+
+
+def head(walked: pd.DataFrame) -> pd.DataFrame:
+    """Le dixième des trades de chaque jour au meilleur gain net prévu : ceux à qui les ordres iraient d'abord."""
+    net = walked["prevu_pct"] - walked["ecart_pct"]
+    return walked[net.groupby(walked["jour"]).transform(lambda day: day >= day.quantile(0.9)).to_numpy()]
+
+
+def _heads(**walks: pd.DataFrame) -> list[str]:
+    fr = explore._fr
+    return ["Le dixième des trades de chaque jour au meilleur gain net prévu (ceux à qui les ordres vont d'abord) :", "",
+            "| Choix | Trades | Net moyen | t | Brut moyen | Écart moyen |", "|---|---:|---:|---:|---:|---:|",
+            *(f"| {name.replace('_', ' ')} | {len(part)} | {fr(float(part['resultat_pct'].mean()))} % | {fr(explore.t_stat(part.groupby('jour')['resultat_pct'].mean()), 1)} | "
+              f"{fr(float(part['brut_pct'].mean()))} % | {fr(float(part['ecart_pct'].mean()), 3, False)} % |" for name, part in ((n, head(w)) for n, w in walks.items()))]
+
+
 # --- Durées ----------------------------------------------------------------------
 
 def _minutes(stamps: pd.Series) -> np.ndarray:
@@ -176,7 +199,12 @@ def report(trades: pd.DataFrame, markets: dict, cfg: dict, trees: bool = True) -
     plain, by_class = apprendre.walk(trades, cfg), apprendre.walk(trades, cfg, learner=ByClass)
     lines += ["", "## Ampleur : celle de tous les marchés, ou celle de la classe d'actifs", "", *head, _policy("Tout prendre", plain, cfg, "tout"),
               _policy("Leçons, ampleur de tous les marchés (en place)", plain, cfg), _policy("Leçons, ampleur de la classe", by_class, cfg),
-              "", "Ampleur de la classe, trades rangés du pire au meilleur gain net prévu :", "", *_slices(by_class)]
+              "", "Ampleur de la classe, trades rangés du pire au meilleur gain net prévu :", "", *_slices(by_class),
+              "", *_heads(Ampleur_de_tous_les_marchés=plain, Ampleur_de_la_classe=by_class)]
+    fresh, fresh_class = young(trades, cfg), young(trades, cfg, ByClass)
+    lines += ["", "### Journal neuf : les vingt premiers jours, un départ tous les quarante jours", "", *head, _policy("Tout prendre", fresh, cfg, "tout"),
+              _policy("Leçons, ampleur de tous les marchés (en place)", fresh, cfg), _policy("Leçons, ampleur de la classe", fresh_class, cfg),
+              "", *_heads(Ampleur_de_tous_les_marchés=fresh, Ampleur_de_la_classe=fresh_class)]
 
     if trees:
         grown = boosted(trades, cfg)
