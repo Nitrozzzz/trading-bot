@@ -28,8 +28,6 @@ SETTLED = {"FILLED", "REJECTED", "CANCELLED"}
 
 
 class Trading212Broker:
-    name = "t212"
-
     def __init__(
         self,
         api_key: str,
@@ -63,7 +61,6 @@ class Trading212Broker:
                 self.sleep(_retry_delay(resp))
                 continue
             return resp
-        return resp
 
     def _get(self, path: str):
         resp = self._request("GET", path)
@@ -114,15 +111,15 @@ class Trading212Broker:
             qty = float(raw.get("quantity") or 0)
             if qty <= 0:
                 continue
-            impact = raw.get("walletImpact") or {}
-            value = impact.get("currentValue")
-            if value is None:
-                value = qty * float(raw.get("currentPrice") or 0)
-            value = float(value)
+            value = float((raw.get("walletImpact") or {}).get("currentValue") or qty * float(raw.get("currentPrice") or 0))
+            if value <= 0:   # comptée à zéro, la ligne passerait pour une perte et déclencherait le coupe-circuit
+                raise BrokerError(f"valeur de la ligne {ticker} illisible")
             positions[aid] = Position(aid, qty, value / qty, value)
             self._raw_positions[aid] = raw
         cash = summary.get("cash") or {}
-        return Account(float(cash.get("availableToTrade") or 0), positions, float(cash.get("reservedForOrders") or 0))
+        if cash.get("availableToTrade") is None:
+            raise BrokerError("liquidités du compte Trading 212 illisibles")
+        return Account(float(cash["availableToTrade"]), positions, float(cash.get("reservedForOrders") or 0))
 
     def pending_tickers(self) -> set[str]:
         return {o.get("ticker") or (o.get("instrument") or {}).get("ticker") for o in self._get("/equity/orders")}

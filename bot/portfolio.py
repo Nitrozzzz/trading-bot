@@ -43,9 +43,8 @@ def plan_orders(
     available = max(0.0, cash + proceeds)
     needed = sum(o.value_eur for o in buys)
     if needed > available:
-        scale = available / needed if needed > 0 else 0.0
         for o in buys:
-            o.value_eur *= scale
+            o.value_eur *= available / needed
     buys = [o for o in buys if o.value_eur >= min_trade]
     return sells + buys
 

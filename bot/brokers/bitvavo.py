@@ -27,7 +27,6 @@ def sign(secret: str, timestamp_ms: int, method: str, path: str, body: str) -> s
 
 
 class BitvavoBroker:
-    name = "bitvavo"
     mode = "live"
 
     def __init__(

@@ -48,8 +48,6 @@ def yahoo_closes(symbols: list[str], start: str | None = None) -> pd.DataFrame:
         if raw is None or raw.empty:
             raise DataError(f"Yahoo ne renvoie rien pour {symbols}")
         closes = raw["Close"]
-        if isinstance(closes, pd.Series):
-            closes = closes.to_frame(symbols[0])
         closes.index = pd.to_datetime(closes.index).tz_localize(None).normalize()
         return closes
 
