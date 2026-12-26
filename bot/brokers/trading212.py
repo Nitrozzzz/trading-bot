@@ -15,6 +15,8 @@ from pathlib import Path
 
 import requests
 
+from fast.files import write_json
+
 from ..models import Account, Fill, Order, Position
 from .base import BrokerError, round_down
 
@@ -78,10 +80,8 @@ class Trading212Broker:
             if cached.get("mode") == self.mode and cached.get("isins") == wanted and age_days < INSTRUMENT_CACHE_DAYS:
                 return cached["instruments"]
         data = [i for i in self._get("/equity/metadata/instruments") if i.get("isin") in wanted]
-        if self.cache_path:
-            self.cache_path.parent.mkdir(parents=True, exist_ok=True)
-            payload = {"fetched_at": time.time(), "mode": self.mode, "isins": wanted, "instruments": data}
-            self.cache_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        if self.cache_path:   # d'un seul coup : coupé en pleine écriture, le cache ferait planter tous les passages suivants
+            write_json(self.cache_path, {"fetched_at": time.time(), "mode": self.mode, "isins": wanted, "instruments": data})
         return data
 
     def tickers(self) -> dict[str, str]:
@@ -138,7 +138,8 @@ class Trading212Broker:
             if raw is None:
                 return Fill(order, "skipped", message="aucune position à vendre")
             # 0 disponible (ligne dans un « pie », ordre du propriétaire en cours) n'est pas « champ absent »
-            available = float(raw.get("quantityAvailableForTrading", raw.get("quantity")) or 0)
+            free = raw.get("quantityAvailableForTrading")
+            available = float(raw.get("quantity") or 0) if free is None else float(free)
             held = float(raw.get("quantity") or 0)
             value = float((raw.get("walletImpact") or {}).get("currentValue") or 0)
             price = value / held if held > 0 and value > 0 else price_hint
