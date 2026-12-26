@@ -19,8 +19,8 @@ orders: true                 # false : aucun ordre, les trades sont seulement no
 # 6 h 45, pour que la première séance du bot à règles chez IG (lundi 28, 9 h) se passe sans second bot sur le compte :
 # la tenue la plus longue d'un ordre est de deux heures. Une fois cette séance passée : vider orders_until et ramener
 # paper_classes à [WEEKEND].
-# Jours fériés : IG ne donne pas ses horaires, seul le week-end est évité (closed_within). Une position sur devises ouverte
-# le 31 décembre au soir peut attendre la réouverture sous son stop garanti : garder CURRENCIES ici jusqu'au lundi 4 janvier.
+# Jours fériés : IG ne donne pas ses horaires, seul le week-end est évité (closed_within). Une position ouverte la veille
+# d'un jour férié peut attendre la réouverture sous son stop garanti (3 % de 1 500 € au pire) : accepté en démo.
 orders_until: "2026-12-28 06:45"   # heure de Paris ; vide : pas de fin
 orders_skip: [US500]         # marchés sans ordre de l'explorateur, en plus de ceux de fast/markets.yaml : le bot des posts (S&P 500)
 paper_classes: [WEEKEND, INDICES, CURRENCIES, COMMODITIES]   # classes gardées sur le papier. WEEKEND y reste toujours : IG affiche ces marchés ouverts mais y refuse les ordres
