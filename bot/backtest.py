@@ -26,7 +26,9 @@ import pandas as pd
 from . import data
 from .brokers import PaperBroker
 from .config import ROOT, load_config
+from .models import Account, Position
 from .portfolio import plan_orders
+from .run import bot_capital
 from .strategy import target_weights
 
 VARIANTS = ("hold", "trend_all", "top_n")
@@ -85,8 +87,10 @@ def simulate(
                     raw = prices[name]
                     history = raw[(raw.index < day) & (raw.index >= day - pd.Timedelta(days=HISTORY_DAYS))]
                     targets[key] = target_weights(history, sleeve, cfg["strategy"], buffer)[0] if not history.empty else {}
-                equity = book.cash + sum(values.values())
-                for order in plan_orders(name, targets[key], equity, values, book.cash, risk, book.cost_rate):
+                # Comme le bot : capital plafonné au budget, un gain encaissé n'est pas replacé au-delà.
+                account = Account(book.cash, {a: Position(a, book.quantities[a], px[a], v) for a, v in values.items()})
+                _, room, cash = bot_capital(account, (cfg.get("budget_eur") or {}).get(sleeve["broker"]), book.cash)
+                for order in plan_orders(name, targets[key], room, values, cash, risk, book.cost_rate):
                     price = px.get(order.asset_id, math.nan)
                     fill = book.fill(order, 0.0 if math.isnan(price) else price)
                     if fill.status == "filled":
@@ -177,7 +181,8 @@ def write_results(out: Path, cfg: dict, prices: dict, capital: dict, start: pd.T
         "",
         f"Cours du {start.date().isoformat()} au {last.date().isoformat()}. Mise de {_num(stake, 0)} €, dont "
         + " et ".join(f"{_num(capital[s], 0)} € en {s}" for s in capital)
-        + ". Frais inclus, ordre minimum du bot appliqué, dividendes réinvestis.",
+        + ". Frais inclus, ordre minimum et budget du bot appliqués (un gain encaissé n'est pas replacé au-delà du "
+        "budget), dividendes réinvestis.",
         "",
         "Un backtest décrit le passé avec des règles choisies aujourd'hui. Il ne prédit pas la suite.",
         "",

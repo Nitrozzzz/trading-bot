@@ -52,6 +52,20 @@ def test_falling_markets_stay_in_cash(cfg):
     assert result["equity"]["total"].iloc[-1] == pytest.approx(150.0)
 
 
+def test_cashed_gains_are_not_reinvested_above_the_budget_as_in_the_bot(cfg):
+    """Hausse, chute (sortie avec un gain), nouvelle hausse : le rachat est plafonné au budget, comme dans bot.run."""
+    rise = make_series("2021-01-01", 700, 0.003)
+    fall = make_series(rise.index[-1] + pd.Timedelta(days=1), 250, -0.006, first=rise.iloc[-1])
+    again = make_series(fall.index[-1] + pd.Timedelta(days=1), 450, 0.003, first=fall.iloc[-1])
+    prices = {"crypto": pd.DataFrame({a["id"]: pd.concat([rise, fall, again]) for a in cfg["sleeves"]["crypto"]["assets"]})}
+    capped = simulate(cfg, prices, {"crypto": 45.0}, START)["equity"]["crypto"]
+    cfg["budget_eur"] = None
+    free = simulate(cfg, prices, {"crypto": 45.0}, START)["equity"]["crypto"]
+    top = rise.index[-1]
+    pd.testing.assert_series_equal(capped[:top], free[:top])   # tant que rien n'est vendu, le budget ne change rien
+    assert capped[top] > 60 and capped.iloc[-1] < 0.95 * free.iloc[-1]
+
+
 def test_no_lookahead_changing_the_future_does_not_change_the_past(cfg):
     prices = synthetic(cfg)
     cut = pd.Timestamp("2023-06-01")
