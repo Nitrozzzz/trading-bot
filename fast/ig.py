@@ -28,7 +28,7 @@ from fast.files import read_bars
 DEMO_URL = "https://demo-api.ig.com/gateway/deal"
 LIVE_URL = "https://api.ig.com/gateway/deal"
 ENV_KEYS = ("IG_API_KEY", "IG_IDENTIFIER", "IG_PASSWORD")
-# IG lit « from » et « to » à l'heure du compte, pas en UTC (relevé du 26 déc. 2026 : 14 h demandé, bougie de 13 h UTC rendue).
+# IG lit le « from » et le « to » des bougies à l'heure du compte, pas en UTC (relevé du 26 déc. 2026 : 14 h demandé, bougie de 13 h UTC rendue).
 ZONE = "Europe/Paris"
 # Nos noms de marché (ceux des réglages, des états et des journaux) et leur code chez IG, relevés le 26 déc. 2026.
 # Indices : contrat à 1 € le point, le plus petit (0,5 contrat au moins). Devises : contrat mini.
@@ -63,7 +63,7 @@ class IGClient(CapitalClient):
         self.gap = gap          # secondes entre deux requêtes : 30 par minute au plus
         self.last_call = 0.0
         self.currencies: dict[str, str] = {}   # devise de chaque marché déjà lu
-        self.units: dict[str, tuple[float, float]] = {}   # par marché déjà lu : unités du sous-jacent par contrat, points par unité de prix
+        self.units: dict[str, tuple[float, float, float]] = {}   # par marché déjà lu : unités du sous-jacent par contrat, points par unité de prix, pas du stop en points
         self.allowance: dict = {}   # points d'historique restants cette semaine, tels qu'IG les donne
         self.folder = folder    # dossier où les bougies lues passent d'un passage au suivant (aucun si None)
         self.bars: dict[tuple[str, str], tuple[pd.Timestamp, pd.DataFrame]] = {}   # (début demandé, bougies rendues depuis)
@@ -100,7 +100,7 @@ class IGClient(CapitalClient):
         path = f"{head}/{CODES[tail]}" if tail in CODES else path
         if body and body.get("epic") in CODES:
             body = {**body, "epic": CODES[body["epic"]]}
-        if params and "from" in params:
+        if params and "from" in params and path.startswith("/prices/"):   # l'historique des ordres, lui, se lit en UTC (essai du 26 déc. 2026)
             params = params | {k: f"{pd.Timestamp(params[k], tz='UTC').tz_convert(ZONE):%Y-%m-%dT%H:%M:%S}" for k in ("from", "to")}
         headers = self._headers(_version(method, path))
         if method == "DELETE" and body is not None:   # IG ferme une position par un POST marqué DELETE, avec un corps
@@ -131,11 +131,12 @@ class IGClient(CapitalClient):
         """Traduit l'ouverture et la fermeture d'une position demandées par CapitalClient."""
         if method == "POST" and path == "/api/v1/positions":
             currency = self.currencies.get(body["epic"]) or (self.market(body["epic"]).get("instrument") or {}).get("currency")
-            units, points = self._units(body["epic"])
+            units, points, step = self._units(body["epic"])
             path, body = "/positions/otc", {"expiry": "-", "orderType": "MARKET", "currencyCode": currency, "forceOpen": True,
                                             "guaranteedStop": False, **body, "size": round(body["size"] / units, 2)}
-            if "stopDistance" in body:   # IG la compte en points
-                body["stopDistance"] = round(body["stopDistance"] * points, 1)
+            if "stopDistance" in body:   # IG la compte en points, au pas du marché : sinon ATTACHED_ORDER_LEVEL_ERROR (essai du 26 déc. 2026)
+                distance = body["stopDistance"] * points
+                body["stopDistance"] = round(distance / step) * step if step else round(distance, 1)
         elif method == "DELETE" and path.startswith("/api/v1/positions/"):
             held = self._held(path.rsplit("/", 1)[1])
             if held is None:
@@ -157,13 +158,14 @@ class IGClient(CapitalClient):
         if inst.get("valueOfOnePip"):
             points = float((data.get("snapshot") or {}).get("scalingFactor") or 1)
             units = float(str(inst["valueOfOnePip"]).replace(",", "")) * points   # valeur d'un point par contrat x points par unité de prix
-            self.units[epic] = units, points
+            step = float(((data.get("dealingRules") or {}).get("minStepDistance") or {}).get("value") or 0)
+            self.units[epic] = units, points, step
             smallest = (data.get("dealingRules") or {}).get("minDealSize") or {}
             if smallest.get("value"):
                 smallest["value"] = round(float(smallest["value"]) * units, 6)
         return data
 
-    def _units(self, epic: str) -> tuple[float, float]:
+    def _units(self, epic: str) -> tuple[float, float, float]:
         if epic not in self.units:
             self.market(epic)
         if epic not in self.units:
@@ -197,7 +199,6 @@ class IGClient(CapitalClient):
                 details["size"] = round(float(details["size"]) * self._units(epic)[0], 6)
             except (KeyError, TypeError, ValueError, CapitalError):
                 pass
-            # shortcut: champ « date » d'IG pris pour de l'UTC, à vérifier sur le premier ordre démo.
             rows.append({**row, "epic": epic, "details": details, "dateUTC": row.get("date")})
         return rows
 
@@ -247,8 +248,13 @@ def trial(client: IGClient, epic: str, hold: float = 5.0) -> None:
           f" | contrat {client.units[epic]}")
     print("   règles :", {k: v.get("value") if isinstance(v, dict) else v for k, v in details["dealingRules"].items()}, "| stop garanti permis :",
           details["instrument"].get("controlledRiskAllowed"))
+    rules = details["dealingRules"]
+    print("   unités des règles :", {k: v.get("unit") for k, v in rules.items() if isinstance(v, dict)})
+    floor = rules["minControlledRiskStopDistance"]   # en points ou en pourcentage du cours, selon le marché
+    least = float(floor["value"]) * (float(snap["offer"]) / 100 if floor.get("unit") == "PERCENTAGE" else 1 / client.units[epic][1])
     for guaranteed in (True, False):   # si le stop garanti est refusé sur ce marché, l'essai le dit et continue sans
-        confirm = client.open_position(epic, "BUY", smallest, stop_distance=float(f"{float(snap['offer']) * 0.025:.4g}"), guaranteed_stop=guaranteed)
+        distance = max(float(snap["offer"]) * 0.025, least * 1.2 if guaranteed else 0)
+        confirm = client.open_position(epic, "BUY", smallest, stop_distance=float(f"{distance:.4g}"), guaranteed_stop=guaranteed)
         print(f"   ouverture (stop garanti : {guaranteed}) :", confirm)
         if confirm.get("dealStatus") == "ACCEPTED":
             break
