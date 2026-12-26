@@ -10,15 +10,15 @@ BARS = [(100.0, 100.1, 99.9, 100.0), (100.0, 100.6, 99.95, 100.5), (100.5, 101.3
         (101.2, 102.6, 101.1, 102.5), (102.5, 102.6, 100.8, 101.0), (101.0, 101.1, 99.9, 100.2)]
 
 
-def frame(flip=None):
-    rows = [(flip - o, flip - l, flip - h, flip - c) for o, h, l, c in BARS] if flip else BARS
+def frame(flip=None, bars=BARS):
+    rows = [(flip - o, flip - l, flip - h, flip - c) for o, h, l, c in bars] if flip else bars
     index = pd.date_range("2026-12-10 09:00", periods=len(rows), freq="30min", tz="Europe/Paris")
     return pd.DataFrame(rows, columns=["open", "high", "low", "close"], index=index).assign(spread=SPREAD)
 
 
-def run(unit, flip=None):
-    bars = frame(flip)
-    position = pd.Series([1.0] * 5 + [0.0], index=bars.index) * (-1.0 if flip else 1.0)
+def run(unit, flip=None, bars=BARS):
+    bars = frame(flip, bars)
+    position = pd.Series([1.0] * (len(bars) - 1) + [0.0], index=bars.index) * (-1.0 if flip else 1.0)
     return paliers.trades(bars, position, np.full(len(bars), unit)).iloc[0]
 
 
@@ -34,6 +34,20 @@ def test_without_steps_the_trade_is_the_rule_alone_and_selling_mirrors_buying():
     assert run(0.02)["issue"] == "entrée"     # +1 risque (102,0) atteint à la bougie 3, +2 jamais : sorti à l'entrée
     assert run(0.02)["net"] == pytest.approx(-SPREAD / 100.0)
     assert run(0.01, flip=200.0)["net"] == pytest.approx(run(0.01)["net"])
+
+
+def test_gaps_are_paid_at_the_open_and_a_raised_stop_waits_for_the_next_bar():
+    first = (100.0, 100.1, 99.9, 100.0)     # entrée à 100,0, risque de 1,0
+    # +1 à la bougie 1, bougie 2 ouverte au-dessus de +2 (deux tiers vendus à l'ouverture, 103), bougie 3 ouverte sous l'entrée (le reste sort à 99)
+    gaps = [first, (100.0, 101.2, 99.95, 101.0), (103.0, 103.5, 102.8, 103.2), (99.0, 99.5, 98.5, 99.2)]
+    for flip in (None, 200.0):
+        assert run(0.01, flip, gaps)["net"] == pytest.approx((2 / 3 * 3.0 - 1 / 3 * 1.0 - SPREAD) / 100.0)
+    # +1 puis retour sous l'entrée dans la même bougie : le stop remonté ne joue pas encore, la règle sort à la clôture suivante
+    same = run(0.01, bars=[first, (100.0, 101.5, 99.5, 100.8), (100.8, 100.9, 100.2, 100.5)])
+    assert same["issue"] == "règle" and same["net"] == pytest.approx((0.5 - SPREAD) / 100.0)
+    # stop déjà remonté, puis une bougie qui touche +2 et l'entrée : la sortie à l'entrée passe avant la vente partielle
+    both = run(0.01, bars=[first, (100.0, 101.2, 100.1, 101.0), (101.0, 102.5, 99.9, 100.1), (100.1, 100.2, 100.0, 100.1)])
+    assert both["issue"] == "entrée" and both["net"] == pytest.approx(-SPREAD / 100.0)
 
 
 def test_usual_range_only_reads_earlier_sessions():

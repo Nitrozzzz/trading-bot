@@ -749,9 +749,10 @@ def settle(client, trade: dict) -> dict | None:
     pour que la perte entre dans le total du jour. Si elle a été fermée à la main, ce chiffre est faux."""
     try:
         if trade["deal"] not in {p["position"]["dealId"] for p in client.positions()}:
-            if trade.get("stop_reel") is None or trade.get("fermeture_apres"):   # fermeture déjà demandée : c'est elle qui est passée, pas le stop
+            if trade.get("stop_reel") is None or trade.get("fermeture_demandee"):   # fermeture déjà demandée : c'est elle qui est passée, pas le stop
                 return {"note": "position disparue : stop touché ou fermée à la main"}
             return {"note": "position disparue : comptée au niveau du stop garanti", "level": float(trade["stop_reel"])}
+        trade["fermeture_demandee"] = True   # noté avant la demande : un passage annulé pendant elle laisse la marque dans le carnet
         confirm = client.close_position(trade["deal"])
     except Exception as exc:
         print(f"fermeture ratée {trade['marche']} : {type(exc).__name__} {exc}")
@@ -778,9 +779,9 @@ def load_scores(state_dir: Path) -> dict:
 
 def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: dict, now: datetime) -> int:
     """Choisit, parmi les trades notés à cette lecture, ceux qui partent aussi en ordres réels.
-    Une position par marché, les idées au meilleur bilan d'abord, jamais une idée « à couper », jamais une idée
-    gardée sur le papier (orders: false dans sa description), jamais un marché dont l'écart achat-vente dépasse
-    orders_max_spread_pct : celui-là reste noté sur le papier."""
+    Une position par marché, d'abord les trades dont le gain prévu dépasse le plus l'écart (sans leçons : les idées au
+    meilleur bilan), jamais une idée « à couper », jamais une idée gardée sur le papier (orders: false dans sa
+    description), jamais un marché dont l'écart achat-vente dépasse orders_max_spread_pct : celui-là reste noté sur le papier."""
     tally, scores = desk["tally"], desk["scores"]
     if tally["ordres"] >= cfg["max_orders_per_day"] or tally["resultat_eur"] <= -cfg["max_daily_loss_eur"]:
         return 0
@@ -1000,17 +1001,18 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: datetime 
     desk = open_desk(client, cfg, state_dir, book, rng)
     print(f"Départ à {now:%H:%M}, relais à {stop.astimezone(PARIS):%H:%M} : {len(book)} trades ouverts repris, mouvement habituel connu pour {len(tape.usual)} marchés,"
           f" cours récents repris pour {resumed} marchés, ordres réels {'actifs' if desk and not desk['closing_only'] else 'coupés'}")
-    beat, totals = clock(), {"sorties": 0, "entrees": 0, "ordres": 0}
+    beat, totals, reads, missed = clock(), {"sorties": 0, "entrees": 0, "ordres": 0}, 0, 0
     while (now := clock()) < stop:
         try:
             counts = cycle(cfg, tape, book, client.all_markets(), now, state_dir, desk=desk, lessons=lessons)
-            totals = {k: totals[k] + counts[k] for k in totals}
+            totals, reads = {k: totals[k] + counts[k] for k in totals}, reads + 1
             if now >= beat:
                 print(f"{now:%H:%M} | {counts['marches']} marchés lus, {counts['ouverts']} ouverts | trades en cours : {len(book)}"
                       f" dont {sum(bool(t.get('reel')) for t in book.values())} en ordres réels"
                       f" | depuis le départ : {totals['entrees']} entrées, {totals['sorties']} sorties, {totals['ordres']} ordres")
                 beat = now + timedelta(minutes=15)
         except Exception as exc:   # une lecture ratée ne doit pas arrêter le passage
+            missed += 1
             print(f"{clock():%H:%M:%S} erreur : {type(exc).__name__} {exc}")
         finally:                   # compte refusé (AccessRefused) ou passage annulé en pleine lecture : le journal est déjà écrit, le carnet doit suivre
             save_book(state_dir, book)
@@ -1024,6 +1026,8 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: datetime 
             print(f"cours récents non gardés : {type(exc).__name__} {exc}")
     print(f"Arrêt à {clock():%H:%M} : {totals['entrees']} entrées, {totals['sorties']} sorties, {totals['ordres']} ordres réels,"
           f" {len(book)} trades laissés au passage suivant dont {sum(bool(t.get('reel')) for t in book.values())} en ordres réels")
+    if missed and not reads:   # courtier illisible du début à la fin : le job doit finir en rouge, pas en vert
+        raise SystemExit(f"Aucune lecture des marchés n'a réussi ({missed} ratées) : le passage n'a rien pu faire")
 
 
 # --- Revue -------------------------------------------------------------------

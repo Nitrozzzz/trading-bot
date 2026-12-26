@@ -504,11 +504,20 @@ def test_a_close_without_a_price_or_with_a_lost_answer_is_not_taken_for_a_touche
             return [{"position": {"dealId": deal}} for deal in self.held]
 
         def close_position(self, deal):
+            if isinstance(self.confirm, BaseException):
+                raise self.confirm
             return self.confirm
 
-    assert explore.settle(Desk(["d1"], {"dealStatus": "ACCEPTED", "level": None}), trade) == {"note": "position fermée, prix servi inconnu"}
-    assert "level" not in explore.settle(Desk([]), {**trade, "fermeture_apres": "2026-12-10T10:30:00+01:00"})   # fermeture demandée, réponse perdue
-    assert explore.settle(Desk([]), trade)["level"] == 97.0                                                      # jamais demandée : le stop
+    assert explore.settle(Desk(["d1"], {"dealStatus": "ACCEPTED", "level": None}), dict(trade)) == {"note": "position fermée, prix servi inconnu"}
+    lost = dict(trade)
+    assert explore.settle(Desk(["d1"], ConnectionError("coupure")), lost) is None
+    assert "level" not in explore.settle(Desk([]), lost)                     # fermeture demandée, réponse perdue
+    killed = dict(trade)
+    with pytest.raises(KeyboardInterrupt):                                   # passage annulé pendant la fermeture
+        explore.settle(Desk(["d1"], KeyboardInterrupt()), killed)
+    assert "level" not in explore.settle(Desk([]), killed)
+    # jamais demandée, même après une lecture du compte ratée (cycle pose alors fermeture_apres) : le stop
+    assert explore.settle(Desk([]), {**trade, "fermeture_apres": "2026-12-10T10:30:00+01:00"})["level"] == 97.0
 
 
 def test_an_unreadable_rate_is_asked_again():

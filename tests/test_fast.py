@@ -1432,6 +1432,18 @@ def test_explore_runs_day_night_and_weekend_from_relay_to_relay(tmp_path, capsys
     assert stuck - at(14, 8, 0) == timedelta(minutes=explore.MAX_RUN_MINUTES)
 
 
+def test_explore_run_that_could_read_nothing_fails(tmp_path):
+    class Down(ExploreBroker):
+        def all_markets(self):
+            self.reads += 1
+            raise RuntimeError("HTTP 503")
+
+    broker = Down()
+    with pytest.raises(SystemExit, match="Aucune lecture"):   # 30 lectures ratées, aucune réussie : pas un succès
+        explore_run(tmp_path, broker, EXPLORE_START, until=EXPLORE_START.replace(minute=30))
+    assert broker.reads == 30 and (tmp_path / "ouverts.json").exists()   # l'état est enregistré avant l'échec
+
+
 def test_explore_review_counts_a_quarter_hour_as_one_try(tmp_path):
     from fast import explore
 
@@ -2310,6 +2322,9 @@ def test_exits_are_compared_on_the_same_entry():
     short = exits.outcomes(exit_trade("vente"), market, 30, day_end=10_000)
     assert short["heure fixe"] == pytest.approx((1 - 101.01 / 99.99) * 100)
     assert short["objectif"] > 0 and short["stop fixe"] > short["heure fixe"]       # la vente gagne d'abord, puis le stop limite la perte
+    assert short["stop suiveur"] > 0 > short["stop fixe"]                           # le suiveur part de son meilleur niveau : il garde une part du gain
+    assert short["objectif 2, stop 1"] > short["objectif"]                          # deux mouvements habituels : encaissé plus bas dans la baisse
+    assert exits.outcomes(exit_trade(), market, 30, day_end=330)["durée doublée"] == out["heure fixe"]   # jamais au-delà de la fermeture du soir
     assert exits.outcomes(exit_trade(), {**market, "minute": market["minute"] + 290}, 30, 10_000) is None    # pas quatre heures de cours avant
 
 
@@ -2322,6 +2337,10 @@ def test_exit_table_and_group_cap(tmp_path):
     assert list(compared["idee"]) == ["elan-5", "retour-5"] and set(exits.VARIANTS) <= set(compared.columns)
     table = exits.exits_table(compared)
     assert [r["idee"] for r in table] == ["elan-5", "retour-5", "toutes les idées"] and table[-1]["trades"] == 2
+    # Trois quarts d'heure, trois essais : le t est celui de l'écart avec l'heure fixe (+0,1, +0,3, +0,2), pas celui du résultat.
+    spaced = pd.DataFrame({"idee": "a", "ouverture_utc": pd.date_range("2026-12-10 10:00", periods=3, freq="15min", tz="UTC"),
+                           **{v: [1.0, 2.0, 3.0] for v in exits.VARIANTS}, "stop fixe": [1.1, 2.3, 3.2]})
+    assert exits.exits_table(spaced)[0]["ecart_t"]["stop fixe"] == pytest.approx(0.2 / 0.1 * 3 ** 0.5)
     # Quatre achats de suivi en même temps sur quatre indices américains : la limite à 1 n'en garde qu'un.
     book = pd.DataFrame([{**exit_trade(), "marche": epic, "resultat_pct": gain}
                          for epic, gain in (("US500", -1.0), ("US100", -1.0), ("US30", -1.0), ("RTY", -1.0))]

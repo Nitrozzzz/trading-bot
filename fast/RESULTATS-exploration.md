@@ -332,11 +332,11 @@ Aucune case ne les remplit. Les plus proches :
 
 | Case | Net moyen | t | Conditions remplies | Ce qui manque |
 |---|---:|---:|---:|---|
+| cassure, indices | +0,056 % | +1,5 | 5 sur 9 | 65 trades sur 300 ; 36 essais sur 100 ; 5 jours sur 15 ; t de +1,5 pour 3,0 demandé |
 | rare-retour-15, crypto, marchés chers | +2,933 % | +3,3 | 4 sur 9 | 39 trades sur 300 ; 38 essais sur 100 ; 4 jours sur 15 ; 0 ordre réel sur 30 |
 | retour-60, crypto | +0,460 % | +1,8 | 4 sur 9 | 12 trades sur 300 ; 4 essais sur 100 ; 2 jours sur 15 ; t de +1,8 pour 3,0 demandé ; 1 ordre réel sur 30 |
-| cassure, indices | +0,056 % | +1,5 | 4 sur 9 | 65 trades sur 300 ; 36 essais sur 100 ; 5 jours sur 15 ; t de +1,5 pour 3,0 demandé ; à couper dans le rejeu sur l'historique |
+| fausse-cassure, matières premières | +0,108 % | +1,0 | 4 sur 9 | 42 trades sur 300 ; 36 essais sur 100 ; 5 jours sur 15 ; t de +1,0 pour 3,0 demandé ; 29 ordres réels sur 30 |
 | retour-60, devises | +0,034 % | +0,3 | 4 sur 9 | 54 trades sur 300 ; 21 essais sur 100 ; 4 jours sur 15 ; t de +0,3 pour 3,0 demandé ; 24 ordres réels sur 30 |
-| elan-15, actions, marchés chers | -1,365 % | -4,5 | 4 sur 9 | 5 jours sur 15 ; t de -4,5 pour 3,0 demandé ; une moitié de la période négative ; négatif sans son meilleur jour ; 11 ordres réels sur 30 |
 
 ## Par jour
 
