@@ -123,7 +123,6 @@ def exits_table(compared: pd.DataFrame, bucket_minutes: int = 15) -> list[dict]:
             row["net"][variant] = float(part[variant].mean())
             row["ecart_t"][variant] = (_bucket_t(part[variant] - part["heure fixe"], part["ouverture_utc"], bucket_minutes)
                                        if variant != "heure fixe" else float("nan"))
-        row["t"] = {variant: _bucket_t(part[variant], part["ouverture_utc"], bucket_minutes) for variant in VARIANTS}
         rows.append(row)
     return rows
 
