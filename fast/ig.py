@@ -249,8 +249,13 @@ def trial(client: IGClient, epic: str, hold: float = 5.0) -> None:
           f" | contrat {client.units[epic]}")
     print("   règles :", {k: v.get("value") if isinstance(v, dict) else v for k, v in details["dealingRules"].items()}, "| stop garanti permis :",
           details["instrument"].get("controlledRiskAllowed"))
+    rules = details["dealingRules"]
+    print("   unités des règles :", {k: v.get("unit") for k, v in rules.items() if isinstance(v, dict)})
+    floor = rules["minControlledRiskStopDistance"]   # en points ou en pourcentage du cours, selon le marché
+    least = float(floor["value"]) * (float(snap["offer"]) / 100 if floor.get("unit") == "PERCENTAGE" else 1 / client.units[epic][1])
     for guaranteed in (True, False):   # si le stop garanti est refusé sur ce marché, l'essai le dit et continue sans
-        confirm = client.open_position(epic, "BUY", smallest, stop_distance=float(f"{float(snap['offer']) * 0.025:.4g}"), guaranteed_stop=guaranteed)
+        distance = max(float(snap["offer"]) * 0.025, least * 1.2 if guaranteed else 0)
+        confirm = client.open_position(epic, "BUY", smallest, stop_distance=float(f"{distance:.4g}"), guaranteed_stop=guaranteed)
         print(f"   ouverture (stop garanti : {guaranteed}) :", confirm)
         if confirm.get("dealStatus") == "ACCEPTED":
             break
@@ -264,8 +269,12 @@ def trial(client: IGClient, epic: str, hold: float = 5.0) -> None:
         print("   fermeture :", {k: closed.get(k) for k in ("dealStatus", "rejectReason", "level", "source", "profit", "profitCurrency")})
     print("   historique :", [{k: row.get(k) for k in ("date", "epic", "type", "status")} | {k: (row.get("details") or {}).get(k) for k in ("direction", "size", "level")}
                               for row in client.activity(600)])
-    print("   historique brut, sans dates :", [(row.get("date"), row.get("epic"), row.get("status"), (row.get("details") or {}).get("size"))
-                                               for row in (client._get("/history/activity", {"detailed": "true"}) or {}).get("activities", [])][:4])
+    for zone in ("UTC", ZONE):   # dans quel fuseau l'historique des ordres lit-il « from » ?
+        start = f"{pd.Timestamp.now(tz=zone) - pd.Timedelta(minutes=10):%Y-%m-%dT%H:%M:%S}"
+        client._pace()
+        raw = client.http.request("GET", f"{client.base_url}/history/activity", headers=client._headers("3"), params={"from": start, "detailed": "true"}, timeout=30)
+        print(f"   historique brut depuis {start} ({zone}) :", raw.status_code, [(row.get("date"), row.get("epic"), row.get("status"), (row.get("details") or {}).get("size"),
+                                                                              (row.get("details") or {}).get("level")) for row in (raw.json().get("activities") or [])][:4])
     print("   heure UTC du passage :", f"{pd.Timestamp.now(tz='UTC'):%Y-%m-%dT%H:%M:%S}", "| positions restantes :", len(client.positions()))
 
 
