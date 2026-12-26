@@ -1,10 +1,14 @@
 name: IG, lecture seule (démo)
 
 # Vérifie la connexion à IG et relève les codes et les règles de taille des marchés du bot complet (fast/ig.py).
-# Lancé à la main seulement : aucun ordre, une connexion, une vingtaine de lectures espacées de 2 s.
+# Lancé à la main seulement : aucun ordre sans le champ « essai », une connexion, une dizaine de lectures espacées de 2 s.
 
 on:
   workflow_dispatch:
+    inputs:
+      essai:
+        description: "Marché d'un essai d'ordre en démo (plus petite position ouverte puis refermée) ; vide = lecture seule"
+        default: ""
 
 permissions:
   contents: read
@@ -26,4 +30,5 @@ jobs:
           IG_API_KEY: ${{ secrets.IG_API_KEY }}
           IG_IDENTIFIER: ${{ secrets.IG_IDENTIFIER }}
           IG_PASSWORD: ${{ secrets.IG_PASSWORD }}
-        run: python -u -m fast.ig | tee -a "$GITHUB_STEP_SUMMARY"
+          ESSAI: ${{ inputs.essai }}
+        run: python -u -m fast.ig ${ESSAI:+essai "$ESSAI"} | tee -a "$GITHUB_STEP_SUMMARY"

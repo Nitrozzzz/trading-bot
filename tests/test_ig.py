@@ -62,7 +62,7 @@ def test_candles_reuse_kept_bars():
     second = c.candles("E", "MINUTE_30", t[0], end)
     assert list(second["close"]) == [10, 12, 13]   # la dernière bougie gardée est relue, les autres non
     prices = [x for x in c.http.calls if x["path"] == "/prices/E"]
-    assert prices[1]["params"]["from"] == iso(t[1]) and prices[1]["params"]["pageSize"] == 0 and "max" not in prices[1]["params"]
+    assert prices[1]["params"]["from"] == iso(t[1].tz_convert("Europe/Paris")) and prices[1]["params"]["pageSize"] == 0 and "max" not in prices[1]["params"]
     assert prices[0]["headers"]["Version"] == "3"
 
 
@@ -80,7 +80,7 @@ def test_candles_do_not_eat_the_weekly_allowance(tmp_path):
             if self.refused:
                 self.refused -= 1
                 return Reply(404, {"errorCode": "error.price-history.not-found"})
-            start, end = pd.Timestamp(params["from"], tz="UTC"), pd.Timestamp(params["to"], tz="UTC")
+            start, end = pd.Timestamp(params["from"], tz="Europe/Paris"), pd.Timestamp(params["to"], tz="Europe/Paris")   # heure du compte
             asked.append(start)
             return Reply(payload={"prices": [bar(f"{x:%Y-%m-%dT%H:%M:%S}", 10 + i) for i, x in enumerate(t) if start <= x <= end]})
 
@@ -115,7 +115,7 @@ def test_names_the_bots_read_and_a_quota_shared_by_two_bots():
 def test_open_and_close_in_demo_only():
     position = {"position": {"dealId": "D1", "direction": "BUY", "size": 2, "createdDateUTC": "2026-12-19T09:00:00"}, "market": {"epic": "E"}}
     c = client({
-        ("GET", "/markets/E"): Reply(200, {"instrument": {"currencies": [{"code": "EUR"}]}}),
+        ("GET", "/markets/E"): Reply(200, {"instrument": {"currencies": [{"code": "EUR"}], "valueOfOnePip": "1.00"}}),
         ("POST", "/positions/otc"): [Reply(200, {"dealReference": "R1"}), Reply(200, {"dealReference": "R2"})],
         ("GET", "/confirms/R1"): Reply(200, {"dealStatus": "ACCEPTED", "dealId": "D1", "level": 100}),
         ("GET", "/confirms/R2"): Reply(200, {"dealStatus": "ACCEPTED", "dealId": "D1", "level": 101}),
@@ -136,3 +136,25 @@ def test_open_and_close_in_demo_only():
     live = IGClient("k", "i", "p", base_url=LIVE_URL, session=Session({}), gap=0, account=None)
     with pytest.raises(CapitalError):
         live.open_position("E", "BUY", 1)
+
+
+def test_our_names_units_and_account_time():
+    """Chez IG : un code par marché, des tailles en contrats, des stops en points et des dates à l'heure du compte."""
+    detail = {"instrument": {"valueOfOnePip": "100.00", "currencies": [{"code": "JPY"}]}, "snapshot": {"scalingFactor": 100},
+              "dealingRules": {"minDealSize": {"value": 0.2}}}
+    held = {"position": {"dealId": "D1", "direction": "SELL", "size": 0.2}, "market": {"epic": "CS.D.USDJPY.MINI.IP"}}
+    c = client({
+        ("GET", "/markets/CS.D.USDJPY.MINI.IP"): Reply(payload=detail),
+        ("POST", "/positions/otc"): Reply(payload={"dealReference": "R1"}),
+        ("GET", "/confirms/R1"): Reply(payload={"dealStatus": "ACCEPTED"}),
+        ("GET", "/positions"): Reply(payload={"positions": [held]}),
+        ("GET", "/prices/CS.D.USDJPY.MINI.IP"): Reply(payload={"prices": []}),
+    })
+    assert c.market("USDJPY")["dealingRules"]["minDealSize"]["value"] == 2000   # 0,2 contrat de 10 000 dollars
+    c.open_position("USDJPY", "SELL", 2000, stop_distance=4.05, guaranteed_stop=True)
+    sent = next(x for x in c.http.calls if x["path"] == "/positions/otc")["json"]
+    assert (sent["epic"], sent["size"], sent["stopDistance"], sent["currencyCode"]) == ("CS.D.USDJPY.MINI.IP", 0.2, 405.0, "JPY")
+    assert [(p["market"]["epic"], p["position"]["size"]) for p in c.positions()] == [("USDJPY", 2000)]
+    c.candles("USDJPY", "MINUTE_30", pd.Timestamp("2026-07-01 08:00", tz="UTC"), pd.Timestamp("2026-07-01 09:00", tz="UTC"))
+    asked = next(x for x in c.http.calls if x["path"].startswith("/prices/"))["params"]
+    assert (asked["from"], asked["to"]) == ("2026-07-01T10:00:00", "2026-07-01T11:00:00")   # heure de Paris, été

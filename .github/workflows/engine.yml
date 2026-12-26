@@ -1,7 +1,7 @@
 name: Bot complet (démo)
 
 # Plusieurs marchés, chacun avec sa règle et sa séance (fast/markets.yaml).
-# Compte démo uniquement. États et journaux sous fast/state/v2/.
+# Compte démo uniquement. Courtier : IG. États et journaux sous fast/state/ig/.
 
 on:
   # Pas de démarrage planifié par GitHub : dans ce dépôt il part avec 10 à 15 heures de retard (constaté du 8 au
@@ -37,15 +37,15 @@ jobs:
       - uses: ./.github/actions/python
       - name: Bot complet
         env:
-          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
-          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
-          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
+          IG_API_KEY: ${{ secrets.IG_API_KEY }}
+          IG_IDENTIFIER: ${{ secrets.IG_IDENTIFIER }}
+          IG_PASSWORD: ${{ secrets.IG_PASSWORD }}
           MODE: ${{ inputs.mode || 'session' }}
         run: python -u -m fast.engine --mode "$MODE" ${UNTIL:+--until "$UNTIL"}
       - name: Enregistrer le journal
         if: always()
         run: |
-          bash .github/enregistrer.sh "Bot complet : journal" fast/state/v2
+          bash .github/enregistrer.sh "Bot complet : journal" fast/state/ig
 
   apres-midi:
     needs: matin

@@ -24,6 +24,10 @@ markets:
   # Momentum par zone de bruit : +7,8 % par an sur 2024-2025 (t = 1,8), +4,4 % en 2026.
   - epic: DE40
     name: Allemagne 40
+    # IG : 0,5 contrat à 1 € le point au moins, soit environ 13 000 € de position. La mise de référence suit, pour que le
+    # coupe-circuit et la perte du jour gardent le même sens en pourcentage.
+    stake_eur: 3500
+    max_notional: 16000
     zone: Europe/Paris
     open: "09:00"            # première bougie de la séance
     last_bar: "17:00"        # dernière bougie : plus de nouvelle position après elle
@@ -62,6 +66,8 @@ markets:
   # (sortie dès que le cours rentre dans la zone), à la taille des autres marchés.
   - epic: US100
     name: US Tech 100
+    stake_eur: 3500          # IG : 0,5 contrat à 1 € le point au moins, environ 14 000 € (voir Allemagne 40)
+    max_notional: 16000
     zone: America/New_York
     open: "09:30"
     last_bar: "15:30"
