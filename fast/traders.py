@@ -917,21 +917,21 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
                   "### La ligne principale de chaque technique (réglages et marchés de la source)", "",
                   HEAD[0].format("Technique"), HEAD[1]]
         main = part[(part["portee"] == "principale") & part["origine"]]
-        lines += [line(r, r["nom"]) for r in main.sort_values("sel_t", ascending=False).to_dict("records")]
+        lines += [line(r, r["nom"]) for r in main.sort_values("sel_t", ascending=False, kind="stable").to_dict("records")]
         kept = part[part["fixe"]].sort_values(["confirmee", "retenue", "sel_t"], ascending=False)
         if len(kept):
             lines += ["", "### Les lignes qui passent la double barre sur la sélection, et ce qu'elles ont fait ensuite", "",
                       HEAD[0].format("Technique, réglage, lot"), HEAD[1], *[line(r, scope(r)) for r in kept.to_dict("records")]]
         else:
             lines += ["", "Aucune ligne ne passe la barre de sélection."]
-        rising = part[part["passe"] & ~part["fixe"]].sort_values("sel_t", ascending=False)
+        rising = part[part["passe"] & ~part["fixe"]].sort_values("sel_t", ascending=False, kind="stable")
         if len(rising):
             lines += ["", "### Gagnent sur les deux périodes, mais pas mieux qu'un acheteur sans règle (les quinze premières)", "",
                       f"{len(rising)} lignes passent la barre sur leur gain net mais pas sur ce qui dépasse la hausse du marché : "
                       "elles gagnent parce que le marché a monté, et gagneraient moins que lui s'il s'arrêtait.", "",
                       HEAD[0].format("Technique, réglage, lot"), HEAD[1], *[line(r, scope(r)) for r in rising.head(15).to_dict("records")]]
         near = part[part["jugee"] & ~part["fixe"] & ~part["passe"] & (part["sel_net"] > 0) & (part["ctl_net"] > 0)]
-        near = near.sort_values("sel_t", ascending=False).head(12)
+        near = near.sort_values("sel_t", ascending=False, kind="stable").head(12)
         if len(near):
             lines += ["", "### Positives sur les deux périodes mais sous la barre (les douze premières)", "",
                       HEAD[0].format("Technique, réglage, lot"), HEAD[1], *[line(r, scope(r)) for r in near.to_dict("records")]]
@@ -962,7 +962,7 @@ def to_markdown(table: pd.DataFrame, catalogue: list[Technique], info: dict) -> 
             lines += [f"{SOURCE_NAMES[source]} :", "", HEAD[0].format("Réglage, lot"), HEAD[1]]
             shown = mine[mine["portee"].isin(["principale", "tous", "classe"])]
             lines += [line(r, f"{r['variante']}, {explore.class_name(r['lot']).lower()}") for r in shown.to_dict("records")]
-            best = mine[(mine["portee"] == "marche") & mine["jugee"]].sort_values("sel_t", ascending=False).head(3)
+            best = mine[(mine["portee"] == "marche") & mine["jugee"]].sort_values("sel_t", ascending=False, kind="stable").head(3)
             lines += [line(r, f"{r['variante']}, {r['lot']} (un des trois meilleurs marchés à la sélection)") for r in best.to_dict("records")]
             adapted = part[(part["source"] == source) & (part["contexte"] != "tout") & part["retenue"] & ~part["doublon"]]
             lines += [line(r, f"{r['variante']}, {explore.class_name(r['lot']).lower()}, {r['contexte']} (adaptation retenue)") for r in adapted.to_dict("records")]
@@ -982,7 +982,7 @@ def replication(table: pd.DataFrame) -> list[str]:
              "confirmée sur les bougies journalières est rejouée ici, sans rien changer, sur les marchés hors univers de la "
              "même classe (d'autres cryptos, d'autres indices, d'autres devises, d'autres actions). Même lecture : sélection "
              "avant 2023, contrôle ensuite.", "", HEAD[0].format("Ligne confirmée dans l'univers, puis où elle est rejouée"), HEAD[1]]
-    for r in here.sort_values("sel_t", ascending=False).to_dict("records"):
+    for r in here.sort_values("sel_t", ascending=False, kind="stable").to_dict("records"):
         scope, lot = ("classe", kinds.get(r["lot"], "")) if r["portee"] == "marche" else (r["portee"], r["lot"])
         twin = there[(there["technique"] == r["technique"]) & (there["variante"] == r["variante"]) & (there["contexte"] == r["contexte"])
                      & (there["portee"] == scope) & (there["lot"] == lot)]
@@ -1036,7 +1036,7 @@ def main() -> int:
         if not len(table):
             print(f"{SOURCE_NAMES[source]} : aucune technique du catalogue ne se joue sur ces cours")
             continue
-        table.round(5).to_csv(TABLE_DIR / f"{source}.csv.gz", index=False)
+        table.round(5).to_csv(TABLE_DIR / f"{source}.csv.gz", index=False, compression={"method": "gzip", "mtime": 0})   # sans l'heure : même contenu, même fichier
         (TABLE_DIR / f"{source}.json").write_text(json.dumps({k: (v if isinstance(v, list) else v.isoformat()) for k, v in info.items()}), encoding="utf-8")
     tables, info = [], {}
     for source in SOURCE_NAMES:
