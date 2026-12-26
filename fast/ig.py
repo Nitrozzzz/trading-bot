@@ -243,7 +243,9 @@ class IGClient(CapitalClient):
             self.bars[key] = start, kept
             if path:
                 path.parent.mkdir(parents=True, exist_ok=True)
-                kept.to_csv(path, index_label=start.isoformat())   # l'en-tête de l'index dit depuis quand les bougies ont été demandées
+                part = path.with_suffix(".part")   # d'un seul coup : un passage tué pendant l'écriture laisse le fichier d'avant, entier
+                kept.to_csv(part, index_label=start.isoformat())   # l'en-tête de l'index dit depuis quand les bougies ont été demandées
+                part.replace(path)
         return kept[kept.index <= end]
 
 
