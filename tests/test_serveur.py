@@ -25,6 +25,39 @@ def test_workflows_that_can_move_to_our_machine_do_not_call_gh():
     assert not [name for name, text in movable.items() if re.search(r"\bgh (workflow|api|run|pr|issue|release)\b", text)]   # gh n'y est pas installé
 
 
+@pytest.mark.parametrize("name, early, relays", [("engine.yml", "09:06", 3), ("news.yml", "09:36", 2)])
+def test_a_relay_started_early_stops_at_the_next_handover(name, early, relays, tmp_path):
+    """Un job parti tôt à la place d'un job qui a échoué : son relais tient dans la durée d'un job, et un job de secours finit la journée."""
+    jobs = yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8"))["jobs"]
+    for tool, line in (("python", 'echo "$@"'), ("date", 'echo "$HEURE"')):
+        (tmp_path / tool).write_text(f"#!/bin/sh\n{line}\n")
+        (tmp_path / tool).chmod(0o755)
+    for job in list(jobs.values())[1:relays]:
+        script = next(step["run"] for step in job["steps"] if "--until" in step.get("run", ""))
+        env = dict(os.environ, PATH=f"{tmp_path}:{os.environ['PATH']}", HEURE=early, MODE="session", **job.get("env", {}))
+        words = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True, check=True).stdout.split()
+        assert "--until" in words
+        minutes = lambda text: int(text[:2]) * 60 + int(text[3:])
+        assert minutes(words[words.index("--until") + 1]) - minutes(early) <= job["timeout-minutes"]
+    assert len(jobs) == relays + 1 and "failure()" in list(jobs.values())[-1]["if"]
+
+
+def test_the_rule_bot_decides_at_each_handover_hour():
+    """Un job ne s'arrête à l'heure du relais que s'il y traite une décision : sans elle il finirait avant l'heure, et le job
+    suivant, qui lit le relais à l'horloge, viserait le même relais et s'arrêterait aussitôt."""
+    import pandas as pd
+
+    from fast import engine
+
+    steps = yaml.safe_load((ROOT / ".github" / "workflows" / "engine.yml").read_text(encoding="utf-8"))["jobs"]["matin"]["steps"]
+    handovers = set(re.findall(r"UNTIL=(\d\d:\d\d)", next(step["run"] for step in steps if "--until" in step.get("run", ""))))
+    for day in ("2027-01-13", "2027-07-14"):
+        now = pd.Timestamp(day + " 08:00", tz=engine.PARIS).to_pydatetime()
+        times = {pd.Timestamp(moment).tz_convert(engine.PARIS).strftime("%H:%M")
+                 for market in engine.load_markets() for moment in engine.decision_times(now, market)}
+        assert len(handovers) == 2 and handovers <= times
+
+
 def test_a_run_is_saved_in_the_repo_and_a_conflict_fails_loudly(tmp_path):
     def git(*args, cwd=tmp_path):
         return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout
