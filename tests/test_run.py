@@ -119,6 +119,13 @@ def test_dry_run_changes_nothing(cfg, tmp_path):
     assert not (tmp_path / "state.json").exists()
     assert not (tmp_path / "journal.csv").exists()
     assert "[essai]" in (tmp_path / "RAPPORT.md").read_text()
+    # Un jour de krach, le coupe-circuit d'un passage à blanc s'annonce comme un essai : rien n'est vendu ni arrêté.
+    run(cfg, tmp_path, MONDAY, {}, price_loader=loader_factory())
+    crash = loader_factory(end="2026-12-07", crash=crash_all(cfg, 0.5))
+    run(cfg, tmp_path, MONDAY + dt.timedelta(days=1), {}, dry_run=True, price_loader=crash)
+    report = (tmp_path / "RAPPORT.md").read_text()
+    assert "à l'arrêt : [essai] coupe-circuit" in report and "- [essai] Coupe-circuit déclenché" in report
+    assert not json.loads((tmp_path / "state.json").read_text())["halted"]
 
 
 def test_falling_markets_keep_the_bot_in_cash(cfg, tmp_path):
@@ -484,3 +491,18 @@ def test_declared_deposits_move_the_floor(cfg, tmp_path):
     state = json.loads((tmp_path / "state.json").read_text())
     # 150 € de valeur pour 300 € déclarés : sous le plancher de 180 €, donc arrêt.
     assert state["stake"] == 300 and state["halted"]
+
+
+def test_scheduled_runs_fall_inside_xetra_hours_in_winter_and_in_summer():
+    from zoneinfo import ZoneInfo
+
+    import yaml
+
+    from bot.config import ROOT
+
+    workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "bot.yml").read_text(encoding="utf-8"))
+    for entry in workflow[True]["schedule"]:   # YAML lit la clé « on » comme True
+        minute, hour = map(int, entry["cron"].split()[:2])
+        for day in (dt.date(2027, 1, 13), dt.date(2027, 7, 14)):
+            local = dt.datetime.combine(day, dt.time(hour, minute), dt.timezone.utc).astimezone(ZoneInfo("Europe/Berlin"))
+            assert dt.time(9, 0) <= local.time() < dt.time(17, 30), entry["cron"]

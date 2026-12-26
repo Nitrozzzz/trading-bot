@@ -57,7 +57,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: ${{ env.DATA }}
-          key: ${{ env.CACHE }}-${{ github.run_id }}
+          key: ${{ env.CACHE }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ${{ env.CACHE }}-
       - name: Cours à la minute
         if: ${{ inputs.fetch }}
@@ -76,7 +76,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ env.DATA }}
-          key: ${{ env.CACHE }}-${{ github.run_id }}
+          key: ${{ env.CACHE }}-${{ github.run_id }}-${{ github.run_attempt }}
       # Mêmes cours, une étude au choix. bash : avec pipefail, un échec du programme n'est pas masqué par tee.
       - name: Étude
         shell: bash

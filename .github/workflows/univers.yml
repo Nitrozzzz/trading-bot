@@ -61,7 +61,7 @@ jobs:
         if: ${{ inputs.mode == 'tri' }}
         with:
           path: fast/data/tri
-          key: tri-${{ github.run_id }}
+          key: tri-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: tri-
       - name: Actions en mouvement, cours
         if: ${{ inputs.mode == 'tri' }}
@@ -72,7 +72,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: fast/data/tri
-          key: tri-${{ github.run_id }}
+          key: tri-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Actions en mouvement, étude
         if: ${{ inputs.mode == 'tri' }}
         shell: bash
