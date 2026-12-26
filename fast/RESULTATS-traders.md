@@ -3077,12 +3077,12 @@ Cours à la minute :
 | Réglage, lot | Trades | Brut | Coût | Net sélection | t | Net contrôle | t | Par an, sélection | Par an, contrôle | t hors marché | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | objectif à 4 fois le risque, marchés de la source | 218 | -0,028 % | 0,007 % | -0,016 % | -0,6 | -0,066 % | -1,8 | -1,6 % | -8,2 % | -1,2 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 4 fois le risque, tous les marchés | 1062 | -0,019 % | 0,019 % | -0,033 % | -1,9 | -0,046 % | -1,8 | -3,5 % | -4,9 % | -1,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 4 fois le risque, tous les marchés | 1062 | -0,019 % | 0,019 % | -0,033 % | -1,8 | -0,046 % | -1,8 | -3,5 % | -4,9 % | -1,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | objectif à 4 fois le risque, indices | 908 | -0,013 % | 0,009 % | -0,018 % | -1,3 | -0,030 % | -1,5 | -2,0 % | -3,6 % | -1,1 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | objectif à 4 fois le risque, actions | 154 | -0,054 % | 0,073 % | -0,112 % | -1,5 | -0,170 % | -1,3 | -9,5 % | -10,5 % | -0,8 | perd même sans frais |
 | objectif à 4 fois le risque, RTY (un des trois meilleurs marchés à la sélection) | 212 | -0,007 % | 0,020 % | -0,021 % | -0,6 | -0,037 % | -0,9 | -2,1 % | -4,2 % | -0,3 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 | objectif à 4 fois le risque, US30 (un des trois meilleurs marchés à la sélection) | 235 | -0,007 % | 0,004 % | -0,014 % | -0,7 | -0,004 % | -0,2 | -1,7 % | -0,5 % | -0,4 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
-| objectif à 4 fois le risque, US500 (un des trois meilleurs marchés à la sélection) | 243 | -0,012 % | 0,006 % | -0,021 % | -1,2 | -0,011 % | -0,4 | -2,6 % | -1,4 % | -0,7 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
+| objectif à 4 fois le risque, US500 (un des trois meilleurs marchés à la sélection) | 243 | -0,011 % | 0,006 % | -0,020 % | -1,1 | -0,011 % | -0,4 | -2,4 % | -1,4 % | -0,7 | perd, stop compté dans la bougie d'entrée : à trancher sur des bougies fines |
 
 ### Tendance VWAP de Zarattini et Aziz : acheteur au-dessus du VWAP de la séance, vendeur dessous
 
