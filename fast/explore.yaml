@@ -19,6 +19,8 @@ orders: true                 # false : aucun ordre, les trades sont seulement no
 # 6 h 45, pour que la première séance du bot à règles chez IG (lundi 28, 9 h) se passe sans second bot sur le compte :
 # la tenue la plus longue d'un ordre est de deux heures. Une fois cette séance passée : vider orders_until et ramener
 # paper_classes à [WEEKEND].
+# Jours fériés : IG ne donne pas ses horaires, seul le week-end est évité (closed_within). Une position sur devises ouverte
+# le 31 décembre au soir peut attendre la réouverture sous son stop garanti : garder CURRENCIES ici jusqu'au lundi 4 janvier.
 orders_until: "2026-12-28 06:45"   # heure de Paris ; vide : pas de fin
 orders_skip: [US500]         # marchés sans ordre de l'explorateur, en plus de ceux de fast/markets.yaml : le bot des posts (S&P 500)
 paper_classes: [WEEKEND, INDICES, CURRENCIES, COMMODITIES]   # classes gardées sur le papier. WEEKEND y reste toujours : IG affiche ces marchés ouverts mais y refuse les ordres
@@ -39,7 +41,7 @@ position_eur: 200            # taille visée ; sous la taille minimale du march�
 max_notional_eur: 1500       # marché dont la taille minimale dépasse cela : pas d'ordre
 max_positions: 40            # positions ouvertes en même temps
 max_per_class: 12            # dont douze au plus par classe d'actifs
-orders_per_cycle: 1          # ordres ouverts par minute au plus : chaque ordre coûte cinq à sept lectures du compte (fonds, positions avant et après, confirmation)
+orders_per_cycle: 1          # ordres essayés par minute au plus : une ouverture coûte sept requêtes (fonds, règles du marché, positions avant et après, ordre, confirmation), une fermeture sept aussi
 stop_pct: 3.0                # stop garanti à 3 % du cours, ou au minimum exigé par le marché (10 % sur le bitcoin)
 max_stop_pct: 90.0           # marché qui exige un stop garanti plus loin : pas d'ordre
 # Choix de Ben du 12 décembre 2026, sur les chiffres des 10 et 11 : 82 ordres réels sur des marchés à plus de 0,5 % d'écart
@@ -95,6 +97,8 @@ ideas:
   - {name: ecart-retour, kind: gap, min_pct: 3.0, side: fade,   hold: 60}
   # Toutes les heures, dans chaque classe d'actifs : les trois plus fortes hausses et les trois plus
   # fortes baisses du jour (1 % au moins). On les suit, ou on parie sur leur retour.
+  # Classements : ils tombent à l'heure pile, minute laissée aux bots à règles sur le compte partagé. Ces deux idées
+  # restent donc sur le papier tant que le compte est partagé.
   - {name: meneurs,    kind: rank, every: 60, top: 3, min_pct: 1.0, side: follow, hold: 60}
   - {name: rattrapage, kind: rank, every: 60, top: 3, min_pct: 1.0, side: fade,   hold: 60}
 

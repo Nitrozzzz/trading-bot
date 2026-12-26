@@ -1893,6 +1893,8 @@ def test_explore_shares_the_account_of_the_rule_bots_without_touching_their_mark
         assert explore.send_orders(cfg, desk, {}, fresh(now), quotes, now) == len(sent) and [o["epic"] for o in broker.orders] == sent, minute
     cfg["orders_until"] = "2026-12-10 10:02"                         # heure de Paris : à partir de là, plus d'ordre ouvert
     assert explore.send_orders(cfg, desk, {}, fresh(now), quotes, now) == 0 and len(broker.orders) == 1
+    cfg["orders_until"] = datetime(2026, 12, 10, 10, 2)                # une date écrite sans guillemets dans le fichier arrive ainsi
+    assert explore.send_orders(cfg, desk, {}, fresh(now), quotes, now) == 0
     cfg["orders_until"] = None
     # Une sortie due pendant les minutes du bot à règles attend : une fermeture coûte six lectures du compte ou plus.
     tape, book = explore.Tape([5]), {}
@@ -1914,6 +1916,29 @@ def test_explore_shares_the_account_of_the_rule_bots_without_touching_their_mark
     broker.funds = lambda: None
     assert explore.open_desk(broker, cfg, tmp_path)["closing_only"]
     broker.funds = lambda: 10000.0
+    # Ordre refusé par le courtier : c'est l'essai de la minute (pas de second marché tenté), et ce marché attend une demi-heure.
+    quotes["EURCHF"], broker.price["EURCHF"] = explore.quote(market_row("EURCHF", 100.0, 0.02, kind="CURRENCIES")), 100.0
+    two = lambda at: [explore.open_trade({"idea": "elan-5", "direction": 1, "strength": 5.0, "move": 0.4, "hold": 30}, quotes[m], at) for m in ("EURGBP", "EURCHF")]
+    desk["closing_only"], desk["rng"], broker.held, broker.calls = False, type("Fixe", (), {"random": lambda self: 0.0})(), {}, 0
+    def refusing(epic, *args, **kwargs):
+        broker.calls += 1
+        return {"dealStatus": "REJECTED", "rejectReason": "MARKET_OFFLINE"}
+    accepting, broker.open_position = broker.open_position, refusing
+    assert explore.send_orders(cfg, desk, {}, two(now), quotes, now) == 0 and broker.calls == 1 and "MARKET_OFFLINE" in capsys.readouterr().out
+    broker.open_position = accepting
+    later = now + timedelta(minutes=5)
+    assert explore.send_orders(cfg, desk, {}, two(later), quotes, later) == 1 and broker.orders[-1]["epic"] == "EURCHF"
+    broker.held = {}
+    later = now + timedelta(minutes=35)
+    assert explore.send_orders(cfg, desk, {}, two(later)[:1], quotes, later) == 1 and broker.orders[-1]["epic"] == "EURGBP"
+    broker.held = {}
+    # Position que ni le journal ni les bots à règles ne suivent (réponse d'un ordre perdue) : nommée au départ du relais.
+    broker.held = {"regle": {"direction": "BUY", "size": 1, "level": 100.0, "epic": "GOLD"}, "perdue": {"direction": "BUY", "size": 1, "level": 100.0, "epic": "EURCHF"}}
+    capsys.readouterr()
+    explore.open_desk(broker, cfg, tmp_path)
+    out = capsys.readouterr().out
+    assert "2 positions ouvertes" in out and "À fermer à la main, personne ne les suit : EURCHF" in out
+    broker.held = {}
     # Protections : elles jugent le compte entier, elles restent aux bots à règles sur un compte partagé.
     assert explore.open_desk(broker, cfg, tmp_path)["guard"] is None
     # Partage retiré alors qu'une position réelle est encore ouverte : de quoi la fermer, rien de plus.
@@ -1921,6 +1946,7 @@ def test_explore_shares_the_account_of_the_rule_bots_without_touching_their_mark
     assert left["closing_only"] and left["skip"] == set() and explore.open_desk(broker, {**cfg, "shared_account": False}, tmp_path) is None
     # L'essai d'ordres suit les mêmes règles : ni marché d'un bot à règles, ni classe gardée sur le papier, ni après la fin des ordres.
     broker.all_markets = lambda: [market_row("GOLD", 100.0, 0.02, kind="COMMODITIES"), market_row("WE_GOLD", 100.0, 0.02, kind="WEEKEND")]
+    broker.orders = []
     capsys.readouterr()
     assert explore.selftest(broker, cfg, ["GOLD", "WE_GOLD"], pause=lambda s: None) == 0
     out = capsys.readouterr().out

@@ -548,7 +548,7 @@ def test_the_explorer_reads_ig_and_orders_on_the_shared_account_within_small_lim
     cfg = explore.load_config()
     assert explore.client_from_env is ig.client_from_env and explore.STATE_DIR.name == "explore-ig"
     # Un seul compte démo CFD, celui des bots à règles : partage déclaré, leurs marchés réservés, tailles et pertes bornées.
-    assert cfg["orders"] and cfg["shared_account"] and not cfg["account"]
+    assert not cfg["account"] and (cfg["shared_account"] or not cfg["orders"])   # couper les ordres (orders: false) reste permis
     assert explore.reserved(object(), cfg) == demo.engine_epics() | {"US500"} and explore.reserved(object(), {**cfg, "shared_account": False}) is None
     assert "WEEKEND" in cfg["paper_classes"] and cfg["reserve_eur"] >= 3000 and cfg["orders_per_cycle"] == 1 and cfg["max_notional_eur"] <= 1500
     assert not cfg["orders_until"] or datetime.fromisoformat(str(cfg["orders_until"]))     # une date lisible, ou rien

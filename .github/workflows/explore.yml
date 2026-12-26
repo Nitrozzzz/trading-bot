@@ -1,8 +1,10 @@
 name: Explorateur (démo)
 
 # Lit chaque minute les marchés d'IG de fast/ig_marches.yaml et note les trades de chaque idée (fast/explore.yaml).
-# Journal sous fast/state/explore-ig/, classement des idées dans fast/RESULTATS-exploration.md. Aucun ordre : tout est noté.
-# Il partage le compte démo du bot à règles (30 lectures par minute pour le compte) : trois lectures par minute ici.
+# Journal sous fast/state/explore-ig/, classement des idées dans fast/RESULTATS-exploration.md. Une partie des trades part
+# aussi en ordres de démo (réglages et limites dans fast/explore.yaml), jamais sur les marchés des bots à règles.
+# Il partage le compte démo du bot à règles (30 lectures par minute pour le compte) : trois lectures par minute ici,
+# vingt au plus avec ses ordres, et rien d'autre que ces trois lectures autour de xx h 00 et xx h 30.
 #
 # Depuis le 12 décembre 2026 (demande de Ben), le mode session tourne jour, nuit et week-end. Un job dure six heures
 # au plus : chaque job va jusqu'au prochain relais de fast/explore.yaml (3 h, 8 h, 13 h, 18 h, 22 h 10, heure de Paris),

@@ -90,7 +90,8 @@ SPREAD_BANDS = (0.05, 0.5, 1.0)     # % d'écart : sous 0,05 % un marché est pr
 MOVE_BANDS = (5, 20)                # mouvement qui déclenche l'idée, en nombre d'écarts achat-vente
 USUAL_BANDS = (6, 12)               # le même mouvement, en nombre de fois le mouvement habituel du marché
 CROWD_BANDS = (40, 60)              # % des clients d'IG en position du même côté que le trade
-CROWD_MINUTES = 15                  # délai entre deux lectures de la foule : trois lectures du compte à chaque fois
+CROWD_MINUTES = 15
+REFUSAL_MINUTES = 30   # un marché dont l'ordre vient d'être refusé n'est pas retenté avant : chaque essai coûte des lectures du compte                  # délai entre deux lectures de la foule : trois lectures du compte à chaque fois
 # Les mêmes cases mesurées par le rejeu sur l'historique (fast/replay.py) : marchés courants, puis échantillon de marchés chers.
 LESSONS_SUMMARIES = (ROOT / "data" / "exploration-historique-contextes.csv", ROOT / "data" / "exploration-historique-chers-contextes.csv")
 LESSON_KEY = ["cout", "idee", "question", "contexte"]
@@ -807,6 +808,9 @@ def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: di
             continue
         if any(t["marche"] == trade["marche"] for t in live) or sum(t["classe"] == trade["classe"] for t in live) >= cfg["max_per_class"]:
             continue
+        refused = desk.setdefault("refused", {})   # marché → heure du dernier refus : pas retenté avant REFUSAL_MINUTES
+        if now - refused.get(trade["marche"], now - timedelta(days=1)) < timedelta(minutes=REFUSAL_MINUTES):
+            continue
         if skip and not room(desk["client"], cfg, quiet=True):   # les bots à règles ont pu prendre leur marge depuis le départ du relais
             desk["closing_only"] = True
             break
@@ -816,9 +820,12 @@ def send_orders(cfg: dict, desk: dict, book: dict, fresh: list[dict], quotes: di
                                    "spread_pct": q["spread"] * 100, "mid": q["mid"]}, now) if watch is not None else ""
             refusal = f"protections : {refusal}" if refusal else place(desk["client"], cfg, trade, q, now, desk["rules"])
         except Exception as exc:
-            refusal = f"{type(exc).__name__} {exc}"
+            refusal = f"ordre refusé : {type(exc).__name__} {exc}"
         if refusal:
             print(f"{now:%H:%M} pas d'ordre {trade['idee']} {trade['marche']} : {refusal}")
+            refused[trade["marche"]] = now
+            if refusal.startswith("ordre refusé"):   # le courtier a été sollicité (cinq lectures) : c'est l'essai de cette minute
+                break
             continue
         if watch is not None:
             watch.filled(trade["marche"], trade["direction"], trade["entree"], trade["prix_reel"], now)
@@ -982,9 +989,12 @@ def open_desk(client, cfg: dict, state_dir: Path, book: dict | None = None, rng=
         print("Ordres ouverts jusqu'au", cfg["orders_until"], "(heure de Paris), seulement notés ensuite")
     try:   # positions du compte que le journal ne connaît pas : comptées, jamais touchées
         known = {t.get("deal") for t in (book or {}).values()}
-        strays = sum(p["position"]["dealId"] not in known for p in client.positions())
+        strays = [p["market"]["epic"] for p in client.positions() if p["position"]["dealId"] not in known]
         if strays:
-            print(f"Attention : {strays} positions ouvertes sur le compte ne viennent pas du journal de l'explorateur (jamais touchées)")
+            print(f"Attention : {len(strays)} positions ouvertes sur le compte ne viennent pas du journal de l'explorateur (jamais touchées)")
+        orphans = sorted(set(strays) - skip) if skip else []   # ni au journal, ni sur un marché des bots à règles : un ordre dont la réponse s'est perdue
+        if orphans:
+            print("À fermer à la main, personne ne les suit :", ", ".join(orphans))
     except Exception as exc:
         print(f"positions du compte illisibles : {type(exc).__name__} {exc}")
     if not desk["closing_only"] and not room(client, cfg):
@@ -1620,6 +1630,8 @@ def main() -> int:
         return 0
     # Le compte de fast/compte.yaml, celui que la connexion ouvre : chez IG une bascule de compte coupe la session des autres bots.
     # Trois secondes entre deux requêtes : vingt par minute au plus, pour en laisser dix au bot à règles quoi qu'il arrive.
+    while args.mode in ("check", "selftest") and cfg.get("shared_account") and rule_minute(datetime.now(PARIS)):
+        time.sleep(20)   # ces lectures s'ajoutent à celles de la séance : pas pendant les minutes des bots à règles
     client = client_from_env(folder=STATE_DIR / "bougies", gap=3.0)
     if args.mode == "check":
         check(client, cfg, STATE_DIR)
