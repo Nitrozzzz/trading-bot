@@ -289,16 +289,18 @@ def grail_book(o, h, l, c, sp, adx, ema) -> list[tuple]:
             fresh, done = i == start, None
             if not fresh and o[i] <= stop:
                 done = (o[i], "open", False)
+            elif not fresh and o[i] >= goal:     # l'ouverture précède le reste de la bougie
+                done = (o[i], "open", True)
             elif l[i] <= stop:
                 done = (stop, "intra", False)
-            elif not fresh and o[i] >= goal:
-                done = (o[i], "open", True)
             elif (not fresh or at_open) and h[i] >= goal:   # servi en cours de bougie : pas d'objectif dans cette bougie
                 done = (goal, "intra", True)
             if done:
                 out.append((start, i, paid, done[0], "open" if at_open else "intra", done[1]))
                 state = "order" if tries == 1 and not done[2] else "idle"   # stoppé : une seule réentrée
         low = min(low, l[i])
+    if state == "long":   # encore ouverte à la fin des cours : comptée au dernier cours, comme dans le moteur
+        out.append((start, len(c) - 1, paid, c[-1], "open" if at_open else "intra", "close"))
     return out
 
 
@@ -331,7 +333,7 @@ def grail_pineify(o, h, l, c, sp, adx, ema) -> list[tuple]:
                         end = n
                         for k in range(e, min(e + 6, n)):
                             done = ((o[k], "open") if k > e and (o[k] <= low or o[k] >= top) else (low, "intra") if l[k] <= low
-                                    else (top, "intra") if h[k] >= top else (c[k], "close") if k == e + 5 else None)
+                                    else (top, "intra") if h[k] >= top else (c[k], "close") if k in (e + 5, n - 1) else None)   # ou la fin des cours
                             if done:
                                 out.append((e, k, o[e], done[0], "open", done[1]))
                                 end = k

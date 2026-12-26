@@ -80,6 +80,9 @@ def test_stop_comes_before_target_in_the_same_bar():
     calm = bars([(100, 101, 99, 100), (100, 106, 99, 105), (105, 105, 105, 105)])
     book = traders.play(calm, {"buy_close": flag(3, 0), "stop_dist": np.full(3, 5.0), "target_r": 1.0})
     assert list(book["why"]) == ["objectif"] and list(book["price_out"]) == [105.0]
+    gap = bars([(100, 101, 99, 100), (106, 107, 94, 95), (95, 95, 95, 95)])                  # ouvre au-delà de l'objectif, puis chute
+    book = traders.play(gap, {"buy_close": flag(3, 0), "stop_dist": np.full(3, 5.0), "target_r": 1.0})
+    assert list(book["why"]) == ["objectif"] and list(book["price_out"]) == [106.0]          # servi à l'ouverture, avant la chute
 
 
 def test_a_gap_through_the_stop_is_filled_at_the_open():
@@ -253,6 +256,18 @@ def test_report_is_written_for_an_empty_and_a_filled_table():
     text = traders.to_markdown(table, [technique], {"jour": info})
     assert "### Technique" in text and "| Technique |" in text and "Bougies journalières" in text and "### Adaptations" in text
     assert "Pas encore mesurée" in traders.to_markdown(pd.DataFrame(), [technique], {})
+
+
+def test_a_setting_already_seen_under_another_technique_keeps_a_line_in_its_own_note():
+    """Les mêmes trades sous deux techniques ne comptent qu'une fois ; chaque fiche montre pourtant son réglage, une seule fois."""
+    rule = lambda b, **_: {"buy_close": np.arange(len(b)) % 7 == 0, "max_bars": 2}
+    pair = [traders.Technique(k, k, "", "", "", "", ("jour",), ("INDICES",), rule, {f"réglage {k}": {}}) for k in "ab"]
+    close = 100 * np.exp(np.cumsum(np.random.default_rng(1).normal(0, 0.01, 1500)))
+    rows = np.column_stack([close, close * 1.01, close * 0.99, close])
+    table, info = traders.run("jour", {"X": bars(rows, start="2018-01-01")}, pair, None, progress=lambda *_: None)
+    text = traders.to_markdown(table, pair, {"jour": info})
+    assert list(table[table["portee"] == "principale"]["doublon"]) == [False, True]
+    assert [text.count(f"| réglage {k}, ") for k in "ab"] == [1, 1] and "| réglage b, marchés de la source |" in text
 
 
 def test_context_is_known_before_the_bar_and_splits_a_rule():
