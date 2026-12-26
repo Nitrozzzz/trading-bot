@@ -99,7 +99,7 @@ Comment les trades se terminent :
 
 ## Version approchée en bougies de 30 minutes, depuis 2024
 
-Les cours à la minute ne remontent qu'à trois mois. Sur les bougies de 30 minutes du dépôt, la même idée en plus gros : plage de la première bougie de 30 minutes, entrée à la première clôture de 30 minutes au-dessus, même stop au milieu de la plage, même objectif, fermeture à la fin de la dernière bougie de la séance. Ce n'est pas la règle de la vidéo, c'est sa cousine sur trois ans.
+Sur les bougies de 30 minutes du dépôt, la même idée en plus gros : plage de la première bougie de 30 minutes, entrée à la première clôture de 30 minutes au-dessus, même stop au milieu de la plage, même objectif, fermeture à la fin de la dernière bougie de la séance. Ce n'est pas la règle de la vidéo, c'est sa cousine sur trois ans.
 
 25 marchés, du 02/01/2024 au 10/12/2026 : 69422 trades. Périodes : 2024-2025 puis 2026. Stop et objectif dans la même bougie (compté comme un stop) : 1,0 % des trades avec objectif.
 
@@ -161,6 +161,5 @@ Comment les trades se terminent :
 
 ## Limites
 
-- Les cours à la minute couvrent trois mois : c'est court pour une règle qui trade une fois par jour et par marché.
 - Le pack scanne des milliers d'actions et ajoute d'autres figures (drapeaux, rebonds) et les actualités : seule la cassure de la plage d'ouverture est mesurée ici, sur les marchés que nous suivons.
 - Seul l'écart achat-vente est compté. Un stop servi plus loin que son prix dans un marché rapide coûterait davantage.
