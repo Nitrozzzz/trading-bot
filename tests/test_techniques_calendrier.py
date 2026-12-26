@@ -37,14 +37,15 @@ def trades(b, plan):
 
 def test_fed_days_are_eight_a_year_on_wednesdays_but_for_known_exceptions():
     days = dates(cal.FED)
-    count = {y: sum(d.year == y for d in days) for y in range(2014, 2027)}
-    assert count == {**dict.fromkeys(range(2014, 2027), 8), 2020: 7}       # la réunion de mars 2020 a été annulée
+    count = {y: sum(d.year == y for d in days) for y in range(2014, 2028)}
+    assert count == {**dict.fromkeys(range(2014, 2027), 8), 2020: 7, 2027: 7}   # mars 2020 annulée ; octobre 2027 sans annonce
     thursdays = [str(d) for d in days if d.weekday() == 3]
     assert thursdays == ["2015-09-17", "2018-11-08", "2020-11-05", "2024-11-07"]
     assert all(d.weekday() in (2, 3) for d in days)
     assert not np.isin(cal.FED, cal.NYSE).any() and len(set(days)) == len(days)
     assert not np.isin(cal.FED - 1, cal.NYSE).any()                        # la veille au calendrier est toujours un jour de bourse
-    assert not {"2020-03-03", "2020-03-15", "2020-03-18"} & {str(d) for d in days}
+    assert not {"2020-03-03", "2020-03-15", "2020-03-18", "2027-10-27", "2027-12-08"} & {str(d) for d in days}
+    assert str(days[-1]) == "2027-11-17" and dates([cal.KNOWN])[0] == dt.date(2027, 12, 31)
 
 
 def test_new_york_holidays_follow_their_rules():
@@ -62,6 +63,8 @@ def test_new_york_holidays_follow_their_rules():
     assert all(d.weekday() == 1 and 2 <= d.day <= 8 and d.month == 11 for d in dates(cal.ELECTIONS)) and len(cal.ELECTIONS) == 14
     per_year = {y: sum(d.year == y for d in dates(cal.NYSE)) for y in range(2014, 2028)}
     assert per_year == {**dict.fromkeys(range(2014, 2022), 9), 2018: 10, 2022: 9, 2023: 10, 2024: 10, 2025: 11, 2026: 10, 2027: 10}
+    assert [str(d) for d in dates(cal.NYSE) if d.year == 2027] == [   # le calendrier 2027 de la bourse, lu le 26 décembre 2026
+        "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"]
     assert len(cal.LISTS["source"]) == 9 * 14 - 1 + 14 and len(cal.LISTS["fermetures"]) == 9 * 14 - 1
     assert len(cal.LISTS["petrole"]) == 8 * 14 - 1 + 6 and not np.isin(cal.HOLIDAYS["vendredi saint"], cal.LISTS["petrole"]).any()
 
@@ -78,12 +81,15 @@ def test_european_closures_are_weekdays_with_easter_every_year():
     assert not {"2022-06-06", "2022-10-03", "2024-05-20"} & {str(d) for d in dates(cal.XETRA)}     # rouverts depuis 2022
     assert {"2020-05-08", "2022-06-02", "2022-06-03", "2022-09-19", "2023-05-08", "2021-12-28"} <= {str(d) for d in dates(cal.LONDON)}
     assert "2020-05-04" not in {str(d) for d in dates(cal.LONDON)}
+    in_2027 = lambda closed: [str(d)[5:] for d in dates(closed) if d.year == 2027]   # les calendriers 2027 des trois bourses, lus le 26 décembre 2026
+    assert in_2027(cal.PARIS) == ["01-01", "03-26", "03-29"] and in_2027(cal.XETRA) == ["01-01", "03-26", "03-29", "12-24", "12-31"]
+    assert in_2027(cal.LONDON) == ["01-01", "03-26", "03-29", "05-03", "05-31", "08-30", "12-27", "12-28"]
     assert set(cal.CLOSED) == {*cal.INDICES, "OIL_CRUDE"}
 
 
 def test_days_after_the_last_written_announcement_are_unknown_not_quiet():
-    b = daily("2026-11-02", "2027-03-31")
-    late = lambda plan: [x for x in trades(b, plan) if x[1] >= "2027-01-01"]
+    b = daily("2027-11-01", "2028-03-31")
+    late = lambda plan: [x for x in trades(b, plan) if x[1] >= "2028-01-01"]
     assert not late(cal.fed_eve(b, control=True)) and not late(cal.fed_cycle(b)) and trades(b, cal.fed_eve(b, control=True))
 
 
