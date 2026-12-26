@@ -144,6 +144,15 @@ COMMODITIES:
   COTTON: CC.D.CT.UNC.IP
   CATTLE: CC.D.LC.UNC.IP
   DXY: CC.D.DX.UNC.IP             # panier du dollar
+  # Ajoutés le 26 décembre 2026 d'après le tour des catégories : 150 marchés, toujours trois lectures de 50 codes.
+  ALUMINIUM: CS.D.ALUMINIUM.MINI.IP
+  ZINC: CS.D.ZINC.MINI.IP
+  LEAD: CS.D.LEAD.MINI.IP
+  IRON_ORE: CC.D.IRON.UNC.IP
+  GASOIL: CC.D.LGO.UNC.IP         # gasoil de Londres
+  HEATING_OIL: CC.D.HO.UNC.IP     # fuel domestique
+  SOYMEAL: CC.D.SM.UNC.IP         # tourteau de soja
+  LUMBER: CC.D.LXR.UNC.IP         # bois ; écart proche de 1 %
 
 # Les autres cryptos (ether, solana…) ont un code CFD chez IG mais aucun cours sur ce compte (sonde du 26 déc. 2026).
 CRYPTOCURRENCIES:
