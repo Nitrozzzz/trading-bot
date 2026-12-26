@@ -232,11 +232,13 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: clock_tim
     memo = load_memo(state_dir)
     cache: dict = {}
     quiet = True  # première lecture réussie de ce passage : les posts déjà anciens ne sont pas notés
+    reads = misses = 0
     while (now := clock()) < stop:
         try:
             if memo.get("exit_at") and now >= datetime.fromisoformat(memo["exit_at"]):
                 close_out(client, cfg, state_dir, memo, now, "sortie après une heure")
             posts = read_feed(cfg, cache, get)
+            reads += 1
             for post in posts:
                 if post["id"] in memo["seen"]:
                     continue
@@ -248,19 +250,25 @@ def run_session(client, cfg: dict, state_dir: Path = STATE_DIR, until: clock_tim
                     record(state_dir, post, clock(), f"erreur : {type(exc).__name__}")
             quiet = quiet and not posts
         except Exception as exc:  # une lecture ratée ne doit pas arrêter la séance, surtout position ouverte
+            misses += 1
             print(f"{clock():%H:%M:%S} erreur : {type(exc).__name__} {exc}")
         save_memo(state_dir, memo)
         sleep(cfg["poll_seconds"])
     if stop >= closes:
-        for _ in range(3):  # fin de séance : à plat, quitte à insister
+        for wait in (30, 60, 120, 240, 0):  # fin de séance : à plat, quitte à insister aussi longtemps que le bot à règles (engine.step)
             try:
                 close_out(client, cfg, state_dir, memo, clock(), "fin de séance")
             except Exception as exc:
                 print(f"fermeture ratée : {type(exc).__name__} {exc}")
             if not demo.engaged(demo.load_state(state_dir)):
                 break
-            sleep(20)
+            sleep(wait)
     save_memo(state_dir, memo)
+    # Un passage qui n'a rien pu faire finit en rouge, pas en vert.
+    if misses and not reads:
+        raise SystemExit(f"Aucune lecture de la source de posts n'a réussi ({misses} ratées)")
+    if stop >= closes and demo.engaged(demo.load_state(state_dir)):
+        raise SystemExit("Position encore ouverte après la clôture : à fermer avec le mode flatten")
 
 
 def check(client, cfg: dict, state_dir: Path, get=requests.get) -> None:
@@ -291,6 +299,7 @@ def main() -> int:
         memo = load_memo(state_dir)
         close_out(client, cfg, state_dir, memo, datetime.now(NY), "fermeture demandée")
         save_memo(state_dir, memo)
+        return int(demo.engaged(demo.load_state(state_dir)))   # position encore là : échec
     else:
         check(client, cfg, state_dir)
     return 0

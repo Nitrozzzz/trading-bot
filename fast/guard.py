@@ -386,7 +386,7 @@ class Guard:
             self.say(f"protections : ordre non compté ({type(exc).__name__})")
 
 
-def start(client, state_dir: Path, clock=None, say=print, path: Path = CONFIG) -> Guard | None:
+def start(client, state_dir: Path, say=print, path: Path = CONFIG) -> Guard | None:
     """Les protections du bot, ou None quand elles sont coupées (mode off) : dans ce cas rien n'est lu ni écrit."""
     cfg = load_config(path)
     demo_url = getattr(client, "demo_url", CapitalClient.demo_url)   # chaque courtier a la sienne (fast/ig.py)
@@ -396,7 +396,7 @@ def start(client, state_dir: Path, clock=None, say=print, path: Path = CONFIG) -
         return None
     say(f"Protections : mode {cfg['mode']}" + (" (rien n'est bloqué)" if cfg["mode"] == "observe" else ""))
     try:
-        return Guard(cfg, client, state_dir, **({"clock": clock} if clock else {}), say=say)
+        return Guard(cfg, client, state_dir, say=say)
     except Exception as exc:
         if cfg["mode"] == "on":   # mémoire illisible : le coupe-circuit y est peut-être déclenché, le bot ne démarre pas
             raise
@@ -404,11 +404,9 @@ def start(client, state_dir: Path, clock=None, say=print, path: Path = CONFIG) -
         return None
 
 
-def report(guard: Guard, now: datetime, say=print) -> list[tuple[str, str]]:
+def report(guard: Guard, now: datetime, say=print) -> None:
     """Lecture seule : ce que chaque protection dit du compte maintenant, sans aucun montant."""
-    probe = {"epic": "", "direction": 1, "notional_eur": 0.0}
-    found = guard.verdicts(probe, now)
-    for name, reason in found:
+    for name, reason in guard.verdicts({"epic": "", "direction": 1, "notional_eur": 0.0}, now):
         say(f"   {name} : {reason or 'laisse passer'}")
     try:
         account = guard.account(now)
@@ -418,7 +416,6 @@ def report(guard: Guard, now: datetime, say=print) -> list[tuple[str, str]]:
             f" dont {sum(p['epic'] in GROUP_OF for p in account['positions'])} dans un groupe de marchés liés")
     except Exception as exc:
         say(f"   compte illisible : {type(exc).__name__} {exc}")
-    return found
 
 
 def main() -> int:
