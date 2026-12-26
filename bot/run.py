@@ -141,6 +141,11 @@ def run(
                         notes.append(f"{aid} introuvable chez {broker_name} : laissé de côté")
                     ctx["weights"][aid] = 0.0
             budget = (cfg.get("budget_eur") or {}).get(broker_name)
+            there = [a for a, p in ctx["account"].positions.items() if p.value >= risk["min_trade_eur"]]
+            if there and budget is not None and not state.get("started") and broker_name not in state.get("ledger", {}):
+                # premier contact avec un compte partagé : le bot prendrait ces lignes pour les siennes et pourrait les vendre
+                raise BrokerError(f"{', '.join(there)} déjà détenu sur le compte avant le premier achat du bot : "
+                                  "le vendre à la main ou le retirer de assets")
             ctx["value"], ctx["capital"], ctx["cash"] = bot_capital(
                 ctx["account"], budget, own_cash(state, broker_name, ctx["account"], budget)
             )
@@ -226,7 +231,7 @@ def run(
             clean = True
             for order in orders:
                 if order.side == "buy" and not clean:
-                    notes.append(f"{name} : achat de {order.asset_id} reporté, une vente n'est pas soldée")
+                    notes.append(f"{name} : achat de {order.asset_id} reporté, un ordre n'est pas soldé")
                     continue
                 fill = safe_execute(ctx["broker"], order, ctx["last"].get(order.asset_id, 0.0))
                 log_fill(state_dir, now, ctx["broker_name"], ctx["broker"].mode, fill)

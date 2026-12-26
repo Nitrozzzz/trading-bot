@@ -64,6 +64,7 @@ Désactiver le workflow « Bot » dans l'onglet Actions suffit : plus aucun pass
 - Les ordres partent au marché : le prix d'exécution peut s'écarter du dernier cours connu.
 - Le bot ne déclare rien aux impôts. Les deux comptes sont à l'étranger et se déclarent chaque année.
 - Le coupe-circuit compare la valeur à la mise constatée au premier passage. Après un dépôt ou un retrait, mettre la nouvelle mise dans `risk.deposited_eur`, sinon un retrait ressemble à une perte.
+- Le bot ne distingue pas ses lignes de celles achetées à la main. Avec un budget, il refuse de démarrer sur un compte où se trouve déjà un actif de ses poches (il le prendrait pour sien et pourrait le vendre) ; avec `budget_eur` à `null`, tout ce que le compte contient de ces actifs est à lui. Une fois le bot en route, ne pas acheter ni vendre à la main un de ces actifs sur ce compte.
 - Une perte n'est jamais comblée par le reste du compte. Pour redonner de l'argent au bot, augmenter `budget_eur` de la somme ajoutée (sans effet sur un portefeuille simulé déjà ouvert).
 
 ## Trading rapide (en test)

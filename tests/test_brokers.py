@@ -227,6 +227,15 @@ def test_t212_exit_sends_the_full_negative_quantity():
     assert body["ticker"] == "EUNLd_EQ" and body["quantity"] == -0.5
 
 
+def test_t212_sells_nothing_when_no_share_is_available():
+    held = [dict(POSITIONS[0], quantityAvailableForTrading=0)]   # toute la ligne est dans un « pie » du propriétaire
+    broker, session = t212({("GET", "/equity/positions"): [Reply(payload=held)],
+                            ("POST", "/equity/orders/market"): [Reply(payload={"id": 2, "status": "FILLED"})]})
+    broker.account()
+    fill = broker.execute(Order("etf", "WORLD", "sell", 50.0, close=True), 100.0)
+    assert fill.status == "skipped" and not [c for c in session.calls if c["method"] == "POST"]
+
+
 def test_t212_retries_with_fewer_decimals_only_on_precision_errors():
     broker, session = t212({("POST", "/equity/orders/market"): [
         Reply(status=400, text='{"code":"InvalidValue","clarification":"Invalid quantity precision"}'),

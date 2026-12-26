@@ -140,7 +140,8 @@ class Trading212Broker:
         if order.side == "sell":
             if raw is None:
                 return Fill(order, "skipped", message="aucune position à vendre")
-            available = float(raw.get("quantityAvailableForTrading") or raw.get("quantity") or 0)
+            # 0 disponible (ligne dans un « pie », ordre du propriétaire en cours) n'est pas « champ absent »
+            available = float(raw.get("quantityAvailableForTrading", raw.get("quantity")) or 0)
             held = float(raw.get("quantity") or 0)
             value = float((raw.get("walletImpact") or {}).get("currentValue") or 0)
             price = value / held if held > 0 and value > 0 else price_hint

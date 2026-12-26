@@ -8,6 +8,8 @@ import json
 import shutil
 from pathlib import Path
 
+from fast.files import write_json
+
 from .models import Fill
 
 JOURNAL_FIELDS = [
@@ -61,10 +63,7 @@ def load_state(state_dir: Path, modes: dict, now: dt.datetime) -> dict:
 
 
 def save_state(state_dir: Path, state: dict) -> None:
-    state_dir.mkdir(parents=True, exist_ok=True)
-    (state_dir / "state.json").write_text(
-        json.dumps(state, indent=2, sort_keys=True, ensure_ascii=False), encoding="utf-8"
-    )
+    write_json(state_dir / "state.json", state, sort_keys=True)
 
 
 def _append(path: Path, fields: list[str], row: dict) -> None:
