@@ -21,12 +21,11 @@ concurrency:   # comme le bot complet (engine.yml) : flatten arrête la séance,
   group: bot-complet-posts-${{ inputs.mode == 'check' && 'check' || 'session' }}
   cancel-in-progress: ${{ inputs.mode == 'flatten' }}
 
+# La séance de New York dure 390 minutes, plus qu'un job : relais à 12 h 45, lu à l'horloge, et job de secours (engine.yml).
 jobs:
   matin:
     runs-on: &machine ${{ vars.BOTS_RUNNER || 'ubuntu-latest' }}   # serveur/LISEZ-MOI.md
     timeout-minutes: 350
-    env:
-      UNTIL: "12:45"
     steps: &relais
       - uses: actions/checkout@v5
         with:
@@ -38,7 +37,9 @@ jobs:
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
           MODE: ${{ inputs.mode || 'session' }}
-        run: python -u -m fast.news --mode "$MODE" ${UNTIL:+--until "$UNTIL"}
+        run: |
+          if [[ $(TZ=America/New_York date +%H:%M) < 12:45 ]]; then UNTIL=12:45; else UNTIL=; fi
+          python -u -m fast.news --mode "$MODE" ${UNTIL:+--until "$UNTIL"}
       - name: Enregistrer l'état   # il sert au passage suivant : position ouverte, heure de sortie
         if: always()
         run: |
@@ -47,6 +48,13 @@ jobs:
   apres-midi:
     needs: matin
     if: ${{ !cancelled() && inputs.mode == 'session' }}   # reprend même si le premier job a échoué, pas si la séance est annulée
+    runs-on: *machine
+    timeout-minutes: 350
+    steps: *relais
+
+  secours:
+    needs: apres-midi
+    if: ${{ failure() && !cancelled() && inputs.mode == 'session' }}
     runs-on: *machine
     timeout-minutes: 350
     steps: *relais
