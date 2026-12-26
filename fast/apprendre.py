@@ -141,13 +141,14 @@ def forecast(model: Lessons, trades: list[dict], cfg: dict) -> None:
         trade["prevu_pct"] = round(float(value), 4)
 
 
-def walk(trades: pd.DataFrame, cfg: dict) -> pd.DataFrame:
+def walk(trades: pd.DataFrame, cfg: dict, learner=None) -> pd.DataFrame:
     """Rejoue l'apprentissage jour par jour : chaque trade reçoit la prévision et le verdict de sa case connus le matin même,
-    d'après les seuls trades clos avant ce jour-là. Le premier jour ne sert qu'à apprendre."""
+    d'après les seuls trades clos avant ce jour-là. Le premier jour ne sert qu'à apprendre.
+    learner : une autre façon d'apprendre à essayer à la place de Lessons (fast/essais.py)."""
     trades, rules = usable(trades).reset_index(drop=True), cfg["review"]
     opened, closed = (trades[name].dt.tz_convert(explore.PARIS).dt.normalize() for name in ("ouverture_utc", "fermeture_utc"))
     cells = features(trades, cfg)
-    model = Lessons(sorted({name for row in cells for name in row}))
+    model = (learner or Lessons)(sorted({name for row in cells for name in row}))
     expected, t = np.full(len(trades), np.nan), np.full(len(trades), np.nan)
     box = pd.Series(list(zip((explore.tier(s, cfg) for s in trades["ecart_pct"]), trades["idee"], trades["classe"])))
     tally: dict = {}                        # par case : essais, somme et somme des carrés de leurs résultats nets
