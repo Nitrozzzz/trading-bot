@@ -375,13 +375,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--mode", choices=["fetch", "backtest"], default="backtest")
     parser.add_argument("--data", default=str(DATA_DIR))
-    parser.add_argument("--only", default="", help="epics séparés par des virgules")
+    parser.add_argument("--only", default="", help="epics à télécharger, séparés par des virgules (mode fetch)")
     args = parser.parse_args()
     data_dir = Path(args.data)
     only = [e for e in args.only.split(",") if e]
     if args.mode == "fetch":
         return 1 if fetch(client_from_env(), data_dir, pd.Timestamp.now(tz="UTC").floor("h"), only=only or None) else 0
-    results = run(data_dir, only=only or None)
+    results = run(data_dir)   # tous les marchés : le rapport publié et son tableau ne se refont pas à moitié
     if not results:
         print("Aucun cours à tester")
         return 1

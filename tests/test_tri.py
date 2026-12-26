@@ -59,7 +59,7 @@ def test_breakouts_follow_the_range_with_stop_and_target():
     assert np.isclose(result[1], 101 / 102 - 1) and np.isclose(open_ended[1], 101 / 102 - 1)        # stop
     assert np.isclose(result[2], 101 / 102 - 1)                                                     # stop et objectif dans la même demi-heure : le stop d'abord
     assert np.isnan(result[3]) and np.isnan(cost[3])                                                # jamais sorti de la plage
-    assert np.isnan(result[4])                                                                      # les deux côtés cassés dans la même demi-heure
+    assert np.isclose(result[4], 101 / 102 - 1) and np.isclose(open_ended[4], 101 / 102 - 1)        # les deux côtés cassés dans la même demi-heure : stoppé au milieu
     assert np.isclose(result[5], 1 - 99 / 100) and np.isclose(open_ended[5], 1 - 98.2 / 100)        # cassure par le bas, objectif à 99
     assert np.isclose(cost[0], 0.002)
 

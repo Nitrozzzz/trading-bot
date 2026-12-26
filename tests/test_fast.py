@@ -618,6 +618,7 @@ def test_trend_weights_follow_the_trend_without_leverage_or_look_ahead():
     changed = closes.copy()
     changed.iloc[-1] *= 3  # le dernier jour ne peut pas changer les positions décidées avant
     assert trend.weights(changed).iloc[:-1].equals(w.iloc[:-1])
+    assert (np.flatnonzero(w.diff().abs().sum(axis=1)) % trend.REBALANCE == 0).all()   # tenues cinq jours : rien ne bouge entre deux décisions
 
 
 def test_trend_simulation_charges_spread_and_night_fees():
@@ -1308,6 +1309,9 @@ def test_scan_simulation_pays_the_quoted_spread_and_the_nights():
     assert short.sum() + free.sum() == pytest.approx(0.0001 * 7)           # le vendeur est payé
     flat_at_night = held.where(bars.index.strftime("%H:%M") != "22:30", 0.0)
     assert scan.night_carry(flat_at_night, (-0.02, 0.01)).abs().sum() == 0
+    once = pd.Series(0.0, index=bars.index)
+    once.iloc[5] = 1.0                                                     # décidée à la clôture de la bougie 5 : elle gagne la suivante, pas la sienne
+    assert scan.simulate(bars, once, 0.0).sum() == pytest.approx(bars["close"].iloc[6] / bars["close"].iloc[5] - 1)
 
 
 def test_scan_alpha_ignores_a_gain_that_only_follows_the_market():
@@ -1352,6 +1356,15 @@ def test_scan_selects_on_the_first_period_only_and_reports_the_control(tmp_path,
     text = scan.to_markdown(results)
     assert "2026" in text and all(label in text for label in scan.SESSION_RULES)
     assert len(scan.table(results)) == len(results)
+
+
+def test_scan_only_never_shrinks_the_published_report(tmp_path, monkeypatch):
+    from fast import scan
+
+    asked = []
+    monkeypatch.setattr(scan, "run", lambda data_dir, **limits: asked.append(limits) or [])
+    monkeypatch.setattr("sys.argv", ["scan", "--only", "GOLD", "--data", str(tmp_path)])
+    assert scan.main() == 1 and asked == [{}]      # --only ne vaut que pour le téléchargement : la mesure porte sur tous les marchés
 
 
 # --- Choix du compte ----------------------------------------------------------
@@ -2321,6 +2334,9 @@ def test_ideas_keep_the_busy_days_only_and_size_on_past_volatility():
     shaken = calm.copy()
     shaken.iloc[-4:, shaken.columns.get_loc("close")] *= 1.5     # le dernier jour ne change pas son propre poids
     assert ideas.volatility_weights(shaken).iloc[-1] == weights.iloc[-1]
+    shaken = calm.copy()
+    shaken.iloc[160:164, shaken.columns.get_loc("close")] *= 1.5     # un jour calme, au poids loin des bornes : même chose, seule la suite change
+    assert ideas.volatility_weights(shaken).iloc[40] == weights.iloc[40] and ideas.volatility_weights(shaken).iloc[41] != weights.iloc[41]
     text = ideas.to_markdown({"momentum": [{"epic": "US500", "variante": "jours agités", "trades": 254, "win_rate": 0.46, "sel_year": -0.03,
                                             "sel_t": -1.7, "ctl_year": -0.031, "ctl_t": -1.6, "fall": -0.092}], "sizing": []})
     assert "| US500 | jours agités | 254 | 46 % | -3,0 % | -1,7 | -3,1 % | -1,6 | -9,2 % |" in text and "fast/RESULTATS-sorties.md" in text

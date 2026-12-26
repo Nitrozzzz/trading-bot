@@ -113,10 +113,12 @@ def play(o, h, l, c, sp, last, i: int, entry: float, stop: float, target: float)
     n = len(c)
     fill = -1
     for j in range(i + 1, min(i + VALID, n - 1) + 1):
+        if last[j - 1]:                            # la séance est finie : l'ordre ne passe pas la coupure
+            return None
         if l[j] + sp[j] / 2 <= entry:              # le prix vendeur touche la limite
             fill = j
             break
-        if h[j] - sp[j] / 2 >= target or last[j]:  # parti sans nous, ou fin de séance
+        if h[j] - sp[j] / 2 >= target:             # parti sans nous
             return None
     if fill < 0:
         return None
@@ -167,19 +169,22 @@ def trades_of(bars: pd.DataFrame, step: int, epic: str = "", kind: str = "", lab
     lists = {side: [x.tolist() for x in (*prices, sp, last)] for side, prices in sides}   # lire un nombre à la fois va bien plus vite dans une liste
     rows = []
     for name, need_sweep, goal in VARIANTS:
-        busy = -1
+        served = []
         for i, side, s in found:
-            if i <= busy or (need_sweep and not s["balayage"]):
+            if need_sweep and not s["balayage"]:
                 continue
             risk = s["entree"] - s["stop"]
             target = s["sommet"] if goal == "sommet" else s["entree"] + FIXED_REWARD * risk
-            if target != target:
-                continue
-            done = play(*lists[side], i, s["entree"], s["stop"], target)
-            if done is None:
-                continue
-            busy = done["fermeture"]
-            rows.append(line(stamps, side, done, s["stop"], target, risk, marche=epic, classe=kind, bougie=label, idee=name))
+            done = play(*lists[side], i, s["entree"], s["stop"], target) if target == target else None
+            if done is not None:
+                served.append((done["ouverture"], -s["entree"], i, side, s["stop"], target, risk, done))
+        # De plusieurs ordres en attente, le premier servi ouvre la position (dans une même bougie le plus haut, touché
+        # le premier) et les autres tombent : garder le plus ancien, servi plus tard et moins cher, lirait l'avenir.
+        busy = -1
+        for _, _, i, side, stop, target, risk, done in sorted(served, key=lambda x: x[:3]):
+            if i > busy:
+                busy = done["fermeture"]
+                rows.append(line(stamps, side, done, stop, target, risk, marche=epic, classe=kind, bougie=label, idee=name))
     return pd.DataFrame(rows)
 
 
@@ -342,7 +347,7 @@ def to_markdown(half: pd.DataFrame, minute: pd.DataFrame, check: list[dict], rev
         f"{fr(MIN_RISK, 0, False)} fois, le sommet visé est à {fr(MIN_REWARD, 1, False)} fois le risque au moins. Une position à la fois par marché.",
         "",
         "Prix : achat au prix vendeur, vente au prix acheteur, donc l'écart est payé. Stop et objectif dans la même bougie : le stop "
-        "passe d'abord. La prime du stop garanti de Capital.com n'est pas comptée.",
+        "passe d'abord. Les frais de nuit et la prime du stop garanti de Capital.com ne sont pas comptés.",
         "",
         f"Lecture : le t compte pour un seul essai les trades ouverts dans le même quart d'heure. À {fr(review['keep_t'], 0, False)} ou plus "
         "une ligne est « à confirmer », et elle ne « tient » que si ses deux périodes sont positives. Avec autant de lignes, "

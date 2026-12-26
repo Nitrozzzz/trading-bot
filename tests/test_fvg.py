@@ -71,6 +71,9 @@ def test_position_is_closed_at_the_bid_after_the_holding_time_or_before_a_break(
     bars.index = bars.index[:30].append(bars.index[30:] + pd.Timedelta(hours=5))     # coupure après la bougie 29
     prices, m = arrays(bars)
     assert fvg.play(*prices, m["last"], 19, 99.8, 98.48, 102.98)["fermeture"] == 29
+    bars.index = frame(flat).index[:20].append(frame(flat).index[20:] + pd.Timedelta(hours=5))     # coupure juste après le trou : l'ordre ne la passe pas
+    prices, m = arrays(bars)
+    assert fvg.play(*prices, m["last"], 19, 99.8, 98.48, 102.98) is None
 
 
 def test_trades_pay_the_spread_and_the_sale_is_the_mirror_of_the_purchase():
@@ -89,6 +92,19 @@ def test_trades_pay_the_spread_and_the_sale_is_the_mirror_of_the_purchase():
     # Une position à la fois par variante.
     for _, part in long.groupby("idee"):
         assert (part["ouverture_utc"].iloc[1:].to_numpy() > part["fermeture_utc"].iloc[:-1].to_numpy()).all()
+
+
+def test_of_two_waiting_orders_the_first_filled_opens_the_position():
+    # Deux trous de suite laissent deux ordres d'achat, à 100,6 (bougie 22) puis à 101,2 (bougie 23). Le cours revient
+    # d'abord à 101,2 (bougie 25), puis à 100,6 (bougie 27) : garder le premier ordre, servi plus tard et moins cher,
+    # supposerait connu à la bougie 25 que le cours descendra encore.
+    bars = [(100.0, 100.1, 99.9, 100.0)] * 20 + [
+        (100.0, 100.2, 99.9, 100.1), (100.1, 100.6, 100.1, 100.5), (100.6, 101.2, 100.6, 101.1), (101.2, 101.8, 101.2, 101.7),
+        (101.7, 101.9, 101.21, 101.6), (101.6, 101.7, 101.1, 101.3), (101.3, 101.4, 100.9, 101.0), (101.0, 101.1, 100.5, 100.7),
+    ] + [(100.7, 100.8, 100.6, 100.7)] * 70
+    trades = fvg.trades_of(frame(bars, start="2026-03-02 08:00"), 1)
+    buys = trades[(trades["idee"] == fvg.VARIANTS[2][0]) & (trades["sens"] == "achat")]
+    assert list(buys["ouverture_utc"]) == [pd.Timestamp("2026-03-02 08:25", tz="UTC")] and buys.iloc[0]["entree"] == pytest.approx(101.2)
 
 
 def test_a_gap_across_missing_minutes_is_not_a_setup_and_the_sweep_is_required_by_the_video_variants():
