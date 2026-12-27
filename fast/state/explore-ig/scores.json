@@ -1,22 +1,22 @@
 {
  "rattrapage|CRYPTOCURRENCIES": {
-  "trades": 3,
-  "groupes": 3,
-  "net_pct": -0.14459999999999998,
-  "brut_pct": 0.15886666666666666,
-  "ecart_pct": 0.30329999999999996,
-  "gagnants": 0.3333333333333333,
-  "t": -1.8930653328702383,
+  "trades": 4,
+  "groupes": 4,
+  "net_pct": -0.162825,
+  "brut_pct": 0.14027499999999998,
+  "ecart_pct": 0.302875,
+  "gagnants": 0.25,
+  "t": -2.8563977175104616,
   "verdict": "trop tôt"
  },
  "meneurs|CRYPTOCURRENCIES": {
-  "trades": 3,
-  "groupes": 3,
-  "net_pct": -0.46146666666666664,
-  "brut_pct": -0.15886666666666666,
-  "ecart_pct": 0.30329999999999996,
+  "trades": 4,
+  "groupes": 4,
+  "net_pct": -0.44247499999999995,
+  "brut_pct": -0.14027499999999998,
+  "ecart_pct": 0.302875,
   "gagnants": 0.0,
-  "t": -6.1158093207625575,
+  "t": -7.812909796241034,
   "verdict": "trop tôt"
  }
 }

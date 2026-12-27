@@ -1,30 +1,38 @@
 {
  "poids": {
-  "CRYPTOCURRENCIES|achat": -0.00592,
-  "CRYPTOCURRENCIES|vente": 0.00592,
-  "meneurs": -0.00592,
-  "meneurs|CRYPTOCURRENCIES": -0.00592,
-  "meneurs|ampleur|5 à 20 écarts": -0.00592,
-  "meneurs|ecart|0,05 à 0,5 %": -0.00592,
-  "meneurs|jour|dans le sens du jour": -0.00592,
-  "meneurs|moment|nuit": -0.00104,
-  "meneurs|moment|soir": -0.00488,
-  "rattrapage": 0.00592,
-  "rattrapage|CRYPTOCURRENCIES": 0.00592,
-  "rattrapage|ampleur|5 à 20 écarts": 0.00592,
-  "rattrapage|ecart|0,05 à 0,5 %": 0.00592,
-  "rattrapage|jour|contre le jour": 0.00592,
-  "rattrapage|moment|nuit": 0.00104,
-  "rattrapage|moment|soir": 0.00488
+  "CRYPTOCURRENCIES|achat": -0.00767,
+  "CRYPTOCURRENCIES|vente": 0.00767,
+  "meneurs": -0.00767,
+  "meneurs|CRYPTOCURRENCIES": -0.00767,
+  "meneurs|ampleur|5 à 20 écarts": -0.00654,
+  "meneurs|ampleur|moins de 5 écarts": -0.00113,
+  "meneurs|ecart|0,05 à 0,5 %": -0.00767,
+  "meneurs|foule|?": -0.00654,
+  "meneurs|foule|avec la foule": -0.00113,
+  "meneurs|jour|dans le sens du jour": -0.00767,
+  "meneurs|moment|matin": -0.00113,
+  "meneurs|moment|nuit": -0.00114,
+  "meneurs|moment|soir": -0.0054,
+  "rattrapage": 0.00767,
+  "rattrapage|CRYPTOCURRENCIES": 0.00767,
+  "rattrapage|ampleur|5 à 20 écarts": 0.00654,
+  "rattrapage|ampleur|moins de 5 écarts": 0.00113,
+  "rattrapage|ecart|0,05 à 0,5 %": 0.00767,
+  "rattrapage|foule|?": 0.00654,
+  "rattrapage|foule|contre la foule": 0.00113,
+  "rattrapage|jour|contre le jour": 0.00767,
+  "rattrapage|moment|matin": 0.00113,
+  "rattrapage|moment|nuit": 0.00114,
+  "rattrapage|moment|soir": 0.0054
  },
  "ampleurs": {
   "BTCUSD": [
-   0.22056795999999998,
-   6
+   0.23484845999999998,
+   8
   ],
   "": [
-   0.22056795999999998,
-   6
+   0.23484845999999998,
+   8
   ]
  }
 }
