@@ -1,6 +1,6 @@
 # Exploration : ce que donnent les idées
 
-Du 26/12/2026 20:00 au 27/12/2026 16:00 (heure de Paris) : 28 trades sur 4 marchés, 1 passés en ordres réels sur le compte démo.
+Du 26/12/2026 20:00 au 27/12/2026 21:00 (heure de Paris) : 46 trades sur 5 marchés, 2 passés en ordres réels sur le compte démo.
 
 Chaque trade est noté au prix coté à la minute où l'idée se déclenche : achat au prix vendeur, vente au prix acheteur. L'écart est donc payé. Ce ne sont pas des ordres passés : un ordre réel peut être servi à un autre prix.
 
@@ -14,18 +14,20 @@ Chaque idée appartient à un explorateur, qui regarde le marché sous un angle 
 
 | Explorateur | Idées | Trades | Mouvement moyen | Écart moyen | Cases jugées | À confirmer | À couper | Meilleure case |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| Foule | 2 | 4 | 0,383 % | 0,206 % | 0 | 0 | 0 |  |
-| Réaction | 6 | 20 | 0,388 % | 0,302 % | 0 | 0 | 0 |  |
-| Foule, marchés chers | 2 | 4 | 0,464 % | 0,647 % | 0 | 0 | 0 |  |
+| Foule | 4 | 10 | 0,279 % | 0,177 % | 0 | 0 | 0 |  |
+| Réaction | 6 | 28 | 0,382 % | 0,302 % | 0 | 0 | 0 |  |
+| Foule, marchés chers | 4 | 8 | 0,636 % | 0,647 % | 0 | 0 | 0 |  |
 
 ## Par idée
 
 | Idée | Trades | Essais | Net moyen | Brut moyen | Écart moyen | Gagnants | t | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| rattrapage | 8 | 8 | -0,219 % | +0,083 % | 0,302 % | 38 % | -2,1 | trop tôt |
-| meneurs | 8 | 8 | -0,385 % | -0,083 % | 0,302 % | 12 % | -3,7 | trop tôt |
+| rattrapage | 12 | 12 | -0,212 % | +0,089 % | 0,301 % | 33 % | -1,9 | trop tôt |
+| meneurs | 12 | 12 | -0,390 % | -0,089 % | 0,301 % | 17 % | -3,6 | trop tôt |
 | elan-15 | 1 | 1 | -1,441 % | -1,135 % | 0,304 % | 0 % | n. d. | trop tôt |
 | elan-5 | 1 | 1 | -1,043 % | -0,738 % | 0,304 % | 0 % | n. d. | trop tôt |
+| foule-15h35-avec | 3 | 1 | +0,052 % | +0,209 % | 0,157 % | 33 % | n. d. | trop tôt |
+| foule-15h35-contre | 3 | 1 | -0,367 % | -0,209 % | 0,157 % | 0 % | n. d. | trop tôt |
 | foule-9h05-avec | 2 | 1 | +0,176 % | +0,383 % | 0,206 % | 50 % | n. d. | trop tôt |
 | foule-9h05-contre | 2 | 1 | -0,590 % | -0,383 % | 0,206 % | 0 % | n. d. | trop tôt |
 | retour-15 | 1 | 1 | +0,830 % | +1,135 % | 0,304 % | 100 % | n. d. | trop tôt |
@@ -35,10 +37,14 @@ Chaque idée appartient à un explorateur, qui regarde le marché sous un angle 
 
 | Idée, classe | Trades | Essais | Net moyen | Brut moyen | Écart moyen | Gagnants | t | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| rattrapage, crypto | 8 | 8 | -0,219 % | +0,083 % | 0,302 % | 38 % | -2,1 | trop tôt |
-| meneurs, crypto | 8 | 8 | -0,385 % | -0,083 % | 0,302 % | 12 % | -3,7 | trop tôt |
+| rattrapage, crypto | 12 | 12 | -0,212 % | +0,089 % | 0,301 % | 33 % | -1,9 | trop tôt |
+| meneurs, crypto | 12 | 12 | -0,390 % | -0,089 % | 0,301 % | 17 % | -3,6 | trop tôt |
 | elan-15, crypto | 1 | 1 | -1,441 % | -1,135 % | 0,304 % | 0 % | n. d. | trop tôt |
 | elan-5, crypto | 1 | 1 | -1,043 % | -0,738 % | 0,304 % | 0 % | n. d. | trop tôt |
+| foule-15h35-avec, crypto | 1 | 1 | +0,327 % | +0,628 % | 0,301 % | 100 % | n. d. | trop tôt |
+| foule-15h35-avec, marchés du week-end | 2 | 1 | -0,085 % | +0,000 % | 0,085 % | 0 % | n. d. | trop tôt |
+| foule-15h35-contre, crypto | 1 | 1 | -0,931 % | -0,628 % | 0,301 % | 0 % | n. d. | trop tôt |
+| foule-15h35-contre, marchés du week-end | 2 | 1 | -0,085 % | +0,000 % | 0,085 % | 0 % | n. d. | trop tôt |
 | foule-9h05-avec, crypto | 1 | 1 | +0,462 % | +0,765 % | 0,303 % | 100 % | n. d. | trop tôt |
 | foule-9h05-avec, marchés du week-end | 1 | 1 | -0,109 % | +0,000 % | 0,109 % | 0 % | n. d. | trop tôt |
 | foule-9h05-contre, crypto | 1 | 1 | -1,070 % | -0,765 % | 0,303 % | 0 % | n. d. | trop tôt |
@@ -50,6 +56,8 @@ Chaque idée appartient à un explorateur, qui regarde le marché sous un angle 
 
 | Idée | Trades | Essais | Net moyen | Brut moyen | Écart moyen | Gagnants | t | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
+| foule-15h35-avec | 2 | 1 | +0,160 % | +0,809 % | 0,648 % | 50 % | n. d. | trop tôt |
+| foule-15h35-contre | 2 | 1 | -1,461 % | -0,809 % | 0,648 % | 0 % | n. d. | trop tôt |
 | foule-9h05-avec | 2 | 1 | -0,711 % | -0,067 % | 0,647 % | 0 % | n. d. | trop tôt |
 | foule-9h05-contre | 2 | 1 | -0,582 % | +0,067 % | 0,647 % | 0 % | n. d. | trop tôt |
 
@@ -57,6 +65,8 @@ Chaque idée appartient à un explorateur, qui regarde le marché sous un angle 
 
 | Idée, classe | Trades | Essais | Net moyen | Brut moyen | Écart moyen | Gagnants | t | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
+| foule-15h35-avec, crypto | 2 | 1 | +0,160 % | +0,809 % | 0,648 % | 50 % | n. d. | trop tôt |
+| foule-15h35-contre, crypto | 2 | 1 | -1,461 % | -0,809 % | 0,648 % | 0 % | n. d. | trop tôt |
 | foule-9h05-avec, crypto | 2 | 1 | -0,711 % | -0,067 % | 0,647 % | 0 % | n. d. | trop tôt |
 | foule-9h05-contre, crypto | 2 | 1 | -0,582 % | +0,067 % | 0,647 % | 0 % | n. d. | trop tôt |
 
@@ -66,8 +76,8 @@ Un trade perd de deux façons : le cours part dans le mauvais sens, ou dans le b
 
 | Écart du marché | Trades | Perdants | Partis dans le mauvais sens | Bon sens, gain mangé par l'écart | Mouvement médian attrapé | Écart médian payé |
 |---|---:|---:|---:|---:|---:|---:|
-| 0,05 à 0,5 % | 24 | 17 (71 %) | 13 | 4 (24 % des perdants) | 0,327 % | 0,302 % |
-| 0,5 à 1 % | 4 | 4 (100 %) | 2 | 2 (50 % des perdants) | 0,464 % | 0,647 % |
+| 0,05 à 0,5 % | 38 | 28 (74 %) | 22 | 6 (21 % des perdants) | 0,311 % | 0,301 % |
+| 0,5 à 1 % | 8 | 7 (88 %) | 4 | 3 (43 % des perdants) | 0,539 % | 0,648 % |
 
 ### Contextes où une idée gagne
 
@@ -81,7 +91,7 @@ Le même trade, noté au prix coté puis servi sur le compte. L'écart d'exécut
 
 | Classe | Ordres | Résultat noté | Résultat servi | Écart d'exécution | Total |
 |---|---:|---:|---:|---:|---:|
-| Crypto | 1 | -1,043 % | -1,035 % | +0,008 % | -2,04 € |
+| Crypto | 2 | -0,896 % | -0,892 % | +0,004 % | -3,53 € |
 
 ## Promotion vers le compte Règles
 
@@ -91,18 +101,18 @@ Aucune case ne les remplit. Les plus proches :
 
 | Case | Net moyen | t | Conditions remplies | Ce qui manque |
 |---|---:|---:|---:|---|
-| foule-9h05-avec, crypto, marchés chers | -0,711 % | n. d. | 1 sur 9 | 2 trades sur 300 ; 1 essais sur 100 ; 1 jour sur 15 ; t de n. d. pour 3,0 demandé ; une moitié de la période négative ; un seul jour de trades ; 0 ordre réel sur 30 |
-| foule-9h05-avec, crypto | +0,462 % | n. d. | 1 sur 9 | 1 trades sur 300 ; 1 essais sur 100 ; 1 jour sur 15 ; t de n. d. pour 3,0 demandé ; une moitié de la période négative ; un seul jour de trades ; 0 ordre réel sur 30 |
-| foule-9h05-avec, marchés du week-end | -0,109 % | n. d. | 1 sur 9 | 1 trades sur 300 ; 1 essais sur 100 ; 1 jour sur 15 ; t de n. d. pour 3,0 demandé ; une moitié de la période négative ; un seul jour de trades ; 0 ordre réel sur 30 |
-| foule-9h05-contre, crypto, marchés chers | -0,582 % | n. d. | 1 sur 9 | 2 trades sur 300 ; 1 essais sur 100 ; 1 jour sur 15 ; t de n. d. pour 3,0 demandé ; une moitié de la période négative ; un seul jour de trades ; 0 ordre réel sur 30 |
-| foule-9h05-contre, crypto | -1,070 % | n. d. | 1 sur 9 | 1 trades sur 300 ; 1 essais sur 100 ; 1 jour sur 15 ; t de n. d. pour 3,0 demandé ; une moitié de la période négative ; un seul jour de trades ; 0 ordre réel sur 30 |
+| foule-15h35-avec, crypto, marchés chers | +0,160 % | n. d. | 1 sur 9 | 2 trades sur 300 ; 1 essais sur 100 ; 1 jour sur 15 ; t de n. d. pour 3,0 demandé ; une moitié de la période négative ; un seul jour de trades ; 0 ordre réel sur 30 |
+| foule-15h35-avec, crypto | +0,327 % | n. d. | 1 sur 9 | 1 trades sur 300 ; 1 essais sur 100 ; 1 jour sur 15 ; t de n. d. pour 3,0 demandé ; une moitié de la période négative ; un seul jour de trades ; 0 ordre réel sur 30 |
+| foule-15h35-avec, marchés du week-end | -0,085 % | n. d. | 1 sur 9 | 2 trades sur 300 ; 1 essais sur 100 ; 1 jour sur 15 ; t de n. d. pour 3,0 demandé ; une moitié de la période négative ; un seul jour de trades ; 0 ordre réel sur 30 |
+| foule-15h35-contre, crypto, marchés chers | -1,461 % | n. d. | 1 sur 9 | 2 trades sur 300 ; 1 essais sur 100 ; 1 jour sur 15 ; t de n. d. pour 3,0 demandé ; une moitié de la période négative ; un seul jour de trades ; 0 ordre réel sur 30 |
+| foule-15h35-contre, crypto | -0,931 % | n. d. | 1 sur 9 | 1 trades sur 300 ; 1 essais sur 100 ; 1 jour sur 15 ; t de n. d. pour 3,0 demandé ; une moitié de la période négative ; un seul jour de trades ; 0 ordre réel sur 30 |
 
 ## Par jour
 
 | Jour | Trades | Net moyen | Gagnants |
 |---|---:|---:|---:|
 | 2026-12-26 | 6 | -0,303 % | 17 % |
-| 2026-12-27 | 22 | -0,347 % | 27 % |
+| 2026-12-27 | 40 | -0,340 % | 25 % |
 
 ## Parcours : ce que les trades ont valu en route
 
@@ -112,13 +122,15 @@ Aucune case ne les remplit. Les plus proches :
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | elan-15 | 1 | 100 % | 100 % | 0 % | n. d. % | +0,000 % | -1,135 % | 0,00 |
 | elan-5 | 1 | 100 % | 100 % | 0 % | n. d. % | +0,000 % | -0,738 % | 0,00 |
+| foule-15h35-avec | 5 | 60 % | 40 % | 20 % | 67 % | +0,688 % | -0,047 % | 14,74 |
+| foule-15h35-contre | 5 | 100 % | 100 % | 0 % | n. d. % | +0,047 % | -0,688 % | 0,07 |
 | foule-9h05-avec | 4 | 75 % | 75 % | 0 % | 65 % | +0,459 % | -0,216 % | 2,13 |
 | foule-9h05-contre | 4 | 100 % | 75 % | 25 % | n. d. % | +0,216 % | -0,459 % | 0,47 |
-| meneurs | 8 | 88 % | 88 % | 0 % | 67 % | +0,189 % | -0,378 % | 0,50 |
-| rattrapage | 8 | 62 % | 50 % | 12 % | 56 % | +0,378 % | -0,189 % | 1,99 |
+| meneurs | 12 | 83 % | 83 % | 0 % | 69 % | +0,229 % | -0,355 % | 0,64 |
+| rattrapage | 12 | 67 % | 58 % | 8 % | 67 % | +0,355 % | -0,229 % | 1,55 |
 | retour-15 | 1 | 0 % | 0 % | 0 % | 100 % | +1,135 % | -0,000 % | n. d. |
 | retour-5 | 1 | 0 % | 0 % | 0 % | 100 % | +0,738 % | -0,000 % | n. d. |
-| toutes les idées | 28 | 75 % | 68 % | 7 % | 74 % | +0,325 % | -0,325 % | 1,00 |
+| toutes les idées | 46 | 76 % | 70 % | 7 % | 73 % | +0,331 % | -0,331 % | 1,00 |
 
 ## Adaptation : ce qu'apprendre des trades passés aurait donné
 
@@ -126,7 +138,7 @@ Chaque jour est joué avec ce qu'on savait le matin même, d'après les seuls tr
 
 | Choix | Trades | Net moyen | t | Brut moyen | t du brut | Écart moyen | Gagnants | Net, 1re moitié | Net, 2e moitié |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Tout prendre | 22 | -0,348 % | n. d. | +0,000 % | n. d. | 0,347 % | 27 % | n. d. % | -0,348 % |
-| Sauter les cases « à couper » | 22 | -0,348 % | n. d. | +0,000 % | n. d. | 0,347 % | 27 % | n. d. % | -0,348 % |
+| Tout prendre | 40 | -0,340 % | n. d. | +0,000 % | n. d. | 0,339 % | 25 % | n. d. % | -0,340 % |
+| Sauter les cases « à couper » | 40 | -0,340 % | n. d. | +0,000 % | n. d. | 0,339 % | 25 % | n. d. % | -0,340 % |
 | Seulement les cases « à confirmer » | 0 | | | | | | | | |
 | Leçons : gain prévu au-dessus de l'écart | 0 | | | | | | | | |

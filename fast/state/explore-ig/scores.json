@@ -1,22 +1,22 @@
 {
  "rattrapage|CRYPTOCURRENCIES": {
-  "trades": 8,
-  "groupes": 8,
-  "net_pct": -0.2190125,
-  "brut_pct": 0.083225,
-  "ecart_pct": 0.3019,
-  "gagnants": 0.375,
-  "t": -2.0829220287350516,
+  "trades": 12,
+  "groupes": 12,
+  "net_pct": -0.21201666666666666,
+  "brut_pct": 0.08949166666666668,
+  "ecart_pct": 0.301175,
+  "gagnants": 0.3333333333333333,
+  "t": -1.946606730411023,
   "verdict": "trop tôt"
  },
  "meneurs|CRYPTOCURRENCIES": {
-  "trades": 8,
-  "groupes": 8,
-  "net_pct": -0.38455000000000006,
-  "brut_pct": -0.083225,
-  "ecart_pct": 0.3019,
-  "gagnants": 0.125,
-  "t": -3.6700064263051835,
+  "trades": 12,
+  "groupes": 12,
+  "net_pct": -0.390075,
+  "brut_pct": -0.08949166666666668,
+  "ecart_pct": 0.301175,
+  "gagnants": 0.16666666666666666,
+  "t": -3.5981770381443967,
   "verdict": "trop tôt"
  },
  "elan-15|CRYPTOCURRENCIES": {
@@ -35,6 +35,46 @@
   "net_pct": -1.0431,
   "brut_pct": -0.7375,
   "ecart_pct": 0.3039,
+  "gagnants": 0.0,
+  "t": null,
+  "verdict": "trop tôt"
+ },
+ "foule-15h35-avec|CRYPTOCURRENCIES": {
+  "trades": 1,
+  "groupes": 1,
+  "net_pct": 0.3267,
+  "brut_pct": 0.6283,
+  "ecart_pct": 0.3011,
+  "gagnants": 1.0,
+  "t": null,
+  "verdict": "trop tôt"
+ },
+ "foule-15h35-avec|WEEKEND": {
+  "trades": 2,
+  "groupes": 1,
+  "net_pct": -0.08495,
+  "brut_pct": 0.0,
+  "ecart_pct": 0.08495,
+  "gagnants": 0.0,
+  "t": null,
+  "verdict": "trop tôt"
+ },
+ "foule-15h35-contre|CRYPTOCURRENCIES": {
+  "trades": 1,
+  "groupes": 1,
+  "net_pct": -0.9308,
+  "brut_pct": -0.6283,
+  "ecart_pct": 0.3011,
+  "gagnants": 0.0,
+  "t": null,
+  "verdict": "trop tôt"
+ },
+ "foule-15h35-contre|WEEKEND": {
+  "trades": 2,
+  "groupes": 1,
+  "net_pct": -0.08499999999999999,
+  "brut_pct": 0.0,
+  "ecart_pct": 0.08495,
   "gagnants": 0.0,
   "t": null,
   "verdict": "trop tôt"
@@ -96,6 +136,26 @@
   "brut_pct": 0.7375,
   "ecart_pct": 0.3039,
   "gagnants": 1.0,
+  "t": null,
+  "verdict": "trop tôt"
+ },
+ "foule-15h35-avec|CRYPTOCURRENCIES|cher": {
+  "trades": 2,
+  "groupes": 1,
+  "net_pct": 0.16035,
+  "brut_pct": 0.8085499999999999,
+  "ecart_pct": 0.6479,
+  "gagnants": 0.5,
+  "t": null,
+  "verdict": "trop tôt"
+ },
+ "foule-15h35-contre|CRYPTOCURRENCIES|cher": {
+  "trades": 2,
+  "groupes": 1,
+  "net_pct": -1.4611,
+  "brut_pct": -0.8085499999999999,
+  "ecart_pct": 0.6479,
+  "gagnants": 0.0,
   "t": null,
   "verdict": "trop tôt"
  },
