@@ -1,262 +1,390 @@
 {
  "poids": {
-  "COMMODITIES|achat": -0.00278,
-  "COMMODITIES|vente": 0.00278,
-  "CRYPTOCURRENCIES|achat": 0.00661,
-  "CRYPTOCURRENCIES|vente": -0.00661,
-  "CURRENCIES|achat": 1e-05,
-  "CURRENCIES|vente": -1e-05,
-  "INDICES|achat": -0.0041,
-  "INDICES|vente": 0.0041,
+  "COMMODITIES|achat": -0.0039,
+  "COMMODITIES|vente": 0.0039,
+  "CRYPTOCURRENCIES|achat": 0.00596,
+  "CRYPTOCURRENCIES|vente": -0.00596,
+  "CURRENCIES|achat": -0.0027,
+  "CURRENCIES|vente": 0.00271,
+  "INDICES|achat": -0.01109,
+  "INDICES|vente": 0.01109,
   "WEEKEND|achat": -2e-05,
   "WEEKEND|vente": 2e-05,
-  "cassure": -0.00148,
-  "cassure|COMMODITIES": -0.00164,
-  "cassure|CURRENCIES": 0.00016,
-  "cassure|ampleur|moins de 5 écarts": -0.00148,
-  "cassure|ecart|0,05 % au plus": 0.00016,
-  "cassure|ecart|0,05 à 0,5 %": -0.00164,
-  "cassure|force|?": -0.00148,
-  "cassure|foule|avec la foule": -0.00137,
-  "cassure|foule|foule partagée": -0.0001,
-  "cassure|jour|dans le sens du jour": -0.00148,
-  "cassure|moment|nuit": -0.00148,
-  "contre-dax": 0.00013,
-  "contre-dax|INDICES": 0.00013,
-  "contre-dax|ampleur|moins de 5 écarts": 0.00013,
-  "contre-dax|ecart|0,05 % au plus": 0.00013,
-  "contre-dax|force|moins de 6 fois l'habituel": 0.00013,
-  "contre-dax|foule|avec la foule": 0.00013,
-  "contre-dax|jour|contre le jour": 0.00013,
-  "contre-dax|moment|nuit": 0.00013,
-  "contre-euro": 0.00182,
-  "contre-euro|CURRENCIES": 0.00182,
-  "contre-euro|ampleur|5 à 20 écarts": 0.00019,
-  "contre-euro|ampleur|moins de 5 écarts": 0.00164,
-  "contre-euro|ecart|0,05 % au plus": 0.00019,
-  "contre-euro|ecart|0,05 à 0,5 %": 0.00164,
-  "contre-euro|force|moins de 6 fois l'habituel": 0.00182,
-  "contre-euro|foule|contre la foule": 0.00037,
-  "contre-euro|foule|foule partagée": 0.00145,
-  "contre-euro|jour|contre le jour": 0.00172,
-  "contre-euro|jour|dans le sens du jour": 0.00011,
-  "contre-euro|moment|nuit": 0.00182,
-  "elan-15": -0.00696,
-  "elan-15|CRYPTOCURRENCIES": -0.00607,
-  "elan-15|CURRENCIES": -0.00027,
-  "elan-15|INDICES": -0.00062,
-  "elan-15|ampleur|5 à 20 écarts": -0.00019,
-  "elan-15|ampleur|moins de 5 écarts": -0.00677,
-  "elan-15|ecart|0,05 % au plus": -0.00092,
-  "elan-15|ecart|0,05 à 0,5 %": -0.00605,
-  "elan-15|force|6 à 12 fois l'habituel": -0.00022,
-  "elan-15|force|moins de 6 fois l'habituel": -0.00674,
-  "elan-15|foule|avec la foule": 0.00036,
-  "elan-15|foule|contre la foule": -0.00673,
-  "elan-15|foule|foule partagée": -0.00059,
-  "elan-15|jour|?": -2e-05,
-  "elan-15|jour|contre le jour": -0.00611,
-  "elan-15|jour|dans le sens du jour": -0.00083,
-  "elan-15|moment|après-midi": -0.00607,
-  "elan-15|moment|nuit": -0.00089,
-  "elan-5": -0.00843,
-  "elan-5|COMMODITIES": 0.00021,
-  "elan-5|CRYPTOCURRENCIES": -0.00389,
-  "elan-5|CURRENCIES": -0.00041,
-  "elan-5|INDICES": -0.00434,
-  "elan-5|ampleur|5 à 20 écarts": 0.00153,
-  "elan-5|ampleur|moins de 5 écarts": -0.00996,
-  "elan-5|ecart|0,05 % au plus": 0.0004,
-  "elan-5|ecart|0,05 à 0,5 %": -0.00884,
-  "elan-5|force|6 à 12 fois l'habituel": -0.00373,
-  "elan-5|force|moins de 6 fois l'habituel": -0.0047,
-  "elan-5|foule|avec la foule": -0.00386,
-  "elan-5|foule|contre la foule": -0.00385,
-  "elan-5|foule|foule partagée": -0.00073,
-  "elan-5|jour|?": 3e-05,
-  "elan-5|jour|contre le jour": -0.00835,
-  "elan-5|jour|dans le sens du jour": -0.00011,
-  "elan-5|moment|après-midi": -0.00389,
-  "elan-5|moment|nuit": -0.00454,
-  "elan-60": 0.00064,
-  "elan-60|CURRENCIES": 0.00064,
-  "elan-60|ampleur|5 à 20 écarts": 4e-05,
-  "elan-60|ampleur|moins de 5 écarts": 0.0006,
-  "elan-60|ecart|0,05 % au plus": 0.00064,
-  "elan-60|force|moins de 6 fois l'habituel": 0.00064,
-  "elan-60|foule|avec la foule": 4e-05,
-  "elan-60|foule|foule partagée": 0.0006,
-  "elan-60|jour|contre le jour": 4e-05,
-  "elan-60|jour|dans le sens du jour": 0.0006,
-  "elan-60|moment|nuit": 0.00064,
-  "fausse-cassure": 0.00148,
-  "fausse-cassure|COMMODITIES": 0.00164,
-  "fausse-cassure|CURRENCIES": -0.00016,
-  "fausse-cassure|ampleur|moins de 5 écarts": 0.00148,
-  "fausse-cassure|ecart|0,05 % au plus": -0.00016,
-  "fausse-cassure|ecart|0,05 à 0,5 %": 0.00164,
-  "fausse-cassure|force|?": 0.00148,
-  "fausse-cassure|foule|avec la foule": 0.0001,
-  "fausse-cassure|foule|contre la foule": 0.00137,
-  "fausse-cassure|jour|contre le jour": 0.00148,
-  "fausse-cassure|moment|nuit": 0.00148,
-  "foule-15h35-avec": 0.0025,
-  "foule-15h35-avec|CRYPTOCURRENCIES": 0.00252,
-  "foule-15h35-avec|WEEKEND": -1e-05,
-  "foule-15h35-avec|ampleur|?": 0.0025,
+  "cassure": -0.00167,
+  "cassure|COMMODITIES": -0.00133,
+  "cassure|CURRENCIES": -0.00076,
+  "cassure|INDICES": 0.00043,
+  "cassure|ampleur|moins de 5 écarts": -0.00167,
+  "cassure|ecart|0,05 % au plus": -0.00033,
+  "cassure|ecart|0,05 à 0,5 %": -0.00133,
+  "cassure|force|?": -0.00167,
+  "cassure|foule|avec la foule": -0.00098,
+  "cassure|foule|contre la foule": 0.00043,
+  "cassure|foule|foule partagée": -0.00111,
+  "cassure|jour|dans le sens du jour": -0.00167,
+  "cassure|moment|matin": -0.00056,
+  "cassure|moment|nuit": -0.00111,
+  "contre-dax": 0.00018,
+  "contre-dax|INDICES": 0.00018,
+  "contre-dax|ampleur|moins de 5 écarts": 0.00018,
+  "contre-dax|ecart|0,05 % au plus": 0.00018,
+  "contre-dax|force|moins de 6 fois l'habituel": 0.00018,
+  "contre-dax|foule|avec la foule": 0.00018,
+  "contre-dax|jour|contre le jour": 0.00018,
+  "contre-dax|moment|nuit": 0.00018,
+  "contre-euro": 0.00367,
+  "contre-euro|CURRENCIES": 0.00367,
+  "contre-euro|ampleur|5 à 20 écarts": 0.00114,
+  "contre-euro|ampleur|moins de 5 écarts": 0.00253,
+  "contre-euro|ecart|0,05 % au plus": 0.00172,
+  "contre-euro|ecart|0,05 à 0,5 %": 0.00195,
+  "contre-euro|force|moins de 6 fois l'habituel": 0.00367,
+  "contre-euro|foule|contre la foule": 0.00041,
+  "contre-euro|foule|foule partagée": 0.00326,
+  "contre-euro|jour|contre le jour": 0.00207,
+  "contre-euro|jour|dans le sens du jour": 0.0016,
+  "contre-euro|moment|nuit": 0.00367,
+  "contre-us500": 0.00026,
+  "contre-us500|INDICES": 0.00026,
+  "contre-us500|ampleur|5 à 20 écarts": 0.00026,
+  "contre-us500|ecart|0,05 % au plus": 0.00026,
+  "contre-us500|force|moins de 6 fois l'habituel": 0.00026,
+  "contre-us500|foule|avec la foule": 0.00026,
+  "contre-us500|jour|contre le jour": 0.00026,
+  "contre-us500|moment|matin": 0.00026,
+  "elan-15": -0.01189,
+  "elan-15|COMMODITIES": -0.00318,
+  "elan-15|CRYPTOCURRENCIES": -0.00596,
+  "elan-15|CURRENCIES": -0.00111,
+  "elan-15|INDICES": -0.00164,
+  "elan-15|ampleur|5 à 20 écarts": -0.0025,
+  "elan-15|ampleur|moins de 5 écarts": -0.00798,
+  "elan-15|ampleur|plus de 20 écarts": -0.00141,
+  "elan-15|ecart|0,05 % au plus": -0.00189,
+  "elan-15|ecart|0,05 à 0,5 %": -0.00999,
+  "elan-15|force|6 à 12 fois l'habituel": -0.00037,
+  "elan-15|force|moins de 6 fois l'habituel": -0.01183,
+  "elan-15|force|plus de 12 fois l'habituel": 0.00032,
+  "elan-15|foule|?": 0.00032,
+  "elan-15|foule|avec la foule": -0.00042,
+  "elan-15|foule|contre la foule": -0.01006,
+  "elan-15|foule|foule partagée": -0.00172,
+  "elan-15|jour|?": -1e-05,
+  "elan-15|jour|contre le jour": -0.00773,
+  "elan-15|jour|dans le sens du jour": -0.00415,
+  "elan-15|moment|après-midi": -0.00598,
+  "elan-15|moment|matin": -0.00512,
+  "elan-15|moment|nuit": -0.00079,
+  "elan-5": -0.01494,
+  "elan-5|COMMODITIES": -0.00067,
+  "elan-5|CRYPTOCURRENCIES": -0.00377,
+  "elan-5|CURRENCIES": -0.00167,
+  "elan-5|INDICES": -0.00883,
+  "elan-5|ampleur|5 à 20 écarts": -9e-05,
+  "elan-5|ampleur|moins de 5 écarts": -0.01503,
+  "elan-5|ampleur|plus de 20 écarts": 0.00018,
+  "elan-5|ecart|0,05 % au plus": -0.00416,
+  "elan-5|ecart|0,05 à 0,5 %": -0.01079,
+  "elan-5|force|6 à 12 fois l'habituel": -0.00766,
+  "elan-5|force|moins de 6 fois l'habituel": -0.00728,
+  "elan-5|foule|avec la foule": -0.00927,
+  "elan-5|foule|contre la foule": -0.00407,
+  "elan-5|foule|foule partagée": -0.0016,
+  "elan-5|jour|?": 5e-05,
+  "elan-5|jour|contre le jour": -0.01283,
+  "elan-5|jour|dans le sens du jour": -0.00216,
+  "elan-5|moment|après-midi": -0.00381,
+  "elan-5|moment|matin": -0.00195,
+  "elan-5|moment|nuit": -0.00918,
+  "elan-60": -0.01177,
+  "elan-60|CURRENCIES": -0.00657,
+  "elan-60|INDICES": -0.0052,
+  "elan-60|ampleur|5 à 20 écarts": -0.00271,
+  "elan-60|ampleur|moins de 5 écarts": -0.00583,
+  "elan-60|ampleur|plus de 20 écarts": -0.00323,
+  "elan-60|ecart|0,05 % au plus": -0.00582,
+  "elan-60|ecart|0,05 à 0,5 %": -0.00595,
+  "elan-60|force|moins de 6 fois l'habituel": -0.01075,
+  "elan-60|force|plus de 12 fois l'habituel": -0.00102,
+  "elan-60|foule|avec la foule": -0.00343,
+  "elan-60|foule|contre la foule": -0.00146,
+  "elan-60|foule|foule partagée": -0.00688,
+  "elan-60|jour|contre le jour": -0.00337,
+  "elan-60|jour|dans le sens du jour": -0.00839,
+  "elan-60|moment|matin": -0.0129,
+  "elan-60|moment|nuit": 0.00113,
+  "europe-9h05-achat": 0.00079,
+  "europe-9h05-achat|INDICES": 0.00079,
+  "europe-9h05-achat|ampleur|?": 0.00079,
+  "europe-9h05-achat|ecart|0,05 % au plus": 0.00079,
+  "europe-9h05-achat|force|?": 0.00079,
+  "europe-9h05-achat|foule|avec la foule": 0.00079,
+  "europe-9h05-achat|jour|contre le jour": 0.00079,
+  "europe-9h05-achat|moment|matin": 0.00079,
+  "europe-9h05-vente": -0.00079,
+  "europe-9h05-vente|INDICES": -0.00079,
+  "europe-9h05-vente|ampleur|?": -0.00079,
+  "europe-9h05-vente|ecart|0,05 % au plus": -0.00079,
+  "europe-9h05-vente|force|?": -0.00079,
+  "europe-9h05-vente|foule|contre la foule": -0.00079,
+  "europe-9h05-vente|jour|dans le sens du jour": -0.00079,
+  "europe-9h05-vente|moment|matin": -0.00079,
+  "fausse-cassure": 0.00167,
+  "fausse-cassure|COMMODITIES": 0.00133,
+  "fausse-cassure|CURRENCIES": 0.00077,
+  "fausse-cassure|INDICES": -0.00043,
+  "fausse-cassure|ampleur|moins de 5 écarts": 0.00167,
+  "fausse-cassure|ecart|0,05 % au plus": 0.00034,
+  "fausse-cassure|ecart|0,05 à 0,5 %": 0.00133,
+  "fausse-cassure|force|?": 0.00167,
+  "fausse-cassure|foule|avec la foule": 0.00047,
+  "fausse-cassure|foule|contre la foule": 0.00098,
+  "fausse-cassure|foule|foule partagée": 0.00021,
+  "fausse-cassure|jour|contre le jour": 0.00167,
+  "fausse-cassure|moment|matin": 0.00057,
+  "fausse-cassure|moment|nuit": 0.00111,
+  "foule-15h35-avec": 0.00269,
+  "foule-15h35-avec|CRYPTOCURRENCIES": 0.0027,
+  "foule-15h35-avec|WEEKEND": -2e-05,
+  "foule-15h35-avec|ampleur|?": 0.00269,
   "foule-15h35-avec|ecart|0,05 à 0,5 %": 0.00066,
-  "foule-15h35-avec|ecart|0,5 à 1 %": 0.00184,
-  "foule-15h35-avec|force|?": 0.0025,
-  "foule-15h35-avec|foule|avec la foule": 0.0025,
-  "foule-15h35-avec|jour|contre le jour": 0.00112,
-  "foule-15h35-avec|jour|dans le sens du jour": 0.00139,
-  "foule-15h35-avec|moment|après-midi": 0.0025,
-  "foule-15h35-contre": -0.0025,
-  "foule-15h35-contre|CRYPTOCURRENCIES": -0.00252,
-  "foule-15h35-contre|WEEKEND": 1e-05,
-  "foule-15h35-contre|ampleur|?": -0.0025,
+  "foule-15h35-avec|ecart|0,5 à 1 %": 0.00203,
+  "foule-15h35-avec|force|?": 0.00269,
+  "foule-15h35-avec|foule|avec la foule": 0.00269,
+  "foule-15h35-avec|jour|contre le jour": 0.00118,
+  "foule-15h35-avec|jour|dans le sens du jour": 0.00151,
+  "foule-15h35-avec|moment|après-midi": 0.00269,
+  "foule-15h35-contre": -0.00269,
+  "foule-15h35-contre|CRYPTOCURRENCIES": -0.0027,
+  "foule-15h35-contre|WEEKEND": 2e-05,
+  "foule-15h35-contre|ampleur|?": -0.00269,
   "foule-15h35-contre|ecart|0,05 à 0,5 %": -0.00066,
-  "foule-15h35-contre|ecart|0,5 à 1 %": -0.00184,
-  "foule-15h35-contre|force|?": -0.0025,
-  "foule-15h35-contre|foule|contre la foule": -0.0025,
-  "foule-15h35-contre|jour|contre le jour": -0.00139,
-  "foule-15h35-contre|jour|dans le sens du jour": -0.00112,
-  "foule-15h35-contre|moment|après-midi": -0.0025,
-  "foule-9h05-avec": 0.00098,
-  "foule-9h05-avec|CRYPTOCURRENCIES": 0.00098,
+  "foule-15h35-contre|ecart|0,5 à 1 %": -0.00203,
+  "foule-15h35-contre|force|?": -0.00269,
+  "foule-15h35-contre|foule|contre la foule": -0.00269,
+  "foule-15h35-contre|jour|contre le jour": -0.00151,
+  "foule-15h35-contre|jour|dans le sens du jour": -0.00118,
+  "foule-15h35-contre|moment|après-midi": -0.00269,
+  "foule-9h05-avec": 0.00104,
+  "foule-9h05-avec|CRYPTOCURRENCIES": 0.00105,
   "foule-9h05-avec|WEEKEND": -0.0,
-  "foule-9h05-avec|ampleur|?": 0.00098,
+  "foule-9h05-avec|ampleur|?": 0.00104,
   "foule-9h05-avec|ecart|0,05 à 0,5 %": 0.00103,
-  "foule-9h05-avec|ecart|0,5 à 1 %": -6e-05,
-  "foule-9h05-avec|force|?": 0.00098,
-  "foule-9h05-avec|foule|avec la foule": 0.00098,
+  "foule-9h05-avec|ecart|0,5 à 1 %": 1e-05,
+  "foule-9h05-avec|force|?": 0.00104,
+  "foule-9h05-avec|foule|avec la foule": 0.00104,
   "foule-9h05-avec|jour|contre le jour": -0.0,
-  "foule-9h05-avec|jour|dans le sens du jour": 0.00098,
-  "foule-9h05-avec|moment|matin": 0.00098,
-  "foule-9h05-contre": -0.00098,
-  "foule-9h05-contre|CRYPTOCURRENCIES": -0.00098,
+  "foule-9h05-avec|jour|dans le sens du jour": 0.00105,
+  "foule-9h05-avec|moment|matin": 0.00104,
+  "foule-9h05-contre": -0.00104,
+  "foule-9h05-contre|CRYPTOCURRENCIES": -0.00105,
   "foule-9h05-contre|WEEKEND": 0.0,
-  "foule-9h05-contre|ampleur|?": -0.00098,
+  "foule-9h05-contre|ampleur|?": -0.00104,
   "foule-9h05-contre|ecart|0,05 à 0,5 %": -0.00103,
-  "foule-9h05-contre|ecart|0,5 à 1 %": 6e-05,
-  "foule-9h05-contre|force|?": -0.00098,
-  "foule-9h05-contre|foule|contre la foule": -0.00098,
-  "foule-9h05-contre|jour|contre le jour": -0.00098,
+  "foule-9h05-contre|ecart|0,5 à 1 %": -1e-05,
+  "foule-9h05-contre|force|?": -0.00104,
+  "foule-9h05-contre|foule|contre la foule": -0.00104,
+  "foule-9h05-contre|jour|contre le jour": -0.00105,
   "foule-9h05-contre|jour|dans le sens du jour": 0.0,
-  "foule-9h05-contre|moment|matin": -0.00098,
-  "meneurs": -0.0043,
-  "meneurs|COMMODITIES": 0.00093,
-  "meneurs|CRYPTOCURRENCIES": -0.00545,
-  "meneurs|INDICES": 0.00023,
-  "meneurs|ampleur|5 à 20 écarts": -0.00791,
-  "meneurs|ampleur|moins de 5 écarts": 0.00274,
-  "meneurs|ampleur|plus de 20 écarts": 0.00087,
-  "meneurs|ecart|0,05 % au plus": 0.00029,
-  "meneurs|ecart|0,05 à 0,5 %": -0.00459,
-  "meneurs|force|?": -0.0043,
-  "meneurs|foule|?": -0.00329,
-  "meneurs|foule|avec la foule": -0.00147,
-  "meneurs|foule|contre la foule": 0.00046,
-  "meneurs|jour|dans le sens du jour": -0.0043,
-  "meneurs|moment|après-midi": -0.00087,
-  "meneurs|moment|matin": -0.00023,
-  "meneurs|moment|nuit": 0.00049,
-  "meneurs|moment|soir": -0.00369,
-  "rattrapage": 0.0043,
-  "rattrapage|COMMODITIES": -0.00093,
-  "rattrapage|CRYPTOCURRENCIES": 0.00545,
-  "rattrapage|INDICES": -0.00023,
-  "rattrapage|ampleur|5 à 20 écarts": 0.00791,
-  "rattrapage|ampleur|moins de 5 écarts": -0.00274,
-  "rattrapage|ampleur|plus de 20 écarts": -0.00087,
-  "rattrapage|ecart|0,05 % au plus": -0.00029,
-  "rattrapage|ecart|0,05 à 0,5 %": 0.00459,
-  "rattrapage|force|?": 0.0043,
-  "rattrapage|foule|?": 0.00329,
-  "rattrapage|foule|avec la foule": -0.00046,
-  "rattrapage|foule|contre la foule": 0.00147,
-  "rattrapage|jour|contre le jour": 0.0043,
-  "rattrapage|moment|après-midi": 0.00087,
-  "rattrapage|moment|matin": 0.00023,
-  "rattrapage|moment|nuit": -0.00049,
-  "rattrapage|moment|soir": 0.00369,
-  "retour-15": 0.00696,
-  "retour-15|CRYPTOCURRENCIES": 0.00607,
-  "retour-15|CURRENCIES": 0.00027,
-  "retour-15|INDICES": 0.00062,
-  "retour-15|ampleur|5 à 20 écarts": 0.00019,
-  "retour-15|ampleur|moins de 5 écarts": 0.00677,
-  "retour-15|ecart|0,05 % au plus": 0.00092,
-  "retour-15|ecart|0,05 à 0,5 %": 0.00605,
-  "retour-15|force|6 à 12 fois l'habituel": 0.00022,
-  "retour-15|force|moins de 6 fois l'habituel": 0.00674,
-  "retour-15|foule|avec la foule": 0.00673,
-  "retour-15|foule|contre la foule": -0.00056,
-  "retour-15|foule|foule partagée": 0.00078,
-  "retour-15|jour|?": 2e-05,
-  "retour-15|jour|contre le jour": 0.00083,
-  "retour-15|jour|dans le sens du jour": 0.00611,
-  "retour-15|moment|après-midi": 0.00607,
-  "retour-15|moment|nuit": 0.00089,
-  "retour-5": 0.00843,
-  "retour-5|COMMODITIES": -0.00021,
-  "retour-5|CRYPTOCURRENCIES": 0.00389,
-  "retour-5|CURRENCIES": 0.00041,
-  "retour-5|INDICES": 0.00434,
-  "retour-5|ampleur|5 à 20 écarts": -0.00153,
-  "retour-5|ampleur|moins de 5 écarts": 0.00996,
-  "retour-5|ecart|0,05 % au plus": -0.0004,
-  "retour-5|ecart|0,05 à 0,5 %": 0.00884,
-  "retour-5|force|6 à 12 fois l'habituel": 0.00373,
-  "retour-5|force|moins de 6 fois l'habituel": 0.0047,
-  "retour-5|foule|avec la foule": 0.00385,
-  "retour-5|foule|contre la foule": 0.00386,
-  "retour-5|foule|foule partagée": 0.00073,
-  "retour-5|jour|?": -3e-05,
-  "retour-5|jour|contre le jour": 0.00011,
-  "retour-5|jour|dans le sens du jour": 0.00835,
-  "retour-5|moment|après-midi": 0.00389,
-  "retour-5|moment|nuit": 0.00454,
-  "retour-60": -0.00063,
-  "retour-60|CURRENCIES": -0.00063,
-  "retour-60|ampleur|5 à 20 écarts": -4e-05,
-  "retour-60|ampleur|moins de 5 écarts": -0.0006,
-  "retour-60|ecart|0,05 % au plus": -0.00063,
-  "retour-60|force|moins de 6 fois l'habituel": -0.00063,
-  "retour-60|foule|contre la foule": -0.0,
-  "retour-60|foule|foule partagée": -0.00063,
-  "retour-60|jour|contre le jour": -0.0006,
-  "retour-60|jour|dans le sens du jour": -4e-05,
-  "retour-60|moment|nuit": -0.00063,
-  "sillage-dax": -0.00013,
-  "sillage-dax|INDICES": -0.00013,
-  "sillage-dax|ampleur|moins de 5 écarts": -0.00013,
-  "sillage-dax|ecart|0,05 % au plus": -0.00013,
-  "sillage-dax|force|moins de 6 fois l'habituel": -0.00013,
-  "sillage-dax|foule|contre la foule": -0.00013,
-  "sillage-dax|jour|dans le sens du jour": -0.00013,
-  "sillage-dax|moment|nuit": -0.00013,
-  "sillage-euro": -0.00182,
-  "sillage-euro|CURRENCIES": -0.00182,
-  "sillage-euro|ampleur|5 à 20 écarts": -0.00019,
-  "sillage-euro|ampleur|moins de 5 écarts": -0.00164,
-  "sillage-euro|ecart|0,05 % au plus": -0.00019,
-  "sillage-euro|ecart|0,05 à 0,5 %": -0.00164,
-  "sillage-euro|force|moins de 6 fois l'habituel": -0.00182,
-  "sillage-euro|foule|avec la foule": -0.00037,
-  "sillage-euro|foule|foule partagée": -0.00145,
-  "sillage-euro|jour|contre le jour": -0.00011,
-  "sillage-euro|jour|dans le sens du jour": -0.00172,
-  "sillage-euro|moment|nuit": -0.00182
+  "foule-9h05-contre|moment|matin": -0.00104,
+  "lent-elan-240": 0.00064,
+  "lent-elan-240|CURRENCIES": 0.00064,
+  "lent-elan-240|ampleur|5 à 20 écarts": 0.00064,
+  "lent-elan-240|ecart|0,05 % au plus": 0.00064,
+  "lent-elan-240|force|moins de 6 fois l'habituel": 0.00064,
+  "lent-elan-240|foule|avec la foule": 0.00064,
+  "lent-elan-240|jour|dans le sens du jour": 0.00064,
+  "lent-elan-240|moment|nuit": 0.00064,
+  "lent-elan-60": -0.00101,
+  "lent-elan-60|INDICES": -0.00101,
+  "lent-elan-60|ampleur|plus de 20 écarts": -0.00101,
+  "lent-elan-60|ecart|0,05 % au plus": -0.00101,
+  "lent-elan-60|force|plus de 12 fois l'habituel": -0.00101,
+  "lent-elan-60|foule|contre la foule": -0.00101,
+  "lent-elan-60|jour|dans le sens du jour": -0.00101,
+  "lent-elan-60|moment|matin": -0.00101,
+  "lent-retour-240": -0.00064,
+  "lent-retour-240|CURRENCIES": -0.00064,
+  "lent-retour-240|ampleur|5 à 20 écarts": -0.00064,
+  "lent-retour-240|ecart|0,05 % au plus": -0.00064,
+  "lent-retour-240|force|moins de 6 fois l'habituel": -0.00064,
+  "lent-retour-240|foule|contre la foule": -0.00064,
+  "lent-retour-240|jour|contre le jour": -0.00064,
+  "lent-retour-240|moment|nuit": -0.00064,
+  "lent-retour-60": 0.00101,
+  "lent-retour-60|INDICES": 0.00101,
+  "lent-retour-60|ampleur|plus de 20 écarts": 0.00101,
+  "lent-retour-60|ecart|0,05 % au plus": 0.00101,
+  "lent-retour-60|force|plus de 12 fois l'habituel": 0.00101,
+  "lent-retour-60|foule|avec la foule": 0.00101,
+  "lent-retour-60|jour|contre le jour": 0.00101,
+  "lent-retour-60|moment|matin": 0.00101,
+  "meneurs": -0.00265,
+  "meneurs|COMMODITIES": 0.0016,
+  "meneurs|CRYPTOCURRENCIES": -0.00524,
+  "meneurs|CURRENCIES": -0.00018,
+  "meneurs|INDICES": 0.00118,
+  "meneurs|ampleur|5 à 20 écarts": -0.00531,
+  "meneurs|ampleur|moins de 5 écarts": 0.00217,
+  "meneurs|ampleur|plus de 20 écarts": 0.0005,
+  "meneurs|ecart|0,05 % au plus": 0.0002,
+  "meneurs|ecart|0,05 à 0,5 %": -0.00252,
+  "meneurs|ecart|0,5 à 1 %": -0.00033,
+  "meneurs|force|?": -0.00265,
+  "meneurs|foule|?": -0.00017,
+  "meneurs|foule|avec la foule": -0.00188,
+  "meneurs|foule|contre la foule": -0.0006,
+  "meneurs|jour|dans le sens du jour": -0.00265,
+  "meneurs|moment|après-midi": -0.00091,
+  "meneurs|moment|matin": 0.00156,
+  "meneurs|moment|nuit": 0.00048,
+  "meneurs|moment|soir": -0.00378,
+  "rare-elan-15": -0.00368,
+  "rare-elan-15|CURRENCIES": -0.00227,
+  "rare-elan-15|INDICES": -0.00141,
+  "rare-elan-15|ampleur|5 à 20 écarts": -0.00259,
+  "rare-elan-15|ampleur|moins de 5 écarts": -0.00109,
+  "rare-elan-15|ecart|0,05 % au plus": -0.00259,
+  "rare-elan-15|ecart|0,05 à 0,5 %": -0.00109,
+  "rare-elan-15|force|6 à 12 fois l'habituel": -0.00414,
+  "rare-elan-15|force|plus de 12 fois l'habituel": 0.00046,
+  "rare-elan-15|foule|?": 0.00046,
+  "rare-elan-15|foule|avec la foule": -0.00186,
+  "rare-elan-15|foule|foule partagée": -0.00227,
+  "rare-elan-15|jour|dans le sens du jour": -0.00368,
+  "rare-elan-15|moment|matin": -0.00368,
+  "rare-retour-15": 0.00368,
+  "rare-retour-15|CURRENCIES": 0.00227,
+  "rare-retour-15|INDICES": 0.00141,
+  "rare-retour-15|ampleur|5 à 20 écarts": 0.00259,
+  "rare-retour-15|ampleur|moins de 5 écarts": 0.00109,
+  "rare-retour-15|ecart|0,05 % au plus": 0.00259,
+  "rare-retour-15|ecart|0,05 à 0,5 %": 0.00109,
+  "rare-retour-15|force|6 à 12 fois l'habituel": 0.00414,
+  "rare-retour-15|force|plus de 12 fois l'habituel": -0.00046,
+  "rare-retour-15|foule|?": -0.00046,
+  "rare-retour-15|foule|contre la foule": 0.00186,
+  "rare-retour-15|foule|foule partagée": 0.00227,
+  "rare-retour-15|jour|contre le jour": 0.00368,
+  "rare-retour-15|moment|matin": 0.00368,
+  "rattrapage": 0.00265,
+  "rattrapage|COMMODITIES": -0.0016,
+  "rattrapage|CRYPTOCURRENCIES": 0.00524,
+  "rattrapage|CURRENCIES": 0.00018,
+  "rattrapage|INDICES": -0.00118,
+  "rattrapage|ampleur|5 à 20 écarts": 0.00531,
+  "rattrapage|ampleur|moins de 5 écarts": -0.00217,
+  "rattrapage|ampleur|plus de 20 écarts": -0.0005,
+  "rattrapage|ecart|0,05 % au plus": -0.0002,
+  "rattrapage|ecart|0,05 à 0,5 %": 0.00252,
+  "rattrapage|ecart|0,5 à 1 %": 0.00033,
+  "rattrapage|force|?": 0.00265,
+  "rattrapage|foule|?": 0.00017,
+  "rattrapage|foule|avec la foule": 0.0006,
+  "rattrapage|foule|contre la foule": 0.00188,
+  "rattrapage|jour|contre le jour": 0.00265,
+  "rattrapage|moment|après-midi": 0.00091,
+  "rattrapage|moment|matin": -0.00156,
+  "rattrapage|moment|nuit": -0.00048,
+  "rattrapage|moment|soir": 0.00378,
+  "retour-15": 0.01189,
+  "retour-15|COMMODITIES": 0.00318,
+  "retour-15|CRYPTOCURRENCIES": 0.00596,
+  "retour-15|CURRENCIES": 0.00111,
+  "retour-15|INDICES": 0.00164,
+  "retour-15|ampleur|5 à 20 écarts": 0.0025,
+  "retour-15|ampleur|moins de 5 écarts": 0.00798,
+  "retour-15|ampleur|plus de 20 écarts": 0.00141,
+  "retour-15|ecart|0,05 % au plus": 0.00189,
+  "retour-15|ecart|0,05 à 0,5 %": 0.00999,
+  "retour-15|force|6 à 12 fois l'habituel": 0.00037,
+  "retour-15|force|moins de 6 fois l'habituel": 0.01183,
+  "retour-15|force|plus de 12 fois l'habituel": -0.00032,
+  "retour-15|foule|?": -0.00032,
+  "retour-15|foule|avec la foule": 0.01006,
+  "retour-15|foule|contre la foule": 0.0002,
+  "retour-15|foule|foule partagée": 0.00194,
+  "retour-15|jour|?": 1e-05,
+  "retour-15|jour|contre le jour": 0.00415,
+  "retour-15|jour|dans le sens du jour": 0.00773,
+  "retour-15|moment|après-midi": 0.00598,
+  "retour-15|moment|matin": 0.00512,
+  "retour-15|moment|nuit": 0.00079,
+  "retour-5": 0.01494,
+  "retour-5|COMMODITIES": 0.00067,
+  "retour-5|CRYPTOCURRENCIES": 0.00377,
+  "retour-5|CURRENCIES": 0.00167,
+  "retour-5|INDICES": 0.00883,
+  "retour-5|ampleur|5 à 20 écarts": 8e-05,
+  "retour-5|ampleur|moins de 5 écarts": 0.01504,
+  "retour-5|ampleur|plus de 20 écarts": -0.00018,
+  "retour-5|ecart|0,05 % au plus": 0.00416,
+  "retour-5|ecart|0,05 à 0,5 %": 0.01079,
+  "retour-5|force|6 à 12 fois l'habituel": 0.00766,
+  "retour-5|force|moins de 6 fois l'habituel": 0.00729,
+  "retour-5|foule|avec la foule": 0.00407,
+  "retour-5|foule|contre la foule": 0.00934,
+  "retour-5|foule|foule partagée": 0.00154,
+  "retour-5|jour|?": -5e-05,
+  "retour-5|jour|contre le jour": 0.00216,
+  "retour-5|jour|dans le sens du jour": 0.01283,
+  "retour-5|moment|après-midi": 0.00381,
+  "retour-5|moment|matin": 0.00195,
+  "retour-5|moment|nuit": 0.00918,
+  "retour-60": 0.01176,
+  "retour-60|CURRENCIES": 0.00657,
+  "retour-60|INDICES": 0.00519,
+  "retour-60|ampleur|5 à 20 écarts": 0.0027,
+  "retour-60|ampleur|moins de 5 écarts": 0.00583,
+  "retour-60|ampleur|plus de 20 écarts": 0.00323,
+  "retour-60|ecart|0,05 % au plus": 0.00581,
+  "retour-60|ecart|0,05 à 0,5 %": 0.00595,
+  "retour-60|force|moins de 6 fois l'habituel": 0.01075,
+  "retour-60|force|plus de 12 fois l'habituel": 0.00102,
+  "retour-60|foule|avec la foule": 0.00146,
+  "retour-60|foule|contre la foule": 0.0036,
+  "retour-60|foule|foule partagée": 0.00671,
+  "retour-60|jour|contre le jour": 0.00839,
+  "retour-60|jour|dans le sens du jour": 0.00337,
+  "retour-60|moment|matin": 0.0129,
+  "retour-60|moment|nuit": -0.00114,
+  "sillage-dax": -0.00018,
+  "sillage-dax|INDICES": -0.00018,
+  "sillage-dax|ampleur|moins de 5 écarts": -0.00018,
+  "sillage-dax|ecart|0,05 % au plus": -0.00018,
+  "sillage-dax|force|moins de 6 fois l'habituel": -0.00018,
+  "sillage-dax|foule|contre la foule": -0.00018,
+  "sillage-dax|jour|dans le sens du jour": -0.00018,
+  "sillage-dax|moment|nuit": -0.00018,
+  "sillage-euro": -0.00367,
+  "sillage-euro|CURRENCIES": -0.00367,
+  "sillage-euro|ampleur|5 à 20 écarts": -0.00114,
+  "sillage-euro|ampleur|moins de 5 écarts": -0.00253,
+  "sillage-euro|ecart|0,05 % au plus": -0.00172,
+  "sillage-euro|ecart|0,05 à 0,5 %": -0.00195,
+  "sillage-euro|force|moins de 6 fois l'habituel": -0.00367,
+  "sillage-euro|foule|avec la foule": -0.00041,
+  "sillage-euro|foule|foule partagée": -0.00326,
+  "sillage-euro|jour|contre le jour": -0.0016,
+  "sillage-euro|jour|dans le sens du jour": -0.00207,
+  "sillage-euro|moment|nuit": -0.00367,
+  "sillage-us500": -0.00026,
+  "sillage-us500|INDICES": -0.00026,
+  "sillage-us500|ampleur|5 à 20 écarts": -0.00026,
+  "sillage-us500|ecart|0,05 % au plus": -0.00026,
+  "sillage-us500|force|moins de 6 fois l'habituel": -0.00026,
+  "sillage-us500|foule|contre la foule": -0.00026,
+  "sillage-us500|jour|dans le sens du jour": -0.00026,
+  "sillage-us500|moment|matin": -0.00026
  },
  "ampleurs": {
   "BTCUSD": [
-   10.04879602,
-   40
+   13.311352739999998,
+   52
   ],
   "": [
-   22.119977359999993,
-   180
+   52.41578861999991,
+   548
   ],
   "WE_UK100": [
    0.0,
@@ -267,72 +395,72 @@
    4
   ],
   "CRYPTO10": [
-   0.91510834,
-   4
+   1.1621753400000003,
+   10
   ],
   "WE_DE40": [
    0.0,
    2
   ],
   "GBPUSD": [
-   0.0153271,
-   6
+   0.020839599999999996,
+   8
   ],
   "AUDUSD": [
-   0.0008761999999999999,
-   4
+   0.11598793999999998,
+   10
   ],
   "NZDUSD": [
-   0.08711092000000001,
-   4
+   0.18641291999999998,
+   10
   ],
   "USDSGD": [
-   0.00089416,
-   4
+   0.01127106,
+   8
   ],
   "GBPSGD": [
    0.00029088,
    4
   ],
   "EURGBP": [
-   7.2e-05,
-   2
+   0.000144,
+   4
   ],
   "TAIWAN": [
-   0.2814252400000001,
-   12
+   0.69786274,
+   18
   ],
   "GASOLINE": [
-   0.06097032,
-   2
+   0.6038844200000001,
+   6
   ],
   "SE30": [
-   0.00190376,
-   4
+   0.23209821999999997,
+   12
   ],
   "USDDKK": [
    0.025304380000000008,
    6
   ],
   "EURUSD": [
-   0.024751520000000003,
-   4
+   0.03992434,
+   6
   ],
   "EURJPY": [
-   0.0060060800000000004,
-   2
+   0.16939474,
+   6
   ],
   "DE40": [
-   0.05020424000000001,
-   4
+   0.05773444000000001,
+   10
   ],
   "EU50": [
-   0.018444979999999996,
-   4
+   0.10330142000000002,
+   14
   ],
   "UK100": [
-   0.0005445000000000001,
-   2
+   0.01595092,
+   6
   ],
   "AUDNZD": [
    0.01972098,
@@ -343,16 +471,16 @@
    4
   ],
   "COPPER": [
-   0.37076127999999997,
-   4
+   0.52834218,
+   8
   ],
   "EMERGENTS": [
-   2.3650496200000006,
-   4
+   2.962975620000001,
+   12
   ],
   "USDJPY": [
-   0.051061060000000005,
-   8
+   0.06045246000000001,
+   12
   ],
   "GBPCNH": [
    0.012041360000000001,
@@ -363,51 +491,243 @@
    2
   ],
   "USDSEK": [
-   0.00019208,
-   2
+   0.00190668,
+   6
   ],
   "EURCNH": [
    0.00030258,
    2
   ],
   "USDNOK": [
-   4.607999999999999e-05,
-   2
-  ],
-  "SGDJPY": [
-   0.016671380000000003,
-   2
-  ],
-  "SOYBEAN": [
-   0.2078725,
-   6
-  ],
-  "SOYMEAL": [
-   0.19443724000000004,
-   6
-  ],
-  "OIL_BRENT": [
-   0.9996979999999999,
-   2
-  ],
-  "SILVER": [
-   3.4088875600000006,
+   0.06305858,
    4
   ],
+  "SGDJPY": [
+   0.0478714,
+   4
+  ],
+  "SOYBEAN": [
+   0.35225681999999997,
+   10
+  ],
+  "SOYMEAL": [
+   0.29340064000000005,
+   12
+  ],
+  "OIL_BRENT": [
+   3.29530456,
+   6
+  ],
+  "SILVER": [
+   4.4680861400000005,
+   12
+  ],
   "USDMXN": [
-   0.013448000000000002,
-   2
+   0.8147730599999998,
+   10
   ],
   "WHEAT": [
    0.006116180000000001,
    2
   ],
   "HEATING_OIL": [
-   0.010367999999999999,
-   2
+   0.7317824399999999,
+   8
+  ],
+  "J225": [
+   0.01507554,
+   4
   ],
   "NATURALGAS": [
-   0.021217999999999997,
+   1.5610082199999997,
+   12
+  ],
+  "SA40": [
+   3.7055096599999993,
+   18
+  ],
+  "GASOIL": [
+   2.25050972,
+   12
+  ],
+  "CHFNOK": [
+   0.17743685999999997,
+   10
+  ],
+  "CADNOK": [
+   0.036894100000000006,
+   4
+  ],
+  "FR40": [
+   0.10162804,
+   12
+  ],
+  "SP35": [
+   0.64377566,
+   8
+  ],
+  "GBPNOK": [
+   0.0379281,
+   6
+  ],
+  "SW20": [
+   0.15557619999999997,
+   10
+  ],
+  "IT40": [
+   0.17192762000000003,
+   8
+  ],
+  "US30": [
+   0.0099198,
+   6
+  ],
+  "US500": [
+   0.007572580000000001,
+   4
+  ],
+  "RTY": [
+   0.02502708,
+   6
+  ],
+  "MXNJPY": [
+   1.72704162,
+   8
+  ],
+  "AUDJPY": [
+   0.10005764,
+   4
+  ],
+  "AUDCAD": [
+   0.049158259999999995,
+   4
+  ],
+  "GBPAUD": [
+   0.00946688,
+   2
+  ],
+  "EURAUD": [
+   0.00112338,
+   2
+  ],
+  "USDZAR": [
+   0.10754913999999999,
+   6
+  ],
+  "GBPJPY": [
+   0.13740682,
+   4
+  ],
+  "NZDJPY": [
+   0.20929618,
+   4
+  ],
+  "AUDCNH": [
+   0.01472328,
+   2
+  ],
+  "TOPIX": [
+   0.0047239199999999995,
+   2
+  ],
+  "PLNJPY": [
+   0.16040448000000002,
+   2
+  ],
+  "US100": [
+   0.19140868000000003,
+   6
+  ],
+  "EURMXN": [
+   0.37307522,
+   2
+  ],
+  "AUDCHF": [
+   0.03035648,
+   2
+  ],
+  "EURCHF": [
+   0.05787434000000001,
+   4
+  ],
+  "NZDCAD": [
+   0.02918528,
+   2
+  ],
+  "USDCAD": [
+   0.0028689799999999997,
+   4
+  ],
+  "AUDSGD": [
+   0.00236672,
+   2
+  ],
+  "EURNZD": [
+   0.024642,
+   2
+  ],
+  "USDCHF": [
+   0.00084346,
+   4
+  ],
+  "GBPNZD": [
+   0.021548880000000003,
+   2
+  ],
+  "GBPCAD": [
+   0.025088000000000003,
+   2
+  ],
+  "AU200": [
+   0.00019602000000000004,
+   2
+  ],
+  "GBPMXN": [
+   0.47804642,
+   2
+  ],
+  "SOYOIL": [
+   0.0072,
+   2
+  ],
+  "OIL_CRUDE": [
+   6.247802600000001,
+   4
+  ],
+  "EURSEK": [
+   0.053826320000000004,
+   4
+  ],
+  "EURCAD": [
+   0.00285768,
+   2
+  ],
+  "USDILS": [
+   0.1093336,
+   6
+  ],
+  "CHFHUF": [
+   2e-06,
+   2
+  ],
+  "GBPHUF": [
+   0.01677716,
+   4
+  ],
+  "NL25": [
+   0.01700168,
+   2
+  ],
+  "EURPLN": [
+   0.0027975200000000004,
+   2
+  ],
+  "GBPPLN": [
+   0.0009945800000000001,
+   2
+  ],
+  "USDPLN": [
+   0.00257762,
    2
   ]
  }
