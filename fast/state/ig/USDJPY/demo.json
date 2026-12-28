@@ -1,18 +1,9 @@
 {
- "deals": {
-  "DIAAAAY68J6FZBH": {
-   "direction": "BUY",
-   "size": 2000.0,
-   "level": 162.864,
-   "opened": "2026-12-28 10:00",
-   "fx": 173.8095,
-   "stop": 158.814
-  }
- },
- "realized": 0.0,
- "realized_eur": 0.0,
+ "deals": {},
+ "realized": -492.0,
+ "realized_eur": -2.8307,
  "day": "2026-12-28",
- "day_pnl": 0.0,
+ "day_pnl": -492.0,
  "halted": false,
  "halt_reason": ""
 }

@@ -1,15 +1,18 @@
 {
  "arret": "",
  "ecarts": {
+  "GOLD": [
+   0.03064
+  ],
   "USDJPY": [
    0.00614
   ]
  },
  "jours": {
   "2026-12-28": {
-   "demandes": 1,
+   "demandes": 2,
    "ecarts_hors_norme": 0,
-   "ordres": 1,
+   "ordres": 2,
    "par_protection": {},
    "refus": 0,
    "resultat_pct": 0.0

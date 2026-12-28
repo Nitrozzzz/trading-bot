@@ -1,0 +1,18 @@
+{
+ "deals": {
+  "DIAAAAY687Z75BE": {
+   "direction": "SELL",
+   "size": 0.5,
+   "level": 3590.25,
+   "opened": "2026-12-28 16:00",
+   "fx": 1.066875,
+   "stop": 3680.25
+  }
+ },
+ "realized": 0.0,
+ "realized_eur": 0.0,
+ "day": "2026-12-28",
+ "day_pnl": 0.0,
+ "halted": false,
+ "halt_reason": ""
+}
