@@ -307,7 +307,7 @@ def main() -> int:
         show_accounts(client, {"US500", *(m["epic"] for m in markets)})
     if args.mode == "session":
         return run_session(client, markets, root, clock_time.fromisoformat(args.until) if args.until else None,
-                           watch=protections.start(client, root))   # None en démo : protections coupées (fast/protections.yaml)
+                           watch=protections.start(client, root))   # en démo elles observent sans bloquer (fast/protections.yaml)
     failed = []
     for market in markets:
         state_dir = root / market["epic"]

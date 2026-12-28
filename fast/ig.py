@@ -189,12 +189,14 @@ class IGClient(CapitalClient):
         return rows
 
     def transactions(self, last_seconds: int = 3600, start=None, end=None) -> list[dict]:
-        """Mouvements d'argent, sous les noms de Capital.com : IG met le montant dans profitAndLoss (« E-12.50 ») et la quantité dans size."""
+        """Mouvements d'argent, sous les noms de Capital.com : IG met le montant dans profitAndLoss (« E-12.50 ») et la quantité dans size,
+        traduit le type d'une opération dans la langue du compte (« ORDRE », lu le 28 décembre 2026) et ajoute le change au nom du marché."""
         end = end or pd.Timestamp.now(tz="UTC")
         rows = (self._get("/history/transactions", {**_span(start or end - pd.Timedelta(seconds=min(int(last_seconds), 86400)), end), "pageSize": 0})
                 or {}).get("transactions", [])
         return [{**row, "size": re.sub(r"[^0-9.-]", "", str(row.get("profitAndLoss"))),
-                 "transactionType": "TRADE" if row.get("transactionType") == "DEAL" else row.get("transactionType")} for row in rows]
+                 "instrumentName": str(row.get("instrumentName")).split(" converted at ")[0],
+                 "transactionType": "TRADE" if row.get("transactionType") in ("DEAL", "ORDRE") else row.get("transactionType")} for row in rows]
 
     def activity(self, last_seconds: int = 3600) -> list[dict]:
         end = pd.Timestamp.now(tz="UTC")
