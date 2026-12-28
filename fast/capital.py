@@ -36,9 +36,10 @@ class AccessRefused(SystemExit):
     refusée à chaque lecture, jour et nuit. Un refus de cadence (429) reste une CapitalError, réessayée."""
 
 
-def account_tag(account_id) -> str:
-    """Empreinte d'un compte : assez pour le reconnaître, sans afficher son identifiant."""
-    return "cpt-" + hashlib.sha256(str(account_id).encode()).hexdigest()[:12]
+def account_tag(account_id, key: str) -> str:
+    """Empreinte d'un compte : assez pour le reconnaître, sans afficher son identifiant. La clé API y est mêlée : un
+    identifiant court, comme ceux d'IG, se retrouverait sinon en essayant toutes les combinaisons."""
+    return "cpt-" + hashlib.sha256(f"{key}:{account_id}".encode()).hexdigest()[:12]
 
 
 def chosen_account(path: Path | None = None) -> str | None:
@@ -143,9 +144,9 @@ class CapitalClient:
         abandonnée : aucun ordre ne part sur un autre compte."""
         try:
             listed = self._raw("GET", "/api/v1/accounts").get("accounts", [])
-            wanted = [str(a.get("accountId")) for a in listed if account_tag(a.get("accountId")) == self.account]
+            wanted = [str(a.get("accountId")) for a in listed if account_tag(a.get("accountId"), self.api_key) == self.account]
             if not wanted:
-                raise CapitalError("Le compte choisi n'existe pas sous cet identifiant")
+                raise CapitalError("Le compte choisi n'existe pas sous cet identifiant (clé API changée ? voir fast/compte.yaml)")
             active = lambda: str(self._raw("GET", "/api/v1/session").get("accountId") or "")
             if active() != wanted[0]:
                 self._raw("PUT", "/api/v1/session", {"accountId": wanted[0]})
@@ -200,7 +201,7 @@ class CapitalClient:
 
     def account_tags(self) -> list[dict]:
         """Les comptes de cet identifiant, reconnaissables sans montrer ni identifiant ni solde."""
-        return [{"empreinte": account_tag(a.get("accountId")), "par_defaut": bool(a.get("preferred")), "devise": a.get("currency"),
+        return [{"empreinte": account_tag(a.get("accountId"), self.api_key), "par_defaut": bool(a.get("preferred")), "devise": a.get("currency"),
                  "type": a.get("accountType"), "etat": a.get("status")} for a in self.accounts()]
 
     def _balance(self) -> dict:
@@ -229,7 +230,7 @@ class CapitalClient:
 
     def active_account(self) -> str:
         """Empreinte du compte sur lequel cette session passe ses ordres."""
-        return account_tag((self._get("/api/v1/session") or {}).get("accountId"))
+        return account_tag((self._get("/api/v1/session") or {}).get("accountId"), self.api_key)
 
     def all_markets(self) -> list[dict]:
         """Tous les marchés avec leur cotation du moment, en une lecture."""

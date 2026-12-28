@@ -174,7 +174,7 @@ def test_login_again_when_the_account_token_is_refused(monkeypatch):
     session = Session({("POST", "/session"): LOGIN, ("GET", "/accounts"): [bad, Reply(payload={"accounts": [{"accountId": "A"}]})],
                        ("GET", "/session"): Reply(payload={"accountId": "A"})})
     from fast.capital import account_tag
-    c = IGClient("k", "id", "pw", session=session, gap=0, pause=0, account=account_tag("A"))
+    c = IGClient("k", "id", "pw", session=session, gap=0, pause=0, account=account_tag("A", "k"))
     c.login_pause = 0
     c.login()
     assert c.tokens and len([x for x in session.calls if x["path"] == "/session" and x["method"] == "POST"]) == 2

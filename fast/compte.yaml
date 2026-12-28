@@ -1,5 +1,7 @@
 # Compte démo des bots à règles (bot complet, suivi des posts), par son
-# empreinte : celle qu'affiche le mode check du bot complet. L'empreinte évite d'écrire
-# l'identifiant en clair, sans le cacher pour autant : un identifiant court, comme ceux d'IG, se retrouve à partir d'elle.
+# empreinte : celle qu'affiche le mode check du bot complet. Elle est calculée avec la clé API (account_tag de
+# fast/capital.py), pour que personne ne retrouve l'identifiant à partir d'elle. Une nouvelle clé change donc l'empreinte et
+# les bots refusent de démarrer. Pour la relire : vider `account` sur une branche, y lancer ig.yml en lecture seule,
+# recopier ici l'empreinte du compte par défaut (« Comptes : »).
 # L'explorateur partage ce compte, hors des marchés de ces bots (fast/explore.yaml).
-account: cpt-7727bf6e6521   # IG, compte démo « CFD IA » (depuis le 26 décembre 2026)
+account: cpt-371f85347f61   # IG, compte démo « CFD IA » (depuis le 26 décembre 2026)
