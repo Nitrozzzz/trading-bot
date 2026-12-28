@@ -15,15 +15,13 @@
 account:                     # vide : pas de compte propre à l'explorateur
 shared_account: true         # ses ordres partent sur le compte des bots à règles, aux conditions ci-dessus
 orders: true                 # false : aucun ordre, les trades sont seulement notés
-# Rodage du week-end des 26 et 27 décembre : ordres sur les cryptos seulement, et plus aucun ordre ouvert à partir de lundi
-# 6 h 45, pour que la première séance du bot à règles chez IG (lundi 28, 9 h) se passe sans second bot sur le compte :
-# la tenue la plus longue d'un ordre est de deux heures. Une fois cette séance passée : vider orders_until et ramener
-# paper_classes à [WEEKEND].
+# Rodage du week-end des 26 et 27 décembre : ordres sur les cryptos seulement, arrêtés lundi 28 à 6 h 45 pour laisser le bot à
+# règles faire seul sa première matinée chez IG. Ordres ouverts à toutes les classes depuis le 28 décembre 2026.
 # Jours fériés : IG ne donne pas ses horaires, seul le week-end est évité (closed_within). Une position ouverte la veille
 # d'un jour férié peut attendre la réouverture sous son stop garanti (3 % de 1 500 € au pire) : accepté en démo.
-orders_until: "2026-12-28 06:45"   # heure de Paris ; vide : pas de fin
+orders_until:                # vide : pas de fin. Une date (heure de Paris, "2026-12-28 06:45") : plus aucun ordre ouvert ensuite
 orders_skip: [US500]         # marchés sans ordre de l'explorateur, en plus de ceux de fast/markets.yaml : le bot des posts (S&P 500)
-paper_classes: [WEEKEND, INDICES, CURRENCIES, COMMODITIES]   # classes gardées sur le papier. WEEKEND y reste toujours : IG affiche ces marchés ouverts mais y refuse les ordres
+paper_classes: [WEEKEND]     # classes gardées sur le papier. WEEKEND y reste toujours : IG affiche ces marchés ouverts mais y refuse les ordres
 reserve_eur: 3000            # fonds disponibles sous lesquels l'explorateur n'ouvre plus rien : la marge des bots à règles d'abord
 
 # Ordres réels sur le compte démo. Une partie des trades notés est aussi passée en ordres, pour mesurer l'écart entre le
@@ -99,7 +97,8 @@ ideas:
   # Toutes les heures, dans chaque classe d'actifs : les trois plus fortes hausses et les trois plus
   # fortes baisses du jour (1 % au moins). On les suit, ou on parie sur leur retour.
   # Classements : ils tombent à l'heure pile, minute laissée aux bots à règles sur le compte partagé. Ces deux idées
-  # restent donc sur le papier tant que le compte est partagé.
+  # restent donc sur le papier tant que le compte est partagé, sauf au départ d'un relais, où le classement se fait à la
+  # première lecture (premier ordre le 27 décembre à 18 h 02).
   - {name: meneurs,    kind: rank, every: 60, top: 3, min_pct: 1.0, side: follow, hold: 60}
   - {name: rattrapage, kind: rank, every: 60, top: 3, min_pct: 1.0, side: fade,   hold: 60}
 
