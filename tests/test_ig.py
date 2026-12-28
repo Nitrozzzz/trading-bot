@@ -101,12 +101,16 @@ def test_names_the_bots_read_and_a_quota_shared_by_two_bots():
         ("GET", "/markets/E"): Reply(payload={"instrument": {"currencies": [{"code": "USD"}, {"code": "JPY", "isDefault": True}]}}),
         ("GET", "/positions"): [Reply(403, {"errorCode": "error.public-api.exceeded-account-allowance"}), Reply(payload={"positions": []})],
         ("GET", "/history/transactions"): Reply(payload={"transactions": [{"transactionType": "DEAL", "profitAndLoss": "E-1,250.50", "size": "+1"},
-                                                                     {"transactionType": "WITH", "profitAndLoss": "E-20.00", "size": "-"}]}),
+                                                                     {"transactionType": "WITH", "profitAndLoss": "E-20.00", "size": "-"},
+                                                                     {"transactionType": "ORDRE", "profitAndLoss": "E-1.85", "size": "-0.50",
+                                                                      "instrumentName": "Spot Gold ($1) converted at 0.944970264"}]}),
         ("GET", "/prices/E"): Reply(403, {"errorCode": "error.public-api.exceeded-account-historical-data-allowance"}),
     })
     c.retry_waits = (0,)
     assert c.market("E")["instrument"]["currency"] == "JPY" and c.positions() == []
-    assert [(row["transactionType"], row["size"]) for row in c.transactions(3600)] == [("TRADE", "-1250.50"), ("WITH", "-20.00")]
+    moves = c.transactions(3600)
+    assert [(row["transactionType"], row["size"]) for row in moves] == [("TRADE", "-1250.50"), ("WITH", "-20.00"), ("TRADE", "-1.85")]
+    assert moves[2]["instrumentName"] == "Spot Gold ($1)"
     with pytest.raises(CapitalError, match="historical-data-allowance"):   # le quota de la semaine : inutile d'attendre
         c.candles("E", "MINUTE_30", pd.Timestamp("2026-12-01", tz="UTC"), pd.Timestamp("2026-12-02", tz="UTC"))
     assert len([x for x in c.http.calls if x["path"] == "/prices/E"]) == 1
