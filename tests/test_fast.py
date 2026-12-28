@@ -1476,11 +1476,11 @@ def test_capital_client_moves_to_the_chosen_account_and_checks_it():
     from fast.capital import CapitalClient, CapitalError, account_tag
 
     server = AccountSession()
-    client = CapitalClient("key", "id", "pw", session=server, account=account_tag("B"))
+    client = CapitalClient("key", "id", "pw", session=server, account=account_tag("B", "key"))
     client.login()
     assert server.active == "B" and ("PUT", "/session") in server.calls
-    assert client.active_account() == account_tag("B")
-    assert client.account_tags() == [{"empreinte": account_tag(name), "par_defaut": name == "A", "devise": "EUR", "type": "CFD", "etat": "ENABLED"}
+    assert client.active_account() == account_tag("B", "key")
+    assert client.account_tags() == [{"empreinte": account_tag(name, "key"), "par_defaut": name == "A", "devise": "EUR", "type": "CFD", "etat": "ENABLED"}
                                      for name in "AB"]  # rien d'autre : ni identifiant ni solde
 
     class Renewing(AccountSession):   # la bascule renouvelle les jetons de la session
@@ -1490,13 +1490,13 @@ def test_capital_client_moves_to_the_chosen_account_and_checks_it():
                 reply.headers = {"CST": "cst-B", "X-SECURITY-TOKEN": "tok-B"}
             return reply
 
-    moved = CapitalClient("key", "id", "pw", session=Renewing(), account=account_tag("B"))
+    moved = CapitalClient("key", "id", "pw", session=Renewing(), account=account_tag("B", "key"))
     moved.login()
     assert moved.tokens == {"CST": "cst-B", "X-SECURITY-TOKEN": "tok-B"} == moved.http.sent   # la vérification qui suit la bascule les porte déjà
 
     # Le compte par défaut est déjà le bon : pas de bascule.
     same = AccountSession()
-    CapitalClient("key", "id", "pw", session=same, account=account_tag("A")).login()
+    CapitalClient("key", "id", "pw", session=same, account=account_tag("A", "key")).login()
     assert same.active == "A" and ("PUT", "/session") not in same.calls
 
     # Sans compte choisi, rien de plus qu'une connexion.
@@ -1505,11 +1505,18 @@ def test_capital_client_moves_to_the_chosen_account_and_checks_it():
     assert plain.calls == []
 
     # La bascule n'a pas pris, ou le compte n'existe pas : pas de session, donc aucun ordre possible.
-    for broken, tag in ((AccountSession(sticky=True), account_tag("B")), (AccountSession(), account_tag("C"))):
+    for broken, tag in ((AccountSession(sticky=True), account_tag("B", "key")), (AccountSession(), account_tag("C", "key"))):
         stuck = CapitalClient("key", "id", "pw", session=broken, account=tag)
         with pytest.raises(CapitalError):
             stuck.login()
         assert stuck.tokens == {}
+
+
+def test_the_public_account_tag_cannot_be_recomputed_without_the_api_key():
+    from hashlib import sha256
+    from fast.capital import account_tag
+
+    assert account_tag("A", "key") != account_tag("A", "other key") and account_tag("A", "key") != "cpt-" + sha256(b"A").hexdigest()[:12]
 
 
 def test_account_file_names_the_account_of_every_bot(tmp_path, monkeypatch):
