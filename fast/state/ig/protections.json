@@ -1,0 +1,18 @@
+{
+ "arret": "",
+ "ecarts": {
+  "USDJPY": [
+   0.00614
+  ]
+ },
+ "jours": {
+  "2026-12-28": {
+   "demandes": 1,
+   "ecarts_hors_norme": 0,
+   "ordres": 1,
+   "par_protection": {},
+   "refus": 0,
+   "resultat_pct": 0.0
+  }
+ }
+}
