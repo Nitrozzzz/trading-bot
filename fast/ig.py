@@ -28,6 +28,7 @@ from fast.files import read_bars
 
 DEMO_URL = "https://demo-api.ig.com/gateway/deal"
 LIVE_URL = "https://api.ig.com/gateway/deal"
+IDLE = 120   # secondes sans requête après lesquelles la connexion n'est plus réutilisée
 ENV_KEYS = ("IG_API_KEY", "IG_IDENTIFIER", "IG_PASSWORD")
 # IG lit le « from » et le « to » des bougies à l'heure du compte, pas en UTC (relevé du 26 déc. 2026 : 14 h demandé, bougie de 13 h UTC rendue).
 ZONE = "Europe/Paris"
@@ -77,6 +78,8 @@ class IGClient(CapitalClient):
         self.bars: dict[tuple[str, str], tuple[pd.Timestamp, pd.DataFrame]] = {}   # (début demandé, bougies rendues depuis)
 
     def _pace(self) -> None:
+        if self.last_call and time.monotonic() - self.last_call > IDLE:
+            self.http.close()   # connexion neuve : le soir du 29 décembre 2026, celle laissée dormir une demi-heure ne répondait plus et la première lecture perdait 40 s
         wait = self.last_call + self.gap - time.monotonic()
         if wait > 0:
             time.sleep(wait)
