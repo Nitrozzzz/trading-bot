@@ -1,15 +1,15 @@
 # Rapport du bot
 
-Dernier passage : 28/12/2026 23:58 UTC.
+Dernier passage : 29/12/2026 21:08 UTC.
 
 | | |
 | --- | --- |
-| Valeur totale | 151,13 € |
-| Depuis le départ (2026-12-07) | +0,8 % |
+| Valeur totale | 151,99 € |
+| Depuis le départ (2026-12-07) | +1,3 % |
 | Écart au plus haut | +0,0 % |
 | Mise de référence | 150,00 € |
 | Plancher du coupe-circuit | 90,00 € |
-| t212 (simulé) | 106,13 €, dont 2,10 € en liquidités |
+| t212 (simulé) | 106,99 €, dont 2,10 € en liquidités |
 | bitvavo (simulé) | 45,00 €, dont 45,00 € en liquidités |
 
 ## Positions et signaux
@@ -17,14 +17,14 @@ Dernier passage : 28/12/2026 23:58 UTC.
 | Actif | Valeur | Poids cible | Tendance | Momentum moyen | Volatilité |
 | --- | --- | --- | --- | --- | --- |
 | Obligations d'État zone euro | 0 | 0 % | 2/4 | -0,2 % | 4 % |
-| Actions émergentes (MSCI EM IMI) | 0 | 0 % | 2/4 | -0,2 % | 33 % |
-| Actions Europe (STOXX Europe 600) | 0 | 0 % | 4/4 | +6,3 % | 15 % |
-| Or (Xetra-Gold) | 0 | 0 % | 0/4 | -6,7 % | 26 % |
-| Actions États-Unis (S&P 500) | 0 | 0 % | 4/4 | +7,2 % | 21 % |
-| Actions monde (MSCI World) | 104,03 € | 98 % | 4/4 | +7,1 % | 19 % |
-| Bitcoin | 0 | 0 % | 0/4 | -26,0 % | 68 % |
-| Ether | 0 | 8 % | 1/4 | -18,6 % | 69 % |
-| Solana | 0 | 0 % | 0/4 | -30,1 % | 72 % |
+| Actions émergentes (MSCI EM IMI) | 0 | 0 % | 2/4 | +0,6 % | 33 % |
+| Actions Europe (STOXX Europe 600) | 0 | 0 % | 4/4 | +7,0 % | 15 % |
+| Or (Xetra-Gold) | 0 | 0 % | 1/4 | -5,5 % | 26 % |
+| Actions États-Unis (S&P 500) | 0 | 0 % | 4/4 | +8,5 % | 21 % |
+| Actions monde (MSCI World) | 104,89 € | 98 % | 4/4 | +8,1 % | 19 % |
+| Bitcoin | 0 | 0 % | 0/4 | -26,1 % | 67 % |
+| Ether | 0 | 8 % | 1/4 | -19,1 % | 68 % |
+| Solana | 0 | 0 % | 0/4 | -30,1 % | 70 % |
 
 ## Derniers ordres
 
