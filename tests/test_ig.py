@@ -229,3 +229,18 @@ def test_crowd_reads_the_share_of_buyers_by_market_id_and_learns_the_ids_once(mo
     said = []
     assert univers_ig.crowd(c, said.append) == {"DE40": 62.0, "GOLD": 77.0}
     assert said[0] == "Foule : 3 marketId pour 4 marchés, 2 avec une part d'acheteurs" and "   GOLD | GC | 77.0" in said
+
+
+def test_connection_left_idle_is_not_reused(monkeypatch):
+    """Entre deux décisions il se passe une demi-heure : la requête suivante part sur une connexion neuve, pas celles qui se suivent."""
+    now, closed = [1000.0], []
+    monkeypatch.setattr("fast.ig.time.monotonic", lambda: now[0])
+    c = client({("GET", "/positions"): Reply(200, {"positions": []})})
+    c.http.close = lambda: closed.append(now[0])
+    c.positions()
+    now[0] += 5
+    c.positions()
+    assert closed == []
+    now[0] += 1800
+    c.positions()
+    assert closed == [2805.0]
