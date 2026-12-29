@@ -2,7 +2,8 @@
  "arret": "",
  "ecarts": {
   "GOLD": [
-   0.03064
+   0.03064,
+   0.03077
   ],
   "USDJPY": [
    0.00614,
@@ -20,12 +21,12 @@
    "resultat_pct": -0.049
   },
   "2026-12-29": {
-   "demandes": 1,
+   "demandes": 2,
    "ecarts_hors_norme": 0,
-   "ordres": 1,
+   "ordres": 2,
    "par_protection": {},
    "refus": 0,
-   "resultat_pct": -0.106
+   "resultat_pct": -0.053
   }
  }
 }
