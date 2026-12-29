@@ -5,17 +5,27 @@
    0.03064
   ],
   "USDJPY": [
+   0.00614,
    0.00614
   ]
  },
  "jours": {
   "2026-12-28": {
+   "clos": true,
    "demandes": 2,
    "ecarts_hors_norme": 0,
    "ordres": 2,
    "par_protection": {},
    "refus": 0,
-   "resultat_pct": 0.0
+   "resultat_pct": -0.049
+  },
+  "2026-12-29": {
+   "demandes": 1,
+   "ecarts_hors_norme": 0,
+   "ordres": 1,
+   "par_protection": {},
+   "refus": 0,
+   "resultat_pct": -0.106
   }
  }
 }
