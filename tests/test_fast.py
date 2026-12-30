@@ -2737,12 +2737,9 @@ class AuditClient:
                 {"dateUTC": "2026-12-10T10:00:00", "epic": "SECRET", "type": "POSITION", "status": "ACCEPTED", "details": {}}]
 
     def transactions(self, seconds):
-        return [{"dateUtc": "2026-12-10T21:00:00", "instrumentName": "ON", "transactionType": "TRADE", "size": "-1.20", "currency": "EUR"},
-                {"dateUtc": "2026-12-10T21:00:00", "instrumentName": "ON", "transactionType": "DEPOSIT", "size": "10000", "currency": "EUR"},
-                {"dateUtc": "2026-12-10T21:00:00", "instrumentName": "SECRET", "transactionType": "TRADE", "size": "5", "currency": "EUR"}]
-
-    def market(self, epic):
-        return {"instrument": {"name": "ON Semiconductor"}}
+        return [{"dateUtc": "2026-12-10T20:56:10", "instrumentName": "ON au comptant (1€)", "transactionType": "TRADE", "size": "-1.20", "currency": "EUR"},
+                {"dateUtc": "2026-12-10T20:56:10", "instrumentName": "ON", "transactionType": "DEPOSIT", "size": "10000", "currency": "EUR"},
+                {"dateUtc": "2026-12-10T10:00:00", "instrumentName": "SECRET", "transactionType": "TRADE", "size": "5", "currency": "EUR"}]
 
     def close_position(self, deal_id):
         self.closed.append(deal_id)

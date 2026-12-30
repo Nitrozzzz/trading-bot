@@ -17,7 +17,7 @@ from __future__ import annotations
 import argparse
 
 from fast import explore
-from fast.capital import CapitalError, chosen_account
+from fast.capital import chosen_account
 from fast.ig import client_from_env
 
 
@@ -62,13 +62,9 @@ def report(client, epics: set[str], hours: float = 24.0, say=print) -> dict:
         say("   champs :", sorted(rows[0]), "| détails :", sorted(rows[0].get("details") or {}))
     for row in rows:
         say("  ", activity_line(row))
-    names = set(epics)
-    for epic in epics:
-        try:
-            names.add(((client.market(epic).get("instrument") or {}).get("name")))
-        except CapitalError:
-            pass
-    moves = [t for t in client.transactions(int(hours * 3600)) if t.get("instrumentName") in names and t.get("transactionType") == "TRADE"]
+    # Par l'heure de fermeture, la même à la seconde dans les deux historiques d'IG : le nom du marché, lui, y diffère (US Tech 100).
+    times = {r.get("dateUTC") for r in rows}
+    moves = [t for t in client.transactions(int(hours * 3600)) if t.get("dateUtc") in times and t.get("transactionType") == "TRADE"]
     say(f"Résultats encaissés sur ces marchés : {len(moves)}")
     if moves:
         say("   champs :", sorted(moves[0]))
