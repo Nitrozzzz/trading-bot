@@ -1,6 +1,6 @@
 # Exploration : ce que donnent les idées
 
-Du 26/12/2026 20:00 au 30/12/2026 17:23 (heure de Paris) : 2786 trades sur 123 marchés, 98 passés en ordres réels sur le compte démo.
+Du 26/12/2026 20:00 au 30/12/2026 21:00 (heure de Paris) : 2954 trades sur 124 marchés, 100 passés en ordres réels sur le compte démo.
 
 Chaque trade est noté au prix coté à la minute où l'idée se déclenche : achat au prix vendeur, vente au prix acheteur. L'écart est donc payé. Ce ne sont pas des ordres passés : un ordre réel peut être servi à un autre prix.
 
@@ -14,14 +14,14 @@ Chaque idée appartient à un explorateur, qui regarde le marché sous un angle 
 
 | Explorateur | Idées | Trades | Mouvement moyen | Écart moyen | Cases jugées | À confirmer | À couper | Meilleure case |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| Réaction | 10 | 2092 | 0,193 % | 0,065 % | 18 | 1 | 9 | retour-60, devises : +0,048 %, t +2,3 |
-| Foule | 4 | 334 | 0,376 % | 0,097 % | 0 | 0 | 0 |  |
+| Réaction | 10 | 2180 | 0,194 % | 0,065 % | 20 | 1 | 8 | retour-60, devises : +0,042 %, t +2,3 |
+| Foule | 4 | 404 | 0,414 % | 0,097 % | 0 | 0 | 0 |  |
 | Horloge | 4 | 48 | 0,163 % | 0,013 % | 0 | 0 | 0 |  |
 | Liens | 8 | 128 | 0,113 % | 0,028 % | 0 | 0 | 0 |  |
 | Niveaux | 2 | 2 | 0,350 % | 0,031 % | 0 | 0 | 0 |  |
 | Patience | 6 | 114 | 0,267 % | 0,044 % | 0 | 0 | 0 |  |
-| Foule, marchés chers | 4 | 32 | 0,519 % | 0,664 % | 0 | 0 | 0 |  |
-| Réaction, marchés chers | 2 | 36 | 0,282 % | 0,671 % | 0 | 0 | 0 |  |
+| Foule, marchés chers | 4 | 38 | 0,586 % | 0,667 % | 0 | 0 | 0 |  |
+| Réaction, marchés chers | 2 | 40 | 0,265 % | 0,696 % | 0 | 0 | 0 |  |
 
 ## Par idée
 
@@ -33,30 +33,30 @@ Chaque idée appartient à un explorateur, qui regarde le marché sous un angle 
 | contre-dax | 9 | 7 | +0,018 % | +0,041 % | 0,025 % | 44 % | +0,7 | trop tôt |
 | contre-euro | 18 | 9 | +0,002 % | +0,037 % | 0,048 % | 50 % | +0,6 | trop tôt |
 | lent-retour-60 | 13 | 8 | +0,015 % | +0,055 % | 0,041 % | 77 % | +0,6 | trop tôt |
-| retour-60 | 91 | 49 | +0,020 % | +0,071 % | 0,048 % | 55 % | +0,6 | rien de net |
+| retour-60 | 96 | 50 | +0,014 % | +0,066 % | 0,049 % | 54 % | +0,5 | rien de net |
 | europe-9h05-vente | 12 | 3 | +0,028 % | +0,045 % | 0,017 % | 50 % | +0,3 | trop tôt |
 | rare-elan-15 | 24 | 14 | -0,014 % | +0,034 % | 0,044 % | 29 % | +0,3 | trop tôt |
-| foule-15h35-contre | 73 | 3 | +0,148 % | +0,244 % | 0,093 % | 49 % | -0,1 | trop tôt |
-| elan-15 | 222 | 76 | -0,059 % | -0,016 % | 0,044 % | 36 % | -0,8 | rien de net |
+| foule-15h35-contre | 108 | 4 | +0,158 % | +0,257 % | 0,096 % | 55 % | +0,2 | trop tôt |
+| elan-15 | 225 | 77 | -0,058 % | -0,015 % | 0,043 % | 36 % | -0,7 | rien de net |
 | foule-9h05-avec | 94 | 4 | -0,155 % | -0,057 % | 0,099 % | 30 % | -0,8 | trop tôt |
 | europe-9h05-achat | 12 | 3 | -0,062 % | -0,045 % | 0,017 % | 50 % | -0,8 | trop tôt |
+| cassure | 89 | 68 | -0,020 % | +0,012 % | 0,032 % | 42 % | -0,9 | rien de net |
 | us-15h35-achat | 12 | 3 | -0,142 % | -0,133 % | 0,009 % | 42 % | -0,9 | trop tôt |
-| fausse-cassure | 84 | 63 | -0,038 % | -0,007 % | 0,031 % | 42 % | -1,0 | rien de net |
-| retour-5 | 368 | 99 | -0,021 % | +0,018 % | 0,039 % | 45 % | -1,0 | rien de net |
-| cassure | 84 | 63 | -0,025 % | +0,007 % | 0,031 % | 40 % | -1,1 | rien de net |
+| retour-5 | 370 | 100 | -0,022 % | +0,017 % | 0,039 % | 45 % | -1,1 | rien de net |
 | foule-9h05-contre | 94 | 4 | -0,041 % | +0,057 % | 0,099 % | 44 % | -1,1 | trop tôt |
-| foule-15h35-avec | 73 | 3 | -0,339 % | -0,244 % | 0,093 % | 34 % | -1,2 | trop tôt |
-| retour-15 | 222 | 76 | -0,026 % | +0,016 % | 0,044 % | 44 % | -1,2 | rien de net |
+| retour-15 | 225 | 77 | -0,028 % | +0,015 % | 0,043 % | 44 % | -1,3 | rien de net |
 | lent-elan-60 | 13 | 8 | -0,095 % | -0,055 % | 0,041 % | 23 % | -1,3 | trop tôt |
+| fausse-cassure | 89 | 68 | -0,044 % | -0,012 % | 0,032 % | 42 % | -1,3 | rien de net |
 | rare-retour-15 | 24 | 14 | -0,082 % | -0,034 % | 0,044 % | 54 % | -1,3 | trop tôt |
 | contre-us500 | 36 | 10 | -0,054 % | -0,038 % | 0,017 % | 33 % | -1,5 | trop tôt |
-| elan-5 | 368 | 99 | -0,057 % | -0,018 % | 0,039 % | 34 % | -1,9 | rien de net |
+| foule-15h35-avec | 108 | 4 | -0,356 % | -0,257 % | 0,096 % | 30 % | -1,9 | trop tôt |
+| elan-5 | 370 | 100 | -0,057 % | -0,017 % | 0,039 % | 35 % | -1,9 | rien de net |
 | sillage-dax | 9 | 7 | -0,064 % | -0,041 % | 0,025 % | 22 % | -2,0 | trop tôt |
 | sillage-euro | 18 | 9 | -0,073 % | -0,037 % | 0,048 % | 28 % | -2,1 | trop tôt |
 | lent-elan-240 | 20 | 14 | -0,224 % | -0,174 % | 0,048 % | 40 % | -2,4 | trop tôt |
-| elan-60 | 91 | 49 | -0,122 % | -0,071 % | 0,048 % | 24 % | -3,4 | à couper |
-| rattrapage | 281 | 74 | -0,148 % | -0,016 % | 0,131 % | 34 % | -4,6 | à couper |
-| meneurs | 281 | 74 | -0,116 % | +0,016 % | 0,131 % | 31 % | -5,3 | à couper |
+| elan-60 | 96 | 50 | -0,119 % | -0,066 % | 0,049 % | 24 % | -3,4 | à couper |
+| rattrapage | 310 | 79 | -0,142 % | -0,015 % | 0,126 % | 34 % | -4,8 | à couper |
+| meneurs | 310 | 79 | -0,113 % | +0,015 % | 0,126 % | 33 % | -5,3 | à couper |
 | contre-or | 1 | 1 | -0,284 % | -0,190 % | 0,094 % | 0 % | n. d. | trop tôt |
 | creux-ordre | 1 | 1 | -0,300 % | -0,269 % | 0,031 % | 0 % | n. d. | trop tôt |
 | creux-ordre-suivi | 1 | 1 | +0,400 % | +0,431 % | 0,031 % | 100 % | n. d. | trop tôt |
@@ -66,8 +66,8 @@ Chaque idée appartient à un explorateur, qui regarde le marché sous un angle 
 
 | Idée, classe | Trades | Essais | Net moyen | Brut moyen | Écart moyen | Gagnants | t | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| retour-60, devises | 53 | 31 | +0,048 % | +0,094 % | 0,046 % | 60 % | +2,3 | à confirmer |
-| foule-15h35-contre, matières premières | 35 | 2 | +0,367 % | +0,477 % | 0,108 % | 66 % | +2,2 | trop tôt |
+| retour-60, devises | 57 | 32 | +0,042 % | +0,092 % | 0,049 % | 60 % | +2,3 | à confirmer |
+| foule-15h35-contre, matières premières | 54 | 3 | +0,270 % | +0,387 % | 0,114 % | 63 % | +2,1 | trop tôt |
 | lent-retour-240, indices | 11 | 8 | +0,098 % | +0,142 % | 0,035 % | 64 % | +1,5 | trop tôt |
 | foule-9h05-contre, indices | 33 | 3 | +0,059 % | +0,107 % | 0,047 % | 55 % | +1,0 | trop tôt |
 | sillage-us500, indices | 36 | 10 | +0,021 % | +0,038 % | 0,017 % | 44 % | +0,9 | trop tôt |
@@ -76,70 +76,70 @@ Chaque idée appartient à un explorateur, qui regarde le marché sous un angle 
 | contre-dax, indices | 9 | 7 | +0,018 % | +0,041 % | 0,025 % | 44 % | +0,7 | trop tôt |
 | contre-euro, devises | 18 | 9 | +0,002 % | +0,037 % | 0,048 % | 50 % | +0,6 | trop tôt |
 | retour-15, crypto | 4 | 4 | +0,141 % | +0,449 % | 0,307 % | 50 % | +0,5 | trop tôt |
+| foule-15h35-contre, indices | 34 | 3 | +0,095 % | +0,139 % | 0,042 % | 53 % | +0,5 | trop tôt |
 | lent-retour-240, matières premières | 2 | 2 | +0,283 % | +0,398 % | 0,115 % | 50 % | +0,5 | trop tôt |
 | lent-retour-240, devises | 7 | 4 | +0,117 % | +0,159 % | 0,048 % | 57 % | +0,5 | trop tôt |
 | fausse-cassure, devises | 29 | 25 | -0,004 % | +0,014 % | 0,018 % | 48 % | +0,5 | trop tôt |
 | retour-60, matières premières | 9 | 7 | +0,114 % | +0,207 % | 0,093 % | 67 % | +0,5 | trop tôt |
+| cassure, indices | 33 | 30 | +0,023 % | +0,036 % | 0,013 % | 42 % | +0,4 | rien de net |
 | rare-retour-15, devises | 11 | 4 | +0,117 % | +0,157 % | 0,041 % | 82 % | +0,4 | trop tôt |
 | europe-9h05-vente, indices | 12 | 3 | +0,028 % | +0,045 % | 0,017 % | 50 % | +0,3 | trop tôt |
 | lent-retour-60, indices | 8 | 6 | -0,048 % | -0,011 % | 0,037 % | 62 % | +0,3 | trop tôt |
 | elan-15, indices | 69 | 37 | +0,038 % | +0,063 % | 0,026 % | 42 % | +0,3 | rien de net |
-| cassure, indices | 31 | 28 | +0,018 % | +0,031 % | 0,013 % | 42 % | +0,2 | trop tôt |
-| retour-5, indices | 121 | 48 | -0,012 % | +0,014 % | 0,026 % | 41 % | -0,1 | rien de net |
-| elan-60, indices | 28 | 19 | -0,011 % | +0,027 % | 0,028 % | 39 % | -0,1 | trop tôt |
-| foule-15h35-avec, indices | 24 | 2 | -0,035 % | +0,009 % | 0,043 % | 54 % | -0,1 | trop tôt |
-| foule-15h35-contre, crypto | 3 | 3 | -0,096 % | +0,211 % | 0,307 % | 33 % | -0,2 | trop tôt |
+| foule-15h35-contre, crypto | 4 | 4 | +0,073 % | +0,380 % | 0,307 % | 50 % | +0,2 | trop tôt |
+| elan-60, indices | 29 | 20 | +0,001 % | +0,038 % | 0,027 % | 41 % | +0,2 | trop tôt |
+| retour-5, indices | 122 | 49 | -0,013 % | +0,013 % | 0,026 % | 41 % | -0,1 | rien de net |
 | foule-9h05-avec, crypto | 4 | 4 | -0,054 % | +0,255 % | 0,309 % | 50 % | -0,2 | trop tôt |
-| foule-15h35-contre, indices | 24 | 2 | -0,054 % | -0,009 % | 0,043 % | 38 % | -0,2 | trop tôt |
 | retour-5, crypto | 3 | 3 | -0,066 % | +0,242 % | 0,308 % | 33 % | -0,2 | trop tôt |
-| fausse-cassure, matières premières | 23 | 20 | -0,065 % | -0,003 % | 0,061 % | 35 % | -0,3 | trop tôt |
-| foule-15h35-contre, devises | 9 | 2 | -0,035 % | +0,074 % | 0,099 % | 33 % | -0,3 | trop tôt |
 | retour-15, matières premières | 32 | 22 | +0,028 % | +0,119 % | 0,092 % | 59 % | -0,4 | trop tôt |
 | elan-5, matières premières | 69 | 40 | -0,097 % | -0,007 % | 0,089 % | 33 % | -0,5 | rien de net |
+| fausse-cassure, matières premières | 26 | 23 | -0,074 % | -0,014 % | 0,059 % | 35 % | -0,6 | trop tôt |
 | foule-9h05-contre, matières premières | 43 | 3 | -0,056 % | +0,062 % | 0,119 % | 40 % | -0,6 | trop tôt |
-| retour-5, devises | 175 | 50 | -0,002 % | +0,022 % | 0,023 % | 50 % | -0,7 | rien de net |
 | elan-15, matières premières | 32 | 22 | -0,209 % | -0,119 % | 0,092 % | 28 % | -0,7 | trop tôt |
 | foule-9h05-contre, devises | 13 | 3 | -0,075 % | +0,014 % | 0,104 % | 38 % | -0,7 | trop tôt |
 | lent-elan-60, indices | 8 | 6 | -0,026 % | +0,011 % | 0,037 % | 38 % | -0,7 | trop tôt |
 | europe-9h05-achat, indices | 12 | 3 | -0,062 % | -0,045 % | 0,017 % | 50 % | -0,8 | trop tôt |
 | lent-elan-240, devises | 7 | 4 | -0,201 % | -0,159 % | 0,048 % | 43 % | -0,8 | trop tôt |
 | foule-9h05-avec, devises | 13 | 3 | -0,103 % | -0,014 % | 0,104 % | 23 % | -0,9 | trop tôt |
-| fausse-cassure, indices | 31 | 28 | -0,045 % | -0,031 % | 0,013 % | 42 % | -0,9 | trop tôt |
 | lent-elan-240, matières premières | 2 | 2 | -0,514 % | -0,398 % | 0,115 % | 50 % | -0,9 | trop tôt |
 | us-15h35-achat, indices | 12 | 3 | -0,142 % | -0,133 % | 0,009 % | 42 % | -0,9 | trop tôt |
-| foule-15h35-avec, crypto | 3 | 3 | -0,517 % | -0,211 % | 0,307 % | 33 % | -0,9 | trop tôt |
+| foule-15h35-avec, indices | 34 | 3 | -0,183 % | -0,139 % | 0,042 % | 38 % | -0,9 | trop tôt |
+| foule-15h35-contre, devises | 14 | 3 | -0,067 % | +0,039 % | 0,094 % | 36 % | -1,0 | trop tôt |
 | rare-elan-15, devises | 11 | 4 | -0,197 % | -0,157 % | 0,041 % | 18 % | -1,0 | trop tôt |
+| fausse-cassure, indices | 33 | 30 | -0,049 % | -0,036 % | 0,013 % | 42 % | -1,0 | rien de net |
+| retour-5, devises | 176 | 51 | -0,004 % | +0,020 % | 0,023 % | 49 % | -1,1 | rien de net |
 | foule-9h05-avec, matières premières | 43 | 3 | -0,181 % | -0,062 % | 0,119 % | 42 % | -1,1 | trop tôt |
-| retour-60, indices | 28 | 19 | -0,065 % | -0,027 % | 0,028 % | 39 % | -1,2 | trop tôt |
-| cassure, matières premières | 23 | 20 | -0,059 % | +0,003 % | 0,061 % | 43 % | -1,3 | trop tôt |
-| rattrapage, devises | 3 | 3 | -0,146 % | +0,084 % | 0,230 % | 33 % | -1,4 | trop tôt |
+| cassure, matières premières | 26 | 23 | -0,046 % | +0,014 % | 0,059 % | 46 % | -1,2 | trop tôt |
 | elan-60, matières premières | 9 | 7 | -0,299 % | -0,207 % | 0,093 % | 22 % | -1,4 | trop tôt |
+| retour-60, indices | 29 | 20 | -0,074 % | -0,038 % | 0,027 % | 38 % | -1,4 | trop tôt |
 | retour-15, indices | 69 | 37 | -0,089 % | -0,063 % | 0,026 % | 41 % | -1,5 | rien de net |
 | contre-us500, indices | 36 | 10 | -0,054 % | -0,038 % | 0,017 % | 33 % | -1,5 | trop tôt |
 | rare-retour-15, indices | 12 | 10 | -0,264 % | -0,214 % | 0,041 % | 33 % | -1,5 | trop tôt |
+| foule-15h35-avec, crypto | 4 | 4 | -0,686 % | -0,380 % | 0,307 % | 25 % | -1,6 | trop tôt |
 | retour-5, matières premières | 69 | 40 | -0,082 % | +0,007 % | 0,089 % | 41 % | -1,7 | rien de net |
-| elan-5, indices | 121 | 48 | -0,040 % | -0,014 % | 0,026 % | 42 % | -1,7 | rien de net |
-| retour-15, devises | 117 | 44 | -0,010 % | +0,021 % | 0,031 % | 42 % | -1,7 | rien de net |
+| elan-5, indices | 122 | 49 | -0,040 % | -0,013 % | 0,026 % | 43 % | -1,7 | rien de net |
+| meneurs, devises | 5 | 5 | -0,165 % | -0,007 % | 0,158 % | 40 % | -1,7 | trop tôt |
+| retour-15, devises | 120 | 45 | -0,013 % | +0,018 % | 0,031 % | 41 % | -1,9 | rien de net |
+| meneurs, indices | 74 | 46 | -0,057 % | +0,013 % | 0,071 % | 34 % | -1,9 | rien de net |
 | elan-5, crypto | 3 | 3 | -0,551 % | -0,242 % | 0,308 % | 0 % | -2,0 | trop tôt |
 | foule-9h05-contre, crypto | 4 | 4 | -0,564 % | -0,255 % | 0,309 % | 25 % | -2,0 | trop tôt |
 | sillage-dax, indices | 9 | 7 | -0,064 % | -0,041 % | 0,025 % | 22 % | -2,0 | trop tôt |
 | sillage-euro, devises | 18 | 9 | -0,073 % | -0,037 % | 0,048 % | 28 % | -2,1 | trop tôt |
 | cassure, devises | 29 | 25 | -0,032 % | -0,014 % | 0,018 % | 38 % | -2,1 | trop tôt |
 | lent-elan-240, indices | 11 | 8 | -0,186 % | -0,142 % | 0,035 % | 36 % | -2,2 | trop tôt |
-| meneurs, indices | 64 | 42 | -0,074 % | +0,006 % | 0,079 % | 28 % | -2,4 | à couper |
-| elan-15, devises | 117 | 44 | -0,052 % | -0,021 % | 0,031 % | 35 % | -2,6 | à couper |
-| rattrapage, indices | 64 | 42 | -0,085 % | -0,006 % | 0,079 % | 34 % | -2,8 | à couper |
-| foule-15h35-avec, devises | 9 | 2 | -0,182 % | -0,074 % | 0,099 % | 33 % | -2,8 | trop tôt |
-| rattrapage, matières premières | 173 | 54 | -0,137 % | -0,029 % | 0,107 % | 36 % | -2,8 | à couper |
+| elan-15, devises | 120 | 45 | -0,049 % | -0,018 % | 0,031 % | 37 % | -2,5 | à couper |
+| rattrapage, devises | 5 | 5 | -0,152 % | +0,007 % | 0,158 % | 20 % | -2,5 | trop tôt |
+| meneurs, matières premières | 188 | 59 | -0,080 % | +0,028 % | 0,106 % | 35 % | -2,8 | à couper |
+| foule-15h35-avec, devises | 14 | 3 | -0,145 % | -0,039 % | 0,094 % | 21 % | -2,8 | trop tôt |
 | elan-15, crypto | 4 | 4 | -0,756 % | -0,449 % | 0,307 % | 0 % | -2,9 | trop tôt |
-| meneurs, matières premières | 173 | 54 | -0,080 % | +0,029 % | 0,107 % | 35 % | -2,9 | à couper |
-| foule-15h35-avec, matières premières | 35 | 2 | -0,588 % | -0,477 % | 0,108 % | 23 % | -2,9 | trop tôt |
+| rattrapage, indices | 74 | 46 | -0,084 % | -0,013 % | 0,071 % | 34 % | -2,9 | à couper |
+| rattrapage, matières premières | 188 | 59 | -0,136 % | -0,028 % | 0,106 % | 35 % | -3,0 | à couper |
 | foule-9h05-avec, indices | 33 | 3 | -0,155 % | -0,107 % | 0,047 % | 15 % | -3,3 | trop tôt |
-| elan-5, devises | 175 | 50 | -0,045 % | -0,022 % | 0,023 % | 30 % | -4,1 | à couper |
-| rattrapage, crypto | 41 | 41 | -0,290 % | +0,017 % | 0,307 % | 24 % | -4,7 | à couper |
-| elan-60, devises | 53 | 31 | -0,140 % | -0,094 % | 0,046 % | 17 % | -4,9 | à couper |
-| meneurs, crypto | 41 | 41 | -0,324 % | -0,017 % | 0,307 % | 20 % | -5,3 | à couper |
-| meneurs, devises | 3 | 3 | -0,313 % | -0,084 % | 0,230 % | 0 % | -6,6 | trop tôt |
+| elan-5, devises | 176 | 51 | -0,044 % | -0,020 % | 0,023 % | 30 % | -3,6 | à couper |
+| foule-15h35-avec, matières premières | 54 | 3 | -0,504 % | -0,387 % | 0,114 % | 28 % | -3,7 | trop tôt |
+| rattrapage, crypto | 43 | 43 | -0,267 % | +0,039 % | 0,307 % | 28 % | -4,4 | à couper |
+| elan-60, devises | 57 | 32 | -0,142 % | -0,092 % | 0,049 % | 16 % | -5,0 | à couper |
+| meneurs, crypto | 43 | 43 | -0,346 % | -0,039 % | 0,307 % | 19 % | -5,7 | à couper |
 | cassure, crypto | 1 | 1 | -0,383 % | -0,076 % | 0,308 % | 0 % | n. d. | trop tôt |
 | contre-or, matières premières | 1 | 1 | -0,284 % | -0,190 % | 0,094 % | 0 % | n. d. | trop tôt |
 | creux-ordre, matières premières | 1 | 1 | -0,300 % | -0,269 % | 0,031 % | 0 % | n. d. | trop tôt |
@@ -163,33 +163,35 @@ Chaque idée appartient à un explorateur, qui regarde le marché sous un angle 
 
 | Idée | Trades | Essais | Net moyen | Brut moyen | Écart moyen | Gagnants | t | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| foule-15h35-avec | 8 | 3 | -0,705 % | -0,034 % | 0,674 % | 12 % | -1,4 | trop tôt |
-| foule-15h35-contre | 8 | 3 | -0,642 % | +0,034 % | 0,674 % | 12 % | -1,8 | trop tôt |
+| foule-15h35-contre | 11 | 4 | -0,395 % | +0,282 % | 0,676 % | 27 % | -1,3 | trop tôt |
 | foule-9h05-avec | 8 | 4 | -0,620 % | +0,033 % | 0,655 % | 12 % | -2,0 | trop tôt |
+| foule-15h35-avec | 11 | 4 | -0,954 % | -0,282 % | 0,676 % | 9 % | -2,2 | trop tôt |
 | foule-9h05-contre | 8 | 4 | -0,690 % | -0,033 % | 0,655 % | 12 % | -2,2 | trop tôt |
-| rattrapage | 18 | 18 | -0,557 % | +0,113 % | 0,671 % | 6 % | -5,4 | trop tôt |
-| meneurs | 18 | 18 | -0,786 % | -0,113 % | 0,671 % | 0 % | -8,2 | trop tôt |
+| rattrapage | 20 | 20 | -0,595 % | +0,100 % | 0,696 % | 5 % | -6,2 | trop tôt |
+| meneurs | 20 | 20 | -0,796 % | -0,100 % | 0,696 % | 0 % | -9,1 | trop tôt |
 
 ## Marchés chers (écart de plus de 0,5 %) : par idée et classe d'actifs
 
 | Idée, classe | Trades | Essais | Net moyen | Brut moyen | Écart moyen | Gagnants | t | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| foule-15h35-avec, crypto | 6 | 3 | -0,633 % | +0,020 % | 0,655 % | 17 % | -1,3 | trop tôt |
-| foule-15h35-contre, crypto | 6 | 3 | -0,676 % | -0,020 % | 0,655 % | 17 % | -1,3 | trop tôt |
+| foule-15h35-contre, crypto | 8 | 4 | -0,315 % | +0,339 % | 0,653 % | 38 % | -0,6 | trop tôt |
+| foule-15h35-avec, crypto | 8 | 4 | -0,989 % | -0,339 % | 0,653 % | 12 % | -2,0 | trop tôt |
 | foule-9h05-avec, crypto | 8 | 4 | -0,620 % | +0,033 % | 0,655 % | 12 % | -2,0 | trop tôt |
 | foule-9h05-contre, crypto | 8 | 4 | -0,690 % | -0,033 % | 0,655 % | 12 % | -2,2 | trop tôt |
 | rattrapage, crypto | 18 | 18 | -0,557 % | +0,113 % | 0,671 % | 6 % | -5,4 | trop tôt |
+| meneurs, matières premières | 2 | 2 | -0,891 % | +0,022 % | 0,918 % | 0 % | -7,9 | trop tôt |
 | meneurs, crypto | 18 | 18 | -0,786 % | -0,113 % | 0,671 % | 0 % | -8,2 | trop tôt |
-| foule-15h35-contre, matières premières | 2 | 2 | -0,538 % | +0,195 % | 0,731 % | 0 % | -14,3 | trop tôt |
-| foule-15h35-avec, matières premières | 2 | 2 | -0,922 % | -0,195 % | 0,731 % | 0 % | -38,9 | trop tôt |
+| rattrapage, matières premières | 2 | 2 | -0,944 % | -0,022 % | 0,918 % | 0 % | -8,2 | trop tôt |
+| foule-15h35-contre, matières premières | 3 | 3 | -0,609 % | +0,130 % | 0,736 % | 0 % | -8,3 | trop tôt |
+| foule-15h35-avec, matières premières | 3 | 3 | -0,863 % | -0,130 % | 0,736 % | 0 % | -14,1 | trop tôt |
 
 ## Avant frais : où une idée voit juste
 
-Le brut est le résultat sans l'écart achat-vente. Une case au brut nettement positif (t de 2,0 ou plus) voit juste : si son net est négatif, le mouvement qu'elle attrape est plus petit que l'écart payé, et la piste est un marché moins cher ou une tenue plus longue. Sur 18 cases jugées, environ 0,5 passent ce seuil par hasard.
+Le brut est le résultat sans l'écart achat-vente. Une case au brut nettement positif (t de 2,0 ou plus) voit juste : si son net est négatif, le mouvement qu'elle attrape est plus petit que l'écart payé, et la piste est un marché moins cher ou une tenue plus longue. Sur 20 cases jugées, environ 0,5 passent ce seuil par hasard.
 
 | Idée, classe | Trades | Essais | Brut moyen | t du brut | Écart moyen | Net moyen |
 |---|---:|---:|---:|---:|---:|---:|
-| retour-60, devises | 53 | 31 | +0,094 % | +3,8 | 0,046 % | +0,048 % |
+| retour-60, devises | 57 | 32 | +0,092 % | +3,9 | 0,049 % | +0,042 % |
 
 ## Par moment de la journée
 
@@ -208,13 +210,13 @@ Un trade perd de deux façons : le cours part dans le mauvais sens, ou dans le b
 
 | Écart du marché | Trades | Perdants | Partis dans le mauvais sens | Bon sens, gain mangé par l'écart | Mouvement médian attrapé | Écart médian payé |
 |---|---:|---:|---:|---:|---:|---:|
-| 0,05 % au plus | 1614 | 932 (58 %) | 811 | 121 (13 % des perdants) | 0,088 % | 0,019 % |
-| 0,05 à 0,5 % | 1104 | 737 (67 %) | 557 | 180 (24 % des perdants) | 0,202 % | 0,107 % |
-| 0,5 à 1 % | 68 | 63 (93 %) | 38 | 25 (40 % des perdants) | 0,266 % | 0,750 % |
+| 0,05 % au plus | 1680 | 967 (58 %) | 844 | 123 (13 % des perdants) | 0,090 % | 0,019 % |
+| 0,05 à 0,5 % | 1196 | 794 (66 %) | 603 | 191 (24 % des perdants) | 0,205 % | 0,108 % |
+| 0,5 à 1 % | 78 | 71 (91 %) | 44 | 27 (38 % des perdants) | 0,264 % | 0,761 % |
 
 ### Contextes où une idée gagne
 
-Chaque idée est recoupée selon ce qui était noté à l'entrée du trade : écart achat-vente, moment de la journée, mouvement face à l'écart, mouvement face à l'habituel, sens du jour, côté des autres clients d'IG. Sur 76 cases jugées, 23 sont « à couper » et 0 gagnent nettement (net positif, t de 2,0 ou plus), ce qui arrive par hasard à environ 1,9 cases. Une case qui gagne ici est une piste de filtre, pas une règle : la colonne « Sur l'historique » dit ce que la même case donne dans le rejeu sur plusieurs mois (fast/replay.py), et c'est lui qui tranche.
+Chaque idée est recoupée selon ce qui était noté à l'entrée du trade : écart achat-vente, moment de la journée, mouvement face à l'écart, mouvement face à l'habituel, sens du jour, côté des autres clients d'IG. Sur 76 cases jugées, 24 sont « à couper » et 0 gagnent nettement (net positif, t de 2,0 ou plus), ce qui arrive par hasard à environ 1,9 cases. Une case qui gagne ici est une piste de filtre, pas une règle : la colonne « Sur l'historique » dit ce que la même case donne dans le rejeu sur plusieurs mois (fast/replay.py), et c'est lui qui tranche.
 
 Aucune case pour l'instant.
 
@@ -234,7 +236,7 @@ Le même trade, noté au prix coté puis servi sur le compte. L'écart d'exécut
 | Classe | Ordres | Résultat noté | Résultat servi | Écart d'exécution | Total |
 |---|---:|---:|---:|---:|---:|
 | Crypto | 4 | -0,359 % | -0,340 % | +0,019 % | -2,70 € |
-| Devises | 85 | -0,015 % | -0,011 % | +0,003 % | -9,19 € |
+| Devises | 87 | -0,015 % | -0,013 % | +0,003 % | -9,91 € |
 | Indices | 9 | -0,134 % | -0,142 % | -0,009 % | -9,45 € |
 
 ## Promotion vers le compte Règles
@@ -245,8 +247,8 @@ Aucune case ne les remplit. Les plus proches :
 
 | Case | Net moyen | t | Conditions remplies | Ce qui manque |
 |---|---:|---:|---:|---|
-| retour-60, devises | +0,048 % | +2,3 | 4 sur 9 | 53 trades sur 300 ; 31 essais sur 100 ; 3 jours sur 15 ; t de +2,3 pour 3,0 demandé ; 14 ordres réels sur 30 |
-| foule-15h35-contre, matières premières | +0,367 % | +2,2 | 3 sur 9 | 35 trades sur 300 ; 2 essais sur 100 ; 2 jours sur 15 ; t de +2,2 pour 3,0 demandé ; 0 ordre réel sur 30 |
+| retour-60, devises | +0,042 % | +2,3 | 4 sur 9 | 57 trades sur 300 ; 32 essais sur 100 ; 3 jours sur 15 ; t de +2,3 pour 3,0 demandé ; 15 ordres réels sur 30 |
+| foule-15h35-contre, matières premières | +0,270 % | +2,1 | 3 sur 9 | 54 trades sur 300 ; 3 essais sur 100 ; 3 jours sur 15 ; t de +2,1 pour 3,0 demandé ; 0 ordre réel sur 30 |
 | lent-retour-240, indices | +0,098 % | +1,5 | 3 sur 9 | 11 trades sur 300 ; 8 essais sur 100 ; 3 jours sur 15 ; t de +1,5 pour 3,0 demandé ; 0 ordre réel sur 30 |
 | foule-9h05-contre, indices | +0,059 % | +1,0 | 3 sur 9 | 33 trades sur 300 ; 3 essais sur 100 ; 3 jours sur 15 ; t de +1,0 pour 3,0 demandé ; 0 ordre réel sur 30 |
 | rare-retour-15, devises | +0,117 % | +0,4 | 3 sur 9 | 11 trades sur 300 ; 4 essais sur 100 ; 2 jours sur 15 ; t de +0,4 pour 3,0 demandé ; 0 ordre réel sur 30 |
@@ -259,7 +261,7 @@ Aucune case ne les remplit. Les plus proches :
 | 2026-12-27 | 48 | -0,308 % | 23 % |
 | 2026-12-28 | 876 | -0,094 % | 36 % |
 | 2026-12-29 | 1016 | -0,073 % | 38 % |
-| 2026-12-30 | 840 | -0,060 % | 40 % |
+| 2026-12-30 | 1008 | -0,072 % | 40 % |
 
 ## Parcours : ce que les trades ont valu en route
 
@@ -267,41 +269,41 @@ Aucune case ne les remplit. Les plus proches :
 
 | Idée | Trades | Perdants | dont jamais gagnants | dont gain rendu | Gardé par les gagnants | Meilleur moment | Pire moment | Rapport |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| cassure | 84 | 60 % | 24 % | 36 % | 74 % | +0,158 % | -0,162 % | 0,98 |
+| cassure | 89 | 58 % | 24 % | 35 % | 71 % | +0,164 % | -0,157 % | 1,05 |
 | contre-dax | 9 | 56 % | 11 % | 44 % | 82 % | +0,123 % | -0,049 % | 2,52 |
 | contre-euro | 18 | 50 % | 28 % | 22 % | 73 % | +0,108 % | -0,048 % | 2,26 |
 | contre-or | 1 | 100 % | 100 % | 0 % | n. d. % | +0,000 % | -0,529 % | 0,00 |
 | contre-us500 | 36 | 67 % | 25 % | 42 % | 68 % | +0,101 % | -0,138 % | 0,73 |
 | creux-ordre | 1 | 100 % | 0 % | 100 % | n. d. % | +0,106 % | -0,375 % | 0,28 |
 | creux-ordre-suivi | 1 | 0 % | 0 % | 0 % | 54 % | +0,796 % | -0,106 % | 7,52 |
-| elan-15 | 222 | 64 % | 29 % | 35 % | 79 % | +0,159 % | -0,177 % | 0,90 |
-| elan-5 | 368 | 66 % | 33 % | 32 % | 76 % | +0,111 % | -0,137 % | 0,81 |
-| elan-60 | 91 | 76 % | 32 % | 44 % | 58 % | +0,148 % | -0,224 % | 0,66 |
+| elan-15 | 225 | 64 % | 29 % | 35 % | 79 % | +0,158 % | -0,175 % | 0,91 |
+| elan-5 | 370 | 65 % | 33 % | 32 % | 76 % | +0,111 % | -0,136 % | 0,82 |
+| elan-60 | 96 | 76 % | 30 % | 46 % | 60 % | +0,153 % | -0,219 % | 0,70 |
 | europe-9h05-achat | 12 | 50 % | 17 % | 33 % | 62 % | +0,066 % | -0,138 % | 0,48 |
 | europe-9h05-vente | 12 | 50 % | 8 % | 42 % | 86 % | +0,138 % | -0,066 % | 2,08 |
-| fausse-cassure | 84 | 58 % | 14 % | 44 % | 73 % | +0,162 % | -0,158 % | 1,02 |
-| foule-15h35-avec | 81 | 68 % | 33 % | 35 % | 73 % | +0,287 % | -0,501 % | 0,57 |
-| foule-15h35-contre | 81 | 54 % | 25 % | 30 % | 81 % | +0,501 % | -0,287 % | 1,75 |
+| fausse-cassure | 89 | 58 % | 15 % | 44 % | 72 % | +0,157 % | -0,164 % | 0,96 |
+| foule-15h35-avec | 119 | 72 % | 32 % | 40 % | 78 % | +0,288 % | -0,557 % | 0,52 |
+| foule-15h35-contre | 119 | 48 % | 24 % | 24 % | 79 % | +0,557 % | -0,288 % | 1,93 |
 | foule-9h05-avec | 102 | 72 % | 25 % | 46 % | 66 % | +0,382 % | -0,313 % | 1,22 |
 | foule-9h05-contre | 102 | 59 % | 39 % | 20 % | 76 % | +0,313 % | -0,382 % | 0,82 |
 | lent-elan-240 | 20 | 60 % | 15 % | 45 % | 62 % | +0,219 % | -0,497 % | 0,44 |
 | lent-elan-60 | 13 | 77 % | 0 % | 77 % | 73 % | +0,299 % | -0,247 % | 1,21 |
 | lent-retour-240 | 20 | 40 % | 0 % | 40 % | 57 % | +0,497 % | -0,219 % | 2,27 |
 | lent-retour-60 | 13 | 23 % | 15 % | 8 % | 67 % | +0,247 % | -0,299 % | 0,83 |
-| meneurs | 299 | 71 % | 41 % | 30 % | 72 % | +0,283 % | -0,274 % | 1,03 |
+| meneurs | 330 | 69 % | 40 % | 29 % | 72 % | +0,280 % | -0,272 % | 1,03 |
 | rare-elan-15 | 24 | 71 % | 17 % | 54 % | 67 % | +0,287 % | -0,218 % | 1,32 |
 | rare-retour-15 | 24 | 46 % | 12 % | 33 % | 64 % | +0,218 % | -0,287 % | 0,76 |
-| rattrapage | 299 | 68 % | 40 % | 27 % | 68 % | +0,274 % | -0,283 % | 0,97 |
-| retour-15 | 222 | 56 % | 21 % | 35 % | 77 % | +0,177 % | -0,159 % | 1,11 |
-| retour-5 | 368 | 55 % | 21 % | 34 % | 79 % | +0,137 % | -0,111 % | 1,23 |
-| retour-60 | 91 | 45 % | 7 % | 38 % | 68 % | +0,224 % | -0,148 % | 1,52 |
+| rattrapage | 330 | 68 % | 40 % | 28 % | 69 % | +0,272 % | -0,280 % | 0,97 |
+| retour-15 | 225 | 56 % | 21 % | 35 % | 77 % | +0,175 % | -0,158 % | 1,10 |
+| retour-5 | 370 | 55 % | 21 % | 34 % | 79 % | +0,136 % | -0,111 % | 1,22 |
+| retour-60 | 96 | 46 % | 7 % | 39 % | 68 % | +0,219 % | -0,153 % | 1,43 |
 | sillage-dax | 9 | 78 % | 22 % | 56 % | 93 % | +0,049 % | -0,123 % | 0,40 |
 | sillage-euro | 18 | 72 % | 56 % | 17 % | 82 % | +0,048 % | -0,108 % | 0,44 |
 | sillage-or | 1 | 0 % | 0 % | 0 % | 36 % | +0,529 % | -0,000 % | n. d. |
 | sillage-us500 | 36 | 56 % | 17 % | 39 % | 75 % | +0,138 % | -0,101 % | 1,37 |
 | us-15h35-achat | 12 | 58 % | 8 % | 50 % | 58 % | +0,137 % | -0,296 % | 0,46 |
 | us-15h35-vente | 12 | 42 % | 0 % | 42 % | 85 % | +0,296 % | -0,137 % | 2,17 |
-| toutes les idées | 2786 | 62 % | 28 % | 34 % | 73 % | +0,209 % | -0,209 % | 1,00 |
+| toutes les idées | 2954 | 62 % | 28 % | 34 % | 74 % | +0,217 % | -0,217 % | 1,00 |
 
 ## Adaptation : ce qu'apprendre des trades passés aurait donné
 
@@ -309,17 +311,17 @@ Chaque jour est joué avec ce qu'on savait le matin même, d'après les seuls tr
 
 | Choix | Trades | Net moyen | t | Brut moyen | t du brut | Écart moyen | Gagnants | Net, 1re moitié | Net, 2e moitié |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Tout prendre | 2780 | -0,080 % | -2,3 | +0,000 % | +1,0 | 0,079 % | 38 % | -0,105 % | -0,067 % |
-| Sauter les cases « à couper » | 2591 | -0,080 % | -2,3 | -0,000 % | -0,8 | 0,080 % | 38 % | -0,105 % | -0,067 % |
+| Tout prendre | 2948 | -0,082 % | -2,4 | +0,000 % | +1,0 | 0,082 % | 38 % | -0,105 % | -0,072 % |
+| Sauter les cases « à couper » | 2713 | -0,083 % | -2,4 | -0,000 % | -0,3 | 0,082 % | 38 % | -0,105 % | -0,071 % |
 | Seulement les cases « à confirmer » | 0 | | | | | | | | |
-| Leçons : gain prévu au-dessus de l'écart | 107 | -0,012 % | -0,5 | -0,000 % | +0,5 | 0,012 % | 53 % | +0,012 % | -0,014 % |
+| Leçons : gain prévu au-dessus de l'écart | 108 | -0,015 % | -0,6 | -0,003 % | +0,3 | 0,012 % | 53 % | +0,012 % | -0,017 % |
 
 Les mêmes trades rangés du pire au meilleur gain net prévu, en cinq parts égales. Si la prévision sait classer, le net réel monte de haut en bas.
 
 | Net prévu | Net réel | Brut prévu | Brut réel | Écart moyen | Trades |
 |---:|---:|---:|---:|---:|---:|
-| -0,249 % | -0,212 % | -0,005 % | +0,029 % | 0,244 % | 556 |
-| -0,083 % | -0,129 % | +0,000 % | -0,043 % | 0,083 % | 556 |
-| -0,040 % | -0,039 % | -0,003 % | -0,002 % | 0,036 % | 556 |
-| -0,020 % | -0,005 % | -0,001 % | +0,016 % | 0,020 % | 556 |
-| -0,005 % | -0,014 % | +0,009 % | +0,000 % | 0,014 % | 556 |
+| -0,258 % | -0,226 % | -0,005 % | +0,025 % | 0,253 % | 590 |
+| -0,085 % | -0,122 % | +0,000 % | -0,034 % | 0,086 % | 589 |
+| -0,041 % | -0,050 % | -0,003 % | -0,012 % | 0,038 % | 590 |
+| -0,021 % | -0,004 % | -0,001 % | +0,016 % | 0,020 % | 589 |
+| -0,006 % | -0,010 % | +0,008 % | +0,005 % | 0,014 % | 590 |
