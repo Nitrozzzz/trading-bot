@@ -3,11 +3,13 @@
  "ecarts": {
   "GOLD": [
    0.03064,
-   0.03077
+   0.03077,
+   0.03093
   ],
   "USDJPY": [
    0.00614,
-   0.00614
+   0.00614,
+   0.00615
   ]
  },
  "jours": {
@@ -21,12 +23,21 @@
    "resultat_pct": -0.049
   },
   "2026-12-29": {
+   "clos": true,
    "demandes": 2,
    "ecarts_hors_norme": 0,
    "ordres": 2,
    "par_protection": {},
    "refus": 0,
-   "resultat_pct": -0.053
+   "resultat_pct": 0.029
+  },
+  "2026-12-30": {
+   "demandes": 2,
+   "ecarts_hors_norme": 0,
+   "ordres": 2,
+   "par_protection": {},
+   "refus": 0,
+   "resultat_pct": -0.08
   }
  }
 }
