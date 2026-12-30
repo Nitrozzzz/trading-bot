@@ -6,6 +6,9 @@
    0.03077,
    0.03093
   ],
+  "US100": [
+   0.00546
+  ],
   "USDJPY": [
    0.00614,
    0.00614,
@@ -32,12 +35,14 @@
    "resultat_pct": 0.029
   },
   "2026-12-30": {
-   "demandes": 2,
+   "demandes": 3,
    "ecarts_hors_norme": 0,
-   "ordres": 2,
-   "par_protection": {},
-   "refus": 0,
-   "resultat_pct": -0.08
+   "ordres": 3,
+   "par_protection": {
+    "taille par marché": 1
+   },
+   "refus": 1,
+   "resultat_pct": -0.252
   }
  }
 }
