@@ -331,8 +331,8 @@ class Guard:
         for name, method in self.CHECKS:
             try:
                 found.append((name, getattr(self, method)(order, now)))
-            except Exception as exc:
-                found.append((name, f"protection illisible ({type(exc).__name__})"))
+            except Exception as exc:   # le journal est public : le texte d'une CapitalError est à nous et sans montant, les autres n'y donnent que leur type
+                found.append((name, f"protection illisible ({exc if isinstance(exc, CapitalError) else type(exc).__name__})"))
         return found
 
     def entry(self, order: dict, now: datetime | None = None) -> str:
@@ -356,7 +356,7 @@ class Guard:
         day["refus"] += 1
         for name, _ in refused:   # le compte de chaque protection : c'est lui que lit le bilan du soir
             day["par_protection"][name] = day["par_protection"].get(name, 0) + 1
-        text = " ; ".join(reason for _, reason in refused)
+        text = " ; ".join(dict.fromkeys(reason for _, reason in refused))   # une panne de lecture touche six protections : dite une fois
         if self.cfg["mode"] == "observe":
             names = tuple(name for name, _ in refused)
             if names != self._said:   # la même ligne à chaque ordre noierait le journal : les comptes sont dans protections.json
