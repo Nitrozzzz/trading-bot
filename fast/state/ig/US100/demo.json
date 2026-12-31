@@ -1,9 +1,18 @@
 {
- "deals": {},
+ "deals": {
+  "DIAAAAY7RK3B2A6": {
+   "direction": "SELL",
+   "size": 0.5,
+   "level": 27295.5,
+   "opened": "2026-12-31 16:30",
+   "fx": 1.0,
+   "stop": 27978.5
+  }
+ },
  "realized": -18.55,
  "realized_eur": -18.55,
- "day": "2026-12-30",
- "day_pnl": -18.55,
+ "day": "2026-12-31",
+ "day_pnl": 0.0,
  "halted": false,
  "halt_reason": ""
 }

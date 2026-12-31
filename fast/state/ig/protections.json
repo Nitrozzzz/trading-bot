@@ -4,10 +4,12 @@
   "GOLD": [
    0.03064,
    0.03077,
-   0.03093
+   0.03093,
+   0.03074
   ],
   "US100": [
-   0.00546
+   0.00546,
+   0.00549
   ],
   "USDJPY": [
    0.00614,
@@ -47,19 +49,19 @@
    "resultat_pct": -0.483
   },
   "2026-12-31": {
-   "demandes": 1,
+   "demandes": 3,
    "ecarts_hors_norme": 0,
-   "ordres": 1,
+   "ordres": 3,
    "par_protection": {
     "baisse cumulée": 1,
     "groupe de marchés": 1,
     "levier": 1,
     "perte de la semaine": 1,
     "perte du jour": 1,
-    "taille par marché": 1
+    "taille par marché": 2
    },
-   "refus": 1,
-   "resultat_pct": 0.0
+   "refus": 2,
+   "resultat_pct": -0.176
   }
  }
 }
