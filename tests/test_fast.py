@@ -3320,6 +3320,14 @@ def test_protections_read_the_account_once_when_it_fails_and_give_up_on_a_histor
     assert [reason for _, reason in blind.verdicts(order(), QUIET)][-6:] == ["protection illisible (RuntimeError)"] * 6
     assert blind.client.reads == 1                                     # six protections lisent le compte : une seule demande au courtier
 
+    class Refused(GuardBroker):
+        def account_value(self):
+            raise guard.CapitalError("GET /accounts : HTTP 403 error.public-api.exceeded-account-allowance")
+
+    _, watching, said = protections(tmp_path / "refus", Refused(), mode="observe")
+    assert watching.entry(order()) == "" and len(said) == 1
+    assert said[0].count("protection illisible") == 1 and "HTTP 403 error.public-api.exceeded-account-allowance" in said[0]
+
     class Full(GuardBroker):   # un serveur qui rend cent lignes pour toute tranche qui touche le début (0) ou la fin (1) de la journée
         calls = 0
 
