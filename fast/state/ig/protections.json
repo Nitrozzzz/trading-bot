@@ -12,6 +12,7 @@
   "USDJPY": [
    0.00614,
    0.00614,
+   0.00615,
    0.00615
   ]
  },
@@ -35,6 +36,7 @@
    "resultat_pct": 0.029
   },
   "2026-12-30": {
+   "clos": true,
    "demandes": 3,
    "ecarts_hors_norme": 0,
    "ordres": 3,
@@ -42,7 +44,22 @@
     "taille par marché": 1
    },
    "refus": 1,
-   "resultat_pct": -0.252
+   "resultat_pct": -0.483
+  },
+  "2026-12-31": {
+   "demandes": 1,
+   "ecarts_hors_norme": 0,
+   "ordres": 1,
+   "par_protection": {
+    "baisse cumulée": 1,
+    "groupe de marchés": 1,
+    "levier": 1,
+    "perte de la semaine": 1,
+    "perte du jour": 1,
+    "taille par marché": 1
+   },
+   "refus": 1,
+   "resultat_pct": 0.0
   }
  }
 }
