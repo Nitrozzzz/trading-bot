@@ -1,10 +1,11 @@
 """Bot complet, en démo : plusieurs marchés, chacun avec sa règle et sa séance.
 
-Usage : python -m fast.engine --mode check|session|flatten [--until HH:MM]
+Usage : python -m fast.engine --mode check|session|soir|flatten [--until HH:MM]
 
   check    lecture seule : décision du moment sur chaque marché, aucun ordre
   session  suit les séances du jour : une décision à chaque clôture de bougie
            de chaque marché, tout fermé à la clôture de sa séance
+  soir     après la séance : ferme ce qu'elle a laissé, relit le compte, note le solde du jour (fast/bilan.py le lit)
   flatten  ferme les positions ouvertes par ce bot
 
 --until est une heure de Paris. L'état de chaque marché est sous fast/state/ig/.
@@ -24,6 +25,7 @@ import yaml
 
 from . import demo, guard as protections, rules
 from .capital import CapitalError
+from .files import read_json, write_json
 from .ig import client_from_env
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -293,9 +295,44 @@ def run_session(client, markets: list[dict], root: Path = STATE_ROOT, until: clo
     return int(bool(left) or bool(read and not any(read)))
 
 
+def flatten(client, markets: list[dict], root: Path, now: datetime) -> list[str]:
+    """Ferme les positions ouvertes par ce bot. Rend les marchés où il en reste une."""
+    failed = []
+    for market in markets:
+        state_dir = root / market["epic"]
+        state = demo.load_state(state_dir)
+        try:   # une panne sur un marché n'empêche pas de fermer les suivants
+            demo.close_all(client, market, state, state_dir, now, {"bar": None, "target": 0.0}, note="fermeture demandée")
+        except Exception as exc:
+            print(market["epic"], ": fermeture impossible,", type(exc).__name__, exc)
+        if demo.engaged(state):
+            failed.append(market["epic"])
+    if failed:
+        print("Positions restées ouvertes :", failed)
+    return failed
+
+
+def evening(client, markets: list[dict], root: Path, now: datetime, watched: set[str]) -> int:
+    """Fin de journée : ce que la tâche du soir faisait à la main. Une position oubliée par la séance est fermée, le compte
+    est relu, et le solde de chaque marché est noté dans soirs.json. Rend 1 s'il reste une position ou si le compte est illisible.
+    Une position d'un marché des bots laissée dans « restantes » empêche le lancement du lendemain (fast/lancer.py)."""
+    left = [m for m in markets if demo.engaged(demo.load_state(root / m["epic"]))]
+    failed = flatten(client, left, root, now) if left else []
+    try:
+        held, unread = sorted(e for p in client.positions() if (e := p["market"]["epic"]) in watched), ""
+    except Exception as exc:
+        held, unread = [], f"{type(exc).__name__} {exc}"
+    evenings = read_json(root / "soirs.json")
+    evenings[f"{now:%Y-%m-%d}"] = {"realise_eur": {m["epic"]: demo.load_state(root / m["epic"])["realized_eur"] for m in markets},
+                                   "fermees_apres_coup": [m["epic"] for m in left], "restantes": sorted({*failed, *held}), "compte_illisible": unread}
+    write_json(root / "soirs.json", evenings)
+    print("Soir :", evenings[f"{now:%Y-%m-%d}"])
+    return int(bool(failed or held or unread))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mode", choices=["check", "session", "flatten"], default="check")
+    parser.add_argument("--mode", choices=["check", "session", "soir", "flatten"], default="check")
     parser.add_argument("--until", help="dernière décision à traiter, heure de Paris (HH:MM)")
     parser.add_argument("--state-dir", default=str(STATE_ROOT))
     args = parser.parse_args()
@@ -303,31 +340,22 @@ def main() -> int:
     root = Path(args.state_dir)
     client = client_from_env(folder=root / "bougies")   # bougies gardées d'un passage à l'autre : 10 000 points d'historique par semaine
     now = datetime.now(PARIS)
-    if args.mode == "check":
-        show_accounts(client, {"US500", *(m["epic"] for m in markets)})
+    watched = {"US500", *(m["epic"] for m in markets)}
     if args.mode == "session":
         return run_session(client, markets, root, clock_time.fromisoformat(args.until) if args.until else None,
                            watch=protections.start(client, root))   # en démo elles observent sans bloquer (fast/protections.yaml)
-    failed = []
+    if args.mode == "soir":
+        return evening(client, markets, root, now, watched)
+    if args.mode == "flatten":
+        return int(bool(flatten(client, markets, root, now)))
+    show_accounts(client, watched)
     for market in markets:
-        state_dir = root / market["epic"]
-        state = demo.load_state(state_dir)
-        if args.mode == "flatten":
-            try:   # une panne sur un marché n'empêche pas de fermer les suivants
-                demo.close_all(client, market, state, state_dir, now, {"bar": None, "target": 0.0}, note="fermeture demandée")
-            except Exception as exc:
-                print(market["epic"], ": fermeture impossible,", type(exc).__name__, exc)
-            if demo.engaged(state):
-                failed.append(market["epic"])
-            continue
         bars = session_bars(client, market, now)
         info = decide(bars, now, market)
         shown = {k: (f"{v:%Y-%m-%d %H:%M}" if k == "bar" and v is not None else v) for k, v in info.items()}
-        print(market["epic"], "| règle :", market["rule"], "| décision :", shown, "| positions du bot :", len(demo.my_positions(client, market, state)))
+        print(market["epic"], "| règle :", market["rule"], "| décision :", shown, "| positions du bot :", len(demo.my_positions(client, market, demo.load_state(root / market["epic"]))))
         print("   taille prévue :", planned_size(client, market))
-    if failed:
-        print("Positions restées ouvertes :", failed)
-    return int(bool(failed))
+    return 0
 
 
 if __name__ == "__main__":

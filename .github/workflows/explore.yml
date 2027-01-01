@@ -27,7 +27,7 @@ on:
 
 permissions:
   contents: write
-  actions: write   # le dernier job relance le workflow
+  actions: write   # le dernier job relance le workflow, et le relais de 8 h lance engine.yml
 
 # Un seul passage en continu à la fois. Une lecture (check) ou une revue n'attend pas la fin du passage en cours.
 concurrency:
@@ -43,6 +43,15 @@ jobs:
         with:
           ref: ${{ github.ref_name }}   # la branche du passage, à son dernier état : main pour la session en continu
       - uses: ./.github/actions/python
+      # Au relais de 8 h les jours de semaine, le bot à règles part aussi : plus besoin de Claude le matin. Aux autres
+      # relais ce programme ne fait rien. Une panne ici n'arrête pas l'explorateur.
+      - name: Lancer la séance du bot à règles
+        if: ${{ inputs.mode == 'session' && github.ref_name == 'main' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -u -m fast.lancer
       # Les cours des dernières heures passent d'un relais au suivant par le cache : sans eux chaque relais repart à
       # l'aveugle (pas de mouvement sur une heure avant une heure, pas de record franchi avant deux heures).
       - name: Reprendre les cours récents

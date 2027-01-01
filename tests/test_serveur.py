@@ -45,7 +45,15 @@ def test_a_relay_started_early_stops_at_the_next_handover(name, early, relays, t
         assert until is not None
         minutes = lambda text: int(text[:2]) * 60 + int(text[3:])
         assert minutes(until) - minutes(early) <= job["timeout-minutes"]
-    assert len(jobs) == relays + 1 and "failure()" in list(jobs.values())[-1]["if"]
+    assert len(jobs) == relays + 1 + ("cloture" in jobs) and "failure()" in list(jobs.values())[relays]["if"]
+
+
+def test_the_evening_job_runs_after_every_session_in_its_own_mode():
+    jobs = yaml.safe_load((ROOT / ".github" / "workflows" / "engine.yml").read_text(encoding="utf-8"))["jobs"]
+    last = jobs["cloture"]
+    assert set(last["needs"]) == {"soir", "secours"} and last["env"] == {"MODE_DU_JOB": "soir"} and "!cancelled()" in last["if"]
+    step = next(step for step in last["steps"] if "--until" in step.get("run", ""))
+    assert step["env"]["MODE"].startswith("${{ env.MODE_DU_JOB || inputs.mode")
 
 
 def test_a_cancelled_job_reaches_the_bot_itself():
