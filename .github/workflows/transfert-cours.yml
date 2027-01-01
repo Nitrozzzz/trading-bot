@@ -1,7 +1,9 @@
 name: Transfert des cours à la minute (provisoire)
 
 # Un cache n'est lisible que depuis sa branche. Celui des cours est sur une vieille branche : il passe sur main par un
-# artefact chiffré. À supprimer une fois le transfert fait.
+# artefact chiffré. Trois passages : à la main sans numéro (tire un mot de passe, gardé dans le cache de main, que toutes les
+# branches lisent), une demande de fusion vers la vieille branche (chiffre), à la main avec le numéro de ce deuxième
+# passage (déchiffre et garde). À supprimer une fois le transfert fait.
 
 on:
   pull_request:
@@ -10,15 +12,26 @@ on:
   workflow_dispatch:
     inputs:
       passage:
-        description: "Numéro du passage qui a chiffré les cours"
-        required: true
+        description: "Numéro du passage qui a chiffré les cours ; vide = tirer le mot de passe"
+        default: ""
 
 permissions:
   contents: read
   actions: read
 
 jobs:
+  mot-de-passe:
+    if: ${{ github.event_name == 'workflow_dispatch' && !inputs.passage }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: openssl rand -hex 32 > cle.txt
+      - uses: actions/cache/save@v4
+        with:
+          path: cle.txt
+          key: transfert-cle-${{ github.run_id }}-${{ github.run_attempt }}
+
   transfert:
+    if: ${{ github.event_name == 'pull_request' || inputs.passage }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -29,11 +42,16 @@ jobs:
           - {cache: rejeu-chers-3, data: fast/data/replay-chers}
     env:
       DATA: ${{ matrix.data }}
-      CLE: ${{ secrets.CAPITAL_API_KEY }}   # clé d'un compte fermé, prise ici comme mot de passe du chiffrement
     defaults:
       run:
         shell: bash
     steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: cle.txt
+          key: transfert-cle-aucune
+          restore-keys: transfert-cle-
+          fail-on-cache-miss: true
       - if: ${{ github.event_name == 'pull_request' }}
         uses: actions/cache/restore@v4
         with:
@@ -43,8 +61,8 @@ jobs:
           fail-on-cache-miss: true
       - if: ${{ github.event_name == 'pull_request' }}
         run: |
-          test -n "$CLE"
-          tar -c "$DATA" | gpg --batch --pinentry-mode loopback --passphrase-file <(printf %s "$CLE") --cipher-algo AES256 --compress-algo none --symmetric -o cours.gpg
+          test -s cle.txt
+          tar -c "$DATA" | gpg --batch --pinentry-mode loopback --passphrase-file cle.txt --cipher-algo AES256 --compress-algo none --symmetric -o cours.gpg
       - if: ${{ github.event_name == 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
@@ -60,7 +78,7 @@ jobs:
           run-id: ${{ inputs.passage }}
           github-token: ${{ github.token }}
       - if: ${{ github.event_name == 'workflow_dispatch' }}
-        run: gpg --batch --pinentry-mode loopback --passphrase-file <(printf %s "$CLE") --decrypt cours.gpg | tar -x
+        run: gpg --batch --pinentry-mode loopback --passphrase-file cle.txt --decrypt cours.gpg | tar -x
       - name: Empreinte des cours   # la même des deux côtés du transfert
         run: |
           test -s "$DATA/classes.json"
