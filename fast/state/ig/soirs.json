@@ -1,6 +1,57 @@
 {
- "2026-12-28": {"realise_eur": {"DE40": 0.0, "USDJPY": -2.8307, "GOLD": -1.8465, "US100": 0.0}, "fermees_apres_coup": [], "restantes": [], "compte_illisible": ""},
- "2026-12-29": {"realise_eur": {"DE40": 0.0, "USDJPY": -2.9918, "GOLD": 13.1055, "US100": 0.0}, "fermees_apres_coup": [], "restantes": [], "compte_illisible": ""},
- "2026-12-30": {"realise_eur": {"DE40": 0.0, "USDJPY": -5.7655, "GOLD": -3.1079, "US100": -18.55}, "fermees_apres_coup": [], "restantes": [], "compte_illisible": ""},
- "2026-12-31": {"realise_eur": {"DE40": 0.0, "USDJPY": -1.8486, "GOLD": -6.3574, "US100": 4.05}, "fermees_apres_coup": [], "restantes": [], "compte_illisible": ""}
+ "2026-12-28": {
+  "realise_eur": {
+   "DE40": 0.0,
+   "USDJPY": -2.8307,
+   "GOLD": -1.8465,
+   "US100": 0.0
+  },
+  "fermees_apres_coup": [],
+  "restantes": [],
+  "compte_illisible": ""
+ },
+ "2026-12-29": {
+  "realise_eur": {
+   "DE40": 0.0,
+   "USDJPY": -2.9918,
+   "GOLD": 13.1055,
+   "US100": 0.0
+  },
+  "fermees_apres_coup": [],
+  "restantes": [],
+  "compte_illisible": ""
+ },
+ "2026-12-30": {
+  "realise_eur": {
+   "DE40": 0.0,
+   "USDJPY": -5.7655,
+   "GOLD": -3.1079,
+   "US100": -18.55
+  },
+  "fermees_apres_coup": [],
+  "restantes": [],
+  "compte_illisible": ""
+ },
+ "2026-12-31": {
+  "realise_eur": {
+   "DE40": 0.0,
+   "USDJPY": -1.8486,
+   "GOLD": -6.3574,
+   "US100": 4.05
+  },
+  "fermees_apres_coup": [],
+  "restantes": [],
+  "compte_illisible": ""
+ },
+ "2027-01-01": {
+  "realise_eur": {
+   "DE40": 0.0,
+   "USDJPY": -1.8486,
+   "GOLD": -6.3574,
+   "US100": 4.05
+  },
+  "fermees_apres_coup": [],
+  "restantes": [],
+  "compte_illisible": ""
+ }
 }
