@@ -5,13 +5,14 @@ name: Bot complet (démo)
 
 on:
   # Pas de démarrage planifié par GitHub : dans ce dépôt il part avec 10 à 15 heures de retard (constaté du 8 au
-  # 10 décembre 2026), donc la nuit suivante, et la séance du lendemain se retrouve coupée. Le démarrage est lancé de l'extérieur.
+  # 10 décembre 2026), donc la nuit suivante, et la séance du lendemain se retrouve coupée. Le relais de 8 h de l'explorateur
+  # (explore.yml) le lance, par fast/lancer.py.
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = lecture seule, session = suivre les séances du jour, flatten = tout fermer"
+        description: "check = lecture seule, session = suivre les séances du jour, soir = fermer les oublis et noter le solde, flatten = tout fermer"
         type: choice
-        options: [check, session, flatten]
+        options: [check, session, soir, flatten]
         default: check
 
 permissions:
@@ -40,7 +41,7 @@ jobs:
           IG_API_KEY: ${{ secrets.IG_API_KEY }}
           IG_IDENTIFIER: ${{ secrets.IG_IDENTIFIER }}
           IG_PASSWORD: ${{ secrets.IG_PASSWORD }}
-          MODE: ${{ inputs.mode || 'session' }}
+          MODE: ${{ env.MODE_DU_JOB || inputs.mode || 'session' }}
         run: |
           heure=$(TZ=Europe/Paris date +%H:%M)
           if [[ $heure < 13:00 ]]; then UNTIL=13:00; elif [[ $heure < 18:00 ]]; then UNTIL=18:00; else UNTIL=; fi
@@ -70,4 +71,14 @@ jobs:
     if: ${{ failure() && !cancelled() && inputs.mode == 'session' }}
     runs-on: *machine
     timeout-minutes: 350
+    steps: *relais
+
+  # Après la dernière clôture, sans Claude : ferme une position oubliée, relit le compte, note le solde du jour (soirs.json).
+  cloture:
+    needs: [soir, secours]
+    if: ${{ !cancelled() && inputs.mode == 'session' }}
+    runs-on: *machine
+    timeout-minutes: 20
+    env:
+      MODE_DU_JOB: soir
     steps: *relais

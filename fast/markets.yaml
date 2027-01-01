@@ -5,6 +5,11 @@
 # combinaisons positives sur 2024-2025 puis sur 2026 sont ici. Depuis le
 # 10 décembre 2026 à midi, le compte démo est celui de 1 000 € créé par Ben :
 # environ 2 000 € par position.
+# Arrêt du lancement automatique du matin (fast/lancer.py). pause : une raison écrite ici arrête tout jusqu'à ce qu'on
+# l'efface. jours_sans_seance : jours où le bot ne part pas (marchés fermés ; il ne gère pas les jours fériés lui-même).
+pause: ""
+jours_sans_seance: [2027-01-01]
+
 defaults:
   resolution: MINUTE_30
   bar_minutes: 30
