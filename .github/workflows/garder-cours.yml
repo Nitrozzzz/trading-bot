@@ -1,0 +1,31 @@
+name: Garder les cours à la minute
+
+# Le compte Capital.com est fermé : ces cours (24 mois de marchés courants, 3 mois de marchés chers) ne se téléchargent plus.
+# GitHub efface un cache que rien n'a lu depuis 7 jours, ce passage les lit donc tous les quatre jours. Les études les
+# reprennent depuis n'importe quelle branche : replay.yml, sans cocher fetch, 24 mois (ou 3 mois avec « chers »).
+
+on:
+  schedule:
+    - cron: "23 4 */4 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {cache: rejeu-24, data: fast/data/replay}
+          - {cache: rejeu-chers-3, data: fast/data/replay-chers}
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ matrix.data }}   # le même chemin que dans replay.yml : il fait partie de l'identité du cache
+          key: ${{ matrix.cache }}-aucune   # jamais trouvée : le cache le plus récent est pris
+          restore-keys: ${{ matrix.cache }}-
+          fail-on-cache-miss: true
