@@ -1,0 +1,11 @@
+ouverture_utc,fermeture_utc,marche,classe,idee,sens,force,mouvement_pct,ecart_pct,entree,sortie,brut_pct,resultat_pct,reel,note,taille,prix_reel_entree,prix_reel_sortie,resultat_reel_pct,resultat_eur,explorateur,habituel_pct,jour_pct,mieux_pct,pire_pct,mieux_min,prevu_pct,foule_pct
+2027-01-02 00:00:17,2027-01-02 01:00:17,WE_OIL,WEEKEND,meneurs,achat,6.22,6.22,0.5857,8561.9,8551.9,0.4686,-0.1168,0,,,,,,,reaction,,6.22,0.4686,0.0,36,0.0026,71.0
+2027-01-02 00:00:17,2027-01-02 01:00:17,WE_OIL,WEEKEND,rattrapage,vente,6.22,6.22,0.5857,8511.9,8601.9,-0.4686,-1.0573,0,,,,,,,reaction,,6.22,0.0,-0.4686,0,-0.0027,29.0
+2027-01-02 00:00:17,2027-01-02 01:00:17,BTCUSD,CRYPTOCURRENCIES,meneurs,vente,4.2,-4.2,0.3174,47183.0,46860.0,1.0009,0.6846,0,,,,,,,reaction,,-4.2,1.733,-0.019,25,-0.0043,20.0
+2027-01-02 00:00:17,2027-01-02 01:00:17,BTCUSD,CRYPTOCURRENCIES,rattrapage,achat,4.2,-4.2,0.3174,47333.0,46710.0,-1.0009,-1.3162,0,,,,,,,reaction,,-4.2,0.019,-1.733,2,0.0042,80.0
+2027-01-02 00:00:17,2027-01-02 01:00:17,CRYPTO10,CRYPTOCURRENCIES,meneurs,vente,2.94,-2.94,0.7903,10082.18,10063.86,0.9713,0.1817,0,,,,,,,reaction,,-2.94,1.4889,0.0,25,-0.0109,17.0
+2027-01-02 00:00:17,2027-01-02 01:00:17,CRYPTO10,CRYPTOCURRENCIES,rattrapage,achat,2.94,-2.94,0.7903,10162.18,9983.86,-0.9713,-1.7547,0,,,,,,,reaction,,-2.94,0.0,-1.4889,0,0.0108,83.0
+2027-01-02 00:00:17,2027-01-02 01:00:17,BCHBTC,CRYPTOCURRENCIES,meneurs,achat,2.15,2.15,0.5263,0.0381,0.0378,-0.2632,-0.7874,0,,,,,,,reaction,,2.15,0.2632,-0.5263,13,0.0022,85.0
+2027-01-02 00:00:17,2027-01-02 01:00:17,BCHBTC,CRYPTOCURRENCIES,rattrapage,vente,2.15,2.15,0.5263,0.0379,0.038,0.2632,-0.2639,0,,,,,,,reaction,,2.15,0.5263,-0.2632,54,-0.0022,15.0
+2027-01-02 00:00:17,2027-01-02 01:00:17,WE_US100,WEEKEND,meneurs,vente,1.29,-1.29,0.1488,26856.4,26811.4,0.3163,0.1676,0,,,,,,,reaction,,-1.29,0.3163,0.0,38,0.0045,33.0
+2027-01-02 00:00:17,2027-01-02 01:00:17,WE_US100,WEEKEND,rattrapage,achat,1.29,-1.29,0.1488,26896.4,26771.4,-0.3163,-0.4647,0,,,,,,,reaction,,-1.29,0.0,-0.3163,0,-0.0046,67.0
